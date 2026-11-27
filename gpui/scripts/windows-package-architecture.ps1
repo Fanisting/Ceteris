@@ -7,8 +7,8 @@ function Assert-WindowsPackageArchitecture {
         [ValidateSet('ceteris-cli.exe', 'pebrel.com')][string] $CliExecutable = 'ceteris-cli.exe'
     )
     $machine = if ($Architecture -eq 'arm64') { 0xAA64 } else { 0x8664 }
-    foreach ($name in @('ceteris.exe', $CliExecutable, 'ceteris-hook.exe', 'conpty.dll', 'OpenConsole.exe')) {
-        $directory = if ($name -in @('ceteris.exe', $CliExecutable)) { $Root } else { $RuntimeDirectory }
+    foreach ($name in @('ceteris.exe', $CliExecutable, 'ceteris-mcp.exe', 'ceteris-hook.exe', 'conpty.dll', 'OpenConsole.exe')) {
+        $directory = if ($name -in @('ceteris.exe', $CliExecutable, 'ceteris-mcp.exe')) { $Root } else { $RuntimeDirectory }
         $path = Join-Path $directory $name
         $stream = [IO.File]::OpenRead($path)
         $reader = [IO.BinaryReader]::new($stream)

@@ -40,12 +40,16 @@ pub struct FileInfo {
     pub revision: Option<u64>,
 }
 
+/// `ClosePane` closes a pane, and its tab when it is the last one, without the busy-process
+/// confirmation: a Ceteris coordinator closing its worker (`runtime_api/tab_control.rs`). It
+/// has no public method name.
 #[derive(Clone, Debug)]
 pub enum Request {
     Focus { tab_id: String },
     Close { tab_id: String },
     Open { path: PathBuf },
     Read { tab_id: String, offset: usize, limit: usize, revision: Option<String> },
+    ClosePane { pane_id: u64 },
 }
 
 #[derive(Deserialize)]

@@ -121,6 +121,10 @@ pub(super) fn handle_connection(
         "runtime.orchestrate" => {
             orchestrate::orchestrate_connection(&mut stream, request, sink, hub)
         },
+        #[cfg(feature = "gpui-shell")]
+        method if method.starts_with(tab_control::PREFIX) => {
+            tab_control::connection(&mut stream, request, sink, hub)
+        },
         _ => dispatch_connection(&mut stream, request, sink, hub),
     }
 }
@@ -249,6 +253,11 @@ pub(super) fn runtime_description() -> Value {
             .as_array_mut()
             .expect("features array")
             .push(json!("tab.identity_and_read"));
+        #[cfg(feature = "gpui-shell")]
+        description["capabilities"]
+            .as_array_mut()
+            .expect("capabilities array")
+            .extend(tab_control::METHODS.map(|method| json!(method)));
     }
     if cfg!(feature = "gpui-shell") {
         description["capabilities"].as_array_mut().unwrap().push(json!("pane.scroll"));

@@ -2136,5 +2136,8 @@
       "title": "Ceteris",
       "search_terms": "Ceteris 功能 设置"
     }
+  },
+  "ceteris_tabs": {
+    "coordinator": "Coordinator"
   }
 }

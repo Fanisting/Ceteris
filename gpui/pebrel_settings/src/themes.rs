@@ -1,6 +1,12 @@
 //! Static built-in theme catalog, shared by terminal and chrome adapters.
 use crate::{ExactTermColors, Rgb8, TermTheme, ThemeName};
 
+/// `custom_theme` value used while the key is absent: Ceteris Dark, the default theme of the
+/// Electron build. The app resolves `ceteris:` references (pebrel_app `ceteris_themes`); an
+/// explicitly empty value still selects the built-in `theme`, so restore defaults returns
+/// here and choosing a Pebrel theme keeps working.
+pub const CETERIS_DEFAULT_THEME: &str = "ceteris:ceteris-dark";
+
 #[derive(Clone, Copy, Debug)]
 pub struct FreshPalette {
     pub shell: Rgb8,

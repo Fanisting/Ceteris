@@ -2086,5 +2086,20 @@
   "terminal.ssh_reconnecting": "Reconnecting…",
   "startup": {
     "handover_unconfirmed": "The running Pebrel instance did not confirm the open request. It may already have opened the tab or window. Check the existing window before trying again; this launch will not retry."
+  },
+  "ceteris_themes": {
+    "group_custom": "Custom",
+    "group_pebrel": "Pebrel",
+    "expand": "Show {group} themes",
+    "collapse": "Hide {group} themes",
+    "seed": "Seed colour",
+    "accent": "Accent colour",
+    "style": "Style",
+    "contrast": "Contrast",
+    "contrast_standard": "Standard",
+    "contrast_medium": "Medium",
+    "contrast_high": "High",
+    "no_accent": "No system accent colour found; using the default seed",
+    "file_error": "Theme files: {error}"
   }
 }

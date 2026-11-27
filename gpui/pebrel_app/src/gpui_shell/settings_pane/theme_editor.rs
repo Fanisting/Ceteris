@@ -397,9 +397,19 @@ impl SettingsPane {
                 AppearanceSelection::Custom(index) => {
                     picker.custom_definitions.get(index).map(|definition| definition.base)
                 },
+                AppearanceSelection::Ceteris(index) => {
+                    Some(picker.ceteris.entries[index].definition.base)
+                },
                 AppearanceSelection::Icon(_) => None,
             })
             .unwrap_or_else(|| crate::gpui_shell::theme::effective_theme_name(cx));
+        // A Ceteris theme is the starting point of a new library theme, like a built-in.
+        let ceteris_source = self.appearance_picker.as_ref().and_then(|picker| match picker.draft {
+            AppearanceSelection::Ceteris(index) => {
+                Some(picker.ceteris.entries[index].definition.clone())
+            },
+            _ => None,
+        });
         let foreground_override =
             self.appearance_picker.as_ref().and_then(|picker| picker.foreground_override);
         let return_picker = self.appearance_picker.take();
@@ -408,6 +418,7 @@ impl SettingsPane {
         let mut baseline = selected_source
             .as_ref()
             .and_then(|document| document.definition().ok())
+            .or(ceteris_source)
             .unwrap_or_else(|| ThemeDefinition::from_builtin(template));
         let original_name = baseline.name.clone();
         baseline.name = language.format(Message::ThemeEditorNewName, &[("name", &original_name)]);

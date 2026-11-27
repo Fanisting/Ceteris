@@ -440,6 +440,12 @@ const catalog = {
     styles: [...LEGADO_PALETTE_STYLES],
     contrast_levels: LEGADO_CONTRAST_LEVELS,
   },
+  // What a user theme file falls back to: every `:root` declaration, as on <html> while a
+  // custom theme is selected. Material roles stay as var()/color-mix() so the app derives
+  // them from the file's own colours, exactly as Chromium does.
+  custom_base: Object.fromEntries(
+    [...cascade('custom:\u0000')].filter(([k]) => k.startsWith('--') || k === 'color-scheme'),
+  ),
   groups: [
     { id: 'ceteris', name: 'Ceteris' },
     { id: 'pearl', name: 'Pearl' },

@@ -48,6 +48,8 @@ mod atomic_file;
 mod backup_remote;
 mod bearer_token;
 mod brand;
+#[cfg(feature = "gpui-shell")]
+mod ceteris_themes;
 mod chemistry;
 mod cli;
 mod clipboard;

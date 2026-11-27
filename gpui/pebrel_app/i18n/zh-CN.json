@@ -2086,5 +2086,20 @@
   "terminal.ssh_reconnecting": "正在重新连接…",
   "startup": {
     "handover_unconfirmed": "运行中的 Pebrel 未确认打开请求，标签页或窗口可能已经创建。请先检查已有窗口，再决定是否重试；本次启动不会重复发送请求。"
+  },
+  "ceteris_themes": {
+    "group_custom": "自定义",
+    "group_pebrel": "Pebrel",
+    "expand": "展开 {group} 主题",
+    "collapse": "收起 {group} 主题",
+    "seed": "种子色",
+    "accent": "强调色",
+    "style": "风格",
+    "contrast": "对比度",
+    "contrast_standard": "标准",
+    "contrast_medium": "中",
+    "contrast_high": "高",
+    "no_accent": "读不到系统强调色,正在用默认种子色",
+    "file_error": "主题文件:{error}"
   }
 }

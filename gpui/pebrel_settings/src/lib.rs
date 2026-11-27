@@ -55,7 +55,7 @@ pub use scrolling::{
 mod themes;
 pub use language::{LanguageInfo, LanguagePref};
 pub use quick_terminal::{QuickTerminalMode, QuickTerminalSize};
-pub use themes::{FreshPalette, ReviewedPalette};
+pub use themes::{CETERIS_DEFAULT_THEME, FreshPalette, ReviewedPalette};
 mod reset;
 pub use reset::restore_default_settings;
 mod paths;
@@ -1311,7 +1311,7 @@ impl RuntimeSettings {
             blur_explicit,
             background: raw.value("background").and_then(parse_hex_rgb),
             theme_foreground: raw.value("theme_foreground").and_then(parse_hex_rgb),
-            custom_theme: raw.value("custom_theme").map(str::to_owned),
+            custom_theme: Some(raw.value("custom_theme").unwrap_or(CETERIS_DEFAULT_THEME).to_owned()),
             background_image: raw
                 .value("background_image")
                 .map(str::trim)
@@ -1668,7 +1668,7 @@ mod tests {
         assert_eq!(settings.opacity, 1.0);
         assert_eq!(settings.background, None);
         assert_eq!(settings.theme_foreground, None);
-        assert_eq!(settings.custom_theme, None);
+        assert_eq!(settings.custom_theme.as_deref(), Some(CETERIS_DEFAULT_THEME));
         assert!(settings.panel_resize);
         assert!(
             !RuntimeSettings::from_raw(&RawSettings::from_text("panel_resize=0\n")).panel_resize

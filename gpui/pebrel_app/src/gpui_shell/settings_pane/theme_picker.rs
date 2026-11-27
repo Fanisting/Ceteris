@@ -334,18 +334,7 @@ impl SettingsPane {
         let grid_width = if compact { width } else { width - 230.0 - 25.0 };
         let gap = if compact { 6.0 } else { 9.0 };
         let option_width = (grid_width - (columns - 1) as f32 * gap) / columns as f32;
-        let grid = h_flex()
-            .id("appearance-theme-grid")
-            .debug_selector(|| "appearance-theme-grid".to_owned())
-            .w(px(grid_width))
-            .flex_shrink_0()
-            .flex_wrap()
-            .items_start()
-            .gap_x(px(gap))
-            .gap_y(px(12.0))
-            .role(gpui::accesskit::Role::RadioGroup)
-            .aria_label(language.text(Message::ThemePickerTitle))
-            .children(picker.choices().into_iter().map(|choice| {
+        let mut card = |choice: AppearanceSelection, cx: &mut Context<Self>| {
                 let selected = draft == choice;
                 let sample = match choice {
                     AppearanceSelection::Theme(name) => theme_sample_with_foreground(
@@ -366,6 +355,12 @@ impl SettingsPane {
                             )
                         })
                         .unwrap_or_else(div),
+                    AppearanceSelection::Ceteris(index) => theme_definition_sample(
+                        &picker.ceteris.entries[index].definition,
+                        if selected { picker.foreground_override } else { None },
+                        false,
+                        compact,
+                    ),
                     AppearanceSelection::Icon(_) => div(),
                 };
                 let content =
@@ -391,6 +386,11 @@ impl SettingsPane {
                                         .custom_definitions
                                         .get(index)
                                         .is_some_and(|definition| definition.appearance.is_light()),
+                                    AppearanceSelection::Ceteris(index) => picker.ceteris.entries
+                                        [index]
+                                        .definition
+                                        .appearance
+                                        .is_light(),
                                     AppearanceSelection::Icon(_) => false,
                                 };
                                 div()
@@ -406,7 +406,29 @@ impl SettingsPane {
                             }),
                     );
                 self.appearance_option(choice, option_width, content, window, cx)
-            }));
+            };
+        let mut grid = v_flex()
+            .id("appearance-theme-grid")
+            .debug_selector(|| "appearance-theme-grid".to_owned())
+            .w(px(grid_width))
+            .flex_shrink_0()
+            .gap(px(10.0))
+            .role(gpui::accesskit::Role::RadioGroup)
+            .aria_label(language.text(Message::ThemePickerTitle));
+        for (group, choices) in super::ceteris_picker::grouped_choices(picker) {
+            if choices.is_empty() {
+                continue;
+            }
+            grid = grid.child(self.theme_group_header(group, choices.len(), cx));
+            if picker.ceteris.is_collapsed(group) {
+                continue;
+            }
+            let mut row = h_flex().w_full().flex_wrap().items_start().gap_x(px(gap)).gap_y(px(12.0));
+            for choice in choices {
+                row = row.child(card(choice, cx));
+            }
+            grid = grid.child(row);
+        }
         let picker_status = if picker.custom_loading {
             Some(
                 div()
@@ -464,6 +486,19 @@ impl SettingsPane {
                         .unwrap_or_else(div),
                 )
             },
+            AppearanceSelection::Ceteris(index) => {
+                let definition = &picker.ceteris.entries[index].definition;
+                (
+                    definition.appearance.is_light(),
+                    definition.terminal.foreground,
+                    theme_definition_sample(
+                        definition,
+                        Some(picker.foreground_override.unwrap_or(definition.terminal.foreground)),
+                        false,
+                        compact,
+                    ),
+                )
+            },
             AppearanceSelection::Icon(_) => unreachable!(),
         };
         let recommendations = pebrel_settings::foreground_recommendations(
@@ -474,6 +509,9 @@ impl SettingsPane {
                     .get(index)
                     .map(|definition| definition.terminal.background)
                     .unwrap_or([15, 23, 42]),
+                AppearanceSelection::Ceteris(index) => {
+                    picker.ceteris.entries[index].definition.terminal.background
+                },
                 AppearanceSelection::Icon(_) => [15, 23, 42],
             },
             original_foreground,
@@ -492,7 +530,12 @@ impl SettingsPane {
                     .mt(px(if compact_preview { 11.0 } else { 19.0 }))
                     .text_size(px(13.0))
                     .font_semibold()
-                    .child(picker.choice_label(draft, language)),
+                    .child(match draft {
+                        AppearanceSelection::Ceteris(index) => {
+                            picker.ceteris.entries[index].full_caption()
+                        },
+                        _ => picker.choice_label(draft, language),
+                    }),
             )
             .child(
                 div()
@@ -628,6 +671,14 @@ impl SettingsPane {
                         language.text(Message::ThemePickerPreviewHint)
                     }),
             );
+        let preview = match self.ceteris_live_controls(cx) {
+            Some(controls) => preview.child(controls),
+            None => preview,
+        };
+        let preview = match self.ceteris_notes(cx) {
+            Some(notes) => preview.child(notes),
+            None => preview,
+        };
         if compact {
             v_flex().w(px(width)).gap(px(20.0)).child(preview).child(grid_column)
         } else {

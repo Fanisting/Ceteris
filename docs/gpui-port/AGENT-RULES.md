@@ -1,0 +1,55 @@
+# Rules for agents porting Ceteris to GPUI
+
+You are one of several agents working in parallel. A coordinator session merges your branch.
+
+## Goal
+Ceteris (terminal app for AI coding agents) rebuilt on Pebrel's Rust GPUI code in `gpui/`,
+Windows only. Keep Pebrel's good features; keep every feature of the Electron build.
+Specs: `docs/gpui-port/ceteris-features.md` (what Ceteris does, by feature id) and
+`docs/gpui-port/pebrel-map.md` (how the code is laid out, extension recipes, hotspots).
+The Electron source of truth for behaviour is the dev-build checkout at `D:/ceteris-wt-preview`
+(read only).
+
+## Where you work
+* Your worktree and branch are given in your prompt. Commit only there. Never push, never
+  touch other worktrees, never `git stash`, never force anything.
+* Cargo: run from `<worktree>/gpui` with `CARGO_TARGET_DIR=D:/ceteris-gpui-target/<your name>`
+  (given in your prompt; it is pre-seeded with a full debug build, so the first build is
+  incremental). Toolchain comes from `gpui/rust-toolchain.toml` (1.97.1).
+* App build: `cargo build -p pebrel --bin pebrel --features pebrel/gpui-shell` (after the
+  rebrand the binary may be `ceteris`; check `pebrel_app/Cargo.toml`). Tests:
+  `cargo test -p <crate>` for crates you touched; run the whole `cargo test --workspace`
+  once before your final commit if time allows, and report failures you did not cause.
+
+## Safety (hard rules)
+* Never read, write or delete `%APPDATA%\Ceteris` (the user's real Electron data),
+  `%APPDATA%\Pebrel`, `~/.claude`, `~/.codex`, or any other real agent config.
+* Every time you start the app, set these first, all pointing into a temp folder you made:
+  `PEBREL_CONFIG_DIR` (or the renamed `CETERIS_CONFIG_DIR` once it exists),
+  `CLAUDE_CONFIG_DIR`, `CODEX_HOME`, `XDG_CONFIG_HOME`, `PI_CODING_AGENT_DIR`,
+  `KIMI_CODE_HOME`, `COPILOT_HOME`. The app installs agent hooks into those configs and a
+  guard rewrites them; it must only ever see the temp copies.
+* Do not run the self-updater or installer. Do not start real agents (claude, codex) from
+  a test; use a fake script on PATH if you need one.
+* Kill only processes you started, matched by PID and full exe path.
+* Screenshots: capture only your own window (PrintWindow on your process), never the screen.
+
+## Code style
+* Fail loud. No swallowed errors, no fabricated defaults, no defensive null checks for
+  things that cannot be null, no compat shims for Pebrel or Nebula. Errors carry the
+  operation, key values and a next step.
+* Follow Pebrel's conventions (gpui/AGENTS.md, architecture/file-budgets.txt, the
+  scripts/check_*.py checks; run them without `--base`). The prohibited-names check is being
+  removed for Ceteris; ignore it if it still exists.
+* Every user-visible string goes through i18n with en-US and zh-CN both filled.
+* New Ceteris code goes in new files/modules where possible; keep edits to hotspot files
+  (listed in pebrel-map.md section 6) small and append-only to ease merges.
+* Comments explain why, not what. File headers say purpose and what not to do there.
+
+## Commits and report
+* Conventional Commits, `<type>(<scope>): <subject>`, lower case, 50 chars or less.
+  No em or en dashes and no " - " as punctuation in any prose, comments or messages.
+  End every commit message with: `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`
+* One commit per finished piece. Commit early enough that work is never lost.
+* Final reply to the coordinator: branch and head sha; what works and how you verified it
+  (tests run, screenshots); what is missing or broken; any decision the user must make.

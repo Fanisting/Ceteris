@@ -96,6 +96,7 @@ mod tab_duplication;
 mod tab_menu;
 mod tab_presentation;
 mod tab_role;
+mod extension_setup;
 use tab_presentation::TabMeta;
 use tab_presentation::TabPresentation;
 mod tab_scroll;

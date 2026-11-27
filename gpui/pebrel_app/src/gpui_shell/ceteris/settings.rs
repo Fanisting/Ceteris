@@ -20,7 +20,7 @@ pub(crate) type RowsFn =
     fn(&mut SettingsPane, &mut Window, &mut Context<SettingsPane>) -> Vec<AnyElement>;
 
 /// Registered features, in page order. Append one entry per feature.
-static ROWS: &[RowsFn] = &[];
+static ROWS: &[RowsFn] = &[super::extensions::rows];
 
 /// The page is only listed when at least one feature has rows.
 pub(crate) fn has_rows() -> bool {
@@ -51,8 +51,8 @@ pub(crate) fn setting_override(
 #[cfg(test)]
 mod tests {
     #[test]
-    fn page_stays_hidden_until_a_feature_registers_rows() {
-        assert!(!super::has_rows());
+    fn page_is_listed_once_a_feature_registers_rows() {
+        assert!(super::has_rows());
         let defaults = pebrel_settings::RuntimeSettings::from_raw(&Default::default());
         assert_eq!(super::setting_override("theme", &defaults, &defaults), None);
     }

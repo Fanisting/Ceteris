@@ -10,5 +10,6 @@
 //!
 //! Put each feature's view code in its own submodule here, declared below.
 
+pub(crate) mod extensions;
 pub(crate) mod panels;
 pub(crate) mod settings;

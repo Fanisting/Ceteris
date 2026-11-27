@@ -124,7 +124,6 @@ scripts/drawer_repro.ps1
 scripts/ghost_repro/
 scripts/icon-build/
 scripts/render_shell_icon.html
-!/scripts/check_prohibited_names.py
 /scripts/markdown-memory-*
 !/scripts/markdown-memory-stress.ps1
 

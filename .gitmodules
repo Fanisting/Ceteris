@@ -1,0 +1,4 @@
+[submodule "gpui/third_party/mupdf"]
+	path = gpui/third_party/mupdf
+	url = https://github.com/ArtifexSoftware/mupdf.git
+	shallow = true

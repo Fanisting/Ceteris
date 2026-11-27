@@ -117,8 +117,9 @@ target-aligned/
 target-fix/
 _nebula-front-stage/
 message-queue-prototype.html
-package.json
-package-lock.json
+# Root tooling only: the prompt suggestion bridge ships its own package.json.
+/package.json
+/package-lock.json
 node_modules/
 scripts/drawer_repro.ps1
 scripts/ghost_repro/

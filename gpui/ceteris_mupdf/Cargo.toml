@@ -1,0 +1,17 @@
+[package]
+name = "ceteris_mupdf"
+version = "0.1.0"
+license = "AGPL-3.0-or-later"
+description = "MuPDF 1.28.6 built from source with a safe API and the PDF viewer's text logic"
+publish = false
+edition.workspace = true
+rust-version.workspace = true
+build = "build.rs"
+links = "mupdf"
+
+# MuPDF is AGPL-3.0; it is compiled from gpui/third_party/mupdf by build.rs and linked
+# statically (no DLL). The text logic in src/text.rs is pure Rust and needs no engine.
+[dependencies]
+
+[build-dependencies]
+cc = "1.2.67"

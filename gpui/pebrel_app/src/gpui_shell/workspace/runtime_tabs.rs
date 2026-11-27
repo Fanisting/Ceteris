@@ -92,6 +92,9 @@ impl NebulaWorkspace {
                 "runtime_unavailable",
                 "file reads require the background dispatcher",
             )),
+            Request::ClosePane { pane_id } => {
+                self.close_runtime_pane_unconfirmed(*pane_id, window, cx)
+            },
         }
     }
 
@@ -127,6 +130,36 @@ impl NebulaWorkspace {
             return Err(ApiError::new("close_pending", "the tab has not closed"));
         }
         let action = json!({"window_id": self.runtime_window_id, "tab_index": index, "tab_id": tab_id, "closed": true});
+        if self.tabs.is_empty() {
+            Ok(
+                json!({"action": action, "snapshot": super::windowing::publish_runtime_snapshot(cx)}),
+            )
+        } else {
+            self.runtime_result(action, window, cx)
+        }
+    }
+
+    /// Closes a terminal pane and ends its process without the busy confirmation that
+    /// `pane.close` asks for. Only a Ceteris coordinator closing a worker of its folder gets
+    /// here (`runtime_api/tab_control.rs`); the user gave that consent by marking it.
+    fn close_runtime_pane_unconfirmed(
+        &mut self,
+        pane_id: u64,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Result<Value, ApiError> {
+        let Some(tab_ix) = self.tab_of_pane(pane_id) else {
+            return Err(ApiError::new(
+                "target_not_found",
+                format!("pane {pane_id} does not exist"),
+            ));
+        };
+        self.close_pane(tab_ix, pane_id, window, cx);
+        if self.tab_of_pane(pane_id).is_some() {
+            return Err(ApiError::new("close_pending", format!("pane {pane_id} has not closed")));
+        }
+        let action =
+            json!({"window_id": self.runtime_window_id, "pane_id": pane_id, "closed": true});
         if self.tabs.is_empty() {
             Ok(
                 json!({"action": action, "snapshot": super::windowing::publish_runtime_snapshot(cx)}),

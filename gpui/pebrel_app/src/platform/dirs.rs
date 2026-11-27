@@ -92,10 +92,9 @@ mod tests {
 
     #[test]
     fn data_dir_is_absolute_and_named() {
-        let dir = resolve_data_dir();
+        let dir = pebrel_settings::default_settings_dir();
         assert!(dir.is_absolute(), "数据目录必须是绝对路径：{dir:?}");
-        // 覆盖环境变量下叶子名可以是任意的，只在默认路径上校验命名。
-        if !has_override() {
+        {
             let leaf = dir.file_name().and_then(|name| name.to_str()).unwrap_or_default();
             assert!(
                 leaf.eq_ignore_ascii_case("ceterisnext"),
@@ -112,7 +111,10 @@ mod tests {
             return;
         }
         let Some(appdata) = std::env::var_os("APPDATA") else { return };
-        assert_eq!(resolve_data_dir(), PathBuf::from(appdata).join("CeterisNext"));
+        assert_eq!(
+            pebrel_settings::default_settings_dir(),
+            PathBuf::from(appdata).join("CeterisNext")
+        );
     }
 
     /// Linux 侧遵守 XDG：相对路径的 `XDG_CONFIG_HOME` 按规范视为未设置。
@@ -122,7 +124,7 @@ mod tests {
         if has_override() {
             return;
         }
-        let dir = resolve_data_dir();
+        let dir = pebrel_settings::default_settings_dir();
         assert_eq!(dir.file_name().and_then(|name| name.to_str()), Some("ceterisnext"));
         if let Some(xdg) = std::env::var_os("XDG_CONFIG_HOME").map(PathBuf::from) {
             if xdg.is_absolute() {
@@ -144,7 +146,7 @@ mod tests {
         }
         let Some(home) = home_dir() else { return };
         assert_eq!(
-            resolve_data_dir(),
+            pebrel_settings::default_settings_dir(),
             home.join("Library").join("Application Support").join("CeterisNext")
         );
     }

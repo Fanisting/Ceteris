@@ -43,9 +43,10 @@ fn update_link(path: &Path, executable: &Path, icon: &Path) -> windows::core::Re
 
 pub(crate) fn refresh_pinned(variant: AppIconName) {
     // An isolated preview/test instance must not rewrite the installed app's pins.
-    if ["CETERIS_CONFIG_DIR"]
-        .into_iter()
-        .any(|key| std::env::var_os(key).is_some_and(|value| !value.is_empty()))
+    if cfg!(test)
+        || ["CETERIS_CONFIG_DIR"]
+            .into_iter()
+            .any(|key| std::env::var_os(key).is_some_and(|value| !value.is_empty()))
     {
         return;
     }

@@ -23,6 +23,7 @@ try {
         'build', '--locked', '--timings',
         '-p', 'pebrel', '--bin', 'ceteris', '--bin', 'ceteris-cli',
         '-p', 'pebrel_hook', '--bin', 'ceteris-hook',
+        '-p', 'ceteris_mcp', '--bin', 'ceteris-mcp',
         '--features', 'pebrel/gpui-shell'
     )
     if ($Configuration -eq 'release') { $arguments += '--release' }

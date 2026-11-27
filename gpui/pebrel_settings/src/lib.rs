@@ -15,6 +15,7 @@
 
 use std::collections::HashMap;
 
+pub mod ceteris;
 mod config_defaults;
 pub use config_defaults::{UiValueKind, install_config_defaults, ui_value_kind};
 mod agent_hooks;
@@ -1148,6 +1149,8 @@ pub struct RuntimeSettings {
     /// 面板会糊成一片，竖线是那种铺满形态下唯一的结构分界；有卡缝时它是
     /// 多余的，所以默认按主题给（见 [`ThemeName::card_geometry`]）。
     pub pane_card_divider: Option<f32>,
+    /// Ceteris-only feature settings; see `ceteris/mod.rs`.
+    pub ceteris: ceteris::CeterisSettings,
 }
 
 /// 主题自带的终端卡几何。
@@ -1363,6 +1366,7 @@ impl RuntimeSettings {
             pane_card_divider: raw
                 .f32("pane_card_divider")
                 .map(|d| d.clamp(0.0, MAX_PANE_CARD_DIVIDER)),
+            ceteris: ceteris::CeterisSettings::from_raw(raw),
         }
     }
 

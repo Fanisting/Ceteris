@@ -54,6 +54,7 @@ pub(crate) fn dispatch_shell_events(events: Vec<GpuiShellEvent>, cx: &mut App) {
                     request.respond(crate::ssh_prompt::PromptResponse::Cancel);
                 }
             },
+            GpuiShellEvent::Ceteris(run) => run(cx),
             GpuiShellEvent::OpenDirectories(urls) => {
                 for url in urls {
                     let Some(path) = crate::file_uri::file_uri_to_local_path(&url) else {

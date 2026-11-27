@@ -1,0 +1,14 @@
+//! GPUI home for Ceteris-only features. Domain code sits in `crate::ceteris`.
+//!
+//! Extension points (add files, do not grow Pebrel hotspots):
+//! - `settings.rs`: settings rows shown on the Ceteris settings page and their
+//!   reset markers. Settings fields live in `pebrel_settings/src/ceteris/`.
+//! - `panels.rs`: right drawer side panels (`PanelView::Ceteris`).
+//! - Cross thread work that must reach the UI thread sends
+//!   `GpuiShellEvent::Ceteris(Box<dyn FnOnce(&mut App) + Send>)`, so features
+//!   never add `GpuiShellEvent` variants.
+//!
+//! Put each feature's view code in its own submodule here, declared below.
+
+pub(crate) mod panels;
+pub(crate) mod settings;

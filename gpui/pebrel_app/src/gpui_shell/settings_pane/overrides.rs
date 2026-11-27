@@ -93,7 +93,7 @@ impl SettingsPane {
                     != effective_cursor_blink(def.cursor_blink),
                 String::new(),
             )),
-            _ => None,
+            _ => crate::gpui_shell::ceteris::settings::setting_override(key, cur, def),
         }
     }
 }

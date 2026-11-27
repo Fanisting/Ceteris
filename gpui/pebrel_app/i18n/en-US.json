@@ -2087,5 +2087,11 @@
   "terminal.ssh_reconnecting": "Reconnecting…",
   "startup": {
     "handover_unconfirmed": "The running Ceteris instance did not confirm the open request. It may already have opened the tab or window. Check the existing window before trying again; this launch will not retry."
+  },
+  "ceteris": {
+    "settings": {
+      "title": "Ceteris",
+      "search_terms": "Ceteris features settings"
+    }
   }
 }

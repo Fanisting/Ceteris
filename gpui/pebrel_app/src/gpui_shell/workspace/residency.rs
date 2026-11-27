@@ -144,7 +144,9 @@ impl NebulaWorkspace {
                         )
                     });
                 },
-                GpuiShellEvent::SshPrompt(_) | GpuiShellEvent::OpenDirectories(_) => {},
+                GpuiShellEvent::SshPrompt(_)
+                | GpuiShellEvent::OpenDirectories(_)
+                | GpuiShellEvent::Ceteris(_) => {},
             }
         }
     }

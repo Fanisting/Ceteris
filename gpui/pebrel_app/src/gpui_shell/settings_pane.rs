@@ -1460,6 +1460,7 @@ impl SettingsPane {
             10 => self.section_agents(window, cx),
             MOBILE_SECTION => self.section_mobile(window, cx),
             PLUGINS_SECTION => self.section_plugins(window, cx),
+            CETERIS_SECTION => crate::gpui_shell::ceteris::settings::section(self, window, cx),
             _ => self.section_backup(window, cx),
         }
         .into_any_element()

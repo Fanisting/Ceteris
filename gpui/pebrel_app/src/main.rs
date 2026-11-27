@@ -48,6 +48,7 @@ mod atomic_file;
 mod backup_remote;
 mod bearer_token;
 mod brand;
+mod ceteris;
 mod chemistry;
 mod cli;
 mod clipboard;

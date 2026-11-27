@@ -123,7 +123,10 @@ fn default_settings_text(text: &str) -> String {
     text.split_inclusive('\n')
         .filter(|line| {
             !line.split_once('=').is_some_and(|(key, _)| {
-                RESET_KEYS.iter().any(|known| key.trim().eq_ignore_ascii_case(known))
+                RESET_KEYS
+                    .iter()
+                    .chain(crate::ceteris::RESET_KEYS)
+                    .any(|known| key.trim().eq_ignore_ascii_case(known))
             })
         })
         .collect()

@@ -1896,9 +1896,11 @@ mod tests {
     fn completions() {
         let mut clap = Options::command();
 
-        for (shell, file) in
-            &[(Shell::Bash, "ceteris.bash"), (Shell::Fish, "ceteris.fish"), (Shell::Zsh, "_ceteris")]
-        {
+        for (shell, file) in &[
+            (Shell::Bash, "ceteris.bash"),
+            (Shell::Fish, "ceteris.fish"),
+            (Shell::Zsh, "_ceteris"),
+        ] {
             let mut generated = Vec::new();
             clap_complete::generate(*shell, &mut clap, "ceteris", &mut generated);
             let generated = String::from_utf8_lossy(&generated);
@@ -1928,9 +1930,11 @@ mod tests {
             .map(PathBuf::from)
             .unwrap_or_else(completion_directory);
         std::fs::create_dir_all(&directory).expect("create completion directory");
-        for (shell, file) in
-            &[(Shell::Bash, "ceteris.bash"), (Shell::Fish, "ceteris.fish"), (Shell::Zsh, "_ceteris")]
-        {
+        for (shell, file) in &[
+            (Shell::Bash, "ceteris.bash"),
+            (Shell::Fish, "ceteris.fish"),
+            (Shell::Zsh, "_ceteris"),
+        ] {
             let mut generated = Vec::new();
             clap_complete::generate(*shell, &mut clap, "ceteris", &mut generated);
             File::create(directory.join(file))

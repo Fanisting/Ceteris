@@ -23,6 +23,7 @@ macro_rules! eprintln {
 }
 
 mod assets;
+pub(crate) mod ceteris;
 pub mod code_tab;
 pub(crate) mod completion_history;
 pub mod config;
@@ -74,13 +75,20 @@ pub(crate) fn try_write_stderr(args: std::fmt::Arguments<'_>) {
 pub(crate) enum GpuiShellEvent {
     TrayFocus(Option<u64>),
     NotificationFocus(Option<u64>),
-    NotificationChoice { pane_id: u64, request_id: u64, choice: usize },
+    NotificationChoice {
+        pane_id: u64,
+        request_id: u64,
+        choice: usize,
+    },
     TrayQuit,
     MuxAttach,
     RuntimeControl(std::sync::Arc<crate::runtime_api::RuntimeDispatch>),
     SshPrompt(std::sync::Arc<crate::ssh_prompt::Prompt>),
     OpenDirectories(Vec<String>),
     ElevatedLaunch(std::sync::Arc<crate::platform::elevation::handover::Dispatch>),
+    /// Work a Ceteris feature hands to the UI thread from another thread.
+    /// Features send closures instead of adding variants here.
+    Ceteris(Box<dyn FnOnce(&mut gpui::App) + Send>),
 }
 
 /// 在当前线程启动 GPUI 运行时并打开主窗口，阻塞直至 UI 退出。

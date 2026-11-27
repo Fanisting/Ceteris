@@ -1,0 +1,19 @@
+{
+  "name": "ceteris",
+  "owner": {
+    "name": "Fanisting",
+    "url": "https://github.com/Fanisting"
+  },
+  "plugins": [
+    {
+      "name": "ceteris-tabs",
+      "source": "./ceteris-tabs",
+      "description": "Agents in Ceteris show the files they write beside the tab and save prompts; coordinator tabs control the other tabs of their folder (right-click a tab, Coordinator)",
+      "category": "productivity",
+      "tags": ["ceteris", "terminal", "tabs", "multi-agent"]
+    }
+  ],
+  "metadata": {
+    "description": "Claude Code plugins that ship with the Ceteris GPUI build. Ceteris installs this folder with its app, so it can be added as a local marketplace."
+  }
+}

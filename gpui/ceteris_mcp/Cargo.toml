@@ -1,0 +1,19 @@
+[package]
+name = "ceteris_mcp"
+version = "0.5.0"
+license = "GPL-3.0-or-later"
+description = "ceteris-tabs MCP stdio server and Claude Code hooks for the Ceteris GPUI build"
+publish = false
+edition.workspace = true
+rust-version.workspace = true
+
+# Claude Code and Codex start this binary once per agent session (the MCP server)
+# and once per tool call (the PostToolUse hook), so it stays small: std plus
+# serde_json, blocking sockets, one thread per tool call. No async runtime.
+
+[[bin]]
+name = "ceteris-mcp"
+path = "src/main.rs"
+
+[dependencies]
+serde_json = { version = "1", features = ["preserve_order"] }

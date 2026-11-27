@@ -6,6 +6,7 @@ members = [
     "pebrel_config_derive",
     "pebrel-completions",
     "pebrel_hook",
+    "ceteris_mcp",
     "pebrel_gpui",
     "pebrel_settings",
     "pebrel_split",

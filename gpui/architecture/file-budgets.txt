@@ -5,6 +5,7 @@ root pebrel_config
 root pebrel_config_derive
 root pebrel-completions
 root pebrel_hook
+root ceteris_mcp
 root pebrel_gpui
 root pebrel_settings
 root pebrel_split

@@ -5,6 +5,8 @@ mod activity_tests;
 mod agent_activity;
 mod application_mouse;
 mod broadcast;
+mod ceteris_prompting;
+mod ceteris_titles;
 mod completion;
 #[cfg(all(test, feature = "gpui-test-support"))]
 mod completion_native_tests;
@@ -308,6 +310,7 @@ pub struct TerminalView {
     pub(super) answers: crate::assistant_answer::AnswerInbox,
     confirmation: super::confirmation::ConfirmationState,
     pub(super) answer_reader: Option<gpui::Entity<super::answer_reader::AnswerReader>>,
+    pub(super) ceteris_prompting: ceteris_prompting::State,
     pub(super) reading: super::reading::ReadingState,
     pub pane_id: u64,
     pub session: Option<TerminalSession>,
@@ -952,6 +955,7 @@ impl TerminalView {
         if self.ssh_failed() {
             return;
         }
+        let bytes = self.ceteris_filter_input(bytes, cx);
         self.shell_pointer.invalidate();
         self.completion_editor.invalidate();
         self.editor_query_task = None;
@@ -1790,6 +1794,7 @@ impl Render for TerminalView {
             root = root.child(TerminalElement::new(cx.entity()));
             root = root.children(self.file_upload_indicator(cx));
             root = root.children(self.native_result_elements(window, cx));
+            root = root.children(self.ceteris_overlay(cx));
             if self.ssh_disconnected() {
                 root = root.child(self.ssh_disconnect_notice(cx));
             }

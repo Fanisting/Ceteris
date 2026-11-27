@@ -20,7 +20,8 @@ pub(crate) type RowsFn =
     fn(&mut SettingsPane, &mut Window, &mut Context<SettingsPane>) -> Vec<AnyElement>;
 
 /// Registered features, in page order. Append one entry per feature.
-static ROWS: &[RowsFn] = &[];
+static ROWS: &[RowsFn] =
+    &[super::next_prompt::rows, super::agent_titles::rows, super::name_commands::rows];
 
 /// The page is only listed when at least one feature has rows.
 pub(crate) fn has_rows() -> bool {
@@ -44,15 +45,26 @@ pub(crate) fn setting_override(
     current: &RuntimeSettings,
     defaults: &RuntimeSettings,
 ) -> Option<(bool, String)> {
-    let _ = (key, current, defaults);
-    None
+    use pebrel_settings::ceteris::agent_titles::AgentTitleSettings;
+    use pebrel_settings::ceteris::name_commands::NameCommandSettings;
+    use pebrel_settings::ceteris::next_prompt::NextPromptSettings;
+    let (now, base) = (&current.ceteris, &defaults.ceteris);
+    let flag = |a: bool, b: bool| Some((a != b, (b as u8).to_string()));
+    match key {
+        NextPromptSettings::NATIVE_KEY => flag(now.next_prompt.native, base.next_prompt.native),
+        AgentTitleSettings::AI_KEY => flag(now.agent_titles.ai, base.agent_titles.ai),
+        NameCommandSettings::ENABLED_KEY => {
+            flag(now.name_commands.enabled, base.name_commands.enabled)
+        },
+        _ => None,
+    }
 }
 
 #[cfg(test)]
 mod tests {
     #[test]
-    fn page_stays_hidden_until_a_feature_registers_rows() {
-        assert!(!super::has_rows());
+    fn page_is_listed_once_a_feature_registers_rows() {
+        assert!(super::has_rows());
         let defaults = pebrel_settings::RuntimeSettings::from_raw(&Default::default());
         assert_eq!(super::setting_override("theme", &defaults, &defaults), None);
     }

@@ -137,21 +137,23 @@ pub(crate) fn rows(
 ) -> Vec<AnyElement> {
     let language = crate::gpui_shell::config::ui_language(cx);
     let editor = editor(window, cx);
-    let ai = pane.switch_row(
-        AgentTitleSettings::AI_KEY,
-        language.text(Message::CeterisAgentTitlesAiLabel),
-        language.text(Message::CeterisAgentTitlesAiDescription),
-        pane.runtime.ceteris.agent_titles.ai,
-        cx,
-    )
-    .into_any_element();
-    let guide = pane.row(
-        language.text(Message::CeterisAgentTitlesGuideLabel),
-        language.text(Message::CeterisAgentTitlesGuideDescription),
-        editor,
-        cx,
-    )
-    .into_any_element();
+    let ai = pane
+        .switch_row(
+            AgentTitleSettings::AI_KEY,
+            language.text(Message::CeterisAgentTitlesAiLabel),
+            language.text(Message::CeterisAgentTitlesAiDescription),
+            pane.runtime.ceteris.agent_titles.ai,
+            cx,
+        )
+        .into_any_element();
+    let guide = pane
+        .row(
+            language.text(Message::CeterisAgentTitlesGuideLabel),
+            language.text(Message::CeterisAgentTitlesGuideDescription),
+            editor,
+            cx,
+        )
+        .into_any_element();
     vec![
         pane.group(language.text(Message::CeterisAgentTitlesRowsTitle), cx)
             .child(ai)

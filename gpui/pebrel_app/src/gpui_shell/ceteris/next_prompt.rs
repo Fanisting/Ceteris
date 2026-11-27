@@ -11,7 +11,7 @@
 
 use gpui::{AnyElement, Context, IntoElement as _, ParentElement as _, Styled as _, Window, div};
 use gpui_component::Sizable as _;
-use gpui_component::button::{Button, ButtonVariants as _};
+use gpui_component::button::Button;
 use pebrel_settings::ceteris::next_prompt::NextPromptSettings;
 
 use crate::ceteris::next_prompt::{frequent, usage};
@@ -24,14 +24,15 @@ pub(crate) fn rows(
     cx: &mut Context<SettingsPane>,
 ) -> Vec<AnyElement> {
     let language = crate::gpui_shell::config::ui_language(cx);
-    let native = pane.switch_row(
-        NextPromptSettings::NATIVE_KEY,
-        language.text(Message::CeterisNextPromptNativeLabel),
-        language.text(Message::CeterisNextPromptNativeDescription),
-        pane.runtime.ceteris.next_prompt.native,
-        cx,
-    )
-    .into_any_element();
+    let native = pane
+        .switch_row(
+            NextPromptSettings::NATIVE_KEY,
+            language.text(Message::CeterisNextPromptNativeLabel),
+            language.text(Message::CeterisNextPromptNativeDescription),
+            pane.runtime.ceteris.next_prompt.native,
+            cx,
+        )
+        .into_any_element();
     let cost = match usage::load(&usage::store_path()) {
         Ok(total) => language.format(
             Message::CeterisNextPromptCostTotal,
@@ -72,13 +73,14 @@ pub(crate) fn rows(
     } else {
         habits.iter().map(|h| format!("{} ({})", h.text, h.count)).collect::<Vec<_>>().join("\n")
     };
-    let habits_row = pane.row(
-        language.text(Message::CeterisNextPromptHabitsTitle),
-        "",
-        div().text_sm().whitespace_normal().child(habit_text),
-        cx,
-    )
-    .into_any_element();
+    let habits_row = pane
+        .row(
+            language.text(Message::CeterisNextPromptHabitsTitle),
+            "",
+            div().text_sm().whitespace_normal().child(habit_text),
+            cx,
+        )
+        .into_any_element();
     vec![
         pane.group(language.text(Message::CeterisNextPromptRowsTitle), cx)
             .child(native)

@@ -2089,6 +2089,12 @@
     "handover_unconfirmed": "The running Ceteris instance did not confirm the open request. It may already have opened the tab or window. Check the existing window before trying again; this launch will not retry."
   },
   "ceteris": {
+    "update": {
+      "available": "Ceteris {version} is available. Download it from {url}",
+      "rows_title": "Updates",
+      "check_label": "Check for new Ceteris versions",
+      "check_description": "Reads the latest GitHub release shortly after start and every 6 hours and shows a notice in the app. Ceteris never downloads or installs anything itself."
+    },
     "name_commands": {
       "rows_title": "name: commands",
       "enabled_label": "Turn name: into a command in agent tabs",

@@ -117,21 +117,23 @@ pub(crate) fn rows(
 ) -> Vec<AnyElement> {
     let language = crate::gpui_shell::config::ui_language(cx);
     let editor = editor(window, cx);
-    let enabled = pane.switch_row(
-        NameCommandSettings::ENABLED_KEY,
-        language.text(Message::CeterisNameCommandsEnabledLabel),
-        language.text(Message::CeterisNameCommandsEnabledDescription),
-        pane.runtime.ceteris.name_commands.enabled,
-        cx,
-    )
-    .into_any_element();
-    let list = pane.row(
-        language.text(Message::CeterisNameCommandsListLabel),
-        language.text(Message::CeterisNameCommandsListDescription),
-        editor,
-        cx,
-    )
-    .into_any_element();
+    let enabled = pane
+        .switch_row(
+            NameCommandSettings::ENABLED_KEY,
+            language.text(Message::CeterisNameCommandsEnabledLabel),
+            language.text(Message::CeterisNameCommandsEnabledDescription),
+            pane.runtime.ceteris.name_commands.enabled,
+            cx,
+        )
+        .into_any_element();
+    let list = pane
+        .row(
+            language.text(Message::CeterisNameCommandsListLabel),
+            language.text(Message::CeterisNameCommandsListDescription),
+            editor,
+            cx,
+        )
+        .into_any_element();
     vec![
         pane.group(language.text(Message::CeterisNameCommandsRowsTitle), cx)
             .child(enabled)

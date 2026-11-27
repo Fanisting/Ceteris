@@ -69,8 +69,9 @@ fn codex_lists_personal_agents_skills_and_built_in_once() {
     skill(&codex.join("skills"), "a", "---\nname: a\n---\n");
     skill(&home.join(".agents").join("skills"), "b", "---\nname: b\n---\n");
     skill(&codex.join("skills").join(".system"), "c", "---\nname: c\n---\n");
+    // A git root stops the walk up, so folders above the temp dir are never read.
     let cwd = temp.path().join("work");
-    std::fs::create_dir_all(&cwd).unwrap();
+    std::fs::create_dir_all(cwd.join(".git")).unwrap();
     let dirs = Dirs { home, claude: temp.path().join("claude"), codex };
     let groups = list(ModelAgent::Codex, &cwd, &dirs);
     assert_eq!(groups.len(), 2);

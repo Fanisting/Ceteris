@@ -20,8 +20,12 @@ pub(crate) type RowsFn =
     fn(&mut SettingsPane, &mut Window, &mut Context<SettingsPane>) -> Vec<AnyElement>;
 
 /// Registered features, in page order. Append one entry per feature.
-static ROWS: &[RowsFn] =
-    &[super::next_prompt::rows, super::agent_titles::rows, super::name_commands::rows];
+static ROWS: &[RowsFn] = &[
+    super::next_prompt::rows,
+    super::agent_titles::rows,
+    super::name_commands::rows,
+    super::update_notice::rows,
+];
 
 /// The page is only listed when at least one feature has rows.
 pub(crate) fn has_rows() -> bool {
@@ -48,6 +52,7 @@ pub(crate) fn setting_override(
     use pebrel_settings::ceteris::agent_titles::AgentTitleSettings;
     use pebrel_settings::ceteris::name_commands::NameCommandSettings;
     use pebrel_settings::ceteris::next_prompt::NextPromptSettings;
+    use pebrel_settings::ceteris::updates::UpdateSettings;
     let (now, base) = (&current.ceteris, &defaults.ceteris);
     let flag = |a: bool, b: bool| Some((a != b, (b as u8).to_string()));
     match key {
@@ -55,6 +60,9 @@ pub(crate) fn setting_override(
         AgentTitleSettings::AI_KEY => flag(now.agent_titles.ai, base.agent_titles.ai),
         NameCommandSettings::ENABLED_KEY => {
             flag(now.name_commands.enabled, base.name_commands.enabled)
+        },
+        UpdateSettings::CHECK_CETERIS_KEY => {
+            flag(now.updates.check_ceteris, base.updates.check_ceteris)
         },
         _ => None,
     }

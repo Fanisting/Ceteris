@@ -1042,6 +1042,7 @@ impl NebulaWorkspace {
             Self::start_ai_hook_pump(ai_events, cx);
             // 全局热键是进程级单例，只在承载 ai-hook 泵的那扇初始窗口注册一次。
             Self::start_quick_terminal_hotkey(window, cx);
+            crate::gpui_shell::ceteris::update_notice::start(cx);
         }
         Self::start_agent_screen_watchdog(cx);
         if let Some(shell_events) = shell_events {

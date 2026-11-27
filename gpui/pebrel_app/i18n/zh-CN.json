@@ -2089,6 +2089,12 @@
     "handover_unconfirmed": "运行中的 Ceteris 未确认打开请求，标签页或窗口可能已经创建。请先检查已有窗口，再决定是否重试；本次启动不会重复发送请求。"
   },
   "ceteris": {
+    "update": {
+      "available": "Ceteris {version} 已发布,可从 {url} 下载",
+      "rows_title": "更新",
+      "check_label": "检查 Ceteris 新版本",
+      "check_description": "启动后不久及每 6 小时读取 GitHub 最新发布,在应用内提示。Ceteris 永远不会自己下载或安装。"
+    },
     "name_commands": {
       "rows_title": "name: 命令",
       "enabled_label": "在 agent 标签里把 name: 换成命令",

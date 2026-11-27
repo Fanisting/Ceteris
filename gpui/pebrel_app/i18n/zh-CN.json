@@ -2089,6 +2089,30 @@
     "handover_unconfirmed": "运行中的 Ceteris 未确认打开请求，标签页或窗口可能已经创建。请先检查已有窗口，再决定是否重试；本次启动不会重复发送请求。"
   },
   "ceteris": {
+    "notices": {
+      "done_body": "{agent} 在 {folder} 完成了",
+      "settings_notify_label": "开了铃铛的标签完成时通知",
+      "settings_notify_description": "开了铃铛的标签里 agent 完成任务、而你在别的窗口时，发一条系统通知。",
+      "settings_all_agents_label": "所有 agent 标签都发系统通知",
+      "settings_all_agents_description": "不论有没有开铃铛，任何 agent 标签完成或提问都发系统通知。关闭时只通知开了铃铛的标签。",
+      "settings_celebrations_label": "完成时小庆祝",
+      "settings_celebrations_description": "你没在看的标签里 agent 完成时，完成圆点上冒出一小簇粒子。系统要求减少动画时不显示。",
+      "bell_menu": "完成时通知",
+      "go_to_tab": "前往标签",
+      "choice_waiting": "{tab} 在等你决定",
+      "show_last_answer": "显示最后的回答",
+      "settings_voice_label": "AI 写的通知",
+      "settings_voice_description": "每条完成通知由模型按你选的口吻来写，使用设置里 AI 的 OpenRouter 密钥。没有密钥或出错时发普通文字。",
+      "settings_include_answer_label": "附上回答的结尾",
+      "settings_include_answer_description": "连同名字一起发送 agent 屏幕最后 600 个字符，让通知能说出做成了什么。关闭时只发名字。",
+      "settings_voice_pick_label": "口吻",
+      "settings_voice_pick_description": "A 团子，B 最后一口，C 小猫，D 副本，E 贴纸本。",
+      "voice_mascot": "团子",
+      "voice_nudge": "最后一口",
+      "voice_cat": "小猫",
+      "voice_quest": "副本",
+      "voice_stickers": "贴纸本"
+    },
     "settings": {
       "title": "Ceteris",
       "search_terms": "Ceteris 功能 设置"

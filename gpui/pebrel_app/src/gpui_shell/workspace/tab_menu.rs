@@ -116,8 +116,10 @@ impl NebulaWorkspace {
             .cloned();
         let copy_cwd =
             self.tabs[ix].focused_view().map(|view| copy_working_directory_item(view, cx));
+        let ceteris_menu = self.ceteris_tab_menu(ix, cx);
         let workspace = cx.entity().downgrade();
         let menu = PopupMenu::build(window, cx, move |mut menu, _window, _cx| {
+            menu = ceteris_menu.clone().append(menu, language);
             if let Some(view) = choose_session {
                 menu = menu.item(
                     PopupMenuItem::new(language.text(Message::SessionChooseConversation)).on_click(

@@ -10,6 +10,13 @@
 //! Do not edit Pebrel modules from here to add behaviour; hook into the
 //! registries in `gpui_shell/ceteris/` instead.
 
+pub(crate) mod agent_phase;
+pub(crate) mod agent_wave;
+pub(crate) mod celebration;
+pub(crate) mod done_notify;
+pub(crate) mod push_voice;
+pub(crate) mod push_voice_client;
+
 /// Stable identity of a Ceteris side panel in the right drawer
 /// (`display::side_panel::PanelView::Ceteris`). Each feature defines one
 /// `pub(crate) const` id next to its panel and registers it in

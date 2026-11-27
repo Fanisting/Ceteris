@@ -10,5 +10,9 @@
 //!
 //! Put each feature's view code in its own submodule here, declared below.
 
+pub(crate) mod agent_notices_settings;
+pub(crate) mod agent_wave;
+pub(crate) mod celebration;
+pub(crate) mod choice_notice;
 pub(crate) mod panels;
 pub(crate) mod settings;

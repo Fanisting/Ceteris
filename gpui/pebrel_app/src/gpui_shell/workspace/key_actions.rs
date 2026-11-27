@@ -57,6 +57,7 @@ impl NebulaWorkspace {
             self.reveal_active_tab();
             self.focus_active(window, cx);
             self.sync_side_panel_to_active(true, cx);
+            self.ceteris_mark_active_seen(cx);
             cx.notify();
         }
     }

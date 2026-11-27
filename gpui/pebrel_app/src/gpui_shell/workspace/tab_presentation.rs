@@ -103,6 +103,7 @@ impl NebulaWorkspace {
         // 事件 vs 状态的唯一裁定处（侧栏与顶栏共用这份 presentation），规则与
         // 理由见 [`sidebar::resting_activity`]。
         let activity = sidebar::resting_activity(activity, active, self.meta(ix).has_bell);
+        let activity = self.ceteris_resting_activity(ix, activity, cx);
         let brand_logo = program.as_deref().and_then(crate::display::ai_logo_for_program);
         let logo_image =
             brand_logo.and_then(|logo| self.sidebar_logo_images.get(&(logo, dark)).cloned());

@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "ceteris-tabs": {
+      "command": "ceteris-mcp",
+      "args": []
+    }
+  }
+}

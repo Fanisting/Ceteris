@@ -299,6 +299,11 @@ mod win {
 
     /// Set one REG_SZ value under HKCU\`subkey`, creating the key as needed.
     fn set_reg_sz(subkey: &str, name: &str, data: &str) -> Result<(), String> {
+        if cfg!(test) {
+            return Err(format!(
+                "refusing to write HKCU\\{subkey} ({name}) from a unit test; tests must not touch the registry"
+            ));
+        }
         let subkey_w = to_wide(subkey);
         let name_w = to_wide(name);
         let data_w = to_wide(data);

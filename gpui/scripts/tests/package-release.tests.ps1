@@ -82,6 +82,13 @@ try {
         'runtime/OpenConsole.exe'
         'runtime/conpty.dll'
         'runtime/ceteris-hook.exe'
+        'ceteris-mcp.exe'
+        'extensions/.claude-plugin/marketplace.json'
+        'extensions/ceteris-next-tabs/.claude-plugin/plugin.json'
+        'extensions/ceteris-next-tabs/.mcp.json'
+        'extensions/ceteris-next-tabs/hooks/hooks.json'
+        'extensions/ceteris-next-tabs/codex-config.toml'
+        'extensions/ceteris-next-tabs/README.md'
         'skills/ceteris-runtime/SKILL.md'
         'skills/ceteris-runtime/agents/openai.yaml'
     ) | Sort-Object

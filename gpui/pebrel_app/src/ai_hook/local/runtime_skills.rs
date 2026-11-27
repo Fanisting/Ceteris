@@ -23,13 +23,14 @@ pub(super) enum ManagedSkillRemoval {
     Conflict,
 }
 
+/// Codex reads user skills from `$CODEX_HOME/skills`. Pebrel wrote to the
+/// shared `~/.agents/skills` instead, which ignores `CODEX_HOME` and so
+/// escaped sandboxed runs; Ceteris follows the Codex home like every other
+/// Codex file it manages.
 pub(super) fn runtime_skill_candidates() -> Vec<(&'static str, PathBuf)> {
     let mut targets = Vec::new();
-    if let Some(profile) = crate::platform::dirs::home_dir() {
-        targets.push((
-            "codex",
-            PathBuf::from(profile).join(".agents").join("skills").join("ceteris-runtime"),
-        ));
+    if let Some(codex) = codex_config_dir() {
+        targets.push(("codex", codex.join("skills").join("ceteris-runtime")));
     }
     if let Some(claude) = claude_config_dir() {
         targets.push(("claude", claude.join("skills").join("ceteris-runtime")));
@@ -146,9 +147,22 @@ fn remove_skill_at(dir: &Path) -> std::io::Result<ManagedSkillRemoval> {
 #[cfg(test)]
 mod runtime_skill_tests {
     use super::{
-        ManagedSkillInstall, ManagedSkillRemoval, RUNTIME_SKILL_MD, ensure_runtime_skill,
-        remove_runtime_skill,
+        ManagedSkillInstall, ManagedSkillRemoval, RUNTIME_SKILL_MD, codex_config_dir,
+        ensure_runtime_skill, remove_runtime_skill, runtime_skill_candidates,
     };
+
+    #[test]
+    fn codex_skill_follows_the_codex_home_not_the_shared_agents_dir() {
+        let codex = runtime_skill_candidates()
+            .into_iter()
+            .find(|(agent, _)| *agent == "codex")
+            .map(|(_, path)| path);
+        let expected = codex_config_dir().map(|home| home.join("skills").join("ceteris-runtime"));
+        assert_eq!(codex, expected);
+        assert!(
+            codex.is_some_and(|path| !path.components().any(|part| part.as_os_str() == ".agents"))
+        );
+    }
 
     #[test]
     fn managed_skill_installs_idempotently_and_removes_its_own_files() {

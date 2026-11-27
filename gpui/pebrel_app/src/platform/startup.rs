@@ -118,6 +118,12 @@ pub(crate) fn launch_at_login() -> bool {
 }
 
 pub(crate) fn set_launch_at_login(enabled: bool) -> std::io::Result<()> {
+    if cfg!(test) {
+        return Err(std::io::Error::other(format!(
+            "refusing to change the real login item (enabled={enabled}) from a unit test; \
+             test set_startup_shortcut with a temp directory instead"
+        )));
+    }
     #[cfg(windows)]
     return set_startup_shortcut(&startup_directory()?, enabled);
     #[cfg(unix)]

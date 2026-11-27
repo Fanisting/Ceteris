@@ -11,6 +11,7 @@ root pebrel_split
 root mobile/link
 root scripts
 root tools
+root ceteris_mupdf
 moved nebula_app pebrel_app
 moved nebula_terminal pebrel_terminal
 moved nebula_config pebrel_config

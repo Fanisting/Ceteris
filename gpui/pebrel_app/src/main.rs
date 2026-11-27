@@ -103,6 +103,7 @@ mod platform;
 mod plugins;
 #[cfg(all(unix, feature = "legacy-shell"))]
 mod polling;
+mod preset_prompts;
 mod process_tree;
 mod profile_environment;
 mod profile_launch;
@@ -140,6 +141,7 @@ mod ssh_sftp;
 mod string;
 mod svn_status;
 mod sync;
+mod tab_control;
 mod taskbar;
 mod terminal_profiles;
 mod text_document;

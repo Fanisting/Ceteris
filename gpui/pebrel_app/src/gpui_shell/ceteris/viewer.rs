@@ -41,6 +41,7 @@ use crate::gpui_shell::prelude::*;
 use crate::i18n::Message;
 
 mod header;
+mod lint;
 
 /// Poll interval of the live refresh for local files.
 const REFRESH_POLL: Duration = Duration::from_millis(1500);
@@ -145,15 +146,40 @@ pub(crate) fn place(
 
 /// The view that shows the current file.
 enum Body {
-    Markdown { view: Entity<DocTabView>, _subscription: Subscription },
-    Text { view: Entity<CodeTabView>, _subscription: Subscription },
-    Image { view: Entity<ImageTabView> },
-    Pdf { handle: PdfViewHandle },
+    Markdown {
+        view: Entity<DocTabView>,
+        _subscription: Subscription,
+    },
+    Text {
+        view: Entity<CodeTabView>,
+        _subscription: Subscription,
+    },
+    Image {
+        view: Entity<ImageTabView>,
+    },
+    /// Text over `LARGE_TEXT_BYTES`: read only pages.
+    LargeText {
+        view: Entity<super::large_text::LargeTextView>,
+    },
+    Pdf {
+        handle: PdfViewHandle,
+    },
 }
 
 impl Body {
     fn new(path: &Path, window: &mut Window, cx: &mut Context<FileViewer>) -> Self {
         let kind = crate::ceteris::file_viewer::file_kind(path);
+        if matches!(kind, Some(FileKind::Markdown | FileKind::Text))
+            && let Some(len) = std::fs::metadata(path)
+                .ok()
+                .map(|metadata| metadata.len())
+                .filter(|len| *len > crate::ceteris::file_viewer::LARGE_TEXT_BYTES)
+        {
+            let view = cx.new(|cx| {
+                super::large_text::LargeTextView::new(path.to_path_buf(), len, window, cx)
+            });
+            return Self::LargeText { view };
+        }
         match kind {
             Some(FileKind::Markdown) => {
                 let view = cx.new(|cx| DocTabView::new(path.to_path_buf(), window, cx));
@@ -198,6 +224,7 @@ impl Body {
             Self::Markdown { view, .. } => view.clone().into_any_element(),
             Self::Text { view, .. } => view.clone().into_any_element(),
             Self::Image { view } => view.clone().into_any_element(),
+            Self::LargeText { view } => view.clone().into_any_element(),
             Self::Pdf { handle } => handle.view.clone().into_any_element(),
         }
     }
@@ -210,7 +237,7 @@ impl Body {
         match self {
             Self::Markdown { view, .. } => Some(view.clone()),
             Self::Text { view, .. } => view.read(cx).file_editor(),
-            Self::Image { .. } | Self::Pdf { .. } => None,
+            Self::Image { .. } | Self::LargeText { .. } | Self::Pdf { .. } => None,
         }
     }
 
@@ -226,6 +253,7 @@ impl Body {
             Self::Markdown { view, .. } => view.update(cx, |view, cx| view.reload(window, cx)),
             Self::Text { view, .. } => view.update(cx, |view, cx| view.reload(window, cx)),
             Self::Image { view } => view.update(cx, |view, cx| view.reload(cx)),
+            Self::LargeText { view } => view.update(cx, |view, cx| view.reload(window, cx)),
             Self::Pdf { handle } => (handle.reload)(window, cx),
         }
     }
@@ -251,6 +279,9 @@ pub(crate) struct FileViewer {
     header_width: std::rc::Rc<std::cell::Cell<f32>>,
     name_copied: Entity<CopyFeedback>,
     contents_copied: Entity<CopyFeedback>,
+    lint: lint::LintState,
+    /// Watches the editor of the shown file for finished saves (lint).
+    _editor: Option<Subscription>,
     _poll: Task<()>,
 }
 
@@ -258,6 +289,7 @@ impl FileViewer {
     fn new(pane_id: u64, paths: Vec<PathBuf>, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let list = FileList::new(paths).expect("open_beside checked that paths is not empty");
         let body = Body::new(list.shown(), window, cx);
+        let editor = Self::observe_editor(&body, window, cx);
         let mut watch = RefreshWatch::default();
         watch.loaded(stamp(list.shown()));
         Self {
@@ -268,6 +300,8 @@ impl FileViewer {
             header_width: Default::default(),
             name_copied: cx.new(|_| CopyFeedback::new()),
             contents_copied: cx.new(|_| CopyFeedback::new()),
+            lint: Default::default(),
+            _editor: editor,
             _poll: Self::spawn_poll(window, cx),
         }
     }
@@ -317,8 +351,19 @@ impl FileViewer {
         window.refresh();
     }
 
+    fn observe_editor(
+        body: &Body,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Option<Subscription> {
+        let editor = body.file_editor(cx)?;
+        Some(cx.observe_in(&editor, window, |this, _, window, cx| this.editor_changed(window, cx)))
+    }
+
     fn show_current(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.body = Body::new(self.list.shown(), window, cx);
+        self._editor = Self::observe_editor(&self.body, window, cx);
+        self.lint.clear();
         self.watch.loaded(stamp(self.list.shown()));
         self.contents_copied.update(cx, |feedback, cx| feedback.clear(cx));
         cx.notify();
@@ -331,6 +376,9 @@ impl FileViewer {
     }
 
     pub(super) fn copy_contents_state(&self, cx: &App) -> CopyContents {
+        if matches!(self.body, Body::LargeText { .. }) {
+            return CopyContents::TooLarge;
+        }
         let Some(editor) = self.body.file_editor(cx) else { return CopyContents::None };
         let editor = editor.read(cx);
         if editor.is_truncated() {
@@ -398,6 +446,7 @@ impl Render for FileViewer {
             .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
             .child(header)
             .child(div().flex_1().min_h_0().min_w_0().child(self.body.element()))
+            .children(self.render_lint(cx))
     }
 }
 

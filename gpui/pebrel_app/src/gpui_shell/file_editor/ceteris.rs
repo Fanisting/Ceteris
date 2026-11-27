@@ -16,3 +16,10 @@ impl TextFileView {
         self.loading
     }
 }
+
+impl TextFileView {
+    /// The editor buffer, for lint diagnostics and jumping to a problem.
+    pub(in crate::gpui_shell) fn editor_input(&self) -> &gpui::Entity<super::InputState> {
+        &self.input
+    }
+}

@@ -2106,7 +2106,15 @@
       "create_failed": "Could not create the file: {error}",
       "open_in_explorer": "Open in File Explorer",
       "pin": "Pin to top",
-      "pins_unreadable": "Pinned folders could not be read; pinning again starts a new list."
+      "pins_unreadable": "Pinned folders could not be read; pinning again starts a new list.",
+      "large_page": "Read only, page {page} of {count}",
+      "page_failed": "Cannot read this page: {error}",
+      "opening": "Opening…",
+      "lint_summary": "{tool}: {count} problems",
+      "lint_missing": "{tool} is not installed. To check this file after saving, install it: {command}",
+      "lint_failed": "{tool} could not check this file: {error}",
+      "lint_hide": "Hide",
+      "lint_show": "Show"
     },
     "settings": {
       "title": "Ceteris",

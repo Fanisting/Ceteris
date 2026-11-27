@@ -17,6 +17,8 @@
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct PanelId(pub &'static str);
 
+pub mod code_lint;
 pub mod file_tree_ops;
 pub mod file_tree_pins;
 pub mod file_viewer;
+pub mod large_text;

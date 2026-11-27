@@ -263,14 +263,17 @@ fn wait_for_tab_ignores_a_stale_done_until_settled_and_times_out() {
         },
         other => panic!("unexpected {other}"),
     });
+    let started = std::time::Instant::now();
     let text =
         run_tool(&fake.runtime(), "wait_for_tab", &args(json!({"tab": "32"})), fast()).unwrap();
     assert_eq!(text, "32  \"w\"  codex  idle done\n----\nok");
-    let gets = fake.methods().iter().filter(|m| *m == "tabctl.get").count();
+    // Time, not poll count: on a loaded machine one poll can outlast the settle time.
     assert!(
-        gets >= 3,
-        "a done right after send_input must wait for the settle time ({gets} polls)"
+        started.elapsed() >= fast().settle,
+        "a done right after send_input must wait for the settle time"
     );
+    let gets = fake.methods().iter().filter(|m| *m == "tabctl.get").count();
+    assert!(gets >= 2, "the first done is not trusted ({gets} polls)");
     assert_eq!(fake.params(fake.methods().len() - 1)["lines"], 40.0);
 
     // Never ready: reports the timeout.

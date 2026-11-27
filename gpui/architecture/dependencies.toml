@@ -33,6 +33,9 @@ zero_production_dependencies = true
 layer = "hook"
 zero_production_dependencies = true
 
+[crates.ceteris_mcp]
+layer = "hook"
+
 [crates.pebrel_gpui]
 layer = "lab"
 

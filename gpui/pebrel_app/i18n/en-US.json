@@ -2150,5 +2150,8 @@
       "remote": "Opening tabs in a remote folder is not available in this build yet.",
       "checking": "Looking for installed agents…"
     }
+  },
+  "ceteris_tabs": {
+    "coordinator": "Coordinator"
   }
 }

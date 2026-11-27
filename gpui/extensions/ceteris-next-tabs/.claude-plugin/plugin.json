@@ -1,0 +1,13 @@
+{
+  "name": "ceteris-next-tabs",
+  "version": "0.5.0",
+  "description": "Lets Claude Code in any Ceteris Next tab show the files it writes and the PDFs it builds beside the tab, save prompts into the prompts card, and in a coordinator tab open, close, rename, type into, read and wait for the other tabs of its folder. Same tools as ceteris-tabs 0.4 of the Electron build, on the native ceteris-mcp binary.",
+  "author": {
+    "name": "Fanisting",
+    "url": "https://github.com/Fanisting"
+  },
+  "homepage": "https://github.com/Fanisting/ceteris/tree/main/gpui/extensions/ceteris-next-tabs",
+  "repository": "https://github.com/Fanisting/ceteris",
+  "license": "MIT",
+  "keywords": ["ceteris", "terminal", "tabs", "coordinator", "multi-agent", "mcp"]
+}

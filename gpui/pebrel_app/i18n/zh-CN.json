@@ -2150,5 +2150,8 @@
       "remote": "这个版本还不能在远程文件夹打开终端。",
       "checking": "正在查找已安装的 agent…"
     }
+  },
+  "ceteris_tabs": {
+    "coordinator": "Coordinator"
   }
 }

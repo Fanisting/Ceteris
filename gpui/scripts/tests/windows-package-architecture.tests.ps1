@@ -11,7 +11,7 @@ try {
         [BitConverter]::GetBytes([uint32]0x4550).CopyTo($bytes, 64)
         $machine = if ($architecture -eq 'arm64') { 0xAA64 } else { 0x8664 }
         [BitConverter]::GetBytes([uint16]$machine).CopyTo($bytes, 68)
-        foreach ($name in @('pebrel.exe', 'pebrel-cli.exe', 'pebrel-hook.exe', 'conpty.dll', 'OpenConsole.exe')) {
+        foreach ($name in @('pebrel.exe', 'pebrel-cli.exe', 'ceteris-mcp.exe', 'pebrel-hook.exe', 'conpty.dll', 'OpenConsole.exe')) {
             [IO.File]::WriteAllBytes((Join-Path $fixtureRoot $name), $bytes)
         }
         Assert-WindowsPackageArchitecture -Root $fixtureRoot -Architecture $architecture

@@ -125,6 +125,13 @@ Source: "{#BuildRoot}\pebrel.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#RepoRoot}\README.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#RepoRoot}\README.zh-CN.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#BuildRoot}\pebrel-hook.exe"; DestDir: "{app}\runtime"; Flags: ignoreversion
+Source: "{#BuildRoot}\ceteris-mcp.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#RepoRoot}\extensions\.claude-plugin\marketplace.json"; DestDir: "{app}\extensions\.claude-plugin"; Flags: ignoreversion
+Source: "{#RepoRoot}\extensions\ceteris-tabs\.claude-plugin\plugin.json"; DestDir: "{app}\extensions\ceteris-tabs\.claude-plugin"; Flags: ignoreversion
+Source: "{#RepoRoot}\extensions\ceteris-tabs\.mcp.json"; DestDir: "{app}\extensions\ceteris-tabs"; Flags: ignoreversion
+Source: "{#RepoRoot}\extensions\ceteris-tabs\hooks\hooks.json"; DestDir: "{app}\extensions\ceteris-tabs\hooks"; Flags: ignoreversion
+Source: "{#RepoRoot}\extensions\ceteris-tabs\codex-config.toml"; DestDir: "{app}\extensions\ceteris-tabs"; Flags: ignoreversion
+Source: "{#RepoRoot}\extensions\ceteris-tabs\README.md"; DestDir: "{app}\extensions\ceteris-tabs"; Flags: ignoreversion
 Source: "{#BuildRoot}\conpty.dll"; DestDir: "{app}\runtime"; Flags: ignoreversion
 Source: "{#BuildRoot}\OpenConsole.exe"; DestDir: "{app}\runtime"; Flags: ignoreversion
 Source: "{#RepoRoot}\assets\fonts\MapleMonoNormal-NF-CN-Regular.ttf"; DestDir: "{app}\fonts"; Flags: ignoreversion

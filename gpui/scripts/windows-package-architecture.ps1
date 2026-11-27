@@ -7,8 +7,8 @@ function Assert-WindowsPackageArchitecture {
         [ValidateSet('pebrel-cli.exe', 'pebrel.com')][string] $CliExecutable = 'pebrel-cli.exe'
     )
     $machine = if ($Architecture -eq 'arm64') { 0xAA64 } else { 0x8664 }
-    foreach ($name in @('pebrel.exe', $CliExecutable, 'pebrel-hook.exe', 'conpty.dll', 'OpenConsole.exe')) {
-        $directory = if ($name -in @('pebrel.exe', $CliExecutable)) { $Root } else { $RuntimeDirectory }
+    foreach ($name in @('pebrel.exe', $CliExecutable, 'ceteris-mcp.exe', 'pebrel-hook.exe', 'conpty.dll', 'OpenConsole.exe')) {
+        $directory = if ($name -in @('pebrel.exe', $CliExecutable, 'ceteris-mcp.exe')) { $Root } else { $RuntimeDirectory }
         $path = Join-Path $directory $name
         $stream = [IO.File]::OpenRead($path)
         $reader = [IO.BinaryReader]::new($stream)

@@ -67,6 +67,13 @@ $requiredFiles = @(
     (Join-Path $targetRoot 'pebrel.exe'),
     (Join-Path $targetRoot 'pebrel-cli.exe'),
     (Join-Path $targetRoot 'pebrel-hook.exe'),
+    (Join-Path $targetRoot 'ceteris-mcp.exe'),
+    (Join-Path $repo 'extensions\.claude-plugin\marketplace.json'),
+    (Join-Path $repo 'extensions\ceteris-tabs\.claude-plugin\plugin.json'),
+    (Join-Path $repo 'extensions\ceteris-tabs\.mcp.json'),
+    (Join-Path $repo 'extensions\ceteris-tabs\hooks\hooks.json'),
+    (Join-Path $repo 'extensions\ceteris-tabs\codex-config.toml'),
+    (Join-Path $repo 'extensions\ceteris-tabs\README.md'),
     (Join-Path $targetRoot 'conpty.dll'),
     (Join-Path $targetRoot 'OpenConsole.exe'),
     (Join-Path $repo 'README.md'),
@@ -116,7 +123,9 @@ if (-not $AllowStale) {
         @{ Binary = $packagedExe; Roots = $memberDirs + @(
             (Join-Path $repo 'Cargo.toml'), (Join-Path $repo '..\gpui-component-fork\crates')) },
         @{ Binary = (Join-Path $targetRoot 'pebrel-hook.exe'); Roots = @(
-            (Join-Path $repo 'pebrel_hook'), (Join-Path $repo 'Cargo.toml')) }
+            (Join-Path $repo 'pebrel_hook'), (Join-Path $repo 'Cargo.toml')) },
+        @{ Binary = (Join-Path $targetRoot 'ceteris-mcp.exe'); Roots = @(
+            (Join-Path $repo 'ceteris_mcp'), (Join-Path $repo 'Cargo.toml')) }
     )
     foreach ($scope in $sourceScopes) {
         $newestSource = [datetime]::MinValue

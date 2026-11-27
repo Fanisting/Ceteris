@@ -58,6 +58,7 @@ $manifest = [ordered]@{
     'README.md'                                      = Join-Path $repo 'README.md'
     'README.zh-CN.md'                                = Join-Path $repo 'README.zh-CN.md'
     'runtime/pebrel-hook.exe'                        = Join-Path $targetRoot 'pebrel-hook.exe'
+    'ceteris-mcp.exe'                                = Join-Path $targetRoot 'ceteris-mcp.exe'
     'runtime/conpty.dll'                             = Join-Path $targetRoot 'conpty.dll'
     'runtime/OpenConsole.exe'                        = Join-Path $targetRoot 'OpenConsole.exe'
     # 1.1.0 起 zip 不再附带 20MB 字体副本：pebrel.exe 内嵌同一份字节，
@@ -70,6 +71,12 @@ $manifest = [ordered]@{
     'docs/runtime-api-v1.schema.json'                = Join-Path $repo 'docs\runtime-api-v1.schema.json'
     'skills/pebrel-runtime/SKILL.md'                 = Join-Path $repo 'docs\skills\pebrel-runtime\SKILL.md'
     'skills/pebrel-runtime/agents/openai.yaml'       = Join-Path $repo 'docs\skills\pebrel-runtime\agents\openai.yaml'
+    'extensions/.claude-plugin/marketplace.json' = Join-Path $repo 'extensions\.claude-plugin\marketplace.json'
+    'extensions/ceteris-tabs/.claude-plugin/plugin.json' = Join-Path $repo 'extensions\ceteris-tabs\.claude-plugin\plugin.json'
+    'extensions/ceteris-tabs/.mcp.json' = Join-Path $repo 'extensions\ceteris-tabs\.mcp.json'
+    'extensions/ceteris-tabs/hooks/hooks.json' = Join-Path $repo 'extensions\ceteris-tabs\hooks\hooks.json'
+    'extensions/ceteris-tabs/codex-config.toml' = Join-Path $repo 'extensions\ceteris-tabs\codex-config.toml'
+    'extensions/ceteris-tabs/README.md' = Join-Path $repo 'extensions\ceteris-tabs\README.md'
     'licenses/LICENSE'                               = Join-Path $repo 'LICENSE'
     'licenses/LICENSE-LUA'                           = Join-Path $repo 'licenses\LICENSE-LUA'
     'licenses/LICENSE-MLUA'                          = Join-Path $repo 'licenses\LICENSE-MLUA'
@@ -139,7 +146,9 @@ function Assert-FreshBinaries {
         @{ Binary = $manifest['pebrel.exe']; Newest = Get-NewestSourceTime $appSources },
         @{ Binary = $manifest['pebrel.com']; Newest = Get-NewestSourceTime $appSources },
         @{ Binary = $manifest['runtime/pebrel-hook.exe']; Newest = Get-NewestSourceTime @(
-            (Join-Path $repo 'pebrel_hook'), (Join-Path $repo 'Cargo.toml')) }
+            (Join-Path $repo 'pebrel_hook'), (Join-Path $repo 'Cargo.toml')) },
+        @{ Binary = $manifest['ceteris-mcp.exe']; Newest = Get-NewestSourceTime @(
+            (Join-Path $repo 'ceteris_mcp'), (Join-Path $repo 'Cargo.toml')) }
     )
     foreach ($check in $checks) {
         $item = Get-Item -LiteralPath $check.Binary

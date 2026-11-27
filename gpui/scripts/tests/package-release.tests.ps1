@@ -82,6 +82,13 @@ try {
         'runtime/OpenConsole.exe'
         'runtime/conpty.dll'
         'runtime/pebrel-hook.exe'
+        'ceteris-mcp.exe'
+        'extensions/.claude-plugin/marketplace.json'
+        'extensions/ceteris-tabs/.claude-plugin/plugin.json'
+        'extensions/ceteris-tabs/.mcp.json'
+        'extensions/ceteris-tabs/hooks/hooks.json'
+        'extensions/ceteris-tabs/codex-config.toml'
+        'extensions/ceteris-tabs/README.md'
         'skills/pebrel-runtime/SKILL.md'
         'skills/pebrel-runtime/agents/openai.yaml'
     ) | Sort-Object

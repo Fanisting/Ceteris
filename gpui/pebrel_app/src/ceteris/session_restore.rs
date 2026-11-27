@@ -1,0 +1,182 @@
+//! Ceteris rules applied to Pebrel's `session.json` before a cold restore
+//! (ADR-039, features/reopen-tabs-at-launch.md).
+//!
+//! Pebrel already reopens every tab, split and agent conversation at launch.
+//! Ceteris differs on two points, both applied here in one pure pass:
+//! 1. At most 60 tabs come back, so a runaway snapshot cannot start hundreds
+//!    of shells at once.
+//! 2. An agent pane without a known conversation id is resumed with
+//!    `--continue` (latest conversation of that folder) only when it was the
+//!    only pane of that agent in that folder. With two Claude panes in one
+//!    folder both would reopen the same conversation, so Ceteris never
+//!    guesses: those panes reopen as shells in their folder.
+//!
+//! Do not touch panes with an id or session file here; their resume is exact.
+
+use std::collections::HashMap;
+
+use crate::session::{LayoutSession, Session};
+
+/// Most tabs a cold restore reopens (Electron `restore.json` cap).
+pub(crate) const MAX_RESTORED_TABS: usize = 60;
+
+/// Apply the Ceteris restore rules in place.
+pub(crate) fn apply(session: &mut Session) {
+    if session.tabs.len() > MAX_RESTORED_TABS {
+        log::warn!(
+            "ceteris session restore: snapshot has {} tabs, reopening the first {MAX_RESTORED_TABS}",
+            session.tabs.len()
+        );
+        session.tabs.truncate(MAX_RESTORED_TABS);
+        session.active_tab = session.active_tab.min(MAX_RESTORED_TABS - 1);
+    }
+
+    let mut guesses: HashMap<(String, String), usize> = HashMap::new();
+    for tab in &session.tabs {
+        if let Some(layout) = &tab.layout {
+            for leaf in layout.leaves() {
+                if let Some(key) = guess_key(leaf) {
+                    *guesses.entry(key).or_default() += 1;
+                }
+            }
+        }
+    }
+    for tab in &mut session.tabs {
+        if let Some(layout) = &mut tab.layout {
+            drop_shared_guesses(layout, &guesses);
+        }
+    }
+}
+
+/// `(agent, folder)` of a pane whose resume would be a `--continue` guess.
+fn guess_key(leaf: &LayoutSession) -> Option<(String, String)> {
+    let LayoutSession::Pane { cwd, agent: Some(agent), .. } = leaf else { return None };
+    if agent.session_id.is_some() || agent.session_file.is_some() {
+        return None;
+    }
+    Some((agent.source.to_ascii_lowercase(), normalize_folder(cwd)))
+}
+
+/// Windows folders compare case-insensitively and ignore a trailing slash.
+fn normalize_folder(cwd: &str) -> String {
+    cwd.trim_end_matches(['\\', '/']).replace('/', "\\").to_lowercase()
+}
+
+fn drop_shared_guesses(node: &mut LayoutSession, guesses: &HashMap<(String, String), usize>) {
+    match node {
+        LayoutSession::Split { first, second, .. } => {
+            drop_shared_guesses(first, guesses);
+            drop_shared_guesses(second, guesses);
+        },
+        LayoutSession::Pane { .. } => {
+            let Some(key) = guess_key(node) else { return };
+            if guesses.get(&key).copied().unwrap_or(0) > 1 {
+                log::info!(
+                    "ceteris session restore: {} panes of {} in {} have no conversation id, reopening as shells",
+                    guesses[&key],
+                    key.0,
+                    key.1
+                );
+                if let LayoutSession::Pane { agent, .. } = node {
+                    *agent = None;
+                }
+            }
+        },
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::session::{AgentSession, SplitAxis, TabSession};
+
+    fn pane(cwd: &str, agent: Option<(&str, Option<&str>)>) -> LayoutSession {
+        LayoutSession::Pane {
+            cwd: cwd.to_owned(),
+            custom_name: None,
+            agent: agent.map(|(source, id)| AgentSession {
+                source: source.to_owned(),
+                session_id: id.map(str::to_owned),
+                session_file: None,
+            }),
+            launch: None,
+        }
+    }
+
+    fn tab(layout: LayoutSession) -> TabSession {
+        TabSession {
+            cwd: layout.first_cwd().to_owned(),
+            custom_name: None,
+            color: None,
+            launch: None,
+            layout: Some(layout),
+            active_pane: 0,
+        }
+    }
+
+    fn agents(session: &Session) -> Vec<Option<AgentSession>> {
+        session
+            .tabs
+            .iter()
+            .flat_map(|tab| tab.layout.as_ref().unwrap().leaves())
+            .map(|leaf| match leaf {
+                LayoutSession::Pane { agent, .. } => agent.clone(),
+                LayoutSession::Split { .. } => unreachable!(),
+            })
+            .collect()
+    }
+
+    #[test]
+    fn keeps_a_single_guess_per_folder() {
+        let mut session = Session::new(0, vec![tab(pane(r"C:\work", Some(("claude", None))))]);
+        apply(&mut session);
+        assert!(agents(&session)[0].is_some());
+    }
+
+    #[test]
+    fn drops_guesses_shared_by_two_panes_of_one_folder() {
+        let split = LayoutSession::Split {
+            axis: SplitAxis::LeftRight,
+            ratio_permille: 500,
+            first: Box::new(pane(r"C:\work", Some(("claude", None)))),
+            second: Box::new(pane(r"c:\Work\", Some(("Claude", None)))),
+        };
+        let mut session =
+            Session::new(0, vec![tab(split), tab(pane(r"C:\other", Some(("claude", None))))]);
+        apply(&mut session);
+        let agents = agents(&session);
+        assert!(agents[0].is_none());
+        assert!(agents[1].is_none());
+        assert!(agents[2].is_some(), "a guess in another folder stays");
+    }
+
+    #[test]
+    fn exact_ids_are_never_dropped() {
+        let mut session = Session::new(
+            0,
+            vec![
+                tab(pane(r"C:\work", Some(("claude", Some("a"))))),
+                tab(pane(r"C:\work", Some(("claude", Some("b"))))),
+                tab(pane(r"C:\work", Some(("codex", None)))),
+            ],
+        );
+        apply(&mut session);
+        assert!(agents(&session).iter().all(Option::is_some));
+    }
+
+    #[test]
+    fn caps_tabs_and_clamps_the_active_tab() {
+        let tabs = (0..75).map(|i| tab(pane(&format!(r"C:\t{i}"), None))).collect();
+        let mut session = Session::new(70, tabs);
+        apply(&mut session);
+        assert_eq!(session.tabs.len(), MAX_RESTORED_TABS);
+        assert_eq!(session.active_tab, MAX_RESTORED_TABS - 1);
+    }
+
+    #[test]
+    fn empty_snapshot_is_unchanged() {
+        let mut session = Session::new(0, Vec::new());
+        apply(&mut session);
+        assert!(session.tabs.is_empty());
+    }
+}

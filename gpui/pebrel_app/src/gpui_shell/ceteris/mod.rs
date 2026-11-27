@@ -10,5 +10,8 @@
 //!
 //! Put each feature's view code in its own submodule here, declared below.
 
+pub(crate) mod drop_rules;
 pub(crate) mod panels;
+pub(crate) mod sessions_settings;
 pub(crate) mod settings;
+pub(crate) mod shortcut_policy;

@@ -23,7 +23,10 @@ pub(crate) struct PanelSpec {
 }
 
 /// Registered panels. Append one entry per feature.
-static PANELS: &[PanelSpec] = &[];
+static PANELS: &[PanelSpec] = &[PanelSpec {
+    id: crate::gpui_shell::workspace::ceteris_shelf::PANEL_ID,
+    render: crate::gpui_shell::workspace::ceteris_shelf::render,
+}];
 
 /// Render the drawer body for `id`.
 ///

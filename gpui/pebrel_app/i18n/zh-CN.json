@@ -2092,6 +2092,30 @@
     "settings": {
       "title": "Ceteris",
       "search_terms": "Ceteris 功能 设置"
+    },
+    "sessions": {
+      "app_shortcuts_label": "应用内快捷键",
+      "app_shortcuts_description": "关闭时，除复制、粘贴、Ctrl+F 和 Esc 外的按键都交给终端。打开后恢复 Ctrl+Shift+T、Ctrl+Tab、分屏、命令面板等应用快捷键。",
+      "shelf_idle_label": "收纳闲置标签",
+      "shelf_idle_description": "标签这么久没有输出也没有按键，就关闭并放进收纳盒。重新打开时 agent 会接着原来的对话。",
+      "shelf_never": "从不",
+      "shelf_one_hour": "1 小时",
+      "shelf_three_hours": "3 小时",
+      "shelf_five_hours": "5 小时",
+      "shelf_one_day": "1 天",
+      "shelf_three_days": "3 天",
+      "shelf_five_days": "5 天",
+      "put_in_shelf": "放进收纳盒",
+      "shelf_title": "收纳盒",
+      "shelf_empty": "收纳盒是空的",
+      "shelf_clear": "清空",
+      "shelf_count": "收纳盒（{count}）",
+      "shelf_restore_failed": "无法重新打开 {name}：{error}",
+      "shelf_save_failed": "无法保存收纳盒：{error}",
+      "shelved_toast": "{name} 已放进收纳盒",
+      "folder_drop_new_tab": "已在 {path} 打开新标签",
+      "ssh_drop_upload_label": "拖到 SSH 标签上的文件上传到服务器",
+      "ssh_drop_upload_description": "关闭时只输入拖入的路径。Ceteris 默认不管理远程文件。"
     }
   }
 }

@@ -5,6 +5,7 @@ mod activity_tests;
 mod agent_activity;
 mod application_mouse;
 mod broadcast;
+mod ceteris_idle;
 mod completion;
 #[cfg(all(test, feature = "gpui-test-support"))]
 mod completion_native_tests;
@@ -242,6 +243,8 @@ pub enum TerminalViewEvent {
     ProgressChanged(crate::taskbar::TaskProgress),
     /// 远端 rz/sz 发起的 ZMODEM 已被终端核心取消；宿主负责提示用户。
     ZmodemCancelled,
+    /// Ceteris: a local folder was dropped on the pane; open a new tab there.
+    OpenFolderTab(std::path::PathBuf),
 }
 
 /// 会话种类：本地 shell 或 SSH 直连（russh，共享旧壳业务层）。
@@ -1416,9 +1419,12 @@ impl TerminalView {
             cx.stop_propagation();
             return;
         }
+        let app_keys = crate::gpui_shell::ceteris::shortcut_policy::terminal_lets_bubble(cx);
         if !mods.alt
             && !mods.function
-            && ((mods.control && mods.shift && ks.key.as_str() == "h")
+            && ((app_keys && mods.control && mods.shift && ks.key.as_str() == "h")
+                // Ceteris key table: Ctrl+F opens search.
+                || (mods.control && !mods.shift && !mods.platform && ks.key.as_str() == "f")
                 || (crate::platform::Platform::current() == crate::platform::Platform::MacOS
                     && mods.platform
                     && !mods.shift
@@ -1448,17 +1454,25 @@ impl TerminalView {
                 // 序列被打进 PTY——本文件下面的回滚翻页分支只吃**不带 ctrl**
                 // 的 shift+pageup，所以 ctrl+shift 这一组必须在这里放行。
                 "t" | "w" | "b" | "p" | "f" | "d" | "s" | "g" | "o" | "enter" | "pageup"
-                | "pagedown" => return,
+                | "pagedown"
+                    if app_keys =>
+                {
+                    return;
+                },
                 _ => {},
             }
         }
         // 分屏焦点导航（ctrl+alt+方向）同样冒泡给 workspace，不编码成
         // CSI 1;7 序列（旧壳 FocusPane* 绑定的对应物）。
-        if mods.control && mods.alt && matches!(ks.key.as_str(), "left" | "right" | "up" | "down") {
+        if app_keys
+            && mods.control
+            && mods.alt
+            && matches!(ks.key.as_str(), "left" | "right" | "up" | "down")
+        {
             return;
         }
         // 工作区切 tab（ctrl+tab / ctrl+shift+tab）：不编码进 PTY。
-        if mods.control && !mods.alt && ks.key.as_str() == "tab" {
+        if app_keys && mods.control && !mods.alt && ks.key.as_str() == "tab" {
             return;
         }
 
@@ -1750,6 +1764,13 @@ impl Render for TerminalView {
             .drag_over::<gpui::ExternalPaths>(move |style, _, _, _| style.bg(drop_highlight))
             .on_drop(cx.listener(|this, paths: &gpui::ExternalPaths, window, cx| {
                 cx.stop_propagation();
+                if let Some(folder) = crate::gpui_shell::ceteris::drop_rules::folder_tab(
+                    paths.paths(),
+                    this.ssh_destination.is_some(),
+                ) {
+                    cx.emit(TerminalViewEvent::OpenFolderTab(folder));
+                    return;
+                }
                 this.drop_external_paths(paths.paths(), window, cx);
             }))
             // 文件树拖进来 = 把路径粘进 shell（旧壳 `FileDrag` 同一合同：只

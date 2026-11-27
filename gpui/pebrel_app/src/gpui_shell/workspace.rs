@@ -97,6 +97,7 @@ mod tab_menu;
 mod tab_presentation;
 use tab_presentation::TabMeta;
 use tab_presentation::TabPresentation;
+pub(crate) mod ceteris_shelf;
 mod tab_scroll;
 mod top_tabs;
 mod vcs_panel;
@@ -1048,6 +1049,7 @@ impl NebulaWorkspace {
             Self::start_shell_event_pump(shell_events, cx);
         }
         this.apply_custom_keybinds(cx);
+        Self::start_ceteris_idle_sweep(window, cx);
         let workspace = cx.entity().downgrade();
         window.on_window_should_close(cx, move |window, cx| {
             workspace

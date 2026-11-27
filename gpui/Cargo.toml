@@ -11,6 +11,7 @@ members = [
     "pebrel_settings",
     "pebrel_split",
     "mobile/link",
+    "ceteris_mupdf",
 ]
 resolver = "2"
 

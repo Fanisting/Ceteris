@@ -29,6 +29,9 @@ The Electron source of truth for behaviour is the dev-build checkout at `D:/cete
   `CLAUDE_CONFIG_DIR`, `CODEX_HOME`, `XDG_CONFIG_HOME`, `PI_CODING_AGENT_DIR`,
   `KIMI_CODE_HOME`, `COPILOT_HOME`. The app installs agent hooks into those configs and a
   guard rewrites them; it must only ever see the temp copies.
+* Set the same temp variables for `cargo test` too, not only for app runs: Pebrel's tests
+  run real code paths (toasts registered an HKCU app id key and created
+  %APPDATA%\CeterisNext once). Never write HKCU or HKLM from a test.
 * Do not run the self-updater or installer. Do not start real agents (claude, codex) from
   a test; use a fake script on PATH if you need one.
 * Kill only processes you started, matched by PID and full exe path.

@@ -177,6 +177,8 @@ serde = "1"
 serde_json = "1"
 
 [dev-dependencies]
+# Tests resolve the data dir to a per-process temp folder (see pebrel_settings).
+pebrel-settings = { path = "../pebrel_settings", features = ["isolated-data-dir"] }
 clap_complete = "4.2.3"
 rand = "0.10"
 rsa = "0.10.0-rc.18"

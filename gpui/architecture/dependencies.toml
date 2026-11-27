@@ -41,3 +41,6 @@ layer = "lab"
 
 [crates."mobile/link"]
 layer = "core"
+
+[crates.ceteris_mupdf]
+layer = "core"

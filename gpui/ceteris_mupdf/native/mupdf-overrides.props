@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  @file gpui/ceteris_mupdf/native/mupdf-overrides.props
+  @purpose Overrides that build.rs injects into every MuPDF project of platform/win32 through
+    /p:ForceImportBeforeCppTargets, so MuPDF's own .vcxproj files stay untouched.
+  @key design:
+    - Imported after the project's own property groups and items, so it wins over them:
+      output goes under the cache folder build.rs passes as CeterisMupdfOut, never into the
+      source tree.
+    - libtesseract (OCR) and libmubarcode are dropped from libmupdf's references; the
+      viewer needs neither and they are the slowest parts to compile (C++).
+    - libmupdf's defines are replaced, not appended, because its Release|x64 list turns on
+      HAVE_TESSERACT and HAVE_LEPTONICA, which need sources we do not check out. The base
+      list below is MuPDF 1.28.6's Release|x64 list without those two.
+    - /MD everywhere (Rust links the dynamic CRT; libresources defaults to /MT), no PDB,
+      /MP inside each project. Whole program optimisation is turned off on the command line
+      because /GL objects make Rust's linker restart with /LTCG.
+  @do not: no paths into the source tree; build.rs replaces @DEFINES@ with its own list.
+-->
+<Project>
+  <PropertyGroup>
+    <OutDir>$(CeterisMupdfOut)lib\</OutDir>
+    <IntDir>$(CeterisMupdfOut)obj\$(MSBuildProjectName)\</IntDir>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Remove="libtesseract.vcxproj;libmubarcode.vcxproj" />
+    <!-- bin2coff only has Release|Win32; mupdf.sln maps it so, a direct project build must too. -->
+    <ProjectReference Update="bin2coff.vcxproj">
+      <SetPlatform>Platform=Win32</SetPlatform>
+    </ProjectReference>
+  </ItemGroup>
+  <ItemDefinitionGroup>
+    <ClCompile>
+      <RuntimeLibrary>MultiThreadedDLL</RuntimeLibrary>
+      <DebugInformationFormat>None</DebugInformationFormat>
+      <MultiProcessorCompilation>true</MultiProcessorCompilation>
+      <WholeProgramOptimization>false</WholeProgramOptimization>
+      <BrowseInformation>false</BrowseInformation>
+    </ClCompile>
+  </ItemDefinitionGroup>
+  <!-- bin2coff.props runs "Release\bin2coff.exe" relative to platform/win32; the tool is built into our OutDir instead. -->
+  <ItemDefinitionGroup Condition="'$(MSBuildProjectName)' == 'libresources'">
+    <bin2coff__ttf_>
+      <CommandLineTemplate>"$(CeterisMupdfOut)lib\bin2coff.exe" "%(FullPath)" "$(IntDir)%(Filename)_ttf.obj" _binary_%(Filename)_ttf $(Platform)</CommandLineTemplate>
+    </bin2coff__ttf_>
+    <bin2coff__otf_>
+      <CommandLineTemplate>"$(CeterisMupdfOut)lib\bin2coff.exe" "%(FullPath)" "$(IntDir)%(Filename)_otf.obj" _binary_%(Filename)_otf $(Platform)</CommandLineTemplate>
+    </bin2coff__otf_>
+    <bin2coff__cff_>
+      <CommandLineTemplate>"$(CeterisMupdfOut)lib\bin2coff.exe" "%(FullPath)" "$(IntDir)%(Filename)_cff.obj" _binary_%(Filename)_cff $(Platform)</CommandLineTemplate>
+    </bin2coff__cff_>
+    <bin2coff__ttc_>
+      <CommandLineTemplate>"$(CeterisMupdfOut)lib\bin2coff.exe" "%(FullPath)" "$(IntDir)%(Filename)_ttc.obj" _binary_%(Filename)_ttc $(Platform)</CommandLineTemplate>
+    </bin2coff__ttc_>
+    <bin2coff__zip_>
+      <CommandLineTemplate>"$(CeterisMupdfOut)lib\bin2coff.exe" "%(FullPath)" "$(IntDir)%(Filename)_zip.obj" _binary_%(Filename)_zip $(Platform)</CommandLineTemplate>
+    </bin2coff__zip_>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(MSBuildProjectName)' == 'libmupdf'">
+    <ClCompile>
+      <PreprocessorDefinitions>CMARK_GFM_STATIC_DEFINE;WIN64;NDEBUG;OPJ_STATIC;HAVE_LCMS2MT=1;@DEFINES@</PreprocessorDefinitions>
+    </ClCompile>
+  </ItemDefinitionGroup>
+</Project>

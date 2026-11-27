@@ -2089,6 +2089,14 @@
     "handover_unconfirmed": "运行中的 Ceteris 未确认打开请求，标签页或窗口可能已经创建。请先检查已有窗口，再决定是否重试；本次启动不会重复发送请求。"
   },
   "ceteris": {
+    "prompts": {
+      "title": "提示词",
+      "hint": "点击提示词填入当前标签,不会自动发送。",
+      "add_placeholder": "新提示词",
+      "add": "保存提示词",
+      "delete": "删除提示词",
+      "no_terminal": "请先选中一个终端标签。"
+    },
     "update": {
       "available": "Ceteris {version} 已发布,可从 {url} 下载",
       "rows_title": "更新",

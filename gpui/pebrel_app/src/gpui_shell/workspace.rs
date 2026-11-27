@@ -98,6 +98,7 @@ mod tab_presentation;
 mod tab_role;
 use tab_presentation::TabMeta;
 use tab_presentation::TabPresentation;
+mod ceteris_access;
 mod tab_scroll;
 mod top_tabs;
 mod vcs_panel;

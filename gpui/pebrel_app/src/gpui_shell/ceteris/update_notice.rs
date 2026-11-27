@@ -57,7 +57,7 @@ pub(crate) fn start(cx: &mut App) {
             if cx.update(|cx| enabled(cx)) {
                 match executor.spawn(async { update_check::check() }).await {
                     Ok(Some(release)) => {
-                        let _ = cx.update(|cx| {
+                        cx.update(|cx| {
                             let started = cx.global_mut::<Started>();
                             if started.notified.as_deref() != Some(release.version.as_str()) {
                                 started.notified = Some(release.version.clone());

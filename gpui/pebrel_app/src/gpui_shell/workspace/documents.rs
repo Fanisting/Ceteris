@@ -177,6 +177,9 @@ impl NebulaWorkspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        if self.ceteris_open_beside(&path, window, cx) {
+            return;
+        }
         let is_markdown =
             path.extension().and_then(|extension| extension.to_str()).is_some_and(|extension| {
                 matches!(extension.to_ascii_lowercase().as_str(), "md" | "markdown")

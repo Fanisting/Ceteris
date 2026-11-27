@@ -23,8 +23,10 @@ use crate::i18n::Message;
 
 use super::NebulaWorkspace;
 
+mod ceteris;
 mod path_bar;
 mod sticky;
+pub(super) use ceteris::TreeState as CeterisTreeState;
 pub(super) use path_bar::PathEditor;
 
 /// 行距（旧壳 `PanelLayout::row_h`）。
@@ -253,6 +255,7 @@ impl NebulaWorkspace {
         let guest_path = row.guest_path.clone();
         let menu_guest_path = guest_path.clone();
         let drag_guest_path = guest_path.clone();
+        let wsl_row = guest_path.is_some();
         let preview_path = path.clone();
         let drag_path = path.clone();
         let drag_name = row.name.clone();
@@ -357,7 +360,7 @@ impl NebulaWorkspace {
                             .child(hint),
                     )
                 })
-                .on_click(cx.listener(move |this, _, _, cx| {
+                .on_click(cx.listener(move |this, _, window, cx| {
                     if is_dir {
                         if this.side_panel.click_row(visible_ix) {
                             cx.notify();
@@ -367,6 +370,11 @@ impl NebulaWorkspace {
                         }
                     } else {
                         this.side_panel.selected = Some(path.clone());
+                        // Ceteris: one click shows a supported file beside the
+                        // terminal; double click keeps Pebrel's route for the rest.
+                        if !wsl_row {
+                            this.ceteris_open_beside(&path, window, cx);
+                        }
                         cx.notify();
                     }
                 }))
@@ -449,6 +457,9 @@ impl NebulaWorkspace {
         self.side_panel.scroll = 0;
         let path_bar = self.render_file_tree_path(cx);
         let editing_path = self.file_tree_path.is_some();
+        let ceteris_new_file = self.ceteris_new_file_button(cx);
+        let ceteris_pins = self.render_ceteris_pins(cx);
+        let ceteris_new_file_row = self.render_ceteris_new_file(cx);
         let theme = cx.theme();
         let hover_ink = hover_text_color(cx);
         let muted = theme.muted_foreground;
@@ -652,8 +663,11 @@ impl NebulaWorkspace {
                                 }
                             })),
                     )
-                    ),
+                    )
+                    .when(!editing_path, |bar| bar.child(ceteris_new_file)),
             )
+            .when_some(ceteris_pins, |panel, pins| panel.child(pins))
+            .when_some(ceteris_new_file_row, |panel, row| panel.child(row))
             .when_some(self.file_tree_path_error(), |panel, error| {
                 panel.child(div().text_xs().text_color(theme.danger).child(error.clone()))
             })
@@ -902,73 +916,6 @@ impl NebulaWorkspace {
         self.add_terminal_with(launch, None, None, window, cx);
     }
 
-    fn request_delete_file_tree_path(
-        &mut self,
-        path: PathBuf,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
-        if !path.exists() {
-            self.side_panel.set_notice(PanelNotice::PathUnavailable);
-            cx.notify();
-            return;
-        }
-        let is_dir = path.is_dir();
-        let name = path
-            .file_name()
-            .map(|name| name.to_string_lossy().into_owned())
-            .unwrap_or_else(|| path.display().to_string());
-        let language = crate::gpui_shell::config::ui_language(cx);
-        let title: SharedString = language
-            .format(
-                Message::FilesDeleteTitle,
-                &[("name", &crate::display::truncate_tab_label(&name, 28))],
-            )
-            .into();
-        let body: SharedString = if is_dir {
-            language.text(Message::FilesDeleteFolderBody).into()
-        } else {
-            language.text(Message::FilesDeleteFileBody).into()
-        };
-        let workspace = cx.entity().downgrade();
-        window.open_dialog(cx, move |dialog, window, _cx| {
-            let workspace = workspace.clone();
-            let path = path.clone();
-            confirm_dialog(
-                dialog,
-                window,
-                title.clone(),
-                body.clone(),
-                language.text(Message::CommonDelete),
-                language.text(Message::CommonCancel),
-                ButtonVariant::Danger,
-            )
-            .on_ok(move |_, _, cx| {
-                let path = path.clone();
-                let workspace = workspace.clone();
-                let task = cx
-                    .background_executor()
-                    .spawn(async move { crate::display::send_to_recycle_bin(&path) });
-                cx.spawn(async move |cx| {
-                    let result = task.await;
-                    let _ = workspace.update(cx, |this, cx| {
-                        match result {
-                            Ok(()) => {
-                                this.side_panel.request_refresh();
-                                this.sync_side_panel_to_active(false, cx);
-                            },
-                            Err(error) => {
-                                this.side_panel.set_notice(PanelNotice::DeleteFailed(error))
-                            },
-                        }
-                        cx.notify();
-                    });
-                })
-                .detach();
-                true
-            })
-        });
-    }
     fn ignore_file_tree_path(
         &mut self,
         path: PathBuf,
@@ -1118,8 +1065,8 @@ fn file_tree_popup_menu(
                 }
             })
     });
-    let delete = workspace;
-    menu.item(first)
+    let delete = workspace.clone();
+    ceteris::menu_items(menu.item(first), workspace, path.clone(), is_dir, language)
         .item(PopupMenuItem::new(language.text(Message::FilesRevealInExplorer)).icon(IconName::FolderOpen).on_click(
             move |_, _, _| {
                 super::reveal_in_file_manager(&reveal_path);
@@ -1131,10 +1078,10 @@ fn file_tree_popup_menu(
         .separator()
         // 忽略在删除上面：两者都改工作区，但删除不可逆，危险的排最后。
         .when_some(ignore_item, |menu, item| menu.item(item))
-        .item(PopupMenuItem::new(language.text(Message::CommonDelete)).icon(IconName::Delete).on_click(move |_, window, cx| {
+        .item(PopupMenuItem::new(language.text(Message::CommonDelete)).icon(IconName::Delete).on_click(move |_, _, cx| {
             if let Some(workspace) = delete.upgrade() {
                 workspace.update(cx, |this, cx| {
-                    this.request_delete_file_tree_path(path.clone(), window, cx);
+                    this.ceteris_delete_to_recycle_bin(path.clone(), cx);
                 });
             }
         }))

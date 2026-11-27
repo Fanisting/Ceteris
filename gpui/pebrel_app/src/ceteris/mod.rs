@@ -16,3 +16,7 @@
 /// `gpui_shell/ceteris/panels.rs`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct PanelId(pub &'static str);
+
+pub mod file_tree_ops;
+pub mod file_tree_pins;
+pub mod file_viewer;

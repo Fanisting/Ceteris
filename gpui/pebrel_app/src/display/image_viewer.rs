@@ -96,6 +96,24 @@ impl ImageView {
         self.pan != before
     }
 
+    /// Back to the whole picture fitted in the pane (the viewer's fit button).
+    pub fn fit(&mut self) -> bool {
+        let changed = self.zoom != 1.0 || self.pan != (0.0, 0.0);
+        self.zoom = 1.0;
+        self.pan = (0.0, 0.0);
+        self.drag_last = None;
+        changed
+    }
+
+    /// Move a zoomed picture by a wheel delta; a fitted picture does not move.
+    pub fn pan_by(&mut self, delta: (f32, f32), area: (f32, f32, f32, f32)) -> bool {
+        let before = self.pan;
+        self.pan.0 += delta.0;
+        self.pan.1 += delta.1;
+        self.clamp_pan(area);
+        self.pan != before
+    }
+
     pub fn dragging(&self) -> bool {
         self.drag_last.is_some()
     }
@@ -151,7 +169,10 @@ impl ImageView {
     /// that stable baseline so resizing never accumulates rounding drift.
     fn draw_size(&self, area: (f32, f32, f32, f32)) -> (f32, f32) {
         let Some((width, height)) = self.dimensions else { return (area.2, area.3) };
-        let base = area.2.max(1.0) / width.max(1) as f32;
+        // Zoom 1 fits the whole picture in the pane (Ceteris image viewer:
+        // fit on open), so a tall picture is not cut at the bottom.
+        let base =
+            (area.2.max(1.0) / width.max(1) as f32).min(area.3.max(1.0) / height.max(1) as f32);
         (width as f32 * base * self.zoom, height as f32 * base * self.zoom)
     }
 

@@ -12,3 +12,4 @@
 
 pub(crate) mod panels;
 pub(crate) mod settings;
+pub(crate) mod viewer;

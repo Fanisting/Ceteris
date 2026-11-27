@@ -2089,6 +2089,25 @@
     "handover_unconfirmed": "运行中的 Ceteris 未确认打开请求，标签页或窗口可能已经创建。请先检查已有窗口，再决定是否重试；本次启动不会重复发送请求。"
   },
   "ceteris": {
+    "files": {
+      "copy_name": "复制文件名",
+      "copy_contents": "复制内容",
+      "too_large_to_copy": "文件太大，不能复制",
+      "close": "关闭文件",
+      "more": "+{count}",
+      "zoom_in": "放大",
+      "zoom_out": "缩小",
+      "zoom_fit": "适应窗格",
+      "new_file": "新建文件",
+      "new_file_name": "输入文件名，按 Enter",
+      "new_file_in": "在 {folder} 中新建文件",
+      "name_invalid": "这个名字不能用作文件名。",
+      "name_taken": "已有同名的文件或文件夹。",
+      "create_failed": "无法创建文件：{error}",
+      "open_in_explorer": "在文件资源管理器中打开",
+      "pin": "固定到顶部",
+      "pins_unreadable": "无法读取固定的文件夹；重新固定会开始一个新列表。"
+    },
     "settings": {
       "title": "Ceteris",
       "search_terms": "Ceteris 功能 设置"

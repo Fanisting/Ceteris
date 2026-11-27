@@ -231,6 +231,10 @@ enum WorkspaceTab {
         view: Entity<crate::gpui_shell::code_tab::CodeTabView>,
         _subscription: Subscription,
     },
+    /// PDF tab: the Ceteris MuPDF viewer (`gpui_shell/ceteris/pdf`).
+    Pdf {
+        view: Entity<crate::gpui_shell::ceteris::pdf::PdfView>,
+    },
 }
 
 /// Temporary reader focus state. It belongs to the active document session,

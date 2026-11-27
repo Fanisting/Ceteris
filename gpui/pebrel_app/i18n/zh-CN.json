@@ -2092,6 +2092,29 @@
     "settings": {
       "title": "Ceteris",
       "search_terms": "Ceteris 功能 设置"
+    },
+    "pdf": {
+      "find_placeholder": "在 PDF 中查找",
+      "find_previous": "上一个",
+      "find_next": "下一个",
+      "find_close": "关闭查找",
+      "find_count": "{current}/{total}",
+      "find_broken_pages": "有 {count} 页无法搜索。",
+      "find": "查找",
+      "mode_scroll": "滚动",
+      "mode_slides": "幻灯片",
+      "zoom_in": "放大",
+      "zoom_out": "缩小",
+      "fit_width": "适合宽度",
+      "previous_page": "上一页",
+      "next_page": "下一页",
+      "page_count": "{page} / {total}",
+      "opening": "正在打开…",
+      "open_failed": "无法打开 {name}：{error}",
+      "retry": "重试",
+      "refresh_failed": "无法刷新，显示的是旧版本。点击重试。{error}",
+      "page_broken": "第 {page} 页无法显示：{error}",
+      "no_pages": "这个 PDF 没有页面。"
     }
   }
 }

@@ -77,6 +77,11 @@ optional = true
 version = "0.3"
 optional = true
 
+# PDF engine of the Ceteris PDF viewer (MuPDF built from source, AGPL); GPUI shell only.
+[dependencies.ceteris_mupdf]
+path = "../ceteris_mupdf"
+optional = true
+
 [dependencies.pebrel-completions]
 path = "../pebrel-completions"
 version = "2.5.0"
@@ -361,6 +366,7 @@ gpui-shell = [
     "dep:gpui-component-assets",
     "dep:pebrel-split",
     "dep:futures",
+    "dep:ceteris_mupdf",
 ]
 # 真实 GPUI hitbox / 鼠标路由测试显式启用；不能放进 dev-dependencies，
 # 否则不带 gpui-shell 的默认 `cargo test -p pebrel` 也会编译整棵 GPUI。

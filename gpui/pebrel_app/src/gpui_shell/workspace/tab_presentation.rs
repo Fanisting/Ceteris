@@ -58,6 +58,7 @@ impl NebulaWorkspace {
                 .text(crate::i18n::Message::CommonSettings)
                 .into(),
             WorkspaceTab::Image { view } => view.read(cx).title.clone().into(),
+            WorkspaceTab::Pdf { view } => view.read(cx).title().into(),
             WorkspaceTab::Document { view, .. } => view.read(cx).tab_title().into(),
             WorkspaceTab::Code { view, .. } => view.read(cx).tab_title(cx).into(),
             tab @ WorkspaceTab::Terminal { .. } => {
@@ -118,6 +119,9 @@ impl NebulaWorkspace {
                 },
                 WorkspaceTab::Image { view } => {
                     Some(crate::display::side_panel::file_type_icon(&view.read(cx).title))
+                },
+                WorkspaceTab::Pdf { view } => {
+                    Some(crate::display::side_panel::file_type_icon(&view.read(cx).title()))
                 },
                 _ => None,
             });

@@ -6359,6 +6359,7 @@ dependencies = [
  "ashpd",
  "base64 0.22.1",
  "bitflags 2.13.0",
+ "ceteris_mupdf",
  "chematic-depict",
  "chematic-smiles",
  "chrono",

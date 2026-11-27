@@ -2092,6 +2092,29 @@
     "settings": {
       "title": "Ceteris",
       "search_terms": "Ceteris features settings"
+    },
+    "pdf": {
+      "find_placeholder": "Find in PDF",
+      "find_previous": "Previous match",
+      "find_next": "Next match",
+      "find_close": "Close find",
+      "find_count": "{current}/{total}",
+      "find_broken_pages": "{count} pages could not be searched.",
+      "find": "Find",
+      "mode_scroll": "Scroll",
+      "mode_slides": "Slides",
+      "zoom_in": "Zoom in",
+      "zoom_out": "Zoom out",
+      "fit_width": "Fit width",
+      "previous_page": "Previous page",
+      "next_page": "Next page",
+      "page_count": "{page} / {total}",
+      "opening": "Opening…",
+      "open_failed": "Cannot open {name}: {error}",
+      "retry": "Try again",
+      "refresh_failed": "Cannot refresh; the shown version is older. Click to try again. {error}",
+      "page_broken": "Page {page} cannot be shown: {error}",
+      "no_pages": "This PDF has no pages."
     }
   }
 }

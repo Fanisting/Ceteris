@@ -16,3 +16,5 @@
 /// `gpui_shell/ceteris/panels.rs`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct PanelId(pub &'static str);
+
+pub(crate) mod pdf;

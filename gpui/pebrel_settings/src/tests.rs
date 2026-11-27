@@ -40,11 +40,12 @@ fn pane_preferences_round_trip_and_allow_a_missing_mouse_override() {
 }
 
 #[test]
-fn empty_quick_terminal_hotkey_is_distinct_from_an_unset_preference() {
+fn empty_quick_terminal_hotkey_is_the_ceteris_default() {
     let unset = RuntimeSettings::from_raw(&RawSettings::from_text("theme=Nord\n"));
     let cleared = RuntimeSettings::from_raw(&RawSettings::from_text("quick_terminal_hotkey=\n"));
-    assert_eq!(unset.quick_terminal_hotkey, DEFAULT_QUICK_TERMINAL_HOTKEY);
+    assert_eq!(unset.quick_terminal_hotkey, "", "Ceteris: no global hotkey by default");
     assert_eq!(cleared.quick_terminal_hotkey, "");
+    assert_ne!(DEFAULT_QUICK_TERMINAL_HOTKEY, "", "the keymap editor still offers Ctrl+`");
 }
 use super::*;
 
@@ -226,7 +227,7 @@ fn defaults_when_file_content_is_absent_or_junk() {
     assert_eq!(settings.font_family_cjk, None);
     assert_eq!(settings.ui_font_family, None);
     assert_eq!(settings.ui_font_size_px, None);
-    assert!(!settings.copy_on_select);
+    assert!(settings.copy_on_select, "Ceteris copies on select by default");
     assert!(settings.multiline_paste_confirm, "多行粘贴确认默认开（上游兼容）");
     assert!(settings.tab_close_visible, "标签关闭按钮默认可见（上游兼容）");
     assert!(!settings.static_tab_titles, "标签标题默认跟随 AI 任务标题（上游行为）");
@@ -243,7 +244,7 @@ fn defaults_when_file_content_is_absent_or_junk() {
     assert_eq!(settings.windowing_behavior, WindowingBehaviorName::UseAnyExisting);
     assert_eq!(settings.cell_width_mode, CellWidthModeName::Compact);
     assert!(!settings.fetch);
-    assert!(!settings.keep_session);
+    assert!(settings.keep_session, "Ceteris: closing a window keeps its sessions");
     assert!(!settings.silent_start);
     assert!(settings.restore_session);
     assert!(settings.resume_ai);
@@ -257,7 +258,7 @@ fn defaults_when_file_content_is_absent_or_junk() {
     assert!(!RuntimeSettings::from_raw(&RawSettings::from_text("panel_resize=0\n")).panel_resize);
     assert_eq!(settings.sidebar_width, DEFAULT_SIDEBAR_WIDTH);
     assert_eq!(settings.ssh_proxy_mode, ProxyModeName::Off);
-    assert_eq!(settings.quick_terminal_hotkey, DEFAULT_QUICK_TERMINAL_HOTKEY);
+    assert_eq!(settings.quick_terminal_hotkey, "", "Ceteris: no global hotkey by default");
     assert_eq!(settings.bell, BellModeName::Both);
 }
 

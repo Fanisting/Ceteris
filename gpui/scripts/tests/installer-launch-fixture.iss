@@ -43,7 +43,7 @@ var
   ErrorCode: Integer;
   Report: AnsiString;
 begin
-  Check(SetPebrelLaunchEnvironmentValue('PEBREL_LAUNCH_FIXTURE_REPORT', Root + '\child.txt'),
+  Check(SetPebrelLaunchEnvironmentValue('CETERIS_LAUNCH_FIXTURE_REPORT', Root + '\child.txt'),
     'set child report path');
   Check(Exec(Root + '\dpi-child.exe', Parameters, Root, SW_HIDE,
     ewWaitUntilTerminated, ErrorCode), 'start native DPI reporter');
@@ -68,7 +68,7 @@ begin
   end;
   if IsRunEntryFixture then begin
     Check(SetPebrelLaunchEnvironmentValue('__COMPAT_LAYER', 'HighDpiAware'), 'set Run entry layer');
-    Check(SetPebrelLaunchEnvironmentValue('PEBREL_LAUNCH_FIXTURE_REPORT', Root + '\child.txt'), 'set Run entry report');
+    Check(SetPebrelLaunchEnvironmentValue('CETERIS_LAUNCH_FIXTURE_REPORT', Root + '\child.txt'), 'set Run entry report');
     if FileExists(Root + '\child.txt') then
       Check(DeleteFile(Root + '\child.txt'), 'remove stale child report');
     Result := True;

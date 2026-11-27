@@ -460,7 +460,7 @@ mod tests {
         }
     }
     fn fixtures() -> std::path::PathBuf {
-        std::env::var_os("PEBREL_MEDIA_FIXTURE_DIR").map(PathBuf::from).unwrap_or_else(|| {
+        std::env::var_os("CETERIS_MEDIA_FIXTURE_DIR").map(PathBuf::from).unwrap_or_else(|| {
             Path::new(env!("CARGO_MANIFEST_DIR"))
                 .join("../pebrel_app/tests/fixtures/background-gif")
         })

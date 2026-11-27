@@ -8,17 +8,17 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 #[test]
-#[ignore = "requires a native desktop and an isolated PEBREL_CURSOR_QA_DIR/config"]
+#[ignore = "requires a native desktop and an isolated CETERIS_CURSOR_QA_DIR/config"]
 fn native_cursor_motion_menu_keeps_all_choices_visible() {
-    let output = PathBuf::from(std::env::var_os("PEBREL_CURSOR_QA_DIR").expect("QA output"));
+    let output = PathBuf::from(std::env::var_os("CETERIS_CURSOR_QA_DIR").expect("QA output"));
     assert!(output.is_absolute());
     assert_eq!(
-        std::env::var_os("PEBREL_CONFIG_DIR").map(PathBuf::from),
+        std::env::var_os("CETERIS_CONFIG_DIR").map(PathBuf::from),
         Some(output.join("config"))
     );
-    let theme = std::env::var("PEBREL_CURSOR_QA_THEME").unwrap_or_else(|_| "Nord".into());
+    let theme = std::env::var("CETERIS_CURSOR_QA_THEME").unwrap_or_else(|_| "Nord".into());
     let theme = ThemeName::from_prompt_name(&theme).expect("built-in theme");
-    let chinese = std::env::var("PEBREL_CURSOR_QA_LANGUAGE").is_ok_and(|value| value == "zh-CN");
+    let chinese = std::env::var("CETERIS_CURSOR_QA_LANGUAGE").is_ok_and(|value| value == "zh-CN");
     let expected_language =
         if chinese { crate::display::UiLanguage::ZhCn } else { crate::display::UiLanguage::EnUs };
     let ready = output.join("ready.json");

@@ -105,7 +105,7 @@ fn parse_antigravity_hook(
             body[k] = v.clone();
         }
     }
-    let wire = format!("nebula-hook/1 source=antigravity pane=5 event={event}\n{body}");
+    let wire = format!("ceteris-hook/1 source=antigravity pane=5 event={event}\n{body}");
     parse_envelope(wire.as_bytes()).map(|mut parsed| {
         parsed.agent_pid = pid;
         parsed
@@ -291,7 +291,7 @@ fn antigravity_forked_subagents_are_rejected_on_cold_start_and_after_parent_evic
 #[test]
 fn antigravity_explicit_subagent_markers_and_untrusted_paths_are_handled_safely() {
     let parse_both = |body: Value| {
-        let wire = format!("nebula-hook/1 source=antigravity pane=5 event=session-start\n{body}");
+        let wire = format!("ceteris-hook/1 source=antigravity pane=5 event=session-start\n{body}");
         (parse_envelope(wire.as_bytes()), parse_remote_envelope(wire.as_bytes(), Some(5)))
     };
 
@@ -337,7 +337,7 @@ fn antigravity_explicit_subagent_markers_and_untrusted_paths_are_handled_safely(
     let trusted_transcript =
         write_antigravity_transcript(&trusted_brain, sub_id, "SYSTEM", "SYSTEM_MESSAGE");
     let wire = format!(
-        "nebula-hook/1 source=antigravity pane=5 event=session-start\n{}",
+        "ceteris-hook/1 source=antigravity pane=5 event=session-start\n{}",
         json!({"conversationId": sub_id, "transcriptPath": trusted_transcript.to_str().unwrap()})
     );
 
@@ -369,7 +369,7 @@ fn antigravity_probe_enforces_regular_files_and_ancestor_link_policy() {
             "conversationId": dir_id,
             "artifactDirectoryPath": brain.join(dir_id).to_str().unwrap(),
         });
-        let wire = format!("nebula-hook/1 source=antigravity pane=5 event=session-start\n{body}");
+        let wire = format!("ceteris-hook/1 source=antigravity pane=5 event=session-start\n{body}");
         assert!(parse_envelope(wire.as_bytes()).is_none());
     });
 
@@ -387,7 +387,7 @@ fn antigravity_probe_enforces_regular_files_and_ancestor_link_policy() {
                 "transcriptPath": sym_transcript.to_str().unwrap(),
             });
             let wire =
-                format!("nebula-hook/1 source=antigravity pane=5 event=session-start\n{body}");
+                format!("ceteris-hook/1 source=antigravity pane=5 event=session-start\n{body}");
             assert!(
                 parse_envelope(wire.as_bytes()).is_none(),
                 "symlinked transcript must remain unverified instead of reading target"
@@ -415,7 +415,7 @@ fn antigravity_probe_enforces_regular_files_and_ancestor_link_policy() {
                     "artifactDirectoryPath": brain_link.join(link_conv).to_str().unwrap(),
                 });
                 let wire =
-                    format!("nebula-hook/1 source=antigravity pane=5 event=session-start\n{body}");
+                    format!("ceteris-hook/1 source=antigravity pane=5 event=session-start\n{body}");
                 assert!(
                     parse_envelope(wire.as_bytes()).is_none(),
                     "symlinked trusted brain root itself must be rejected"
@@ -442,7 +442,7 @@ fn antigravity_probe_enforces_regular_files_and_ancestor_link_policy() {
                     "artifactDirectoryPath": ancestor_brain.join(link_conv).to_str().unwrap(),
                 });
                 let wire =
-                    format!("nebula-hook/1 source=antigravity pane=5 event=session-start\n{body}");
+                    format!("ceteris-hook/1 source=antigravity pane=5 event=session-start\n{body}");
                 assert!(
                     parse_envelope(wire.as_bytes()).is_none(),
                     "symlinked ancestor above trusted brain root must be rejected"
@@ -470,7 +470,7 @@ fn antigravity_probe_enforces_regular_files_and_ancestor_link_policy() {
                 "transcriptPath": fifo_path.to_str().unwrap(),
             });
             let wire =
-                format!("nebula-hook/1 source=antigravity pane=5 event=session-start\n{body}");
+                format!("ceteris-hook/1 source=antigravity pane=5 event=session-start\n{body}");
             assert!(parse_envelope(wire.as_bytes()).is_none());
         });
         assert!(started.elapsed() < Duration::from_millis(500), "FIFO open must never block");
@@ -730,7 +730,7 @@ fn antigravity_confirmed_foreground_finishes_after_brain_exceeds_scan_limit() {
         {
             let _paused = PausedProbe::new();
             let wire = format!(
-                "nebula-hook/1 source=antigravity pane=5 event=session-start\n{}",
+                "ceteris-hook/1 source=antigravity pane=5 event=session-start\n{}",
                 json!({"conversationId": root_id})
             );
             let mut start = parse_envelope(wire.as_bytes()).expect("pathless foreground start");

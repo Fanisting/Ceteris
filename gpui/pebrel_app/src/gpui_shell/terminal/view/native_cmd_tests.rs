@@ -634,7 +634,7 @@ fn native_nested_prompt_keeps_outer_run_and_agent_identity(cx: &mut TestAppConte
         assert_eq!(view.sidebar_activity(), SidebarActivity::Running);
         view.running_program = Some("pi".into());
         let hook = crate::ai_hook::parse_remote_envelope(
-            b"nebula-hook/1 source=pi pane=42\n{\"kind\":\"prompt\",\"session_id\":\"nested\",\"bridge_sequence\":1}",
+            b"ceteris-hook/1 source=pi pane=42\n{\"kind\":\"prompt\",\"session_id\":\"nested\",\"bridge_sequence\":1}",
             Some(42),
         ).unwrap();
         view.handle_ai_hook(&hook, cx);

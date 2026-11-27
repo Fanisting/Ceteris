@@ -11,10 +11,10 @@
 //! center), on top of the taskbar flash. Unlike launchers that ask the user to
 //! hand-edit hook scripts into each CLI's config — Pebrel needs ZERO user
 //! setup: AI CLIs already ring BEL when a turn ends, so the toast fires off
-//! that signal out of the box. Toast identity comes from a "Pebrel" AUMID
+//! that signal out of the box. Toast identity comes from a "Ceteris" AUMID
 //! registered under `HKCU\Software\Classes\AppUserModelId` (the documented
 //! registry route for unpackaged apps — no COM, no Start-menu shortcut, no
-//! installer), so banners read "Pebrel" instead of "Windows PowerShell".
+//! installer), so banners read "Ceteris" instead of "Windows PowerShell".
 //!
 //! Delivery discipline: GPUI macOS delivery uses its asynchronous native service;
 //! other toast RPCs run on a throwaway thread so a slow or
@@ -111,9 +111,9 @@ pub enum Notification {
     /// Free-text notification from a program (OSC 9). Claude
     /// Code emits these (with the turn's actual message) when its notif
     /// channel is `iterm2`/`iterm2_with_bell`. Carries the tracked program
-    /// name so the toast is titled "claude" instead of "Pebrel".
+    /// name so the toast is titled "claude" instead of "Ceteris".
     Text { body: String, program: Option<String> },
-    /// Typed AI-CLI turn event delivered through the `pebrel-hook` pipe
+    /// Typed AI-CLI turn event delivered through the `ceteris-hook` pipe
     /// (claude hooks / codex notify — see `ai_hook`). `attention` means the
     /// CLI needs the user NOW (permission prompt / idle reminder) rather
     /// than "turn finished".
@@ -230,7 +230,7 @@ impl Notification {
         program.is_some_and(|program| crate::ai_agents::AgentKind::parse(program).is_some())
     }
 
-    /// Toast title + body. Title names the source ("Pebrel" or the program);
+    /// Toast title + body. Title names the source ("Ceteris" or the program);
     /// body carries the human detail, bounded to a glanceable length.
     pub(crate) fn toast_text(&self) -> (String, String) {
         let (title, body) = self.raw_toast_text();
@@ -659,7 +659,7 @@ mod delivery_tests {
         let payload = serde_json::json!({
             "kind": "done", "stop_reason": reason, "message": message,
         });
-        let envelope = format!("nebula-hook/1 source=pi pane=12\n{payload}");
+        let envelope = format!("ceteris-hook/1 source=pi pane=12\n{payload}");
         crate::ai_hook::parse_remote_envelope(envelope.as_bytes(), Some(12)).unwrap()
     }
 
@@ -721,7 +721,7 @@ mod delivery_tests {
                 "kind": "done", "stop_reason": reason,
                 "background_tasks": [{"type": "local_bash", "status": "running"}],
             });
-            let wire = format!("nebula-hook/1 source=pi pane=12\n{payload}");
+            let wire = format!("ceteris-hook/1 source=pi pane=12\n{payload}");
             let event = crate::ai_hook::parse_remote_envelope(wire.as_bytes(), Some(12)).unwrap();
             assert_eq!(event.active_background_tasks(), 1);
             assert!(Notification::from_ai_hook(&event, None, false).is_none(), "{reason}");
@@ -843,7 +843,7 @@ mod delivery_tests {
             if let Some(reason) = reason {
                 payload["stop_reason"] = reason.into();
             }
-            let wire = format!("nebula-hook/1 source=pi\n{payload}");
+            let wire = format!("ceteris-hook/1 source=pi\n{payload}");
             let event = crate::ai_hook::parse_remote_envelope(wire.as_bytes(), Some(1)).unwrap();
             let note = Notification::from_ai_hook(&event, None, false).unwrap();
             assert_eq!(

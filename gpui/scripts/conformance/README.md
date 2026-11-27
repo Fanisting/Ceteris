@@ -2,7 +2,7 @@
 
 This standard-library-only suite checks user-visible behavior through Nebula's
 public Runtime API. It launches one isolated application process with a private
-`NEBULA_CONFIG_DIR`, talks to its loopback TCP JSONL endpoint, and only stops
+`CETERIS_CONFIG_DIR`, talks to its loopback TCP JSONL endpoint, and only stops
 the process it launched.
 
 The cases run in this order:
@@ -36,7 +36,7 @@ are accepted.
 
 ```powershell
 python scripts/conformance/run.py `
-  --app target/debug/pebrel.exe `
+  --app target/debug/ceteris.exe `
   --platform windows-x86_64 `
   --output dist/conformance/windows-report.json
 ```
@@ -87,7 +87,7 @@ comparison.
 ## Protocol Boundary
 
 All operating systems publish the same discovery record in
-`<NEBULA_CONFIG_DIR>/runtime.port`. It contains a loopback TCP port and token.
+`<CETERIS_CONFIG_DIR>/runtime.port`. It contains a loopback TCP port and token.
 Each connection sends one UTF-8 JSON request line using protocol
 `nebula.runtime` version 1 and reads one response line. This suite deliberately
 does not use Windows named pipes or Unix-domain sockets because Nebula's actual

@@ -173,7 +173,8 @@ pub(super) fn trace_enter(ks: &Keystroke, mode: &TermMode, bytes: &[u8]) {
         return;
     }
     static ENABLED: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    if !*ENABLED.get_or_init(|| std::env::var("NEBULA_TRACE_ENTER").is_ok_and(|value| value == "1"))
+    if !*ENABLED
+        .get_or_init(|| std::env::var("CETERIS_TRACE_ENTER").is_ok_and(|value| value == "1"))
     {
         return;
     }

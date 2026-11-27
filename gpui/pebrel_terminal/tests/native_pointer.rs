@@ -41,7 +41,7 @@ if (Test-PebrelPointerBinding) {{ throw 'Unsupported Vi map was advertised' }}
 "#
     );
     let program =
-        std::env::var_os("PEBREL_TEST_POWERSHELL").unwrap_or_else(|| "powershell.exe".into());
+        std::env::var_os("CETERIS_TEST_POWERSHELL").unwrap_or_else(|| "powershell.exe".into());
     let output = std::process::Command::new(program)
         .args(["-NoLogo", "-NoProfile", "-NonInteractive", "-Command", &command])
         .env("POWERSHELL_TELEMETRY_OPTOUT", "1")

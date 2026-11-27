@@ -79,8 +79,8 @@ var
 begin
   OldDir := Root + '\move\Nebula Terminal';
   NewDir := Root + '\move\Pebrel';
-  WriteFixtureFile(OldDir, 'nebula.exe');
-  WriteFixtureFile(OldDir, 'runtime\nebula-hook.exe');
+  WriteFixtureFile(OldDir, 'ceteris.exe');
+  WriteFixtureFile(OldDir, 'runtime\ceteris-hook.exe');
   WriteFixtureFile(OldDir, 'runtime\conpty.dll');
   WriteFixtureFile(OldDir, 'docs\CHANGELOG.md');
   WriteFixtureFile(OldDir, 'data\nebula.toml');
@@ -88,30 +88,30 @@ begin
   WriteFixtureFile(OldDir, 'docs\custom.md');
   WriteFixtureFile(OldDir, 'unins003.exe');
   WriteFixtureFile(OldDir, 'unins003.dat');
-  WriteFixtureFile(NewDir, 'pebrel.exe');
+  WriteFixtureFile(NewDir, 'ceteris.exe');
   RemoveLegacyPayload(OldDir, NewDir, OldDir + '\unins003.exe');
-  Check(not FileExists(OldDir + '\nebula.exe'), 'old executable removed');
-  Check(not FileExists(OldDir + '\runtime\nebula-hook.exe'), 'old helper removed');
+  Check(not FileExists(OldDir + '\ceteris.exe'), 'old executable removed');
+  Check(not FileExists(OldDir + '\runtime\ceteris-hook.exe'), 'old helper removed');
   Check(not FileExists(OldDir + '\unins003.dat'), 'only registered old uninstall log removed');
   Check(FileExists(OldDir + '\data\nebula.toml'), 'configuration preserved');
   Check(FileExists(OldDir + '\notes.txt'), 'unknown root file preserved');
   Check(FileExists(OldDir + '\docs\custom.md'), 'unknown child file preserved');
-  Check(FileExists(NewDir + '\pebrel.exe'), 'new executable preserved');
+  Check(FileExists(NewDir + '\ceteris.exe'), 'new executable preserved');
   RemoveLegacyPayload(OldDir, NewDir, OldDir + '\unins003.exe');
   Check(FileExists(OldDir + '\data\nebula.toml'), 'retry is idempotent');
 
   OldDir := Root + '\custom';
-  WriteFixtureFile(OldDir, 'nebula.exe');
-  WriteFixtureFile(OldDir, 'runtime\nebula-hook.exe');
-  WriteFixtureFile(OldDir, 'pebrel.exe');
-  WriteFixtureFile(OldDir, 'runtime\pebrel-hook.exe');
+  WriteFixtureFile(OldDir, 'ceteris.exe');
+  WriteFixtureFile(OldDir, 'runtime\ceteris-hook.exe');
+  WriteFixtureFile(OldDir, 'ceteris.exe');
+  WriteFixtureFile(OldDir, 'runtime\ceteris-hook.exe');
   WriteFixtureFile(OldDir, 'runtime\conpty.dll');
   WriteFixtureFile(OldDir, 'docs\CHANGELOG.md');
   WriteFixtureFile(OldDir, 'unins000.dat');
   RemoveLegacyPayload(OldDir, OldDir, OldDir + '\unins000.exe');
-  Check(not FileExists(OldDir + '\nebula.exe'), 'in-place rename removes old executable');
-  Check(FileExists(OldDir + '\pebrel.exe'), 'in-place rename preserves new executable');
-  Check(FileExists(OldDir + '\runtime\pebrel-hook.exe'), 'in-place rename preserves new helper');
+  Check(not FileExists(OldDir + '\ceteris.exe'), 'in-place rename removes old executable');
+  Check(FileExists(OldDir + '\ceteris.exe'), 'in-place rename preserves new executable');
+  Check(FileExists(OldDir + '\runtime\ceteris-hook.exe'), 'in-place rename preserves new helper');
   Check(FileExists(OldDir + '\runtime\conpty.dll'), 'in-place rename preserves shared runtime');
   Check(FileExists(OldDir + '\docs\CHANGELOG.md'), 'in-place rename preserves current documentation');
   Check(FileExists(OldDir + '\unins000.dat'), 'in-place upgrade keeps the appended uninstall log');
@@ -124,8 +124,8 @@ var
   Handle: LongWord;
 begin
   OldDir := Root + '\locked';
-  WriteFixtureFile(OldDir, 'nebula.exe');
-  Handle := FixtureOpenFile(OldDir + '\nebula.exe', $80000000, 0, 0, 3, 0, 0);
+  WriteFixtureFile(OldDir, 'ceteris.exe');
+  Handle := FixtureOpenFile(OldDir + '\ceteris.exe', $80000000, 0, 0, 3, 0, 0);
   Check(Handle <> $FFFFFFFF, 'lock fixture executable');
   Failed := False;
   try
@@ -138,9 +138,9 @@ begin
     FixtureCloseHandle(Handle);
   end;
   Check(Failed, 'locked old executable produces an error');
-  Check(FileExists(OldDir + '\nebula.exe'), 'locked file remains intact');
+  Check(FileExists(OldDir + '\ceteris.exe'), 'locked file remains intact');
   RemoveLegacyPayload(OldDir, Root + '\new', '');
-  Check(not FileExists(OldDir + '\nebula.exe'), 'retry succeeds after unlocking');
+  Check(not FileExists(OldDir + '\ceteris.exe'), 'retry succeeds after unlocking');
 
   Failed := False;
   try
@@ -151,12 +151,12 @@ begin
   Check(Failed, 'relative path cannot escape the old installation');
   Failed := False;
   try
-    RemoveLegacyFile(Root + '\linked-install', 'nebula.exe');
+    RemoveLegacyFile(Root + '\linked-install', 'ceteris.exe');
   except
     Failed := True;
   end;
   Check(Failed, 'linked directory is rejected');
-  Check(FileExists(Root + '\link-target\nebula.exe'), 'linked target file is preserved');
+  Check(FileExists(Root + '\link-target\ceteris.exe'), 'linked target file is preserved');
   Check(IsExecutableRunning(ExpandConstant('{srcexe}')), 'running executable is detected without termination');
   Check(not IsExecutableRunning(Root + '\not-running.exe'), 'absent executable does not block installation');
 end;
@@ -166,12 +166,12 @@ var
   Shell, Shortcut: Variant;
   OldExe, NewExe, OldLink, NewLink: string;
 begin
-  OldExe := Root + '\shortcuts\nebula.exe';
-  NewExe := Root + '\shortcuts\pebrel.exe';
+  OldExe := Root + '\shortcuts\ceteris.exe';
+  NewExe := Root + '\shortcuts\ceteris.exe';
   OldLink := Root + '\shortcuts\Nebula Terminal.lnk';
   NewLink := Root + '\shortcuts\Pebrel.lnk';
-  WriteFixtureFile(Root, 'shortcuts\nebula.exe');
-  WriteFixtureFile(Root, 'shortcuts\pebrel.exe');
+  WriteFixtureFile(Root, 'shortcuts\ceteris.exe');
+  WriteFixtureFile(Root, 'shortcuts\ceteris.exe');
   Shell := CreateOleObject('WScript.Shell');
   Shortcut := Shell.CreateShortcut(OldLink);
   Shortcut.TargetPath := OldExe;
@@ -226,8 +226,8 @@ var
   Failed: Boolean;
 begin
   RegistryRoot := 'Software\PebrelTestFixtures\' + ExtractFileName(Root);
-  Executable := Root + '\Program Files\pebrel.exe';
-  ForeignCommand := '"D:\other\pebrel.exe" --gpui --shell "wsl:Other" --working-directory "%1"';
+  Executable := Root + '\Program Files\ceteris.exe';
+  ForeignCommand := '"D:\other\ceteris.exe" --gpui --shell "wsl:Other" --working-directory "%1"';
   try
     for Index := 0 to 1 do begin
       ShellRoot := RegistryRoot + '\root' + IntToStr(Index);

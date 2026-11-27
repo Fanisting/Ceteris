@@ -7,7 +7,7 @@ def run(ctx: ConformanceContext) -> dict[str, object]:
     # This intentionally uses non-ASCII text: the case verifies the UTF-8
     # request -> PTY -> terminal-grid path. Native IME composition needs a GUI
     # automation layer and is not claimed here.
-    text = "NEBULA_CJK_跨平台终端"
+    text = "CETERIS_CJK_跨平台终端"
     ctx.prompt(text, submit=False)
     read = ctx.poll(
         # PowerShell's restored multi-line prompt can leave the input above the

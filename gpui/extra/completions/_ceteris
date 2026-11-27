@@ -1,8 +1,8 @@
-#compdef pebrel
+#compdef ceteris
 
 autoload -U is-at-least
 
-_pebrel() {
+_ceteris() {
     typeset -A opt_args
     typeset -a _arguments_options
     local ret=1
@@ -41,14 +41,14 @@ _pebrel() {
 '-V[Print version]' \
 '--version[Print version]' \
 '::directory -- Open a directory supplied by the desktop file manager:_files -/' \
-":: :_pebrel_commands" \
+":: :_ceteris_commands" \
 "*::: :->Pebrel" \
 && ret=0
     case $state in
     (Pebrel)
         words=($line[2] "${words[@]}")
         (( CURRENT += 1 ))
-        curcontext="${curcontext%:*:*}:pebrel-command-$line[2]:"
+        curcontext="${curcontext%:*:*}:ceteris-command-$line[2]:"
         case $line[2] in
             (predict)
 _arguments "${_arguments_options[@]}" : \
@@ -75,7 +75,7 @@ _arguments "${_arguments_options[@]}" : \
 '--pretty[Pretty-print one-shot JSON responses. Streaming subscriptions stay JSON Lines]' \
 '-h[Print help]' \
 '--help[Print help]' \
-":: :_pebrel__ctl_commands" \
+":: :_ceteris__ctl_commands" \
 "*::: :->ctl" \
 && ret=0
 
@@ -83,7 +83,7 @@ _arguments "${_arguments_options[@]}" : \
     (ctl)
         words=($line[1] "${words[@]}")
         (( CURRENT += 1 ))
-        curcontext="${curcontext%:*:*}:pebrel-ctl-command-$line[1]:"
+        curcontext="${curcontext%:*:*}:ceteris-ctl-command-$line[1]:"
         case $line[1] in
             (describe)
 _arguments "${_arguments_options[@]}" : \
@@ -469,7 +469,7 @@ settled\:"Any non-running terminal state"))' \
 ;;
 (help)
 _arguments "${_arguments_options[@]}" : \
-":: :_pebrel__ctl__help_commands" \
+":: :_ceteris__ctl__help_commands" \
 "*::: :->help" \
 && ret=0
 
@@ -477,7 +477,7 @@ _arguments "${_arguments_options[@]}" : \
     (help)
         words=($line[1] "${words[@]}")
         (( CURRENT += 1 ))
-        curcontext="${curcontext%:*:*}:pebrel-ctl-help-command-$line[1]:"
+        curcontext="${curcontext%:*:*}:ceteris-ctl-help-command-$line[1]:"
         case $line[1] in
             (describe)
 _arguments "${_arguments_options[@]}" : \
@@ -631,7 +631,7 @@ _arguments "${_arguments_options[@]}" : \
 _arguments "${_arguments_options[@]}" : \
 '-h[Print help]' \
 '--help[Print help]' \
-":: :_pebrel__window_commands" \
+":: :_ceteris__window_commands" \
 "*::: :->window" \
 && ret=0
 
@@ -639,7 +639,7 @@ _arguments "${_arguments_options[@]}" : \
     (window)
         words=($line[1] "${words[@]}")
         (( CURRENT += 1 ))
-        curcontext="${curcontext%:*:*}:pebrel-window-command-$line[1]:"
+        curcontext="${curcontext%:*:*}:ceteris-window-command-$line[1]:"
         case $line[1] in
             (close)
 _arguments "${_arguments_options[@]}" : \
@@ -647,12 +647,12 @@ _arguments "${_arguments_options[@]}" : \
 '--pretty[Pretty-print the JSON response. Output is JSON either way]' \
 '-h[Print help]' \
 '--help[Print help]' \
-':window -- Window id from `pebrel pane list`:_default' \
+':window -- Window id from `ceteris pane list`:_default' \
 && ret=0
 ;;
 (help)
 _arguments "${_arguments_options[@]}" : \
-":: :_pebrel__window__help_commands" \
+":: :_ceteris__window__help_commands" \
 "*::: :->help" \
 && ret=0
 
@@ -660,7 +660,7 @@ _arguments "${_arguments_options[@]}" : \
     (help)
         words=($line[1] "${words[@]}")
         (( CURRENT += 1 ))
-        curcontext="${curcontext%:*:*}:pebrel-window-help-command-$line[1]:"
+        curcontext="${curcontext%:*:*}:ceteris-window-help-command-$line[1]:"
         case $line[1] in
             (close)
 _arguments "${_arguments_options[@]}" : \
@@ -682,7 +682,7 @@ esac
 _arguments "${_arguments_options[@]}" : \
 '-h[Print help]' \
 '--help[Print help]' \
-":: :_pebrel__tab_commands" \
+":: :_ceteris__tab_commands" \
 "*::: :->tab" \
 && ret=0
 
@@ -690,7 +690,7 @@ _arguments "${_arguments_options[@]}" : \
     (tab)
         words=($line[1] "${words[@]}")
         (( CURRENT += 1 ))
-        curcontext="${curcontext%:*:*}:pebrel-tab-command-$line[1]:"
+        curcontext="${curcontext%:*:*}:ceteris-tab-command-$line[1]:"
         case $line[1] in
             (new)
 _arguments "${_arguments_options[@]}" : \
@@ -739,7 +739,7 @@ _arguments "${_arguments_options[@]}" : \
 ;;
 (help)
 _arguments "${_arguments_options[@]}" : \
-":: :_pebrel__tab__help_commands" \
+":: :_ceteris__tab__help_commands" \
 "*::: :->help" \
 && ret=0
 
@@ -747,7 +747,7 @@ _arguments "${_arguments_options[@]}" : \
     (help)
         words=($line[1] "${words[@]}")
         (( CURRENT += 1 ))
-        curcontext="${curcontext%:*:*}:pebrel-tab-help-command-$line[1]:"
+        curcontext="${curcontext%:*:*}:ceteris-tab-help-command-$line[1]:"
         case $line[1] in
             (new)
 _arguments "${_arguments_options[@]}" : \
@@ -781,7 +781,7 @@ esac
 _arguments "${_arguments_options[@]}" : \
 '-h[Print help]' \
 '--help[Print help]' \
-":: :_pebrel__pane_commands" \
+":: :_ceteris__pane_commands" \
 "*::: :->pane" \
 && ret=0
 
@@ -789,7 +789,7 @@ _arguments "${_arguments_options[@]}" : \
     (pane)
         words=($line[1] "${words[@]}")
         (( CURRENT += 1 ))
-        curcontext="${curcontext%:*:*}:pebrel-pane-command-$line[1]:"
+        curcontext="${curcontext%:*:*}:ceteris-pane-command-$line[1]:"
         case $line[1] in
             (list)
 _arguments "${_arguments_options[@]}" : \
@@ -808,7 +808,7 @@ _arguments "${_arguments_options[@]}" : \
 '--pretty[Pretty-print the JSON response. Output is JSON either way]' \
 '-h[Print help]' \
 '--help[Print help]' \
-':pane -- Pane id from `pebrel pane list`:_default' \
+':pane -- Pane id from `ceteris pane list`:_default' \
 && ret=0
 ;;
 (send)
@@ -821,7 +821,7 @@ _arguments "${_arguments_options[@]}" : \
 '--pretty[Pretty-print the JSON response. Output is JSON either way]' \
 '-h[Print help]' \
 '--help[Print help]' \
-':pane -- Pane id from `pebrel pane list`:_default' \
+':pane -- Pane id from `ceteris pane list`:_default' \
 '*::text -- The line to write. Several words are joined with single spaces, so both `send 17 "cargo test"` and `send 17 cargo test` work:_default' \
 && ret=0
 ;;
@@ -837,7 +837,7 @@ _arguments "${_arguments_options[@]}" : \
 '--pretty[Pretty-print the JSON response. Output is JSON either way]' \
 '-h[Print help]' \
 '--help[Print help]' \
-':pane -- Pane id from `pebrel pane list`:_default' \
+':pane -- Pane id from `ceteris pane list`:_default' \
 '*::text -- Literal text. Multiple words are joined with single spaces:_default' \
 && ret=0
 ;;
@@ -856,7 +856,7 @@ settled\:"Any non-running terminal state"))' \
 '--pretty[Pretty-print the JSON response. Output is JSON either way]' \
 '-h[Print help (see more with '\''--help'\'')]' \
 '--help[Print help (see more with '\''--help'\'')]' \
-':pane -- Pane id from `pebrel pane list`:_default' \
+':pane -- Pane id from `ceteris pane list`:_default' \
 && ret=0
 ;;
 (exec)
@@ -867,7 +867,7 @@ _arguments "${_arguments_options[@]}" : \
 '--pretty[Pretty-print the JSON response. Output is JSON either way]' \
 '-h[Print help]' \
 '--help[Print help]' \
-':pane -- Pane id from `pebrel pane list`; its current cwd and local environment are reused:_default' \
+':pane -- Pane id from `ceteris pane list`; its current cwd and local environment are reused:_default' \
 '*::argv -- Program and arguments. `--` is required so child flags cannot be parsed by Pebrel:_default' \
 && ret=0
 ;;
@@ -878,7 +878,7 @@ _arguments "${_arguments_options[@]}" : \
 '--pretty[Pretty-print the JSON response. Output is JSON either way]' \
 '-h[Print help]' \
 '--help[Print help]' \
-':pane -- Pane id from `pebrel pane list`:_default' \
+':pane -- Pane id from `ceteris pane list`:_default' \
 && ret=0
 ;;
 (zoom)
@@ -889,7 +889,7 @@ _arguments "${_arguments_options[@]}" : \
 '--pretty[Pretty-print the JSON response. Output is JSON either way]' \
 '-h[Print help]' \
 '--help[Print help]' \
-':pane -- Pane id from `pebrel pane list`:_default' \
+':pane -- Pane id from `ceteris pane list`:_default' \
 && ret=0
 ;;
 (resize)
@@ -899,13 +899,13 @@ _arguments "${_arguments_options[@]}" : \
 '--pretty[Pretty-print the JSON response. Output is JSON either way]' \
 '-h[Print help]' \
 '--help[Print help]' \
-':pane -- Pane id from `pebrel pane list`:_default' \
+':pane -- Pane id from `ceteris pane list`:_default' \
 ':ratio -- Desired share of the pane'\''s direct parent split, from 0.05 through 0.95:_default' \
 && ret=0
 ;;
 (help)
 _arguments "${_arguments_options[@]}" : \
-":: :_pebrel__pane__help_commands" \
+":: :_ceteris__pane__help_commands" \
 "*::: :->help" \
 && ret=0
 
@@ -913,7 +913,7 @@ _arguments "${_arguments_options[@]}" : \
     (help)
         words=($line[1] "${words[@]}")
         (( CURRENT += 1 ))
-        curcontext="${curcontext%:*:*}:pebrel-pane-help-command-$line[1]:"
+        curcontext="${curcontext%:*:*}:ceteris-pane-help-command-$line[1]:"
         case $line[1] in
             (list)
 _arguments "${_arguments_options[@]}" : \
@@ -967,7 +967,7 @@ esac
 _arguments "${_arguments_options[@]}" : \
 '-h[Print help]' \
 '--help[Print help]' \
-":: :_pebrel__agent_commands" \
+":: :_ceteris__agent_commands" \
 "*::: :->agent" \
 && ret=0
 
@@ -975,7 +975,7 @@ _arguments "${_arguments_options[@]}" : \
     (agent)
         words=($line[1] "${words[@]}")
         (( CURRENT += 1 ))
-        curcontext="${curcontext%:*:*}:pebrel-agent-command-$line[1]:"
+        curcontext="${curcontext%:*:*}:ceteris-agent-command-$line[1]:"
         case $line[1] in
             (list)
 _arguments "${_arguments_options[@]}" : \
@@ -996,7 +996,7 @@ _arguments "${_arguments_options[@]}" : \
 '--pretty[Pretty-print the JSON response. Output is JSON either way]' \
 '-h[Print help]' \
 '--help[Print help]' \
-':agent -- Agent name or stable id from `pebrel agent list`:_default' \
+':agent -- Agent name or stable id from `ceteris agent list`:_default' \
 '*::text -- The task itself. Several words are joined with single spaces, so both `send codex "fix login"` and `send codex fix login` work:_default' \
 && ret=0
 ;;
@@ -1007,7 +1007,7 @@ _arguments "${_arguments_options[@]}" : \
 '--pretty[Pretty-print the JSON response. Output is JSON either way]' \
 '-h[Print help]' \
 '--help[Print help]' \
-':agent -- Agent name or stable id from `pebrel agent list`:_default' \
+':agent -- Agent name or stable id from `ceteris agent list`:_default' \
 '*::text -- The delegated task. Several words are joined with single spaces:_default' \
 && ret=0
 ;;
@@ -1023,7 +1023,7 @@ _arguments "${_arguments_options[@]}" : \
 '--pretty[Pretty-print the JSON response. Output is JSON either way]' \
 '-h[Print help]' \
 '--help[Print help]' \
-':agent -- Agent name or stable id from `pebrel agent list`:_default' \
+':agent -- Agent name or stable id from `ceteris agent list`:_default' \
 '*::text -- Literal text. Multiple words are joined with single spaces:_default' \
 && ret=0
 ;;
@@ -1035,7 +1035,7 @@ _arguments "${_arguments_options[@]}" : \
 '--pretty[Pretty-print the JSON response. Output is JSON either way]' \
 '-h[Print help]' \
 '--help[Print help]' \
-':agent -- Agent name or stable id from `pebrel agent list`:_default' \
+':agent -- Agent name or stable id from `ceteris agent list`:_default' \
 && ret=0
 ;;
 (wait)
@@ -1053,12 +1053,12 @@ settled\:"Any non-running terminal state"))' \
 '--pretty[Pretty-print the JSON response. Output is JSON either way]' \
 '-h[Print help (see more with '\''--help'\'')]' \
 '--help[Print help (see more with '\''--help'\'')]' \
-':agent -- Agent name or stable id from `pebrel agent list`:_default' \
+':agent -- Agent name or stable id from `ceteris agent list`:_default' \
 && ret=0
 ;;
 (help)
 _arguments "${_arguments_options[@]}" : \
-":: :_pebrel__agent__help_commands" \
+":: :_ceteris__agent__help_commands" \
 "*::: :->help" \
 && ret=0
 
@@ -1066,7 +1066,7 @@ _arguments "${_arguments_options[@]}" : \
     (help)
         words=($line[1] "${words[@]}")
         (( CURRENT += 1 ))
-        curcontext="${curcontext%:*:*}:pebrel-agent-help-command-$line[1]:"
+        curcontext="${curcontext%:*:*}:ceteris-agent-help-command-$line[1]:"
         case $line[1] in
             (list)
 _arguments "${_arguments_options[@]}" : \
@@ -1123,7 +1123,7 @@ _arguments "${_arguments_options[@]}" : \
 _arguments "${_arguments_options[@]}" : \
 '-h[Print help]' \
 '--help[Print help]' \
-":: :_pebrel__config_commands" \
+":: :_ceteris__config_commands" \
 "*::: :->config" \
 && ret=0
 
@@ -1131,7 +1131,7 @@ _arguments "${_arguments_options[@]}" : \
     (config)
         words=($line[1] "${words[@]}")
         (( CURRENT += 1 ))
-        curcontext="${curcontext%:*:*}:pebrel-config-command-$line[1]:"
+        curcontext="${curcontext%:*:*}:ceteris-config-command-$line[1]:"
         case $line[1] in
             (check)
 _arguments "${_arguments_options[@]}" : \
@@ -1151,7 +1151,7 @@ _arguments "${_arguments_options[@]}" : \
 ;;
 (help)
 _arguments "${_arguments_options[@]}" : \
-":: :_pebrel__config__help_commands" \
+":: :_ceteris__config__help_commands" \
 "*::: :->help" \
 && ret=0
 
@@ -1159,7 +1159,7 @@ _arguments "${_arguments_options[@]}" : \
     (help)
         words=($line[1] "${words[@]}")
         (( CURRENT += 1 ))
-        curcontext="${curcontext%:*:*}:pebrel-config-help-command-$line[1]:"
+        curcontext="${curcontext%:*:*}:ceteris-config-help-command-$line[1]:"
         case $line[1] in
             (check)
 _arguments "${_arguments_options[@]}" : \
@@ -1186,7 +1186,7 @@ _arguments "${_arguments_options[@]}" : \
 '--pretty[Pretty-print the JSON result]' \
 '-h[Print help]' \
 '--help[Print help]' \
-":: :_pebrel__plugin_commands" \
+":: :_ceteris__plugin_commands" \
 "*::: :->plugin" \
 && ret=0
 
@@ -1194,7 +1194,7 @@ _arguments "${_arguments_options[@]}" : \
     (plugin)
         words=($line[1] "${words[@]}")
         (( CURRENT += 1 ))
-        curcontext="${curcontext%:*:*}:pebrel-plugin-command-$line[1]:"
+        curcontext="${curcontext%:*:*}:ceteris-plugin-command-$line[1]:"
         case $line[1] in
             (check)
 _arguments "${_arguments_options[@]}" : \
@@ -1257,7 +1257,7 @@ _arguments "${_arguments_options[@]}" : \
 ;;
 (help)
 _arguments "${_arguments_options[@]}" : \
-":: :_pebrel__plugin__help_commands" \
+":: :_ceteris__plugin__help_commands" \
 "*::: :->help" \
 && ret=0
 
@@ -1265,7 +1265,7 @@ _arguments "${_arguments_options[@]}" : \
     (help)
         words=($line[1] "${words[@]}")
         (( CURRENT += 1 ))
-        curcontext="${curcontext%:*:*}:pebrel-plugin-help-command-$line[1]:"
+        curcontext="${curcontext%:*:*}:ceteris-plugin-help-command-$line[1]:"
         case $line[1] in
             (check)
 _arguments "${_arguments_options[@]}" : \
@@ -1311,7 +1311,7 @@ esac
 _arguments "${_arguments_options[@]}" : \
 '-h[Print help]' \
 '--help[Print help]' \
-":: :_pebrel__theme_commands" \
+":: :_ceteris__theme_commands" \
 "*::: :->theme" \
 && ret=0
 
@@ -1319,7 +1319,7 @@ _arguments "${_arguments_options[@]}" : \
     (theme)
         words=($line[1] "${words[@]}")
         (( CURRENT += 1 ))
-        curcontext="${curcontext%:*:*}:pebrel-theme-command-$line[1]:"
+        curcontext="${curcontext%:*:*}:ceteris-theme-command-$line[1]:"
         case $line[1] in
             (check)
 _arguments "${_arguments_options[@]}" : \
@@ -1369,7 +1369,7 @@ _arguments "${_arguments_options[@]}" : \
 ;;
 (help)
 _arguments "${_arguments_options[@]}" : \
-":: :_pebrel__theme__help_commands" \
+":: :_ceteris__theme__help_commands" \
 "*::: :->help" \
 && ret=0
 
@@ -1377,7 +1377,7 @@ _arguments "${_arguments_options[@]}" : \
     (help)
         words=($line[1] "${words[@]}")
         (( CURRENT += 1 ))
-        curcontext="${curcontext%:*:*}:pebrel-theme-help-command-$line[1]:"
+        curcontext="${curcontext%:*:*}:ceteris-theme-help-command-$line[1]:"
         case $line[1] in
             (check)
 _arguments "${_arguments_options[@]}" : \
@@ -1427,7 +1427,7 @@ _arguments "${_arguments_options[@]}" : \
 ;;
 (help)
 _arguments "${_arguments_options[@]}" : \
-":: :_pebrel__help_commands" \
+":: :_ceteris__help_commands" \
 "*::: :->help" \
 && ret=0
 
@@ -1435,7 +1435,7 @@ _arguments "${_arguments_options[@]}" : \
     (help)
         words=($line[1] "${words[@]}")
         (( CURRENT += 1 ))
-        curcontext="${curcontext%:*:*}:pebrel-help-command-$line[1]:"
+        curcontext="${curcontext%:*:*}:ceteris-help-command-$line[1]:"
         case $line[1] in
             (predict)
 _arguments "${_arguments_options[@]}" : \
@@ -1447,7 +1447,7 @@ _arguments "${_arguments_options[@]}" : \
 ;;
 (ctl)
 _arguments "${_arguments_options[@]}" : \
-":: :_pebrel__help__ctl_commands" \
+":: :_ceteris__help__ctl_commands" \
 "*::: :->ctl" \
 && ret=0
 
@@ -1455,7 +1455,7 @@ _arguments "${_arguments_options[@]}" : \
     (ctl)
         words=($line[1] "${words[@]}")
         (( CURRENT += 1 ))
-        curcontext="${curcontext%:*:*}:pebrel-help-ctl-command-$line[1]:"
+        curcontext="${curcontext%:*:*}:ceteris-help-ctl-command-$line[1]:"
         case $line[1] in
             (describe)
 _arguments "${_arguments_options[@]}" : \
@@ -1595,7 +1595,7 @@ _arguments "${_arguments_options[@]}" : \
 ;;
 (window)
 _arguments "${_arguments_options[@]}" : \
-":: :_pebrel__help__window_commands" \
+":: :_ceteris__help__window_commands" \
 "*::: :->window" \
 && ret=0
 
@@ -1603,7 +1603,7 @@ _arguments "${_arguments_options[@]}" : \
     (window)
         words=($line[1] "${words[@]}")
         (( CURRENT += 1 ))
-        curcontext="${curcontext%:*:*}:pebrel-help-window-command-$line[1]:"
+        curcontext="${curcontext%:*:*}:ceteris-help-window-command-$line[1]:"
         case $line[1] in
             (close)
 _arguments "${_arguments_options[@]}" : \
@@ -1615,7 +1615,7 @@ esac
 ;;
 (tab)
 _arguments "${_arguments_options[@]}" : \
-":: :_pebrel__help__tab_commands" \
+":: :_ceteris__help__tab_commands" \
 "*::: :->tab" \
 && ret=0
 
@@ -1623,7 +1623,7 @@ _arguments "${_arguments_options[@]}" : \
     (tab)
         words=($line[1] "${words[@]}")
         (( CURRENT += 1 ))
-        curcontext="${curcontext%:*:*}:pebrel-help-tab-command-$line[1]:"
+        curcontext="${curcontext%:*:*}:ceteris-help-tab-command-$line[1]:"
         case $line[1] in
             (new)
 _arguments "${_arguments_options[@]}" : \
@@ -1647,7 +1647,7 @@ esac
 ;;
 (pane)
 _arguments "${_arguments_options[@]}" : \
-":: :_pebrel__help__pane_commands" \
+":: :_ceteris__help__pane_commands" \
 "*::: :->pane" \
 && ret=0
 
@@ -1655,7 +1655,7 @@ _arguments "${_arguments_options[@]}" : \
     (pane)
         words=($line[1] "${words[@]}")
         (( CURRENT += 1 ))
-        curcontext="${curcontext%:*:*}:pebrel-help-pane-command-$line[1]:"
+        curcontext="${curcontext%:*:*}:ceteris-help-pane-command-$line[1]:"
         case $line[1] in
             (list)
 _arguments "${_arguments_options[@]}" : \
@@ -1699,7 +1699,7 @@ esac
 ;;
 (agent)
 _arguments "${_arguments_options[@]}" : \
-":: :_pebrel__help__agent_commands" \
+":: :_ceteris__help__agent_commands" \
 "*::: :->agent" \
 && ret=0
 
@@ -1707,7 +1707,7 @@ _arguments "${_arguments_options[@]}" : \
     (agent)
         words=($line[1] "${words[@]}")
         (( CURRENT += 1 ))
-        curcontext="${curcontext%:*:*}:pebrel-help-agent-command-$line[1]:"
+        curcontext="${curcontext%:*:*}:ceteris-help-agent-command-$line[1]:"
         case $line[1] in
             (list)
 _arguments "${_arguments_options[@]}" : \
@@ -1743,7 +1743,7 @@ _arguments "${_arguments_options[@]}" : \
 ;;
 (config)
 _arguments "${_arguments_options[@]}" : \
-":: :_pebrel__help__config_commands" \
+":: :_ceteris__help__config_commands" \
 "*::: :->config" \
 && ret=0
 
@@ -1751,7 +1751,7 @@ _arguments "${_arguments_options[@]}" : \
     (config)
         words=($line[1] "${words[@]}")
         (( CURRENT += 1 ))
-        curcontext="${curcontext%:*:*}:pebrel-help-config-command-$line[1]:"
+        curcontext="${curcontext%:*:*}:ceteris-help-config-command-$line[1]:"
         case $line[1] in
             (check)
 _arguments "${_arguments_options[@]}" : \
@@ -1767,7 +1767,7 @@ esac
 ;;
 (plugin)
 _arguments "${_arguments_options[@]}" : \
-":: :_pebrel__help__plugin_commands" \
+":: :_ceteris__help__plugin_commands" \
 "*::: :->plugin" \
 && ret=0
 
@@ -1775,7 +1775,7 @@ _arguments "${_arguments_options[@]}" : \
     (plugin)
         words=($line[1] "${words[@]}")
         (( CURRENT += 1 ))
-        curcontext="${curcontext%:*:*}:pebrel-help-plugin-command-$line[1]:"
+        curcontext="${curcontext%:*:*}:ceteris-help-plugin-command-$line[1]:"
         case $line[1] in
             (check)
 _arguments "${_arguments_options[@]}" : \
@@ -1811,7 +1811,7 @@ esac
 ;;
 (theme)
 _arguments "${_arguments_options[@]}" : \
-":: :_pebrel__help__theme_commands" \
+":: :_ceteris__help__theme_commands" \
 "*::: :->theme" \
 && ret=0
 
@@ -1819,7 +1819,7 @@ _arguments "${_arguments_options[@]}" : \
     (theme)
         words=($line[1] "${words[@]}")
         (( CURRENT += 1 ))
-        curcontext="${curcontext%:*:*}:pebrel-help-theme-command-$line[1]:"
+        curcontext="${curcontext%:*:*}:ceteris-help-theme-command-$line[1]:"
         case $line[1] in
             (check)
 _arguments "${_arguments_options[@]}" : \
@@ -1866,8 +1866,8 @@ esac
 esac
 }
 
-(( $+functions[_pebrel_commands] )) ||
-_pebrel_commands() {
+(( $+functions[_ceteris_commands] )) ||
+_ceteris_commands() {
     local commands; commands=(
 'predict:Start a native AI agent with process-local Pebrel prompt predictions' \
 'view:Render Markdown, JSON tables, or Git progress in the current terminal' \
@@ -1884,10 +1884,10 @@ _pebrel_commands() {
 'setup-ai:Install (or --remove) AI hooks plus the Pebrel Runtime Skill for Codex and Claude Code' \
 'help:Print this message or the help of the given subcommand(s)' \
     )
-    _describe -t commands 'pebrel commands' commands "$@"
+    _describe -t commands 'ceteris commands' commands "$@"
 }
-(( $+functions[_pebrel__agent_commands] )) ||
-_pebrel__agent_commands() {
+(( $+functions[_ceteris__agent_commands] )) ||
+_ceteris__agent_commands() {
     local commands; commands=(
 'list:List the panes running an AI CLI, with session identity and generation' \
 'send:Hand one task to an agent and submit it' \
@@ -1897,15 +1897,15 @@ _pebrel__agent_commands() {
 'wait:Block until an agent'\''s turn ends' \
 'help:Print this message or the help of the given subcommand(s)' \
     )
-    _describe -t commands 'pebrel agent commands' commands "$@"
+    _describe -t commands 'ceteris agent commands' commands "$@"
 }
-(( $+functions[_pebrel__agent__delegate_commands] )) ||
-_pebrel__agent__delegate_commands() {
+(( $+functions[_ceteris__agent__delegate_commands] )) ||
+_ceteris__agent__delegate_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel agent delegate commands' commands "$@"
+    _describe -t commands 'ceteris agent delegate commands' commands "$@"
 }
-(( $+functions[_pebrel__agent__help_commands] )) ||
-_pebrel__agent__help_commands() {
+(( $+functions[_ceteris__agent__help_commands] )) ||
+_ceteris__agent__help_commands() {
     local commands; commands=(
 'list:List the panes running an AI CLI, with session identity and generation' \
 'send:Hand one task to an agent and submit it' \
@@ -1915,113 +1915,113 @@ _pebrel__agent__help_commands() {
 'wait:Block until an agent'\''s turn ends' \
 'help:Print this message or the help of the given subcommand(s)' \
     )
-    _describe -t commands 'pebrel agent help commands' commands "$@"
+    _describe -t commands 'ceteris agent help commands' commands "$@"
 }
-(( $+functions[_pebrel__agent__help__delegate_commands] )) ||
-_pebrel__agent__help__delegate_commands() {
+(( $+functions[_ceteris__agent__help__delegate_commands] )) ||
+_ceteris__agent__help__delegate_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel agent help delegate commands' commands "$@"
+    _describe -t commands 'ceteris agent help delegate commands' commands "$@"
 }
-(( $+functions[_pebrel__agent__help__help_commands] )) ||
-_pebrel__agent__help__help_commands() {
+(( $+functions[_ceteris__agent__help__help_commands] )) ||
+_ceteris__agent__help__help_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel agent help help commands' commands "$@"
+    _describe -t commands 'ceteris agent help help commands' commands "$@"
 }
-(( $+functions[_pebrel__agent__help__list_commands] )) ||
-_pebrel__agent__help__list_commands() {
+(( $+functions[_ceteris__agent__help__list_commands] )) ||
+_ceteris__agent__help__list_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel agent help list commands' commands "$@"
+    _describe -t commands 'ceteris agent help list commands' commands "$@"
 }
-(( $+functions[_pebrel__agent__help__paste_commands] )) ||
-_pebrel__agent__help__paste_commands() {
+(( $+functions[_ceteris__agent__help__paste_commands] )) ||
+_ceteris__agent__help__paste_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel agent help paste commands' commands "$@"
+    _describe -t commands 'ceteris agent help paste commands' commands "$@"
 }
-(( $+functions[_pebrel__agent__help__read_commands] )) ||
-_pebrel__agent__help__read_commands() {
+(( $+functions[_ceteris__agent__help__read_commands] )) ||
+_ceteris__agent__help__read_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel agent help read commands' commands "$@"
+    _describe -t commands 'ceteris agent help read commands' commands "$@"
 }
-(( $+functions[_pebrel__agent__help__send_commands] )) ||
-_pebrel__agent__help__send_commands() {
+(( $+functions[_ceteris__agent__help__send_commands] )) ||
+_ceteris__agent__help__send_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel agent help send commands' commands "$@"
+    _describe -t commands 'ceteris agent help send commands' commands "$@"
 }
-(( $+functions[_pebrel__agent__help__wait_commands] )) ||
-_pebrel__agent__help__wait_commands() {
+(( $+functions[_ceteris__agent__help__wait_commands] )) ||
+_ceteris__agent__help__wait_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel agent help wait commands' commands "$@"
+    _describe -t commands 'ceteris agent help wait commands' commands "$@"
 }
-(( $+functions[_pebrel__agent__list_commands] )) ||
-_pebrel__agent__list_commands() {
+(( $+functions[_ceteris__agent__list_commands] )) ||
+_ceteris__agent__list_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel agent list commands' commands "$@"
+    _describe -t commands 'ceteris agent list commands' commands "$@"
 }
-(( $+functions[_pebrel__agent__paste_commands] )) ||
-_pebrel__agent__paste_commands() {
+(( $+functions[_ceteris__agent__paste_commands] )) ||
+_ceteris__agent__paste_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel agent paste commands' commands "$@"
+    _describe -t commands 'ceteris agent paste commands' commands "$@"
 }
-(( $+functions[_pebrel__agent__read_commands] )) ||
-_pebrel__agent__read_commands() {
+(( $+functions[_ceteris__agent__read_commands] )) ||
+_ceteris__agent__read_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel agent read commands' commands "$@"
+    _describe -t commands 'ceteris agent read commands' commands "$@"
 }
-(( $+functions[_pebrel__agent__send_commands] )) ||
-_pebrel__agent__send_commands() {
+(( $+functions[_ceteris__agent__send_commands] )) ||
+_ceteris__agent__send_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel agent send commands' commands "$@"
+    _describe -t commands 'ceteris agent send commands' commands "$@"
 }
-(( $+functions[_pebrel__agent__wait_commands] )) ||
-_pebrel__agent__wait_commands() {
+(( $+functions[_ceteris__agent__wait_commands] )) ||
+_ceteris__agent__wait_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel agent wait commands' commands "$@"
+    _describe -t commands 'ceteris agent wait commands' commands "$@"
 }
-(( $+functions[_pebrel__config_commands] )) ||
-_pebrel__config_commands() {
+(( $+functions[_ceteris__config_commands] )) ||
+_ceteris__config_commands() {
     local commands; commands=(
 'check:Validate a Luau, TOML, or YAML configuration without opening the GUI' \
 'init:Create an annotated Luau configuration template' \
 'help:Print this message or the help of the given subcommand(s)' \
     )
-    _describe -t commands 'pebrel config commands' commands "$@"
+    _describe -t commands 'ceteris config commands' commands "$@"
 }
-(( $+functions[_pebrel__config__check_commands] )) ||
-_pebrel__config__check_commands() {
+(( $+functions[_ceteris__config__check_commands] )) ||
+_ceteris__config__check_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel config check commands' commands "$@"
+    _describe -t commands 'ceteris config check commands' commands "$@"
 }
-(( $+functions[_pebrel__config__help_commands] )) ||
-_pebrel__config__help_commands() {
+(( $+functions[_ceteris__config__help_commands] )) ||
+_ceteris__config__help_commands() {
     local commands; commands=(
 'check:Validate a Luau, TOML, or YAML configuration without opening the GUI' \
 'init:Create an annotated Luau configuration template' \
 'help:Print this message or the help of the given subcommand(s)' \
     )
-    _describe -t commands 'pebrel config help commands' commands "$@"
+    _describe -t commands 'ceteris config help commands' commands "$@"
 }
-(( $+functions[_pebrel__config__help__check_commands] )) ||
-_pebrel__config__help__check_commands() {
+(( $+functions[_ceteris__config__help__check_commands] )) ||
+_ceteris__config__help__check_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel config help check commands' commands "$@"
+    _describe -t commands 'ceteris config help check commands' commands "$@"
 }
-(( $+functions[_pebrel__config__help__help_commands] )) ||
-_pebrel__config__help__help_commands() {
+(( $+functions[_ceteris__config__help__help_commands] )) ||
+_ceteris__config__help__help_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel config help help commands' commands "$@"
+    _describe -t commands 'ceteris config help help commands' commands "$@"
 }
-(( $+functions[_pebrel__config__help__init_commands] )) ||
-_pebrel__config__help__init_commands() {
+(( $+functions[_ceteris__config__help__init_commands] )) ||
+_ceteris__config__help__init_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel config help init commands' commands "$@"
+    _describe -t commands 'ceteris config help init commands' commands "$@"
 }
-(( $+functions[_pebrel__config__init_commands] )) ||
-_pebrel__config__init_commands() {
+(( $+functions[_ceteris__config__init_commands] )) ||
+_ceteris__config__init_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel config init commands' commands "$@"
+    _describe -t commands 'ceteris config init commands' commands "$@"
 }
-(( $+functions[_pebrel__ctl_commands] )) ||
-_pebrel__ctl_commands() {
+(( $+functions[_ceteris__ctl_commands] )) ||
+_ceteris__ctl_commands() {
     local commands; commands=(
 'describe:Describe the protocol version, runtime version, and available capabilities' \
 'snapshot:Read the authoritative window, tab, pane, and task-state projection' \
@@ -2057,80 +2057,80 @@ _pebrel__ctl_commands() {
 'wait:Wait until a pane reaches a semantic task state' \
 'help:Print this message or the help of the given subcommand(s)' \
     )
-    _describe -t commands 'pebrel ctl commands' commands "$@"
+    _describe -t commands 'ceteris ctl commands' commands "$@"
 }
-(( $+functions[_pebrel__ctl__agent-fork_commands] )) ||
-_pebrel__ctl__agent-fork_commands() {
+(( $+functions[_ceteris__ctl__agent-fork_commands] )) ||
+_ceteris__ctl__agent-fork_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel ctl agent-fork commands' commands "$@"
+    _describe -t commands 'ceteris ctl agent-fork commands' commands "$@"
 }
-(( $+functions[_pebrel__ctl__agent-get_commands] )) ||
-_pebrel__ctl__agent-get_commands() {
+(( $+functions[_ceteris__ctl__agent-get_commands] )) ||
+_ceteris__ctl__agent-get_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel ctl agent-get commands' commands "$@"
+    _describe -t commands 'ceteris ctl agent-get commands' commands "$@"
 }
-(( $+functions[_pebrel__ctl__agent-paste_commands] )) ||
-_pebrel__ctl__agent-paste_commands() {
+(( $+functions[_ceteris__ctl__agent-paste_commands] )) ||
+_ceteris__ctl__agent-paste_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel ctl agent-paste commands' commands "$@"
+    _describe -t commands 'ceteris ctl agent-paste commands' commands "$@"
 }
-(( $+functions[_pebrel__ctl__agent-prompt_commands] )) ||
-_pebrel__ctl__agent-prompt_commands() {
+(( $+functions[_ceteris__ctl__agent-prompt_commands] )) ||
+_ceteris__ctl__agent-prompt_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel ctl agent-prompt commands' commands "$@"
+    _describe -t commands 'ceteris ctl agent-prompt commands' commands "$@"
 }
-(( $+functions[_pebrel__ctl__agent-read_commands] )) ||
-_pebrel__ctl__agent-read_commands() {
+(( $+functions[_ceteris__ctl__agent-read_commands] )) ||
+_ceteris__ctl__agent-read_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel ctl agent-read commands' commands "$@"
+    _describe -t commands 'ceteris ctl agent-read commands' commands "$@"
 }
-(( $+functions[_pebrel__ctl__agent-start_commands] )) ||
-_pebrel__ctl__agent-start_commands() {
+(( $+functions[_ceteris__ctl__agent-start_commands] )) ||
+_ceteris__ctl__agent-start_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel ctl agent-start commands' commands "$@"
+    _describe -t commands 'ceteris ctl agent-start commands' commands "$@"
 }
-(( $+functions[_pebrel__ctl__agent-wait_commands] )) ||
-_pebrel__ctl__agent-wait_commands() {
+(( $+functions[_ceteris__ctl__agent-wait_commands] )) ||
+_ceteris__ctl__agent-wait_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel ctl agent-wait commands' commands "$@"
+    _describe -t commands 'ceteris ctl agent-wait commands' commands "$@"
 }
-(( $+functions[_pebrel__ctl__agents_commands] )) ||
-_pebrel__ctl__agents_commands() {
+(( $+functions[_ceteris__ctl__agents_commands] )) ||
+_ceteris__ctl__agents_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel ctl agents commands' commands "$@"
+    _describe -t commands 'ceteris ctl agents commands' commands "$@"
 }
-(( $+functions[_pebrel__ctl__close-pane_commands] )) ||
-_pebrel__ctl__close-pane_commands() {
+(( $+functions[_ceteris__ctl__close-pane_commands] )) ||
+_ceteris__ctl__close-pane_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel ctl close-pane commands' commands "$@"
+    _describe -t commands 'ceteris ctl close-pane commands' commands "$@"
 }
-(( $+functions[_pebrel__ctl__close-tab_commands] )) ||
-_pebrel__ctl__close-tab_commands() {
+(( $+functions[_ceteris__ctl__close-tab_commands] )) ||
+_ceteris__ctl__close-tab_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel ctl close-tab commands' commands "$@"
+    _describe -t commands 'ceteris ctl close-tab commands' commands "$@"
 }
-(( $+functions[_pebrel__ctl__close-window_commands] )) ||
-_pebrel__ctl__close-window_commands() {
+(( $+functions[_ceteris__ctl__close-window_commands] )) ||
+_ceteris__ctl__close-window_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel ctl close-window commands' commands "$@"
+    _describe -t commands 'ceteris ctl close-window commands' commands "$@"
 }
-(( $+functions[_pebrel__ctl__describe_commands] )) ||
-_pebrel__ctl__describe_commands() {
+(( $+functions[_ceteris__ctl__describe_commands] )) ||
+_ceteris__ctl__describe_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel ctl describe commands' commands "$@"
+    _describe -t commands 'ceteris ctl describe commands' commands "$@"
 }
-(( $+functions[_pebrel__ctl__exec-pane_commands] )) ||
-_pebrel__ctl__exec-pane_commands() {
+(( $+functions[_ceteris__ctl__exec-pane_commands] )) ||
+_ceteris__ctl__exec-pane_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel ctl exec-pane commands' commands "$@"
+    _describe -t commands 'ceteris ctl exec-pane commands' commands "$@"
 }
-(( $+functions[_pebrel__ctl__focus_commands] )) ||
-_pebrel__ctl__focus_commands() {
+(( $+functions[_ceteris__ctl__focus_commands] )) ||
+_ceteris__ctl__focus_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel ctl focus commands' commands "$@"
+    _describe -t commands 'ceteris ctl focus commands' commands "$@"
 }
-(( $+functions[_pebrel__ctl__help_commands] )) ||
-_pebrel__ctl__help_commands() {
+(( $+functions[_ceteris__ctl__help_commands] )) ||
+_ceteris__ctl__help_commands() {
     local commands; commands=(
 'describe:Describe the protocol version, runtime version, and available capabilities' \
 'snapshot:Read the authoritative window, tab, pane, and task-state projection' \
@@ -2166,270 +2166,270 @@ _pebrel__ctl__help_commands() {
 'wait:Wait until a pane reaches a semantic task state' \
 'help:Print this message or the help of the given subcommand(s)' \
     )
-    _describe -t commands 'pebrel ctl help commands' commands "$@"
+    _describe -t commands 'ceteris ctl help commands' commands "$@"
 }
-(( $+functions[_pebrel__ctl__help__agent-fork_commands] )) ||
-_pebrel__ctl__help__agent-fork_commands() {
+(( $+functions[_ceteris__ctl__help__agent-fork_commands] )) ||
+_ceteris__ctl__help__agent-fork_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel ctl help agent-fork commands' commands "$@"
+    _describe -t commands 'ceteris ctl help agent-fork commands' commands "$@"
 }
-(( $+functions[_pebrel__ctl__help__agent-get_commands] )) ||
-_pebrel__ctl__help__agent-get_commands() {
+(( $+functions[_ceteris__ctl__help__agent-get_commands] )) ||
+_ceteris__ctl__help__agent-get_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel ctl help agent-get commands' commands "$@"
+    _describe -t commands 'ceteris ctl help agent-get commands' commands "$@"
 }
-(( $+functions[_pebrel__ctl__help__agent-paste_commands] )) ||
-_pebrel__ctl__help__agent-paste_commands() {
+(( $+functions[_ceteris__ctl__help__agent-paste_commands] )) ||
+_ceteris__ctl__help__agent-paste_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel ctl help agent-paste commands' commands "$@"
+    _describe -t commands 'ceteris ctl help agent-paste commands' commands "$@"
 }
-(( $+functions[_pebrel__ctl__help__agent-prompt_commands] )) ||
-_pebrel__ctl__help__agent-prompt_commands() {
+(( $+functions[_ceteris__ctl__help__agent-prompt_commands] )) ||
+_ceteris__ctl__help__agent-prompt_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel ctl help agent-prompt commands' commands "$@"
+    _describe -t commands 'ceteris ctl help agent-prompt commands' commands "$@"
 }
-(( $+functions[_pebrel__ctl__help__agent-read_commands] )) ||
-_pebrel__ctl__help__agent-read_commands() {
+(( $+functions[_ceteris__ctl__help__agent-read_commands] )) ||
+_ceteris__ctl__help__agent-read_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel ctl help agent-read commands' commands "$@"
+    _describe -t commands 'ceteris ctl help agent-read commands' commands "$@"
 }
-(( $+functions[_pebrel__ctl__help__agent-start_commands] )) ||
-_pebrel__ctl__help__agent-start_commands() {
+(( $+functions[_ceteris__ctl__help__agent-start_commands] )) ||
+_ceteris__ctl__help__agent-start_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel ctl help agent-start commands' commands "$@"
+    _describe -t commands 'ceteris ctl help agent-start commands' commands "$@"
 }
-(( $+functions[_pebrel__ctl__help__agent-wait_commands] )) ||
-_pebrel__ctl__help__agent-wait_commands() {
+(( $+functions[_ceteris__ctl__help__agent-wait_commands] )) ||
+_ceteris__ctl__help__agent-wait_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel ctl help agent-wait commands' commands "$@"
+    _describe -t commands 'ceteris ctl help agent-wait commands' commands "$@"
 }
-(( $+functions[_pebrel__ctl__help__agents_commands] )) ||
-_pebrel__ctl__help__agents_commands() {
+(( $+functions[_ceteris__ctl__help__agents_commands] )) ||
+_ceteris__ctl__help__agents_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel ctl help agents commands' commands "$@"
+    _describe -t commands 'ceteris ctl help agents commands' commands "$@"
 }
-(( $+functions[_pebrel__ctl__help__close-pane_commands] )) ||
-_pebrel__ctl__help__close-pane_commands() {
+(( $+functions[_ceteris__ctl__help__close-pane_commands] )) ||
+_ceteris__ctl__help__close-pane_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel ctl help close-pane commands' commands "$@"
+    _describe -t commands 'ceteris ctl help close-pane commands' commands "$@"
 }
-(( $+functions[_pebrel__ctl__help__close-tab_commands] )) ||
-_pebrel__ctl__help__close-tab_commands() {
+(( $+functions[_ceteris__ctl__help__close-tab_commands] )) ||
+_ceteris__ctl__help__close-tab_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel ctl help close-tab commands' commands "$@"
+    _describe -t commands 'ceteris ctl help close-tab commands' commands "$@"
 }
-(( $+functions[_pebrel__ctl__help__close-window_commands] )) ||
-_pebrel__ctl__help__close-window_commands() {
+(( $+functions[_ceteris__ctl__help__close-window_commands] )) ||
+_ceteris__ctl__help__close-window_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel ctl help close-window commands' commands "$@"
+    _describe -t commands 'ceteris ctl help close-window commands' commands "$@"
 }
-(( $+functions[_pebrel__ctl__help__describe_commands] )) ||
-_pebrel__ctl__help__describe_commands() {
+(( $+functions[_ceteris__ctl__help__describe_commands] )) ||
+_ceteris__ctl__help__describe_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel ctl help describe commands' commands "$@"
+    _describe -t commands 'ceteris ctl help describe commands' commands "$@"
 }
-(( $+functions[_pebrel__ctl__help__exec-pane_commands] )) ||
-_pebrel__ctl__help__exec-pane_commands() {
+(( $+functions[_ceteris__ctl__help__exec-pane_commands] )) ||
+_ceteris__ctl__help__exec-pane_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel ctl help exec-pane commands' commands "$@"
+    _describe -t commands 'ceteris ctl help exec-pane commands' commands "$@"
 }
-(( $+functions[_pebrel__ctl__help__focus_commands] )) ||
-_pebrel__ctl__help__focus_commands() {
+(( $+functions[_ceteris__ctl__help__focus_commands] )) ||
+_ceteris__ctl__help__focus_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel ctl help focus commands' commands "$@"
+    _describe -t commands 'ceteris ctl help focus commands' commands "$@"
 }
-(( $+functions[_pebrel__ctl__help__help_commands] )) ||
-_pebrel__ctl__help__help_commands() {
+(( $+functions[_ceteris__ctl__help__help_commands] )) ||
+_ceteris__ctl__help__help_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel ctl help help commands' commands "$@"
+    _describe -t commands 'ceteris ctl help help commands' commands "$@"
 }
-(( $+functions[_pebrel__ctl__help__move-tab_commands] )) ||
-_pebrel__ctl__help__move-tab_commands() {
+(( $+functions[_ceteris__ctl__help__move-tab_commands] )) ||
+_ceteris__ctl__help__move-tab_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel ctl help move-tab commands' commands "$@"
+    _describe -t commands 'ceteris ctl help move-tab commands' commands "$@"
 }
-(( $+functions[_pebrel__ctl__help__new-tab_commands] )) ||
-_pebrel__ctl__help__new-tab_commands() {
+(( $+functions[_ceteris__ctl__help__new-tab_commands] )) ||
+_ceteris__ctl__help__new-tab_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel ctl help new-tab commands' commands "$@"
+    _describe -t commands 'ceteris ctl help new-tab commands' commands "$@"
 }
-(( $+functions[_pebrel__ctl__help__new-window_commands] )) ||
-_pebrel__ctl__help__new-window_commands() {
+(( $+functions[_ceteris__ctl__help__new-window_commands] )) ||
+_ceteris__ctl__help__new-window_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel ctl help new-window commands' commands "$@"
+    _describe -t commands 'ceteris ctl help new-window commands' commands "$@"
 }
-(( $+functions[_pebrel__ctl__help__notify-pane_commands] )) ||
-_pebrel__ctl__help__notify-pane_commands() {
+(( $+functions[_ceteris__ctl__help__notify-pane_commands] )) ||
+_ceteris__ctl__help__notify-pane_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel ctl help notify-pane commands' commands "$@"
+    _describe -t commands 'ceteris ctl help notify-pane commands' commands "$@"
 }
-(( $+functions[_pebrel__ctl__help__orchestrate_commands] )) ||
-_pebrel__ctl__help__orchestrate_commands() {
+(( $+functions[_ceteris__ctl__help__orchestrate_commands] )) ||
+_ceteris__ctl__help__orchestrate_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel ctl help orchestrate commands' commands "$@"
+    _describe -t commands 'ceteris ctl help orchestrate commands' commands "$@"
 }
-(( $+functions[_pebrel__ctl__help__paste_commands] )) ||
-_pebrel__ctl__help__paste_commands() {
+(( $+functions[_ceteris__ctl__help__paste_commands] )) ||
+_ceteris__ctl__help__paste_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel ctl help paste commands' commands "$@"
+    _describe -t commands 'ceteris ctl help paste commands' commands "$@"
 }
-(( $+functions[_pebrel__ctl__help__procs_commands] )) ||
-_pebrel__ctl__help__procs_commands() {
+(( $+functions[_ceteris__ctl__help__procs_commands] )) ||
+_ceteris__ctl__help__procs_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel ctl help procs commands' commands "$@"
+    _describe -t commands 'ceteris ctl help procs commands' commands "$@"
 }
-(( $+functions[_pebrel__ctl__help__prompt_commands] )) ||
-_pebrel__ctl__help__prompt_commands() {
+(( $+functions[_ceteris__ctl__help__prompt_commands] )) ||
+_ceteris__ctl__help__prompt_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel ctl help prompt commands' commands "$@"
+    _describe -t commands 'ceteris ctl help prompt commands' commands "$@"
 }
-(( $+functions[_pebrel__ctl__help__read_commands] )) ||
-_pebrel__ctl__help__read_commands() {
+(( $+functions[_ceteris__ctl__help__read_commands] )) ||
+_ceteris__ctl__help__read_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel ctl help read commands' commands "$@"
+    _describe -t commands 'ceteris ctl help read commands' commands "$@"
 }
-(( $+functions[_pebrel__ctl__help__rename-tab_commands] )) ||
-_pebrel__ctl__help__rename-tab_commands() {
+(( $+functions[_ceteris__ctl__help__rename-tab_commands] )) ||
+_ceteris__ctl__help__rename-tab_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel ctl help rename-tab commands' commands "$@"
+    _describe -t commands 'ceteris ctl help rename-tab commands' commands "$@"
 }
-(( $+functions[_pebrel__ctl__help__resize-pane_commands] )) ||
-_pebrel__ctl__help__resize-pane_commands() {
+(( $+functions[_ceteris__ctl__help__resize-pane_commands] )) ||
+_ceteris__ctl__help__resize-pane_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel ctl help resize-pane commands' commands "$@"
+    _describe -t commands 'ceteris ctl help resize-pane commands' commands "$@"
 }
-(( $+functions[_pebrel__ctl__help__run_commands] )) ||
-_pebrel__ctl__help__run_commands() {
+(( $+functions[_ceteris__ctl__help__run_commands] )) ||
+_ceteris__ctl__help__run_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel ctl help run commands' commands "$@"
+    _describe -t commands 'ceteris ctl help run commands' commands "$@"
 }
-(( $+functions[_pebrel__ctl__help__send-key_commands] )) ||
-_pebrel__ctl__help__send-key_commands() {
+(( $+functions[_ceteris__ctl__help__send-key_commands] )) ||
+_ceteris__ctl__help__send-key_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel ctl help send-key commands' commands "$@"
+    _describe -t commands 'ceteris ctl help send-key commands' commands "$@"
 }
-(( $+functions[_pebrel__ctl__help__snapshot_commands] )) ||
-_pebrel__ctl__help__snapshot_commands() {
+(( $+functions[_ceteris__ctl__help__snapshot_commands] )) ||
+_ceteris__ctl__help__snapshot_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel ctl help snapshot commands' commands "$@"
+    _describe -t commands 'ceteris ctl help snapshot commands' commands "$@"
 }
-(( $+functions[_pebrel__ctl__help__split_commands] )) ||
-_pebrel__ctl__help__split_commands() {
+(( $+functions[_ceteris__ctl__help__split_commands] )) ||
+_ceteris__ctl__help__split_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel ctl help split commands' commands "$@"
+    _describe -t commands 'ceteris ctl help split commands' commands "$@"
 }
-(( $+functions[_pebrel__ctl__help__subscribe_commands] )) ||
-_pebrel__ctl__help__subscribe_commands() {
+(( $+functions[_ceteris__ctl__help__subscribe_commands] )) ||
+_ceteris__ctl__help__subscribe_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel ctl help subscribe commands' commands "$@"
+    _describe -t commands 'ceteris ctl help subscribe commands' commands "$@"
 }
-(( $+functions[_pebrel__ctl__help__wait_commands] )) ||
-_pebrel__ctl__help__wait_commands() {
+(( $+functions[_ceteris__ctl__help__wait_commands] )) ||
+_ceteris__ctl__help__wait_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel ctl help wait commands' commands "$@"
+    _describe -t commands 'ceteris ctl help wait commands' commands "$@"
 }
-(( $+functions[_pebrel__ctl__help__zoom-pane_commands] )) ||
-_pebrel__ctl__help__zoom-pane_commands() {
+(( $+functions[_ceteris__ctl__help__zoom-pane_commands] )) ||
+_ceteris__ctl__help__zoom-pane_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel ctl help zoom-pane commands' commands "$@"
+    _describe -t commands 'ceteris ctl help zoom-pane commands' commands "$@"
 }
-(( $+functions[_pebrel__ctl__move-tab_commands] )) ||
-_pebrel__ctl__move-tab_commands() {
+(( $+functions[_ceteris__ctl__move-tab_commands] )) ||
+_ceteris__ctl__move-tab_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel ctl move-tab commands' commands "$@"
+    _describe -t commands 'ceteris ctl move-tab commands' commands "$@"
 }
-(( $+functions[_pebrel__ctl__new-tab_commands] )) ||
-_pebrel__ctl__new-tab_commands() {
+(( $+functions[_ceteris__ctl__new-tab_commands] )) ||
+_ceteris__ctl__new-tab_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel ctl new-tab commands' commands "$@"
+    _describe -t commands 'ceteris ctl new-tab commands' commands "$@"
 }
-(( $+functions[_pebrel__ctl__new-window_commands] )) ||
-_pebrel__ctl__new-window_commands() {
+(( $+functions[_ceteris__ctl__new-window_commands] )) ||
+_ceteris__ctl__new-window_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel ctl new-window commands' commands "$@"
+    _describe -t commands 'ceteris ctl new-window commands' commands "$@"
 }
-(( $+functions[_pebrel__ctl__notify-pane_commands] )) ||
-_pebrel__ctl__notify-pane_commands() {
+(( $+functions[_ceteris__ctl__notify-pane_commands] )) ||
+_ceteris__ctl__notify-pane_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel ctl notify-pane commands' commands "$@"
+    _describe -t commands 'ceteris ctl notify-pane commands' commands "$@"
 }
-(( $+functions[_pebrel__ctl__orchestrate_commands] )) ||
-_pebrel__ctl__orchestrate_commands() {
+(( $+functions[_ceteris__ctl__orchestrate_commands] )) ||
+_ceteris__ctl__orchestrate_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel ctl orchestrate commands' commands "$@"
+    _describe -t commands 'ceteris ctl orchestrate commands' commands "$@"
 }
-(( $+functions[_pebrel__ctl__paste_commands] )) ||
-_pebrel__ctl__paste_commands() {
+(( $+functions[_ceteris__ctl__paste_commands] )) ||
+_ceteris__ctl__paste_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel ctl paste commands' commands "$@"
+    _describe -t commands 'ceteris ctl paste commands' commands "$@"
 }
-(( $+functions[_pebrel__ctl__procs_commands] )) ||
-_pebrel__ctl__procs_commands() {
+(( $+functions[_ceteris__ctl__procs_commands] )) ||
+_ceteris__ctl__procs_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel ctl procs commands' commands "$@"
+    _describe -t commands 'ceteris ctl procs commands' commands "$@"
 }
-(( $+functions[_pebrel__ctl__prompt_commands] )) ||
-_pebrel__ctl__prompt_commands() {
+(( $+functions[_ceteris__ctl__prompt_commands] )) ||
+_ceteris__ctl__prompt_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel ctl prompt commands' commands "$@"
+    _describe -t commands 'ceteris ctl prompt commands' commands "$@"
 }
-(( $+functions[_pebrel__ctl__read_commands] )) ||
-_pebrel__ctl__read_commands() {
+(( $+functions[_ceteris__ctl__read_commands] )) ||
+_ceteris__ctl__read_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel ctl read commands' commands "$@"
+    _describe -t commands 'ceteris ctl read commands' commands "$@"
 }
-(( $+functions[_pebrel__ctl__rename-tab_commands] )) ||
-_pebrel__ctl__rename-tab_commands() {
+(( $+functions[_ceteris__ctl__rename-tab_commands] )) ||
+_ceteris__ctl__rename-tab_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel ctl rename-tab commands' commands "$@"
+    _describe -t commands 'ceteris ctl rename-tab commands' commands "$@"
 }
-(( $+functions[_pebrel__ctl__resize-pane_commands] )) ||
-_pebrel__ctl__resize-pane_commands() {
+(( $+functions[_ceteris__ctl__resize-pane_commands] )) ||
+_ceteris__ctl__resize-pane_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel ctl resize-pane commands' commands "$@"
+    _describe -t commands 'ceteris ctl resize-pane commands' commands "$@"
 }
-(( $+functions[_pebrel__ctl__run_commands] )) ||
-_pebrel__ctl__run_commands() {
+(( $+functions[_ceteris__ctl__run_commands] )) ||
+_ceteris__ctl__run_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel ctl run commands' commands "$@"
+    _describe -t commands 'ceteris ctl run commands' commands "$@"
 }
-(( $+functions[_pebrel__ctl__send-key_commands] )) ||
-_pebrel__ctl__send-key_commands() {
+(( $+functions[_ceteris__ctl__send-key_commands] )) ||
+_ceteris__ctl__send-key_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel ctl send-key commands' commands "$@"
+    _describe -t commands 'ceteris ctl send-key commands' commands "$@"
 }
-(( $+functions[_pebrel__ctl__snapshot_commands] )) ||
-_pebrel__ctl__snapshot_commands() {
+(( $+functions[_ceteris__ctl__snapshot_commands] )) ||
+_ceteris__ctl__snapshot_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel ctl snapshot commands' commands "$@"
+    _describe -t commands 'ceteris ctl snapshot commands' commands "$@"
 }
-(( $+functions[_pebrel__ctl__split_commands] )) ||
-_pebrel__ctl__split_commands() {
+(( $+functions[_ceteris__ctl__split_commands] )) ||
+_ceteris__ctl__split_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel ctl split commands' commands "$@"
+    _describe -t commands 'ceteris ctl split commands' commands "$@"
 }
-(( $+functions[_pebrel__ctl__subscribe_commands] )) ||
-_pebrel__ctl__subscribe_commands() {
+(( $+functions[_ceteris__ctl__subscribe_commands] )) ||
+_ceteris__ctl__subscribe_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel ctl subscribe commands' commands "$@"
+    _describe -t commands 'ceteris ctl subscribe commands' commands "$@"
 }
-(( $+functions[_pebrel__ctl__wait_commands] )) ||
-_pebrel__ctl__wait_commands() {
+(( $+functions[_ceteris__ctl__wait_commands] )) ||
+_ceteris__ctl__wait_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel ctl wait commands' commands "$@"
+    _describe -t commands 'ceteris ctl wait commands' commands "$@"
 }
-(( $+functions[_pebrel__ctl__zoom-pane_commands] )) ||
-_pebrel__ctl__zoom-pane_commands() {
+(( $+functions[_ceteris__ctl__zoom-pane_commands] )) ||
+_ceteris__ctl__zoom-pane_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel ctl zoom-pane commands' commands "$@"
+    _describe -t commands 'ceteris ctl zoom-pane commands' commands "$@"
 }
-(( $+functions[_pebrel__env_commands] )) ||
-_pebrel__env_commands() {
+(( $+functions[_ceteris__env_commands] )) ||
+_ceteris__env_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel env commands' commands "$@"
+    _describe -t commands 'ceteris env commands' commands "$@"
 }
-(( $+functions[_pebrel__help_commands] )) ||
-_pebrel__help_commands() {
+(( $+functions[_ceteris__help_commands] )) ||
+_ceteris__help_commands() {
     local commands; commands=(
 'predict:Start a native AI agent with process-local Pebrel prompt predictions' \
 'view:Render Markdown, JSON tables, or Git progress in the current terminal' \
@@ -2446,10 +2446,10 @@ _pebrel__help_commands() {
 'setup-ai:Install (or --remove) AI hooks plus the Pebrel Runtime Skill for Codex and Claude Code' \
 'help:Print this message or the help of the given subcommand(s)' \
     )
-    _describe -t commands 'pebrel help commands' commands "$@"
+    _describe -t commands 'ceteris help commands' commands "$@"
 }
-(( $+functions[_pebrel__help__agent_commands] )) ||
-_pebrel__help__agent_commands() {
+(( $+functions[_ceteris__help__agent_commands] )) ||
+_ceteris__help__agent_commands() {
     local commands; commands=(
 'list:List the panes running an AI CLI, with session identity and generation' \
 'send:Hand one task to an agent and submit it' \
@@ -2458,58 +2458,58 @@ _pebrel__help__agent_commands() {
 'read:Read the tail of what an agent printed' \
 'wait:Block until an agent'\''s turn ends' \
     )
-    _describe -t commands 'pebrel help agent commands' commands "$@"
+    _describe -t commands 'ceteris help agent commands' commands "$@"
 }
-(( $+functions[_pebrel__help__agent__delegate_commands] )) ||
-_pebrel__help__agent__delegate_commands() {
+(( $+functions[_ceteris__help__agent__delegate_commands] )) ||
+_ceteris__help__agent__delegate_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel help agent delegate commands' commands "$@"
+    _describe -t commands 'ceteris help agent delegate commands' commands "$@"
 }
-(( $+functions[_pebrel__help__agent__list_commands] )) ||
-_pebrel__help__agent__list_commands() {
+(( $+functions[_ceteris__help__agent__list_commands] )) ||
+_ceteris__help__agent__list_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel help agent list commands' commands "$@"
+    _describe -t commands 'ceteris help agent list commands' commands "$@"
 }
-(( $+functions[_pebrel__help__agent__paste_commands] )) ||
-_pebrel__help__agent__paste_commands() {
+(( $+functions[_ceteris__help__agent__paste_commands] )) ||
+_ceteris__help__agent__paste_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel help agent paste commands' commands "$@"
+    _describe -t commands 'ceteris help agent paste commands' commands "$@"
 }
-(( $+functions[_pebrel__help__agent__read_commands] )) ||
-_pebrel__help__agent__read_commands() {
+(( $+functions[_ceteris__help__agent__read_commands] )) ||
+_ceteris__help__agent__read_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel help agent read commands' commands "$@"
+    _describe -t commands 'ceteris help agent read commands' commands "$@"
 }
-(( $+functions[_pebrel__help__agent__send_commands] )) ||
-_pebrel__help__agent__send_commands() {
+(( $+functions[_ceteris__help__agent__send_commands] )) ||
+_ceteris__help__agent__send_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel help agent send commands' commands "$@"
+    _describe -t commands 'ceteris help agent send commands' commands "$@"
 }
-(( $+functions[_pebrel__help__agent__wait_commands] )) ||
-_pebrel__help__agent__wait_commands() {
+(( $+functions[_ceteris__help__agent__wait_commands] )) ||
+_ceteris__help__agent__wait_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel help agent wait commands' commands "$@"
+    _describe -t commands 'ceteris help agent wait commands' commands "$@"
 }
-(( $+functions[_pebrel__help__config_commands] )) ||
-_pebrel__help__config_commands() {
+(( $+functions[_ceteris__help__config_commands] )) ||
+_ceteris__help__config_commands() {
     local commands; commands=(
 'check:Validate a Luau, TOML, or YAML configuration without opening the GUI' \
 'init:Create an annotated Luau configuration template' \
     )
-    _describe -t commands 'pebrel help config commands' commands "$@"
+    _describe -t commands 'ceteris help config commands' commands "$@"
 }
-(( $+functions[_pebrel__help__config__check_commands] )) ||
-_pebrel__help__config__check_commands() {
+(( $+functions[_ceteris__help__config__check_commands] )) ||
+_ceteris__help__config__check_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel help config check commands' commands "$@"
+    _describe -t commands 'ceteris help config check commands' commands "$@"
 }
-(( $+functions[_pebrel__help__config__init_commands] )) ||
-_pebrel__help__config__init_commands() {
+(( $+functions[_ceteris__help__config__init_commands] )) ||
+_ceteris__help__config__init_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel help config init commands' commands "$@"
+    _describe -t commands 'ceteris help config init commands' commands "$@"
 }
-(( $+functions[_pebrel__help__ctl_commands] )) ||
-_pebrel__help__ctl_commands() {
+(( $+functions[_ceteris__help__ctl_commands] )) ||
+_ceteris__help__ctl_commands() {
     local commands; commands=(
 'describe:Describe the protocol version, runtime version, and available capabilities' \
 'snapshot:Read the authoritative window, tab, pane, and task-state projection' \
@@ -2544,185 +2544,185 @@ _pebrel__help__ctl_commands() {
 'exec-pane:Execute argv as an independent non-TTY child and capture stdout/stderr separately' \
 'wait:Wait until a pane reaches a semantic task state' \
     )
-    _describe -t commands 'pebrel help ctl commands' commands "$@"
+    _describe -t commands 'ceteris help ctl commands' commands "$@"
 }
-(( $+functions[_pebrel__help__ctl__agent-fork_commands] )) ||
-_pebrel__help__ctl__agent-fork_commands() {
+(( $+functions[_ceteris__help__ctl__agent-fork_commands] )) ||
+_ceteris__help__ctl__agent-fork_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel help ctl agent-fork commands' commands "$@"
+    _describe -t commands 'ceteris help ctl agent-fork commands' commands "$@"
 }
-(( $+functions[_pebrel__help__ctl__agent-get_commands] )) ||
-_pebrel__help__ctl__agent-get_commands() {
+(( $+functions[_ceteris__help__ctl__agent-get_commands] )) ||
+_ceteris__help__ctl__agent-get_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel help ctl agent-get commands' commands "$@"
+    _describe -t commands 'ceteris help ctl agent-get commands' commands "$@"
 }
-(( $+functions[_pebrel__help__ctl__agent-paste_commands] )) ||
-_pebrel__help__ctl__agent-paste_commands() {
+(( $+functions[_ceteris__help__ctl__agent-paste_commands] )) ||
+_ceteris__help__ctl__agent-paste_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel help ctl agent-paste commands' commands "$@"
+    _describe -t commands 'ceteris help ctl agent-paste commands' commands "$@"
 }
-(( $+functions[_pebrel__help__ctl__agent-prompt_commands] )) ||
-_pebrel__help__ctl__agent-prompt_commands() {
+(( $+functions[_ceteris__help__ctl__agent-prompt_commands] )) ||
+_ceteris__help__ctl__agent-prompt_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel help ctl agent-prompt commands' commands "$@"
+    _describe -t commands 'ceteris help ctl agent-prompt commands' commands "$@"
 }
-(( $+functions[_pebrel__help__ctl__agent-read_commands] )) ||
-_pebrel__help__ctl__agent-read_commands() {
+(( $+functions[_ceteris__help__ctl__agent-read_commands] )) ||
+_ceteris__help__ctl__agent-read_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel help ctl agent-read commands' commands "$@"
+    _describe -t commands 'ceteris help ctl agent-read commands' commands "$@"
 }
-(( $+functions[_pebrel__help__ctl__agent-start_commands] )) ||
-_pebrel__help__ctl__agent-start_commands() {
+(( $+functions[_ceteris__help__ctl__agent-start_commands] )) ||
+_ceteris__help__ctl__agent-start_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel help ctl agent-start commands' commands "$@"
+    _describe -t commands 'ceteris help ctl agent-start commands' commands "$@"
 }
-(( $+functions[_pebrel__help__ctl__agent-wait_commands] )) ||
-_pebrel__help__ctl__agent-wait_commands() {
+(( $+functions[_ceteris__help__ctl__agent-wait_commands] )) ||
+_ceteris__help__ctl__agent-wait_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel help ctl agent-wait commands' commands "$@"
+    _describe -t commands 'ceteris help ctl agent-wait commands' commands "$@"
 }
-(( $+functions[_pebrel__help__ctl__agents_commands] )) ||
-_pebrel__help__ctl__agents_commands() {
+(( $+functions[_ceteris__help__ctl__agents_commands] )) ||
+_ceteris__help__ctl__agents_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel help ctl agents commands' commands "$@"
+    _describe -t commands 'ceteris help ctl agents commands' commands "$@"
 }
-(( $+functions[_pebrel__help__ctl__close-pane_commands] )) ||
-_pebrel__help__ctl__close-pane_commands() {
+(( $+functions[_ceteris__help__ctl__close-pane_commands] )) ||
+_ceteris__help__ctl__close-pane_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel help ctl close-pane commands' commands "$@"
+    _describe -t commands 'ceteris help ctl close-pane commands' commands "$@"
 }
-(( $+functions[_pebrel__help__ctl__close-tab_commands] )) ||
-_pebrel__help__ctl__close-tab_commands() {
+(( $+functions[_ceteris__help__ctl__close-tab_commands] )) ||
+_ceteris__help__ctl__close-tab_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel help ctl close-tab commands' commands "$@"
+    _describe -t commands 'ceteris help ctl close-tab commands' commands "$@"
 }
-(( $+functions[_pebrel__help__ctl__close-window_commands] )) ||
-_pebrel__help__ctl__close-window_commands() {
+(( $+functions[_ceteris__help__ctl__close-window_commands] )) ||
+_ceteris__help__ctl__close-window_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel help ctl close-window commands' commands "$@"
+    _describe -t commands 'ceteris help ctl close-window commands' commands "$@"
 }
-(( $+functions[_pebrel__help__ctl__describe_commands] )) ||
-_pebrel__help__ctl__describe_commands() {
+(( $+functions[_ceteris__help__ctl__describe_commands] )) ||
+_ceteris__help__ctl__describe_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel help ctl describe commands' commands "$@"
+    _describe -t commands 'ceteris help ctl describe commands' commands "$@"
 }
-(( $+functions[_pebrel__help__ctl__exec-pane_commands] )) ||
-_pebrel__help__ctl__exec-pane_commands() {
+(( $+functions[_ceteris__help__ctl__exec-pane_commands] )) ||
+_ceteris__help__ctl__exec-pane_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel help ctl exec-pane commands' commands "$@"
+    _describe -t commands 'ceteris help ctl exec-pane commands' commands "$@"
 }
-(( $+functions[_pebrel__help__ctl__focus_commands] )) ||
-_pebrel__help__ctl__focus_commands() {
+(( $+functions[_ceteris__help__ctl__focus_commands] )) ||
+_ceteris__help__ctl__focus_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel help ctl focus commands' commands "$@"
+    _describe -t commands 'ceteris help ctl focus commands' commands "$@"
 }
-(( $+functions[_pebrel__help__ctl__move-tab_commands] )) ||
-_pebrel__help__ctl__move-tab_commands() {
+(( $+functions[_ceteris__help__ctl__move-tab_commands] )) ||
+_ceteris__help__ctl__move-tab_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel help ctl move-tab commands' commands "$@"
+    _describe -t commands 'ceteris help ctl move-tab commands' commands "$@"
 }
-(( $+functions[_pebrel__help__ctl__new-tab_commands] )) ||
-_pebrel__help__ctl__new-tab_commands() {
+(( $+functions[_ceteris__help__ctl__new-tab_commands] )) ||
+_ceteris__help__ctl__new-tab_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel help ctl new-tab commands' commands "$@"
+    _describe -t commands 'ceteris help ctl new-tab commands' commands "$@"
 }
-(( $+functions[_pebrel__help__ctl__new-window_commands] )) ||
-_pebrel__help__ctl__new-window_commands() {
+(( $+functions[_ceteris__help__ctl__new-window_commands] )) ||
+_ceteris__help__ctl__new-window_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel help ctl new-window commands' commands "$@"
+    _describe -t commands 'ceteris help ctl new-window commands' commands "$@"
 }
-(( $+functions[_pebrel__help__ctl__notify-pane_commands] )) ||
-_pebrel__help__ctl__notify-pane_commands() {
+(( $+functions[_ceteris__help__ctl__notify-pane_commands] )) ||
+_ceteris__help__ctl__notify-pane_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel help ctl notify-pane commands' commands "$@"
+    _describe -t commands 'ceteris help ctl notify-pane commands' commands "$@"
 }
-(( $+functions[_pebrel__help__ctl__orchestrate_commands] )) ||
-_pebrel__help__ctl__orchestrate_commands() {
+(( $+functions[_ceteris__help__ctl__orchestrate_commands] )) ||
+_ceteris__help__ctl__orchestrate_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel help ctl orchestrate commands' commands "$@"
+    _describe -t commands 'ceteris help ctl orchestrate commands' commands "$@"
 }
-(( $+functions[_pebrel__help__ctl__paste_commands] )) ||
-_pebrel__help__ctl__paste_commands() {
+(( $+functions[_ceteris__help__ctl__paste_commands] )) ||
+_ceteris__help__ctl__paste_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel help ctl paste commands' commands "$@"
+    _describe -t commands 'ceteris help ctl paste commands' commands "$@"
 }
-(( $+functions[_pebrel__help__ctl__procs_commands] )) ||
-_pebrel__help__ctl__procs_commands() {
+(( $+functions[_ceteris__help__ctl__procs_commands] )) ||
+_ceteris__help__ctl__procs_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel help ctl procs commands' commands "$@"
+    _describe -t commands 'ceteris help ctl procs commands' commands "$@"
 }
-(( $+functions[_pebrel__help__ctl__prompt_commands] )) ||
-_pebrel__help__ctl__prompt_commands() {
+(( $+functions[_ceteris__help__ctl__prompt_commands] )) ||
+_ceteris__help__ctl__prompt_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel help ctl prompt commands' commands "$@"
+    _describe -t commands 'ceteris help ctl prompt commands' commands "$@"
 }
-(( $+functions[_pebrel__help__ctl__read_commands] )) ||
-_pebrel__help__ctl__read_commands() {
+(( $+functions[_ceteris__help__ctl__read_commands] )) ||
+_ceteris__help__ctl__read_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel help ctl read commands' commands "$@"
+    _describe -t commands 'ceteris help ctl read commands' commands "$@"
 }
-(( $+functions[_pebrel__help__ctl__rename-tab_commands] )) ||
-_pebrel__help__ctl__rename-tab_commands() {
+(( $+functions[_ceteris__help__ctl__rename-tab_commands] )) ||
+_ceteris__help__ctl__rename-tab_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel help ctl rename-tab commands' commands "$@"
+    _describe -t commands 'ceteris help ctl rename-tab commands' commands "$@"
 }
-(( $+functions[_pebrel__help__ctl__resize-pane_commands] )) ||
-_pebrel__help__ctl__resize-pane_commands() {
+(( $+functions[_ceteris__help__ctl__resize-pane_commands] )) ||
+_ceteris__help__ctl__resize-pane_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel help ctl resize-pane commands' commands "$@"
+    _describe -t commands 'ceteris help ctl resize-pane commands' commands "$@"
 }
-(( $+functions[_pebrel__help__ctl__run_commands] )) ||
-_pebrel__help__ctl__run_commands() {
+(( $+functions[_ceteris__help__ctl__run_commands] )) ||
+_ceteris__help__ctl__run_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel help ctl run commands' commands "$@"
+    _describe -t commands 'ceteris help ctl run commands' commands "$@"
 }
-(( $+functions[_pebrel__help__ctl__send-key_commands] )) ||
-_pebrel__help__ctl__send-key_commands() {
+(( $+functions[_ceteris__help__ctl__send-key_commands] )) ||
+_ceteris__help__ctl__send-key_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel help ctl send-key commands' commands "$@"
+    _describe -t commands 'ceteris help ctl send-key commands' commands "$@"
 }
-(( $+functions[_pebrel__help__ctl__snapshot_commands] )) ||
-_pebrel__help__ctl__snapshot_commands() {
+(( $+functions[_ceteris__help__ctl__snapshot_commands] )) ||
+_ceteris__help__ctl__snapshot_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel help ctl snapshot commands' commands "$@"
+    _describe -t commands 'ceteris help ctl snapshot commands' commands "$@"
 }
-(( $+functions[_pebrel__help__ctl__split_commands] )) ||
-_pebrel__help__ctl__split_commands() {
+(( $+functions[_ceteris__help__ctl__split_commands] )) ||
+_ceteris__help__ctl__split_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel help ctl split commands' commands "$@"
+    _describe -t commands 'ceteris help ctl split commands' commands "$@"
 }
-(( $+functions[_pebrel__help__ctl__subscribe_commands] )) ||
-_pebrel__help__ctl__subscribe_commands() {
+(( $+functions[_ceteris__help__ctl__subscribe_commands] )) ||
+_ceteris__help__ctl__subscribe_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel help ctl subscribe commands' commands "$@"
+    _describe -t commands 'ceteris help ctl subscribe commands' commands "$@"
 }
-(( $+functions[_pebrel__help__ctl__wait_commands] )) ||
-_pebrel__help__ctl__wait_commands() {
+(( $+functions[_ceteris__help__ctl__wait_commands] )) ||
+_ceteris__help__ctl__wait_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel help ctl wait commands' commands "$@"
+    _describe -t commands 'ceteris help ctl wait commands' commands "$@"
 }
-(( $+functions[_pebrel__help__ctl__zoom-pane_commands] )) ||
-_pebrel__help__ctl__zoom-pane_commands() {
+(( $+functions[_ceteris__help__ctl__zoom-pane_commands] )) ||
+_ceteris__help__ctl__zoom-pane_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel help ctl zoom-pane commands' commands "$@"
+    _describe -t commands 'ceteris help ctl zoom-pane commands' commands "$@"
 }
-(( $+functions[_pebrel__help__env_commands] )) ||
-_pebrel__help__env_commands() {
+(( $+functions[_ceteris__help__env_commands] )) ||
+_ceteris__help__env_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel help env commands' commands "$@"
+    _describe -t commands 'ceteris help env commands' commands "$@"
 }
-(( $+functions[_pebrel__help__help_commands] )) ||
-_pebrel__help__help_commands() {
+(( $+functions[_ceteris__help__help_commands] )) ||
+_ceteris__help__help_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel help help commands' commands "$@"
+    _describe -t commands 'ceteris help help commands' commands "$@"
 }
-(( $+functions[_pebrel__help__migrate_commands] )) ||
-_pebrel__help__migrate_commands() {
+(( $+functions[_ceteris__help__migrate_commands] )) ||
+_ceteris__help__migrate_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel help migrate commands' commands "$@"
+    _describe -t commands 'ceteris help migrate commands' commands "$@"
 }
-(( $+functions[_pebrel__help__pane_commands] )) ||
-_pebrel__help__pane_commands() {
+(( $+functions[_ceteris__help__pane_commands] )) ||
+_ceteris__help__pane_commands() {
     local commands; commands=(
 'list:List every pane with its id, task state, cwd, and Git branch' \
 'read:Read the tail of a pane'\''s real terminal buffer' \
@@ -2734,55 +2734,55 @@ _pebrel__help__pane_commands() {
 'zoom:Explicitly enable or disable focused-pane zoom for the pane'\''s tab' \
 'resize:Set this pane'\''s share of its direct parent split' \
     )
-    _describe -t commands 'pebrel help pane commands' commands "$@"
+    _describe -t commands 'ceteris help pane commands' commands "$@"
 }
-(( $+functions[_pebrel__help__pane__close_commands] )) ||
-_pebrel__help__pane__close_commands() {
+(( $+functions[_ceteris__help__pane__close_commands] )) ||
+_ceteris__help__pane__close_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel help pane close commands' commands "$@"
+    _describe -t commands 'ceteris help pane close commands' commands "$@"
 }
-(( $+functions[_pebrel__help__pane__exec_commands] )) ||
-_pebrel__help__pane__exec_commands() {
+(( $+functions[_ceteris__help__pane__exec_commands] )) ||
+_ceteris__help__pane__exec_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel help pane exec commands' commands "$@"
+    _describe -t commands 'ceteris help pane exec commands' commands "$@"
 }
-(( $+functions[_pebrel__help__pane__list_commands] )) ||
-_pebrel__help__pane__list_commands() {
+(( $+functions[_ceteris__help__pane__list_commands] )) ||
+_ceteris__help__pane__list_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel help pane list commands' commands "$@"
+    _describe -t commands 'ceteris help pane list commands' commands "$@"
 }
-(( $+functions[_pebrel__help__pane__paste_commands] )) ||
-_pebrel__help__pane__paste_commands() {
+(( $+functions[_ceteris__help__pane__paste_commands] )) ||
+_ceteris__help__pane__paste_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel help pane paste commands' commands "$@"
+    _describe -t commands 'ceteris help pane paste commands' commands "$@"
 }
-(( $+functions[_pebrel__help__pane__read_commands] )) ||
-_pebrel__help__pane__read_commands() {
+(( $+functions[_ceteris__help__pane__read_commands] )) ||
+_ceteris__help__pane__read_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel help pane read commands' commands "$@"
+    _describe -t commands 'ceteris help pane read commands' commands "$@"
 }
-(( $+functions[_pebrel__help__pane__resize_commands] )) ||
-_pebrel__help__pane__resize_commands() {
+(( $+functions[_ceteris__help__pane__resize_commands] )) ||
+_ceteris__help__pane__resize_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel help pane resize commands' commands "$@"
+    _describe -t commands 'ceteris help pane resize commands' commands "$@"
 }
-(( $+functions[_pebrel__help__pane__send_commands] )) ||
-_pebrel__help__pane__send_commands() {
+(( $+functions[_ceteris__help__pane__send_commands] )) ||
+_ceteris__help__pane__send_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel help pane send commands' commands "$@"
+    _describe -t commands 'ceteris help pane send commands' commands "$@"
 }
-(( $+functions[_pebrel__help__pane__wait_commands] )) ||
-_pebrel__help__pane__wait_commands() {
+(( $+functions[_ceteris__help__pane__wait_commands] )) ||
+_ceteris__help__pane__wait_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel help pane wait commands' commands "$@"
+    _describe -t commands 'ceteris help pane wait commands' commands "$@"
 }
-(( $+functions[_pebrel__help__pane__zoom_commands] )) ||
-_pebrel__help__pane__zoom_commands() {
+(( $+functions[_ceteris__help__pane__zoom_commands] )) ||
+_ceteris__help__pane__zoom_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel help pane zoom commands' commands "$@"
+    _describe -t commands 'ceteris help pane zoom commands' commands "$@"
 }
-(( $+functions[_pebrel__help__plugin_commands] )) ||
-_pebrel__help__plugin_commands() {
+(( $+functions[_ceteris__help__plugin_commands] )) ||
+_ceteris__help__plugin_commands() {
     local commands; commands=(
 'check:Validate package metadata and entry paths without executing Luau' \
 'run:Invoke one declared native or Luau command; no resident plugin is started' \
@@ -2792,85 +2792,85 @@ _pebrel__help__plugin_commands() {
 'disable:Stop an installed plugin from running; its files and themes stay' \
 'uninstall:Remove an installed plugin. Themes it added stay in the theme library' \
     )
-    _describe -t commands 'pebrel help plugin commands' commands "$@"
+    _describe -t commands 'ceteris help plugin commands' commands "$@"
 }
-(( $+functions[_pebrel__help__plugin__check_commands] )) ||
-_pebrel__help__plugin__check_commands() {
+(( $+functions[_ceteris__help__plugin__check_commands] )) ||
+_ceteris__help__plugin__check_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel help plugin check commands' commands "$@"
+    _describe -t commands 'ceteris help plugin check commands' commands "$@"
 }
-(( $+functions[_pebrel__help__plugin__disable_commands] )) ||
-_pebrel__help__plugin__disable_commands() {
+(( $+functions[_ceteris__help__plugin__disable_commands] )) ||
+_ceteris__help__plugin__disable_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel help plugin disable commands' commands "$@"
+    _describe -t commands 'ceteris help plugin disable commands' commands "$@"
 }
-(( $+functions[_pebrel__help__plugin__enable_commands] )) ||
-_pebrel__help__plugin__enable_commands() {
+(( $+functions[_ceteris__help__plugin__enable_commands] )) ||
+_ceteris__help__plugin__enable_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel help plugin enable commands' commands "$@"
+    _describe -t commands 'ceteris help plugin enable commands' commands "$@"
 }
-(( $+functions[_pebrel__help__plugin__install_commands] )) ||
-_pebrel__help__plugin__install_commands() {
+(( $+functions[_ceteris__help__plugin__install_commands] )) ||
+_ceteris__help__plugin__install_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel help plugin install commands' commands "$@"
+    _describe -t commands 'ceteris help plugin install commands' commands "$@"
 }
-(( $+functions[_pebrel__help__plugin__list_commands] )) ||
-_pebrel__help__plugin__list_commands() {
+(( $+functions[_ceteris__help__plugin__list_commands] )) ||
+_ceteris__help__plugin__list_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel help plugin list commands' commands "$@"
+    _describe -t commands 'ceteris help plugin list commands' commands "$@"
 }
-(( $+functions[_pebrel__help__plugin__run_commands] )) ||
-_pebrel__help__plugin__run_commands() {
+(( $+functions[_ceteris__help__plugin__run_commands] )) ||
+_ceteris__help__plugin__run_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel help plugin run commands' commands "$@"
+    _describe -t commands 'ceteris help plugin run commands' commands "$@"
 }
-(( $+functions[_pebrel__help__plugin__uninstall_commands] )) ||
-_pebrel__help__plugin__uninstall_commands() {
+(( $+functions[_ceteris__help__plugin__uninstall_commands] )) ||
+_ceteris__help__plugin__uninstall_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel help plugin uninstall commands' commands "$@"
+    _describe -t commands 'ceteris help plugin uninstall commands' commands "$@"
 }
-(( $+functions[_pebrel__help__predict_commands] )) ||
-_pebrel__help__predict_commands() {
+(( $+functions[_ceteris__help__predict_commands] )) ||
+_ceteris__help__predict_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel help predict commands' commands "$@"
+    _describe -t commands 'ceteris help predict commands' commands "$@"
 }
-(( $+functions[_pebrel__help__setup-ai_commands] )) ||
-_pebrel__help__setup-ai_commands() {
+(( $+functions[_ceteris__help__setup-ai_commands] )) ||
+_ceteris__help__setup-ai_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel help setup-ai commands' commands "$@"
+    _describe -t commands 'ceteris help setup-ai commands' commands "$@"
 }
-(( $+functions[_pebrel__help__tab_commands] )) ||
-_pebrel__help__tab_commands() {
+(( $+functions[_ceteris__help__tab_commands] )) ||
+_ceteris__help__tab_commands() {
     local commands; commands=(
 'new:Open a terminal tab, optionally running a program instead of the default shell' \
 'close:Close an idle tab' \
 'rename:Set a tab'\''s custom name. Pass an empty name to restore the generated title' \
 'move:Move a tab to another index in the same window' \
     )
-    _describe -t commands 'pebrel help tab commands' commands "$@"
+    _describe -t commands 'ceteris help tab commands' commands "$@"
 }
-(( $+functions[_pebrel__help__tab__close_commands] )) ||
-_pebrel__help__tab__close_commands() {
+(( $+functions[_ceteris__help__tab__close_commands] )) ||
+_ceteris__help__tab__close_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel help tab close commands' commands "$@"
+    _describe -t commands 'ceteris help tab close commands' commands "$@"
 }
-(( $+functions[_pebrel__help__tab__move_commands] )) ||
-_pebrel__help__tab__move_commands() {
+(( $+functions[_ceteris__help__tab__move_commands] )) ||
+_ceteris__help__tab__move_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel help tab move commands' commands "$@"
+    _describe -t commands 'ceteris help tab move commands' commands "$@"
 }
-(( $+functions[_pebrel__help__tab__new_commands] )) ||
-_pebrel__help__tab__new_commands() {
+(( $+functions[_ceteris__help__tab__new_commands] )) ||
+_ceteris__help__tab__new_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel help tab new commands' commands "$@"
+    _describe -t commands 'ceteris help tab new commands' commands "$@"
 }
-(( $+functions[_pebrel__help__tab__rename_commands] )) ||
-_pebrel__help__tab__rename_commands() {
+(( $+functions[_ceteris__help__tab__rename_commands] )) ||
+_ceteris__help__tab__rename_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel help tab rename commands' commands "$@"
+    _describe -t commands 'ceteris help tab rename commands' commands "$@"
 }
-(( $+functions[_pebrel__help__theme_commands] )) ||
-_pebrel__help__theme_commands() {
+(( $+functions[_ceteris__help__theme_commands] )) ||
+_ceteris__help__theme_commands() {
     local commands; commands=(
 'check:Validate a ZIP theme and its resource hashes without installing it' \
 'pack:Export a native theme JSON with its local background image as a ZIP' \
@@ -2879,88 +2879,62 @@ _pebrel__help__theme_commands() {
 'catalog:Fetch the community theme catalog and show which entries are installed' \
 'install:Download a community theme, verify its pinned SHA-256, and add it to the library without applying it' \
     )
-    _describe -t commands 'pebrel help theme commands' commands "$@"
+    _describe -t commands 'ceteris help theme commands' commands "$@"
 }
-(( $+functions[_pebrel__help__theme__catalog_commands] )) ||
-_pebrel__help__theme__catalog_commands() {
+(( $+functions[_ceteris__help__theme__catalog_commands] )) ||
+_ceteris__help__theme__catalog_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel help theme catalog commands' commands "$@"
+    _describe -t commands 'ceteris help theme catalog commands' commands "$@"
 }
-(( $+functions[_pebrel__help__theme__check_commands] )) ||
-_pebrel__help__theme__check_commands() {
+(( $+functions[_ceteris__help__theme__check_commands] )) ||
+_ceteris__help__theme__check_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel help theme check commands' commands "$@"
+    _describe -t commands 'ceteris help theme check commands' commands "$@"
 }
-(( $+functions[_pebrel__help__theme__import_commands] )) ||
-_pebrel__help__theme__import_commands() {
+(( $+functions[_ceteris__help__theme__import_commands] )) ||
+_ceteris__help__theme__import_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel help theme import commands' commands "$@"
+    _describe -t commands 'ceteris help theme import commands' commands "$@"
 }
-(( $+functions[_pebrel__help__theme__install_commands] )) ||
-_pebrel__help__theme__install_commands() {
+(( $+functions[_ceteris__help__theme__install_commands] )) ||
+_ceteris__help__theme__install_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel help theme install commands' commands "$@"
+    _describe -t commands 'ceteris help theme install commands' commands "$@"
 }
-(( $+functions[_pebrel__help__theme__limits_commands] )) ||
-_pebrel__help__theme__limits_commands() {
+(( $+functions[_ceteris__help__theme__limits_commands] )) ||
+_ceteris__help__theme__limits_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel help theme limits commands' commands "$@"
+    _describe -t commands 'ceteris help theme limits commands' commands "$@"
 }
-(( $+functions[_pebrel__help__theme__pack_commands] )) ||
-_pebrel__help__theme__pack_commands() {
+(( $+functions[_ceteris__help__theme__pack_commands] )) ||
+_ceteris__help__theme__pack_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel help theme pack commands' commands "$@"
+    _describe -t commands 'ceteris help theme pack commands' commands "$@"
 }
-(( $+functions[_pebrel__help__view_commands] )) ||
-_pebrel__help__view_commands() {
+(( $+functions[_ceteris__help__view_commands] )) ||
+_ceteris__help__view_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel help view commands' commands "$@"
+    _describe -t commands 'ceteris help view commands' commands "$@"
 }
-(( $+functions[_pebrel__help__window_commands] )) ||
-_pebrel__help__window_commands() {
+(( $+functions[_ceteris__help__window_commands] )) ||
+_ceteris__help__window_commands() {
     local commands; commands=(
 'close:Close an idle window. Busy panes require confirmation in the GUI instead' \
     )
-    _describe -t commands 'pebrel help window commands' commands "$@"
+    _describe -t commands 'ceteris help window commands' commands "$@"
 }
-(( $+functions[_pebrel__help__window__close_commands] )) ||
-_pebrel__help__window__close_commands() {
+(( $+functions[_ceteris__help__window__close_commands] )) ||
+_ceteris__help__window__close_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel help window close commands' commands "$@"
+    _describe -t commands 'ceteris help window close commands' commands "$@"
 }
-(( $+functions[_pebrel__migrate_commands] )) ||
-_pebrel__migrate_commands() {
+(( $+functions[_ceteris__migrate_commands] )) ||
+_ceteris__migrate_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel migrate commands' commands "$@"
+    _describe -t commands 'ceteris migrate commands' commands "$@"
 }
-(( $+functions[_pebrel__pane_commands] )) ||
-_pebrel__pane_commands() {
-    local commands; commands=(
-'list:List every pane with its id, task state, cwd, and Git branch' \
-'read:Read the tail of a pane'\''s real terminal buffer' \
-'send:Write one line into a pane, submitting it with Enter by default' \
-'paste:Paste bounded UTF-8 text as one bracketed block' \
-'wait:Block until a pane reaches a semantic task state' \
-'exec:Execute an argv vector as an independent non-TTY child and capture both streams' \
-'close:Close an idle pane' \
-'zoom:Explicitly enable or disable focused-pane zoom for the pane'\''s tab' \
-'resize:Set this pane'\''s share of its direct parent split' \
-'help:Print this message or the help of the given subcommand(s)' \
-    )
-    _describe -t commands 'pebrel pane commands' commands "$@"
-}
-(( $+functions[_pebrel__pane__close_commands] )) ||
-_pebrel__pane__close_commands() {
-    local commands; commands=()
-    _describe -t commands 'pebrel pane close commands' commands "$@"
-}
-(( $+functions[_pebrel__pane__exec_commands] )) ||
-_pebrel__pane__exec_commands() {
-    local commands; commands=()
-    _describe -t commands 'pebrel pane exec commands' commands "$@"
-}
-(( $+functions[_pebrel__pane__help_commands] )) ||
-_pebrel__pane__help_commands() {
+(( $+functions[_ceteris__pane_commands] )) ||
+_ceteris__pane_commands() {
     local commands; commands=(
 'list:List every pane with its id, task state, cwd, and Git branch' \
 'read:Read the tail of a pane'\''s real terminal buffer' \
@@ -2973,95 +2947,121 @@ _pebrel__pane__help_commands() {
 'resize:Set this pane'\''s share of its direct parent split' \
 'help:Print this message or the help of the given subcommand(s)' \
     )
-    _describe -t commands 'pebrel pane help commands' commands "$@"
+    _describe -t commands 'ceteris pane commands' commands "$@"
 }
-(( $+functions[_pebrel__pane__help__close_commands] )) ||
-_pebrel__pane__help__close_commands() {
+(( $+functions[_ceteris__pane__close_commands] )) ||
+_ceteris__pane__close_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel pane help close commands' commands "$@"
+    _describe -t commands 'ceteris pane close commands' commands "$@"
 }
-(( $+functions[_pebrel__pane__help__exec_commands] )) ||
-_pebrel__pane__help__exec_commands() {
+(( $+functions[_ceteris__pane__exec_commands] )) ||
+_ceteris__pane__exec_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel pane help exec commands' commands "$@"
+    _describe -t commands 'ceteris pane exec commands' commands "$@"
 }
-(( $+functions[_pebrel__pane__help__help_commands] )) ||
-_pebrel__pane__help__help_commands() {
+(( $+functions[_ceteris__pane__help_commands] )) ||
+_ceteris__pane__help_commands() {
+    local commands; commands=(
+'list:List every pane with its id, task state, cwd, and Git branch' \
+'read:Read the tail of a pane'\''s real terminal buffer' \
+'send:Write one line into a pane, submitting it with Enter by default' \
+'paste:Paste bounded UTF-8 text as one bracketed block' \
+'wait:Block until a pane reaches a semantic task state' \
+'exec:Execute an argv vector as an independent non-TTY child and capture both streams' \
+'close:Close an idle pane' \
+'zoom:Explicitly enable or disable focused-pane zoom for the pane'\''s tab' \
+'resize:Set this pane'\''s share of its direct parent split' \
+'help:Print this message or the help of the given subcommand(s)' \
+    )
+    _describe -t commands 'ceteris pane help commands' commands "$@"
+}
+(( $+functions[_ceteris__pane__help__close_commands] )) ||
+_ceteris__pane__help__close_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel pane help help commands' commands "$@"
+    _describe -t commands 'ceteris pane help close commands' commands "$@"
 }
-(( $+functions[_pebrel__pane__help__list_commands] )) ||
-_pebrel__pane__help__list_commands() {
+(( $+functions[_ceteris__pane__help__exec_commands] )) ||
+_ceteris__pane__help__exec_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel pane help list commands' commands "$@"
+    _describe -t commands 'ceteris pane help exec commands' commands "$@"
 }
-(( $+functions[_pebrel__pane__help__paste_commands] )) ||
-_pebrel__pane__help__paste_commands() {
+(( $+functions[_ceteris__pane__help__help_commands] )) ||
+_ceteris__pane__help__help_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel pane help paste commands' commands "$@"
+    _describe -t commands 'ceteris pane help help commands' commands "$@"
 }
-(( $+functions[_pebrel__pane__help__read_commands] )) ||
-_pebrel__pane__help__read_commands() {
+(( $+functions[_ceteris__pane__help__list_commands] )) ||
+_ceteris__pane__help__list_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel pane help read commands' commands "$@"
+    _describe -t commands 'ceteris pane help list commands' commands "$@"
 }
-(( $+functions[_pebrel__pane__help__resize_commands] )) ||
-_pebrel__pane__help__resize_commands() {
+(( $+functions[_ceteris__pane__help__paste_commands] )) ||
+_ceteris__pane__help__paste_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel pane help resize commands' commands "$@"
+    _describe -t commands 'ceteris pane help paste commands' commands "$@"
 }
-(( $+functions[_pebrel__pane__help__send_commands] )) ||
-_pebrel__pane__help__send_commands() {
+(( $+functions[_ceteris__pane__help__read_commands] )) ||
+_ceteris__pane__help__read_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel pane help send commands' commands "$@"
+    _describe -t commands 'ceteris pane help read commands' commands "$@"
 }
-(( $+functions[_pebrel__pane__help__wait_commands] )) ||
-_pebrel__pane__help__wait_commands() {
+(( $+functions[_ceteris__pane__help__resize_commands] )) ||
+_ceteris__pane__help__resize_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel pane help wait commands' commands "$@"
+    _describe -t commands 'ceteris pane help resize commands' commands "$@"
 }
-(( $+functions[_pebrel__pane__help__zoom_commands] )) ||
-_pebrel__pane__help__zoom_commands() {
+(( $+functions[_ceteris__pane__help__send_commands] )) ||
+_ceteris__pane__help__send_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel pane help zoom commands' commands "$@"
+    _describe -t commands 'ceteris pane help send commands' commands "$@"
 }
-(( $+functions[_pebrel__pane__list_commands] )) ||
-_pebrel__pane__list_commands() {
+(( $+functions[_ceteris__pane__help__wait_commands] )) ||
+_ceteris__pane__help__wait_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel pane list commands' commands "$@"
+    _describe -t commands 'ceteris pane help wait commands' commands "$@"
 }
-(( $+functions[_pebrel__pane__paste_commands] )) ||
-_pebrel__pane__paste_commands() {
+(( $+functions[_ceteris__pane__help__zoom_commands] )) ||
+_ceteris__pane__help__zoom_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel pane paste commands' commands "$@"
+    _describe -t commands 'ceteris pane help zoom commands' commands "$@"
 }
-(( $+functions[_pebrel__pane__read_commands] )) ||
-_pebrel__pane__read_commands() {
+(( $+functions[_ceteris__pane__list_commands] )) ||
+_ceteris__pane__list_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel pane read commands' commands "$@"
+    _describe -t commands 'ceteris pane list commands' commands "$@"
 }
-(( $+functions[_pebrel__pane__resize_commands] )) ||
-_pebrel__pane__resize_commands() {
+(( $+functions[_ceteris__pane__paste_commands] )) ||
+_ceteris__pane__paste_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel pane resize commands' commands "$@"
+    _describe -t commands 'ceteris pane paste commands' commands "$@"
 }
-(( $+functions[_pebrel__pane__send_commands] )) ||
-_pebrel__pane__send_commands() {
+(( $+functions[_ceteris__pane__read_commands] )) ||
+_ceteris__pane__read_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel pane send commands' commands "$@"
+    _describe -t commands 'ceteris pane read commands' commands "$@"
 }
-(( $+functions[_pebrel__pane__wait_commands] )) ||
-_pebrel__pane__wait_commands() {
+(( $+functions[_ceteris__pane__resize_commands] )) ||
+_ceteris__pane__resize_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel pane wait commands' commands "$@"
+    _describe -t commands 'ceteris pane resize commands' commands "$@"
 }
-(( $+functions[_pebrel__pane__zoom_commands] )) ||
-_pebrel__pane__zoom_commands() {
+(( $+functions[_ceteris__pane__send_commands] )) ||
+_ceteris__pane__send_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel pane zoom commands' commands "$@"
+    _describe -t commands 'ceteris pane send commands' commands "$@"
 }
-(( $+functions[_pebrel__plugin_commands] )) ||
-_pebrel__plugin_commands() {
+(( $+functions[_ceteris__pane__wait_commands] )) ||
+_ceteris__pane__wait_commands() {
+    local commands; commands=()
+    _describe -t commands 'ceteris pane wait commands' commands "$@"
+}
+(( $+functions[_ceteris__pane__zoom_commands] )) ||
+_ceteris__pane__zoom_commands() {
+    local commands; commands=()
+    _describe -t commands 'ceteris pane zoom commands' commands "$@"
+}
+(( $+functions[_ceteris__plugin_commands] )) ||
+_ceteris__plugin_commands() {
     local commands; commands=(
 'check:Validate package metadata and entry paths without executing Luau' \
 'run:Invoke one declared native or Luau command; no resident plugin is started' \
@@ -3072,25 +3072,25 @@ _pebrel__plugin_commands() {
 'uninstall:Remove an installed plugin. Themes it added stay in the theme library' \
 'help:Print this message or the help of the given subcommand(s)' \
     )
-    _describe -t commands 'pebrel plugin commands' commands "$@"
+    _describe -t commands 'ceteris plugin commands' commands "$@"
 }
-(( $+functions[_pebrel__plugin__check_commands] )) ||
-_pebrel__plugin__check_commands() {
+(( $+functions[_ceteris__plugin__check_commands] )) ||
+_ceteris__plugin__check_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel plugin check commands' commands "$@"
+    _describe -t commands 'ceteris plugin check commands' commands "$@"
 }
-(( $+functions[_pebrel__plugin__disable_commands] )) ||
-_pebrel__plugin__disable_commands() {
+(( $+functions[_ceteris__plugin__disable_commands] )) ||
+_ceteris__plugin__disable_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel plugin disable commands' commands "$@"
+    _describe -t commands 'ceteris plugin disable commands' commands "$@"
 }
-(( $+functions[_pebrel__plugin__enable_commands] )) ||
-_pebrel__plugin__enable_commands() {
+(( $+functions[_ceteris__plugin__enable_commands] )) ||
+_ceteris__plugin__enable_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel plugin enable commands' commands "$@"
+    _describe -t commands 'ceteris plugin enable commands' commands "$@"
 }
-(( $+functions[_pebrel__plugin__help_commands] )) ||
-_pebrel__plugin__help_commands() {
+(( $+functions[_ceteris__plugin__help_commands] )) ||
+_ceteris__plugin__help_commands() {
     local commands; commands=(
 'check:Validate package metadata and entry paths without executing Luau' \
 'run:Invoke one declared native or Luau command; no resident plugin is started' \
@@ -3101,80 +3101,80 @@ _pebrel__plugin__help_commands() {
 'uninstall:Remove an installed plugin. Themes it added stay in the theme library' \
 'help:Print this message or the help of the given subcommand(s)' \
     )
-    _describe -t commands 'pebrel plugin help commands' commands "$@"
+    _describe -t commands 'ceteris plugin help commands' commands "$@"
 }
-(( $+functions[_pebrel__plugin__help__check_commands] )) ||
-_pebrel__plugin__help__check_commands() {
+(( $+functions[_ceteris__plugin__help__check_commands] )) ||
+_ceteris__plugin__help__check_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel plugin help check commands' commands "$@"
+    _describe -t commands 'ceteris plugin help check commands' commands "$@"
 }
-(( $+functions[_pebrel__plugin__help__disable_commands] )) ||
-_pebrel__plugin__help__disable_commands() {
+(( $+functions[_ceteris__plugin__help__disable_commands] )) ||
+_ceteris__plugin__help__disable_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel plugin help disable commands' commands "$@"
+    _describe -t commands 'ceteris plugin help disable commands' commands "$@"
 }
-(( $+functions[_pebrel__plugin__help__enable_commands] )) ||
-_pebrel__plugin__help__enable_commands() {
+(( $+functions[_ceteris__plugin__help__enable_commands] )) ||
+_ceteris__plugin__help__enable_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel plugin help enable commands' commands "$@"
+    _describe -t commands 'ceteris plugin help enable commands' commands "$@"
 }
-(( $+functions[_pebrel__plugin__help__help_commands] )) ||
-_pebrel__plugin__help__help_commands() {
+(( $+functions[_ceteris__plugin__help__help_commands] )) ||
+_ceteris__plugin__help__help_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel plugin help help commands' commands "$@"
+    _describe -t commands 'ceteris plugin help help commands' commands "$@"
 }
-(( $+functions[_pebrel__plugin__help__install_commands] )) ||
-_pebrel__plugin__help__install_commands() {
+(( $+functions[_ceteris__plugin__help__install_commands] )) ||
+_ceteris__plugin__help__install_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel plugin help install commands' commands "$@"
+    _describe -t commands 'ceteris plugin help install commands' commands "$@"
 }
-(( $+functions[_pebrel__plugin__help__list_commands] )) ||
-_pebrel__plugin__help__list_commands() {
+(( $+functions[_ceteris__plugin__help__list_commands] )) ||
+_ceteris__plugin__help__list_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel plugin help list commands' commands "$@"
+    _describe -t commands 'ceteris plugin help list commands' commands "$@"
 }
-(( $+functions[_pebrel__plugin__help__run_commands] )) ||
-_pebrel__plugin__help__run_commands() {
+(( $+functions[_ceteris__plugin__help__run_commands] )) ||
+_ceteris__plugin__help__run_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel plugin help run commands' commands "$@"
+    _describe -t commands 'ceteris plugin help run commands' commands "$@"
 }
-(( $+functions[_pebrel__plugin__help__uninstall_commands] )) ||
-_pebrel__plugin__help__uninstall_commands() {
+(( $+functions[_ceteris__plugin__help__uninstall_commands] )) ||
+_ceteris__plugin__help__uninstall_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel plugin help uninstall commands' commands "$@"
+    _describe -t commands 'ceteris plugin help uninstall commands' commands "$@"
 }
-(( $+functions[_pebrel__plugin__install_commands] )) ||
-_pebrel__plugin__install_commands() {
+(( $+functions[_ceteris__plugin__install_commands] )) ||
+_ceteris__plugin__install_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel plugin install commands' commands "$@"
+    _describe -t commands 'ceteris plugin install commands' commands "$@"
 }
-(( $+functions[_pebrel__plugin__list_commands] )) ||
-_pebrel__plugin__list_commands() {
+(( $+functions[_ceteris__plugin__list_commands] )) ||
+_ceteris__plugin__list_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel plugin list commands' commands "$@"
+    _describe -t commands 'ceteris plugin list commands' commands "$@"
 }
-(( $+functions[_pebrel__plugin__run_commands] )) ||
-_pebrel__plugin__run_commands() {
+(( $+functions[_ceteris__plugin__run_commands] )) ||
+_ceteris__plugin__run_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel plugin run commands' commands "$@"
+    _describe -t commands 'ceteris plugin run commands' commands "$@"
 }
-(( $+functions[_pebrel__plugin__uninstall_commands] )) ||
-_pebrel__plugin__uninstall_commands() {
+(( $+functions[_ceteris__plugin__uninstall_commands] )) ||
+_ceteris__plugin__uninstall_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel plugin uninstall commands' commands "$@"
+    _describe -t commands 'ceteris plugin uninstall commands' commands "$@"
 }
-(( $+functions[_pebrel__predict_commands] )) ||
-_pebrel__predict_commands() {
+(( $+functions[_ceteris__predict_commands] )) ||
+_ceteris__predict_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel predict commands' commands "$@"
+    _describe -t commands 'ceteris predict commands' commands "$@"
 }
-(( $+functions[_pebrel__setup-ai_commands] )) ||
-_pebrel__setup-ai_commands() {
+(( $+functions[_ceteris__setup-ai_commands] )) ||
+_ceteris__setup-ai_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel setup-ai commands' commands "$@"
+    _describe -t commands 'ceteris setup-ai commands' commands "$@"
 }
-(( $+functions[_pebrel__tab_commands] )) ||
-_pebrel__tab_commands() {
+(( $+functions[_ceteris__tab_commands] )) ||
+_ceteris__tab_commands() {
     local commands; commands=(
 'new:Open a terminal tab, optionally running a program instead of the default shell' \
 'close:Close an idle tab' \
@@ -3182,15 +3182,15 @@ _pebrel__tab_commands() {
 'move:Move a tab to another index in the same window' \
 'help:Print this message or the help of the given subcommand(s)' \
     )
-    _describe -t commands 'pebrel tab commands' commands "$@"
+    _describe -t commands 'ceteris tab commands' commands "$@"
 }
-(( $+functions[_pebrel__tab__close_commands] )) ||
-_pebrel__tab__close_commands() {
+(( $+functions[_ceteris__tab__close_commands] )) ||
+_ceteris__tab__close_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel tab close commands' commands "$@"
+    _describe -t commands 'ceteris tab close commands' commands "$@"
 }
-(( $+functions[_pebrel__tab__help_commands] )) ||
-_pebrel__tab__help_commands() {
+(( $+functions[_ceteris__tab__help_commands] )) ||
+_ceteris__tab__help_commands() {
     local commands; commands=(
 'new:Open a terminal tab, optionally running a program instead of the default shell' \
 'close:Close an idle tab' \
@@ -3198,50 +3198,50 @@ _pebrel__tab__help_commands() {
 'move:Move a tab to another index in the same window' \
 'help:Print this message or the help of the given subcommand(s)' \
     )
-    _describe -t commands 'pebrel tab help commands' commands "$@"
+    _describe -t commands 'ceteris tab help commands' commands "$@"
 }
-(( $+functions[_pebrel__tab__help__close_commands] )) ||
-_pebrel__tab__help__close_commands() {
+(( $+functions[_ceteris__tab__help__close_commands] )) ||
+_ceteris__tab__help__close_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel tab help close commands' commands "$@"
+    _describe -t commands 'ceteris tab help close commands' commands "$@"
 }
-(( $+functions[_pebrel__tab__help__help_commands] )) ||
-_pebrel__tab__help__help_commands() {
+(( $+functions[_ceteris__tab__help__help_commands] )) ||
+_ceteris__tab__help__help_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel tab help help commands' commands "$@"
+    _describe -t commands 'ceteris tab help help commands' commands "$@"
 }
-(( $+functions[_pebrel__tab__help__move_commands] )) ||
-_pebrel__tab__help__move_commands() {
+(( $+functions[_ceteris__tab__help__move_commands] )) ||
+_ceteris__tab__help__move_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel tab help move commands' commands "$@"
+    _describe -t commands 'ceteris tab help move commands' commands "$@"
 }
-(( $+functions[_pebrel__tab__help__new_commands] )) ||
-_pebrel__tab__help__new_commands() {
+(( $+functions[_ceteris__tab__help__new_commands] )) ||
+_ceteris__tab__help__new_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel tab help new commands' commands "$@"
+    _describe -t commands 'ceteris tab help new commands' commands "$@"
 }
-(( $+functions[_pebrel__tab__help__rename_commands] )) ||
-_pebrel__tab__help__rename_commands() {
+(( $+functions[_ceteris__tab__help__rename_commands] )) ||
+_ceteris__tab__help__rename_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel tab help rename commands' commands "$@"
+    _describe -t commands 'ceteris tab help rename commands' commands "$@"
 }
-(( $+functions[_pebrel__tab__move_commands] )) ||
-_pebrel__tab__move_commands() {
+(( $+functions[_ceteris__tab__move_commands] )) ||
+_ceteris__tab__move_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel tab move commands' commands "$@"
+    _describe -t commands 'ceteris tab move commands' commands "$@"
 }
-(( $+functions[_pebrel__tab__new_commands] )) ||
-_pebrel__tab__new_commands() {
+(( $+functions[_ceteris__tab__new_commands] )) ||
+_ceteris__tab__new_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel tab new commands' commands "$@"
+    _describe -t commands 'ceteris tab new commands' commands "$@"
 }
-(( $+functions[_pebrel__tab__rename_commands] )) ||
-_pebrel__tab__rename_commands() {
+(( $+functions[_ceteris__tab__rename_commands] )) ||
+_ceteris__tab__rename_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel tab rename commands' commands "$@"
+    _describe -t commands 'ceteris tab rename commands' commands "$@"
 }
-(( $+functions[_pebrel__theme_commands] )) ||
-_pebrel__theme_commands() {
+(( $+functions[_ceteris__theme_commands] )) ||
+_ceteris__theme_commands() {
     local commands; commands=(
 'check:Validate a ZIP theme and its resource hashes without installing it' \
 'pack:Export a native theme JSON with its local background image as a ZIP' \
@@ -3251,20 +3251,20 @@ _pebrel__theme_commands() {
 'install:Download a community theme, verify its pinned SHA-256, and add it to the library without applying it' \
 'help:Print this message or the help of the given subcommand(s)' \
     )
-    _describe -t commands 'pebrel theme commands' commands "$@"
+    _describe -t commands 'ceteris theme commands' commands "$@"
 }
-(( $+functions[_pebrel__theme__catalog_commands] )) ||
-_pebrel__theme__catalog_commands() {
+(( $+functions[_ceteris__theme__catalog_commands] )) ||
+_ceteris__theme__catalog_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel theme catalog commands' commands "$@"
+    _describe -t commands 'ceteris theme catalog commands' commands "$@"
 }
-(( $+functions[_pebrel__theme__check_commands] )) ||
-_pebrel__theme__check_commands() {
+(( $+functions[_ceteris__theme__check_commands] )) ||
+_ceteris__theme__check_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel theme check commands' commands "$@"
+    _describe -t commands 'ceteris theme check commands' commands "$@"
 }
-(( $+functions[_pebrel__theme__help_commands] )) ||
-_pebrel__theme__help_commands() {
+(( $+functions[_ceteris__theme__help_commands] )) ||
+_ceteris__theme__help_commands() {
     local commands; commands=(
 'check:Validate a ZIP theme and its resource hashes without installing it' \
 'pack:Export a native theme JSON with its local background image as a ZIP' \
@@ -3274,102 +3274,102 @@ _pebrel__theme__help_commands() {
 'install:Download a community theme, verify its pinned SHA-256, and add it to the library without applying it' \
 'help:Print this message or the help of the given subcommand(s)' \
     )
-    _describe -t commands 'pebrel theme help commands' commands "$@"
+    _describe -t commands 'ceteris theme help commands' commands "$@"
 }
-(( $+functions[_pebrel__theme__help__catalog_commands] )) ||
-_pebrel__theme__help__catalog_commands() {
+(( $+functions[_ceteris__theme__help__catalog_commands] )) ||
+_ceteris__theme__help__catalog_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel theme help catalog commands' commands "$@"
+    _describe -t commands 'ceteris theme help catalog commands' commands "$@"
 }
-(( $+functions[_pebrel__theme__help__check_commands] )) ||
-_pebrel__theme__help__check_commands() {
+(( $+functions[_ceteris__theme__help__check_commands] )) ||
+_ceteris__theme__help__check_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel theme help check commands' commands "$@"
+    _describe -t commands 'ceteris theme help check commands' commands "$@"
 }
-(( $+functions[_pebrel__theme__help__help_commands] )) ||
-_pebrel__theme__help__help_commands() {
+(( $+functions[_ceteris__theme__help__help_commands] )) ||
+_ceteris__theme__help__help_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel theme help help commands' commands "$@"
+    _describe -t commands 'ceteris theme help help commands' commands "$@"
 }
-(( $+functions[_pebrel__theme__help__import_commands] )) ||
-_pebrel__theme__help__import_commands() {
+(( $+functions[_ceteris__theme__help__import_commands] )) ||
+_ceteris__theme__help__import_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel theme help import commands' commands "$@"
+    _describe -t commands 'ceteris theme help import commands' commands "$@"
 }
-(( $+functions[_pebrel__theme__help__install_commands] )) ||
-_pebrel__theme__help__install_commands() {
+(( $+functions[_ceteris__theme__help__install_commands] )) ||
+_ceteris__theme__help__install_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel theme help install commands' commands "$@"
+    _describe -t commands 'ceteris theme help install commands' commands "$@"
 }
-(( $+functions[_pebrel__theme__help__limits_commands] )) ||
-_pebrel__theme__help__limits_commands() {
+(( $+functions[_ceteris__theme__help__limits_commands] )) ||
+_ceteris__theme__help__limits_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel theme help limits commands' commands "$@"
+    _describe -t commands 'ceteris theme help limits commands' commands "$@"
 }
-(( $+functions[_pebrel__theme__help__pack_commands] )) ||
-_pebrel__theme__help__pack_commands() {
+(( $+functions[_ceteris__theme__help__pack_commands] )) ||
+_ceteris__theme__help__pack_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel theme help pack commands' commands "$@"
+    _describe -t commands 'ceteris theme help pack commands' commands "$@"
 }
-(( $+functions[_pebrel__theme__import_commands] )) ||
-_pebrel__theme__import_commands() {
+(( $+functions[_ceteris__theme__import_commands] )) ||
+_ceteris__theme__import_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel theme import commands' commands "$@"
+    _describe -t commands 'ceteris theme import commands' commands "$@"
 }
-(( $+functions[_pebrel__theme__install_commands] )) ||
-_pebrel__theme__install_commands() {
+(( $+functions[_ceteris__theme__install_commands] )) ||
+_ceteris__theme__install_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel theme install commands' commands "$@"
+    _describe -t commands 'ceteris theme install commands' commands "$@"
 }
-(( $+functions[_pebrel__theme__limits_commands] )) ||
-_pebrel__theme__limits_commands() {
+(( $+functions[_ceteris__theme__limits_commands] )) ||
+_ceteris__theme__limits_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel theme limits commands' commands "$@"
+    _describe -t commands 'ceteris theme limits commands' commands "$@"
 }
-(( $+functions[_pebrel__theme__pack_commands] )) ||
-_pebrel__theme__pack_commands() {
+(( $+functions[_ceteris__theme__pack_commands] )) ||
+_ceteris__theme__pack_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel theme pack commands' commands "$@"
+    _describe -t commands 'ceteris theme pack commands' commands "$@"
 }
-(( $+functions[_pebrel__view_commands] )) ||
-_pebrel__view_commands() {
+(( $+functions[_ceteris__view_commands] )) ||
+_ceteris__view_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel view commands' commands "$@"
+    _describe -t commands 'ceteris view commands' commands "$@"
 }
-(( $+functions[_pebrel__window_commands] )) ||
-_pebrel__window_commands() {
+(( $+functions[_ceteris__window_commands] )) ||
+_ceteris__window_commands() {
     local commands; commands=(
 'close:Close an idle window. Busy panes require confirmation in the GUI instead' \
 'help:Print this message or the help of the given subcommand(s)' \
     )
-    _describe -t commands 'pebrel window commands' commands "$@"
+    _describe -t commands 'ceteris window commands' commands "$@"
 }
-(( $+functions[_pebrel__window__close_commands] )) ||
-_pebrel__window__close_commands() {
+(( $+functions[_ceteris__window__close_commands] )) ||
+_ceteris__window__close_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel window close commands' commands "$@"
+    _describe -t commands 'ceteris window close commands' commands "$@"
 }
-(( $+functions[_pebrel__window__help_commands] )) ||
-_pebrel__window__help_commands() {
+(( $+functions[_ceteris__window__help_commands] )) ||
+_ceteris__window__help_commands() {
     local commands; commands=(
 'close:Close an idle window. Busy panes require confirmation in the GUI instead' \
 'help:Print this message or the help of the given subcommand(s)' \
     )
-    _describe -t commands 'pebrel window help commands' commands "$@"
+    _describe -t commands 'ceteris window help commands' commands "$@"
 }
-(( $+functions[_pebrel__window__help__close_commands] )) ||
-_pebrel__window__help__close_commands() {
+(( $+functions[_ceteris__window__help__close_commands] )) ||
+_ceteris__window__help__close_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel window help close commands' commands "$@"
+    _describe -t commands 'ceteris window help close commands' commands "$@"
 }
-(( $+functions[_pebrel__window__help__help_commands] )) ||
-_pebrel__window__help__help_commands() {
+(( $+functions[_ceteris__window__help__help_commands] )) ||
+_ceteris__window__help__help_commands() {
     local commands; commands=()
-    _describe -t commands 'pebrel window help help commands' commands "$@"
+    _describe -t commands 'ceteris window help help commands' commands "$@"
 }
 
-if [ "$funcstack[1]" = "_pebrel" ]; then
-    _pebrel "$@"
+if [ "$funcstack[1]" = "_ceteris" ]; then
+    _ceteris "$@"
 else
-    compdef _pebrel pebrel
+    compdef _ceteris ceteris
 fi

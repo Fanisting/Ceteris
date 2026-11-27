@@ -1,6 +1,6 @@
 //! GPUI UI 层（产品代码，feature = "gpui-shell"）。
 //!
-//! 这里是 nebula.exe 体内的新 UI：终端视图/渲染元素/工作区与配置桥全部
+//! 这里是 ceteris.exe 体内的新 UI：终端视图/渲染元素/工作区与配置桥全部
 //! 住在本模块，`pebrel_gpui` crate 只是组件验收的实验场，不承载产品代码
 //! （ROADMAP 终局形态第 1 条）。
 //!

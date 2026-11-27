@@ -83,7 +83,7 @@ impl Runtime {
 #[test]
 fn absent_runtime_is_a_recoverable_error() {
     assert!(
-        Runtime::load_family(windows_core::w!("Pebrel.MissingAcrylicRuntime_8wekyb3d8bbwe"))
+        Runtime::load_family(windows_core::w!("Ceteris.MissingAcrylicRuntime_8wekyb3d8bbwe"))
             .is_err()
     );
 }

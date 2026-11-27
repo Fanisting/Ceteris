@@ -262,7 +262,7 @@ pub(super) fn local_options(
         }
         crate::platform::environment::prepare_local_pty(&mut options);
     }
-    options.env.insert("PEBREL_NATIVE_RESULTS".into(), "1".into());
+    options.env.insert("CETERIS_NATIVE_RESULTS".into(), "1".into());
     // WSL tab 的命令边界（OSC 133;D/A）与 cwd（OSC 7）：来宾登录 shell 默认
     // 不发，Agent 生命周期、目录树与 Git 视图都会失去来宾侧事实。只对
     // `wsl.exe` 启动生效，见 [`crate::shell_detect::wsl_cwd_report_env`]。
@@ -316,9 +316,9 @@ pub fn spawn(
     let pty = tty::new(&options, window_size, 0)?;
     let shell_pid = pty.child_pid().unwrap_or(0);
 
-    // PEBREL_PTY_RECORD=1 复用 ref_test 的 conout 录制（./nebula.recording），
+    // CETERIS_PTY_RECORD=1 复用 ref_test 的 conout 录制（./nebula.recording），
     // 用于 resize 锚定问题的字节级取证。
-    let record = std::env::var_os("PEBREL_PTY_RECORD").is_some();
+    let record = std::env::var_os("CETERIS_PTY_RECORD").is_some();
     let native_prompt = proxy.events.native_prompt.clone();
     let remote_connection = proxy.remote_connection.clone();
     let mut event_loop =

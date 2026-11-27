@@ -90,8 +90,8 @@ function boundedMessages(messages) {
 
 async function bridge($) {
   const [endpoint, token, nativeSuggestion] = await Promise.all([
-    $.env.get("PEBREL_PREDICTION_ENDPOINT"),
-    $.env.get("PEBREL_PREDICTION_TOKEN"),
+    $.env.get("CETERIS_PREDICTION_ENDPOINT"),
+    $.env.get("CETERIS_PREDICTION_TOKEN"),
     $.env.get("CLAUDE_CODE_ENABLE_PROMPT_SUGGESTION"),
   ]);
   // Suppress the built-in inference at process launch, never via persisted

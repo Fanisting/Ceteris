@@ -18,7 +18,7 @@ fn connection_reports_survive_native_conpty_in_execution_order() {
     // No network or stored credentials: this checks the real transport boundary.
     args.last_mut().unwrap().push_str(
         "; Invoke-PebrelConnection 'cmd.exe' @('/d', '/c', 'exit 7'); \
-         [Console]::Write('PEBREL_TRANSPORT_DONE'); exit",
+         [Console]::Write('CETERIS_TRANSPORT_DONE'); exit",
     );
     let options =
         Options { shell: Some(Shell::new(shell.program().into(), args)), ..Options::default() };
@@ -44,7 +44,7 @@ fn connection_reports_survive_native_conpty_in_execution_order() {
                     cursor_replied = true;
                     let _ = pty.writer().write_all(b"\x1b[1;1R");
                 }
-                if bytes.windows(21).any(|s| s == b"PEBREL_TRANSPORT_DONE") {
+                if bytes.windows(21).any(|s| s == b"CETERIS_TRANSPORT_DONE") {
                     break;
                 }
             },
@@ -57,7 +57,7 @@ fn connection_reports_survive_native_conpty_in_execution_order() {
     }
     drop(pty);
     assert!(
-        bytes.windows(21).any(|s| s == b"PEBREL_TRANSPORT_DONE"),
+        bytes.windows(21).any(|s| s == b"CETERIS_TRANSPORT_DONE"),
         "shell did not finish: {}",
         String::from_utf8_lossy(&bytes)
     );

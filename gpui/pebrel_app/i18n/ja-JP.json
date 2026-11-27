@@ -14,7 +14,7 @@
     "launcher_failed": "{agent} を起動できませんでした: {error}"
   },
   "tray": {
-    "show": "Pebrel を表示",
+    "show": "Ceteris を表示",
     "quit": "終了"
   },
   "notification": {
@@ -62,7 +62,7 @@
     },
     "environment": {
       "refresh": "新しいターミナルでシステム環境変数を再読み込み",
-      "refresh_description": "ターミナルを開くときに現在の Windows 環境変数を読み込みます。オフにすると、一時的に追加した PATH も含め、Pebrel 起動時の環境変数を引き継ぎます。開いているターミナルには影響しません。"
+      "refresh_description": "ターミナルを開くときに現在の Windows 環境変数を読み込みます。オフにすると、一時的に追加した PATH も含め、Ceteris 起動時の環境変数を引き継ぎます。開いているターミナルには影響しません。"
     },
     "cursor_motion": {
       "title": "スムーズカーソル",
@@ -334,14 +334,14 @@
     "reset_description": "設定とキーボードショートカットをリセットします。SSH ホスト、資格情報、履歴は保持され、現在の設定はバックアップされます。続行しますか？",
     "startup": {
       "launch_at_login": "ログイン時に起動",
-      "launch_at_login_help": "Windows へのサインイン時に Pebrel を起動します。インストーラーと同じスタートアップショートカットを使用します。",
+      "launch_at_login_help": "Windows へのサインイン時に Ceteris を起動します。インストーラーと同じスタートアップショートカットを使用します。",
       "silent_start": "バックグラウンドで起動",
       "silent_start_help": "ウィンドウを表示せずにバックグラウンドで起動します。システムトレイが有効になり、アイコンをクリックすると再び開きます。トレイが有効な間に適用されます（ディレクトリを明示的に開く場合を除く）。",
       "save_failed": "起動設定を変更できませんでした: {error}"
     },
     "agents": {
       "title": "コーディングエージェント",
-      "description": "エージェントの動作状況、完了、承認リクエストを Pebrel に表示します。Claude Code と Codex は既定で有効です。",
+      "description": "エージェントの動作状況、完了、承認リクエストを Ceteris に表示します。Claude Code と Codex は既定で有効です。",
       "refresh": "更新",
       "platform_unsupported": "フックの自動インストールは現在 Windows でのみ利用できます。",
       "checking": "インストール済みのエージェントとフックを確認中…",
@@ -357,7 +357,7 @@
       "enabled": "フックをインストールしました。反映するにはエージェントを再起動してください。",
       "disabled": "フックを削除しました。反映するにはエージェントを再起動してください。",
       "failed": "フックを更新できませんでした: {error}",
-      "helper_missing": "フックのヘルパーが見つかりません。フックを有効にするには Pebrel のインストールを修復してください。",
+      "helper_missing": "フックのヘルパーが見つかりません。フックを有効にするには Ceteris のインストールを修復してください。",
       "needs_repair": "フックはインストール済み · 修復が必要",
       "initialize": "このエージェントを一度実行して構成を作成してから、更新してください。",
       "config_path": "構成: {path}"
@@ -631,7 +631,7 @@
     "session": "セッション",
     "key": "キー",
     "action": "アクション",
-    "update_notice": "Pebrel v{latest} を利用できます（現在 v{current}）",
+    "update_notice": "Ceteris v{latest} を利用できます（現在 v{current}）",
     "copied_lines": "{lines} 行をクリップボードにコピーしました",
     "copy_working_directory": "作業ディレクトリをコピー",
     "cwd_copied": "作業ディレクトリをコピーしました",
@@ -983,7 +983,7 @@
     "edit": "編集",
     "delete": "削除",
     "default_saved": "{shell} を既定のシェルに設定しました。",
-    "admin_started": "新しい管理者の Pebrel ウィンドウで {shell} を開くよう要求しました。",
+    "admin_started": "新しい管理者の Ceteris ウィンドウで {shell} を開くよう要求しました。",
     "admin_cancelled": "管理者としての起動をキャンセルしました。",
     "admin_failed": "管理者ターミナルを開けませんでした: {error}"
   },
@@ -1199,11 +1199,11 @@
     "skip_version": "このバージョンをスキップ",
     "restart_install": "再起動してインストール",
     "install_next_launch": "次回起動時にインストール",
-    "ready_hint": "更新の準備ができました。Pebrel はワークスペースを保存して終了し、インストール後に再び開きます。",
+    "ready_hint": "更新の準備ができました。Ceteris はワークスペースを保存して終了し、インストール後に再び開きます。",
     "later": "後で",
-    "prepare_failed": "更新を準備できませんでした: {error}。Pebrel は開いたままになります。",
+    "prepare_failed": "更新を準備できませんでした: {error}。Ceteris は開いたままになります。",
     "draft_changed": "終了の準備中にドキュメントが変更されました。最新の変更を保存または破棄してから再試行してください。",
-    "in_progress": "このインストールは更新中です。更新が完了するまでお待ちください。Pebrel は自動的に再び開きます。"
+    "in_progress": "このインストールは更新中です。更新が完了するまでお待ちください。Ceteris は自動的に再び開きます。"
   },
   "files.search_failed": "検索を完了できません",
   "files.search_running": "検索中…",
@@ -1316,7 +1316,7 @@
     "tab_color": "タブの色"
   },
   "chrome": {
-    "local_administrator": "ローカルの Pebrel プロセスが Windows の管理者として実行中",
+    "local_administrator": "ローカルの Ceteris プロセスが Windows の管理者として実行中",
     "new_terminal_ctrl_shift_t": "新しいターミナル（Ctrl+Shift+T）",
     "more": "その他",
     "scroll_tabs_left": "タブを左にスクロール",
@@ -1370,7 +1370,7 @@
     "busy_other": "別のホストが転送中です: {destination}"
   },
   "backup_flow": {
-    "password_notice": "Pebrel はこのパスワードを今回の起動中のみメモリに保持し、ディスクには書き込みません。再起動後の最初のバックアップ時に再度入力を求められます。パスワードを忘れると、既存のバックアップのロックを解除できなくなります。",
+    "password_notice": "Ceteris はこのパスワードを今回の起動中のみメモリに保持し、ディスクには書き込みません。再起動後の最初のバックアップ時に再度入力を求められます。パスワードを忘れると、既存のバックアップのロックを解除できなくなります。",
     "connect_provider": "{provider} に接続",
     "address_label": "アドレス",
     "folder_label": "ディレクトリ",
@@ -1388,7 +1388,7 @@
     "bucket_placeholder": "pebrel-backup",
     "access_key_placeholder": "AKIA…",
     "secret_key_placeholder": "ここに一度だけ入力",
-    "folder_placeholder": "D:\\OneDrive\\Pebrel",
+    "folder_placeholder": "D:\\OneDrive\\Ceteris",
     "remote_path_placeholder": "~/pebrel-backup",
     "new_password_placeholder": "8 文字以上",
     "webdav_address_hint": "https:// で始めてください。セルフホストの NAS で HTTP を使う場合は、バックアップ構成ファイルで明示的に許可する必要があります。",
@@ -1480,7 +1480,7 @@
     "pair_description": "この QR コードは 1 回だけ使用でき、10 分後に期限切れになります。",
     "lan": "LAN / Tailscale",
     "relay": "セルフホストのリレー",
-    "step_open": "スマートフォンで Pebrel を開きます",
+    "step_open": "スマートフォンで Ceteris を開きます",
     "step_scan": "[コンピューターに接続] をタップして QR コードをスキャンします",
     "step_approve": "確認コードを照合し、ここでこのスマートフォンを承認します",
     "step_relay": "スマートフォンとコンピューターで同じリレーサーバーを使用します",
@@ -1637,6 +1637,6 @@
     "advanced_active": "高度な効果 · ターミナル効果が有効"
   },
   "startup": {
-    "handover_unconfirmed": "起動中の Pebrel から、開く要求の確認がありませんでした。タブまたはウィンドウは既に開いている可能性があります。再試行する前に既存のウィンドウを確認してください。今回の起動では要求を再送信しません。"
+    "handover_unconfirmed": "起動中の Ceteris から、開く要求の確認がありませんでした。タブまたはウィンドウは既に開いている可能性があります。再試行する前に既存のウィンドウを確認してください。今回の起動では要求を再送信しません。"
   }
 }

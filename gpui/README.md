@@ -227,7 +227,7 @@ stable installers ending in `-setup.exe` and portable ZIPs. Linux and macOS are
 Preview builds, marked `-preview` before the extension. A legacy-named Windows
 installer is also supplied for older automatic-update clients.
 
-On Windows, run the installer or extract the ZIP and launch `pebrel.exe`, keeping
+On Windows, run the installer or extract the ZIP and launch `ceteris.exe`, keeping
 the bundled directories together. On Linux, install the DEB or make the AppImage
 executable. On macOS, open the matching DMG and drag Pebrel into Applications.
 Ad-hoc-signed macOS builds may require **Open Anyway** in **System Settings >

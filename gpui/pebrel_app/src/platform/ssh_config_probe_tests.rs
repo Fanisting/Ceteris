@@ -96,7 +96,7 @@ fn jumpserver_openssh_probes_preserve_identity_and_report_native_unicode_policy(
             assert_eq!(raw.original, spec);
             assert_eq!(
                 crate::ssh_credentials::credential_target(&raw.original),
-                format!("Pebrel/SSH/{spec}")
+                format!("CeterisNext/SSH/{spec}")
             );
             report_native_outcome(&version, spec, "native_unicode_policy_rejection");
             continue;

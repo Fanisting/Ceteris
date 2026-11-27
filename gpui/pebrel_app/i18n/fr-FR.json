@@ -241,7 +241,7 @@
     "session": "Session",
     "key": "Touche",
     "action": "Action",
-    "update_notice": "Pebrel v{latest} est disponible (version actuelle : v{current})",
+    "update_notice": "Ceteris v{latest} est disponible (version actuelle : v{current})",
     "copied_lines": "{lines} lignes copiées dans le presse-papiers",
     "paste_lines": "Coller {lines} lignes ?",
     "sent_to": "Envoyé à {target}"
@@ -278,6 +278,6 @@
     "tab_color": "Couleur de l’onglet"
   },
   "startup": {
-    "handover_unconfirmed": "L’instance Pebrel en cours n’a pas confirmé la demande d’ouverture. L’onglet ou la fenêtre existe peut-être déjà. Vérifiez la fenêtre existante avant de réessayer ; cette ouverture ne sera pas répétée automatiquement."
+    "handover_unconfirmed": "L’instance Ceteris en cours n’a pas confirmé la demande d’ouverture. L’onglet ou la fenêtre existe peut-être déjà. Vérifiez la fenêtre existante avant de réessayer ; cette ouverture ne sera pas répétée automatiquement."
   }
 }

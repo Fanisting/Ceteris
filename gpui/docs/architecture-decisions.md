@@ -69,7 +69,7 @@ single-file storage process; the records below remain unchanged historical conte
 - **Context:** Display branding alone left users with a Nebula installation
   directory, executable, command and configuration files. Renaming those interfaces
   also affects upgrades, stored credentials and managed integrations.
-- **Decision:** Ship `pebrel.exe`, `pebrel-hook.exe`, the `pebrel` command and Pebrel
+- **Decision:** Ship `ceteris.exe`, `ceteris-hook.exe`, the `pebrel` command and Pebrel
   configuration names. Keep the existing Inno AppId to identify the same product.
   Migrate a registered installation whose final directory component is
   `Nebula Terminal` to the sibling `Pebrel` directory. Preserve other custom

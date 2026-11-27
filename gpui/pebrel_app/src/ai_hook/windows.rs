@@ -1,9 +1,7 @@
 //! Windows named-pipe transport. Supplies kernel process identity to parsed events.
 
 use super::local::helper_path;
-use crate::ai_hook::{
-    AiHookEvent, HOOK_EXE_ENV, LEGACY_HOOK_EXE_ENV, LEGACY_PIPE_ENV, PIPE_ENV, parse_envelope,
-};
+use crate::ai_hook::{AiHookEvent, HOOK_EXE_ENV, PIPE_ENV, parse_envelope};
 #[cfg(feature = "legacy-shell")]
 use crate::event::{Event, EventType};
 #[cfg(feature = "legacy-shell")]
@@ -30,25 +28,19 @@ pub fn spawn_gpui_server() -> std::sync::mpsc::Receiver<AiHookEvent> {
 }
 
 fn spawn_pipe_server(sink: impl Fn(AiHookEvent) -> bool + Send + 'static) {
-    let name = format!(r"\\.\pipe\pebrel-notify-{}", std::process::id());
+    let name = format!(r"\\.\pipe\ceteris-notify-{}", std::process::id());
     // SAFETY: single-threaded startup; no other thread reads the env yet.
-    unsafe {
-        std::env::set_var(PIPE_ENV, &name);
-        std::env::set_var(LEGACY_PIPE_ENV, &name);
-    };
-    // Export nebula-hook.exe's path for the opencode plugin (best-effort:
+    unsafe { std::env::set_var(PIPE_ENV, &name) };
+    // Export ceteris-hook.exe's path for the opencode plugin (best-effort:
     // if the helper isn't found, the plugin simply no-ops like anywhere
     // outside Nebula). Forward slashes: the path is interpolated into
     // Bun's `$` shell inside the plugin, matching `helper_command`.
     if let Some(helper) = helper_path() {
         let p = helper.display().to_string().replace('\\', "/");
-        unsafe {
-            std::env::set_var(HOOK_EXE_ENV, &p);
-            std::env::set_var(LEGACY_HOOK_EXE_ENV, &p);
-        };
+        unsafe { std::env::set_var(HOOK_EXE_ENV, &p) };
     }
     if let Err(err) =
-        std::thread::Builder::new().name("pebrel-ai-pipe".into()).spawn(move || serve(&name, sink))
+        std::thread::Builder::new().name("ceteris-ai-pipe".into()).spawn(move || serve(&name, sink))
     {
         log::warn!("ai_hook: failed to spawn pipe server: {err}");
     }

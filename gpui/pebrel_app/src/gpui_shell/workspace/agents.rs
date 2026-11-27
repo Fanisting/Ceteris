@@ -15,7 +15,7 @@ use super::{
 };
 
 /// 精确 pane id 必须严格路由：已关闭 pane 的迟到事件不能污染当前活跃
-/// pane；只有环境链路确实丢失 `NEBULA_PANE_ID` 的事件才允许回退到活跃
+/// pane；只有环境链路确实丢失 `CETERIS_PANE_ID` 的事件才允许回退到活跃
 /// tab 的聚焦 pane。
 pub(super) fn ai_hook_target_pane(
     pane_ids: &[u64],

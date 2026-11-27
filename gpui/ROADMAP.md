@@ -44,7 +44,7 @@
    主机模型稳定。
 4. **三闸门与默认入口切换**：需在 `nebula --gpui` 产品形态重跑等网格性能、
    完成真实 IME/DPI/多屏人工验收、视觉对账和稳定期；通过后才能翻转默认入口
-   并移除 `NEBULA_GPUI_SHELL` spike。
+   并移除 `CETERIS_GPUI_SHELL` spike。
 
 ### 低风险剩余项（在高难度文件空闲时穿插）
 
@@ -55,7 +55,7 @@
 
 ## 终局形态（不可协商的三条）
 
-1. **唯一产品、唯一代码库**：`nebula.exe`（`pebrel_app`）。GPUI 最终作为
+1. **唯一产品、唯一代码库**：`ceteris.exe`（`pebrel_app`）。GPUI 最终作为
    `pebrel_app` 体内的 UI 层接入——不是第二个产品 exe。`pebrel_gpui` crate
    永远只是**实验场**：快速验证组件、交互与渲染方案；验证通过的模块**并入
    `pebrel_app`**，产品代码不在实验场安家。
@@ -108,7 +108,7 @@
   分钟级，观感近似停摆）。这是 in-box host 自身行为，**不是引擎死锁**，
   引擎侧无从修复。运维硬规则：任何 nebula 系 exe 旁必须部署侧载对。
 - **1b IME 清单**：产品形态人工清单已更新到
-  `pebrel_gpui/IME_CHECKLIST.md`；等待用户在 `nebula.exe --gpui` 亲手验收，
+  `pebrel_gpui/IME_CHECKLIST.md`；等待用户在 `ceteris.exe --gpui` 亲手验收，
   实验场与双运行时 spike 的结果不计入 G2。
 - **1c 视觉对账集**：`scripts/visual_parity.ps1`——固定样张（boxdraw 全家
   桶、块/浓度/象限、Powerline 分隔符、CJK 对齐标尺、256 色/真彩）注入
@@ -157,7 +157,7 @@
 - 剩余：GPUI 主窗成为默认 UI（三闸门在 `--gpui` 形态复测通过后切换）；
   分屏面板接线（消费 `pebrel-split`）；产品面直接用组件库实现：设置
   **原生内嵌侧栏 pane**、启动器/命令面板、SSH 管理、标题栏/Acrylic
-  对齐；`NEBULA_GPUI_SHELL` spike 移除。
+  对齐；`CETERIS_GPUI_SHELL` spike 移除。
 - 三闸门在接入形态下复测（实验场数字不能替代产品形态数字）。
 
 ### P4 重构与收尾（GPUI 接入完成后）

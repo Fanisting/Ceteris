@@ -28,11 +28,11 @@ pub(super) fn configuration(agent: AgentHook) -> Option<(PathBuf, bool)> {
         },
         AgentHook::OpenCode => {
             let dir = opencode_config_dir()?;
-            (dir.join("plugins/pebrel.js"), dir.is_dir())
+            (dir.join("plugins/ceteris.js"), dir.is_dir())
         },
         AgentHook::Pi => {
             let dir = pi_agent_dir()?;
-            (dir.join("extensions/pebrel.ts"), dir.is_dir())
+            (dir.join("extensions/ceteris.ts"), dir.is_dir())
         },
         AgentHook::Kimi => {
             let dir = kimi::kimi_config_dir()?;
@@ -131,10 +131,10 @@ fn installed_at(agent: AgentHook, path: &Path, helper: &str) -> io::Result<bool>
         AgentHook::Antigravity => antigravity::installed_at(path),
         AgentHook::OpenCode | AgentHook::Pi => {
             let bridge = if agent == AgentHook::Pi { Bridge::Pi } else { Bridge::Opencode };
-            let (name, legacy, content, hashes) = bridge.files();
+            let (name, content) = bridge.files();
             let dir =
                 path.parent().ok_or_else(|| io::Error::other("Missing configuration directory"))?;
-            managed_files::installed(&dir.join(name), &dir.join(legacy), content, hashes)
+            managed_files::installed(&dir.join(name), content)
         },
         _ => extended::installed(agent, helper),
     }
@@ -177,8 +177,8 @@ fn current_at(agent: AgentHook, path: &Path, helper: &str) -> io::Result<bool> {
         },
         AgentHook::OpenCode | AgentHook::Pi => {
             let bridge = if agent == AgentHook::Pi { Bridge::Pi } else { Bridge::Opencode };
-            let (_, legacy, content, _) = bridge.files();
-            Ok(raw == content && !path.with_file_name(legacy).exists())
+            let (_, content) = bridge.files();
+            Ok(raw == content)
         },
         _ => Ok(raw == extended::content(agent, helper)?),
     }
@@ -196,7 +196,7 @@ pub(crate) fn set_enabled(agent: AgentHook, enabled: bool) -> io::Result<()> {
         }
         if helper_path().is_none() {
             return Err(io::Error::other(
-                "The Pebrel hook helper is missing from this installation.",
+                "The Ceteris hook helper is missing from this installation.",
             ));
         }
     }
@@ -303,7 +303,7 @@ mod tests {
         let path = dir.path().join("settings.json");
         std::fs::write(
             &path,
-            r#"{"hooks":{"Stop":[{"hooks":[{"command":"C:/old/nebula-hook.exe claude"}]}]}}"#,
+            r#"{"hooks":{"Stop":[{"hooks":[{"command":"C:/old/ceteris-hook.exe claude"}]}]}}"#,
         )
         .unwrap();
         assert!(installed_at(AgentHook::Claude, &path, "").unwrap());
@@ -315,7 +315,7 @@ mod tests {
         let path = dir.path().join("config.toml");
         std::fs::write(
             &path,
-            "notify = ['C:/old/pebrel-hook.exe', 'codex', '--chain', 'my-notifier']\n",
+            "notify = ['C:/old/ceteris-hook.exe', 'codex', '--chain', 'my-notifier']\n",
         )
         .unwrap();
         assert!(installed_at(AgentHook::Codex, &path, "").unwrap());
@@ -324,22 +324,24 @@ mod tests {
     }
 
     #[test]
-    fn discovers_current_and_legacy_plugins_and_reports_edits() {
+    fn discovers_the_ceteris_plugin_and_ignores_pebrel_and_nebula() {
         let dir = tempfile::tempdir().unwrap();
-        let path = dir.path().join("pebrel.ts");
-        let legacy = dir.path().join("nebula.ts");
-        std::fs::write(&legacy, PI_EXTENSION_TS).unwrap();
+        let path = dir.path().join("ceteris.ts");
+        for foreign in ["pebrel.ts", "nebula.ts"] {
+            std::fs::write(dir.path().join(foreign), PI_EXTENSION_TS).unwrap();
+        }
+        assert!(!installed_at(AgentHook::Pi, &path, "").unwrap());
+        std::fs::write(&path, PI_EXTENSION_TS).unwrap();
         assert!(installed_at(AgentHook::Pi, &path, "").unwrap());
-        std::fs::write(&legacy, "user extension").unwrap();
+        std::fs::write(&path, "user extension").unwrap();
         assert!(installed_at(AgentHook::Pi, &path, "").is_err());
-        assert_eq!(std::fs::read_to_string(&legacy).unwrap(), "user extension");
     }
 
     #[test]
     fn partial_claude_install_is_visible_but_never_verified_as_complete() {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("settings.json");
-        let helper = "C:/tools/pebrel-hook.exe";
+        let helper = "C:/tools/ceteris-hook.exe";
         let mut value = json!({"hooks":{"Stop":[{"hooks":[{"type":"command","command":helper,"args":HELPER_ARGS}]}]}});
         std::fs::write(&path, value.to_string()).unwrap();
         assert!(installed_at(AgentHook::Claude, &path, helper).unwrap());

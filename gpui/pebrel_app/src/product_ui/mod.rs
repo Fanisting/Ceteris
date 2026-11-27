@@ -82,7 +82,7 @@ pub use background_color_model::BgPickerPart;
 pub(crate) use background_color_model::{BACKGROUND_SWATCHES, hsv_to_rgb, rgb_to_hsv};
 
 pub(crate) use command_completion::{
-    NEBULA_GHOST_MAX, extract_program, nebula_command_hint, nebula_command_hints,
+    CETERIS_GHOST_MAX, extract_program, nebula_command_hint, nebula_command_hints,
     nebula_commands_handle, nebula_is_command_position, nebula_path_wants_directory,
 };
 pub(crate) use file_operations::send_to_recycle_bin;
@@ -100,7 +100,7 @@ pub(crate) use network_proxy_model::{
 pub(crate) use program_identity::{ai_logo_for_program, prepare_ai_logo_texture, program_icon};
 pub(crate) use text_path_model::{fit_tail, strip_file_scheme, truncate_tab_label};
 
-pub(crate) const NEBULA_UNFOCUSED_SPLIT_DIM: f32 = 0.30;
+pub(crate) const CETERIS_UNFOCUSED_SPLIT_DIM: f32 = 0.30;
 pub(crate) const UI_CORNER_RADIUS_LOGICAL: f32 = ui::tokens::radius::OVERLAY;
 
 pub(crate) fn nebula_data_dir() -> std::path::PathBuf {

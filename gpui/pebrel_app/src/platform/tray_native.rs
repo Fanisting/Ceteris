@@ -164,8 +164,8 @@ fn render(
         previous.icon
     } else {
         TrayIconBuilder::new()
-            .with_id("pebrel-tray")
-            .with_tooltip("Pebrel")
+            .with_id("ceteris-tray")
+            .with_tooltip("Ceteris")
             .with_menu(Box::new(menu))
             .with_icon(icon)
             .build()?
@@ -194,7 +194,7 @@ mod worker {
 
     pub(super) fn start() {
         let (wake, receiver) = mpsc::sync_channel(1);
-        match std::thread::Builder::new().name("pebrel-tray".into()).spawn(move || {
+        match std::thread::Builder::new().name("ceteris-tray".into()).spawn(move || {
             while receiver.recv().is_ok() {
                 apply();
             }

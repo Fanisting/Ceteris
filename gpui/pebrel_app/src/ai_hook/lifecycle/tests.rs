@@ -19,7 +19,7 @@ fn event(source: &str, session: &str, name: &str) -> AiHookEvent {
     } else {
         serde_json::json!({"hook_event_name":name, "session_id":session})
     };
-    let wire = format!("nebula-hook/1 source={source}\n{payload}");
+    let wire = format!("ceteris-hook/1 source={source}\n{payload}");
     parse_remote_envelope(wire.as_bytes(), Some(1)).unwrap()
 }
 
@@ -163,7 +163,7 @@ fn codex_capabilities_follow_the_installed_notify_bridge() {
     // installer delivers its starts, approvals and completions as a contract.
     for name in ["SessionStart", "UserPromptSubmit", "PermissionRequest", "Stop"] {
         let wire = format!(
-            "nebula-hook/1 source=codex\n{{\"hook_event_name\":\"{name}\",\"session_id\":\"s\"}}"
+            "ceteris-hook/1 source=codex\n{{\"hook_event_name\":\"{name}\",\"session_id\":\"s\"}}"
         );
         assert!(parse_remote_envelope(wire.as_bytes(), Some(1)).is_none());
     }
@@ -353,7 +353,7 @@ fn local_mode_command_keeps_activity_and_real_prompts_keep_the_submission_barrie
     for native_hook in [false, true] {
         let mut activity = AgentActivity::default();
         if native_hook {
-            let wire = b"nebula-hook/1 source=codex codex_hooks=full\n{\"hook_event_name\":\"SessionStart\",\"session_id\":\"s\"}";
+            let wire = b"ceteris-hook/1 source=codex codex_hooks=full\n{\"hook_event_name\":\"SessionStart\",\"session_id\":\"s\"}";
             let event = parse_remote_envelope(wire, Some(1)).unwrap();
             activity.apply_hook(&event);
         } else {
@@ -455,18 +455,18 @@ fn ordinary_idle_reminders_are_not_blocking_requests() {
         "approval_complete",
     ] {
         let wire = format!(
-            "nebula-hook/1 source=claude\n{{\"hook_event_name\":\"Notification\",\"notification_type\":\"{kind}\"}}"
+            "ceteris-hook/1 source=claude\n{{\"hook_event_name\":\"Notification\",\"notification_type\":\"{kind}\"}}"
         );
         assert!(parse_remote_envelope(wire.as_bytes(), Some(1)).is_none());
     }
     assert_eq!(event("claude", "s", "PermissionRequest").kind, AiHookKind::NeedsAttention);
-    let question = b"nebula-hook/1 source=claude\n{\"hook_event_name\":\"Notification\",\"notification_type\":\"elicitation_dialog\"}";
+    let question = b"ceteris-hook/1 source=claude\n{\"hook_event_name\":\"Notification\",\"notification_type\":\"elicitation_dialog\"}";
     assert_eq!(parse_remote_envelope(question, Some(1)).unwrap().kind, AiHookKind::NeedsAttention);
 }
 
 #[test]
 fn untyped_legacy_notifications_cannot_override_any_explicit_state() {
-    let wire = b"nebula-hook/1 source=claude\n{\"hook_event_name\":\"Notification\",\"session_id\":\"s\",\"message\":\"waiting for input\"}";
+    let wire = b"ceteris-hook/1 source=claude\n{\"hook_event_name\":\"Notification\",\"session_id\":\"s\",\"message\":\"waiting for input\"}";
     assert!(parse_remote_envelope(wire, Some(1)).is_none());
     let mut notification = event("claude", "s", "PermissionRequest");
     notification.legacy_attention = true;

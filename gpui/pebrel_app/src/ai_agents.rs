@@ -381,7 +381,7 @@ fn prediction_launcher_command(command: &str) -> Option<&str> {
         prefix
     };
     let basename = executable.rsplit(['/', '\\']).next()?;
-    matches!(basename.to_ascii_lowercase().as_str(), "pebrel" | "pebrel.exe").then_some(command)
+    matches!(basename.to_ascii_lowercase().as_str(), "pebrel" | "ceteris.exe").then_some(command)
 }
 
 fn launcher_stem(token: &str) -> String {
@@ -638,7 +638,7 @@ fn build_cache() -> HashMap<AgentKind, CompiledManifest> {
 fn override_path(agent: AgentKind) -> PathBuf {
     static DIRECTORY: OnceLock<PathBuf> = OnceLock::new();
     DIRECTORY
-        .get_or_init(|| crate::platform::dirs::adopted_data_entry("agent-detection"))
+        .get_or_init(|| crate::platform::dirs::data_entry("agent-detection"))
         .join(format!("{}.toml", agent.slug()))
 }
 
@@ -1013,8 +1013,8 @@ mod tests {
         for command in [
             "pebrel predict claude --resume abc",
             "'/opt/My App/pebrel' predict claude --fork-session",
-            "& 'C:\\My App\\pebrel.exe' predict claude",
-            "\"C:\\My App\\pebrel.exe\" predict claude",
+            "& 'C:\\My App\\ceteris.exe' predict claude",
+            "\"C:\\My App\\ceteris.exe\" predict claude",
         ] {
             assert_eq!(AgentKind::parse_command(command), Some(AgentKind::Claude), "{command}");
         }

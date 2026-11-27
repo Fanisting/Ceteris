@@ -3,16 +3,16 @@
 use super::*;
 
 #[test]
-#[ignore = "requires a native desktop and PEBREL_COMMAND_QA_DIR"]
+#[ignore = "requires a native desktop and CETERIS_COMMAND_QA_DIR"]
 fn native_command_bulk_preview() {
-    let output = std::path::PathBuf::from(std::env::var_os("PEBREL_COMMAND_QA_DIR").unwrap());
+    let output = std::path::PathBuf::from(std::env::var_os("CETERIS_COMMAND_QA_DIR").unwrap());
     std::fs::create_dir_all(&output).unwrap();
     assert!(!output.join("ready").exists(), "use a fresh fixture directory");
     let mut saved =
         crate::saved_commands::SavedCommands::load_from(&output.join("commands.json")).unwrap();
     let first = saved.insert("Build project", "cargo build --locked", false).unwrap();
     saved.insert("Run focused tests", "cargo test --locked", false).unwrap();
-    let theme = if std::env::var("PEBREL_COMMAND_QA_THEME").as_deref() == Ok("light") {
+    let theme = if std::env::var("CETERIS_COMMAND_QA_THEME").as_deref() == Ok("light") {
         pebrel_settings::ThemeName::Paper
     } else {
         pebrel_settings::ThemeName::Nord
@@ -56,7 +56,7 @@ fn native_command_bulk_preview() {
                             this.toggle_command_manager(window, cx);
                             this.command_manager_selection.selecting = true;
                             this.command_manager_selection.ids.insert(first.id);
-                            if std::env::var("PEBREL_COMMAND_QA_STATE").as_deref() == Ok("confirm")
+                            if std::env::var("CETERIS_COMMAND_QA_STATE").as_deref() == Ok("confirm")
                             {
                                 let owner = cx.entity().downgrade();
                                 window.defer(cx, move |window, cx| {

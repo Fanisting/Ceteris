@@ -20,7 +20,7 @@ pub struct Palette {
     pub background: Rgba,
     pub bright_foreground: Rgba,
     pub dim_foreground: Rgba,
-    /// 块状光标的填充色（主应用 NEBULA_DEFAULT_CURSOR 的 background）。
+    /// 块状光标的填充色（主应用 CETERIS_DEFAULT_CURSOR 的 background）。
     pub cursor: Rgba,
     /// Text rendered inside a solid block cursor.  `None` keeps the existing
     /// background-colored fallback used by themes without an explicit value.

@@ -60,8 +60,8 @@ mod reset;
 pub use reset::restore_default_settings;
 mod paths;
 pub use paths::{
-    adopt_legacy_data_file, canonical_data_file_name, is_migration_artifact, legacy_data_file_name,
-    migrate_legacy_data, settings_dir, settings_path,
+    canonical_data_file_name, is_migration_artifact, legacy_data_file_name, settings_dir,
+    settings_path,
 };
 
 /// `nebula_settings.txt` 的键值视图。行格式 `key=value`；键大小写不敏感，
@@ -900,7 +900,7 @@ impl BellModeName {
 ///
 /// # 缺省为什么是 Mica 而不是 Acrylic
 ///
-/// 2026-08-22 用户实测：3K@165Hz 下 Acrylic 档 `nebula.exe` 22.7% +
+/// 2026-08-22 用户实测：3K@165Hz 下 Acrylic 档 `ceteris.exe` 22.7% +
 /// `dwm.exe` 28.3%，关掉模糊后卡顿立刻好转。默认档必须是性能安全的那个，
 /// 想要实时透视的用户显式选高质量。
 #[derive(Copy, Clone, Debug, PartialEq, Eq, Default)]

@@ -5,7 +5,7 @@ fn non_successful_turns_do_not_emit_a_completion_notification() {
     for reason in ["error", "aborted", "length"] {
         let payload = serde_json::json!({"kind":"done", "stop_reason":reason});
         let event = parse_remote_envelope(
-            format!("nebula-hook/1 source=pi\n{payload}").as_bytes(),
+            format!("ceteris-hook/1 source=pi\n{payload}").as_bytes(),
             Some(1),
         )
         .unwrap();
@@ -20,7 +20,7 @@ fn non_successful_turns_do_not_emit_a_completion_notification() {
         }
     }
     let event = parse_remote_envelope(
-        b"nebula-hook/1 source=pi\n{\"kind\":\"done\",\"stop_reason\":\"stop\"}",
+        b"ceteris-hook/1 source=pi\n{\"kind\":\"done\",\"stop_reason\":\"stop\"}",
         Some(1),
     )
     .unwrap();
@@ -28,7 +28,7 @@ fn non_successful_turns_do_not_emit_a_completion_notification() {
     // Host-finished turns (plan menu, completed goal) end on a tool call; they
     // must notify like an ordinary completion, not as a failure.
     let event = parse_remote_envelope(
-        b"nebula-hook/1 source=pi
+        b"ceteris-hook/1 source=pi
 {\"kind\":\"done\",\"stop_reason\":\"toolUse\"}",
         Some(1),
     )
@@ -52,7 +52,7 @@ fn pi_result_metadata_distinguishes_legacy_unknown_and_background_work() {
         (",\"stop_reason\":null", AiTurnOutcome::Unknown, AgentStatus::Idle, true),
         (",\"stop_reason\":42", AiTurnOutcome::Unknown, AgentStatus::Idle, true),
     ] {
-        let wire = format!("nebula-hook/1 source=pi\n{{\"kind\":\"done\"{metadata}}}");
+        let wire = format!("ceteris-hook/1 source=pi\n{{\"kind\":\"done\"{metadata}}}");
         let mut event = parse_remote_envelope(wire.as_bytes(), Some(1)).unwrap();
         assert_eq!(event.turn_outcome, outcome);
         let mut activity = lifecycle::AgentActivity::default();
@@ -76,7 +76,7 @@ fn codex(name: &str, session: &str, turn: Option<&str>) -> AiHookEvent {
 
 fn native(mode: &str, process: Option<&str>, payload: Value) -> AiHookEvent {
     let process = process.map(|key| format!(" process={key}")).unwrap_or_default();
-    let wire = format!("nebula-hook/1 source=codex codex_hooks={mode}{process}\n{payload}");
+    let wire = format!("ceteris-hook/1 source=codex codex_hooks={mode}{process}\n{payload}");
     parse_remote_envelope(wire.as_bytes(), Some(90)).unwrap()
 }
 
@@ -107,7 +107,7 @@ fn native_codex_owns_start_permission_recovery_interrupt_and_end() {
 
 #[test]
 fn native_and_notify_coexist_without_duplicate_completion_or_capability_downgrade() {
-    let notify = parse_remote_envelope(b"nebula-hook/1 source=codex\n{\"type\":\"agent-turn-complete\",\"thread-id\":\"native\",\"turn-id\":\"turn1\"}", Some(90)).unwrap();
+    let notify = parse_remote_envelope(b"ceteris-hook/1 source=codex\n{\"type\":\"agent-turn-complete\",\"thread-id\":\"native\",\"turn-id\":\"turn1\"}", Some(90)).unwrap();
     let done = codex("Stop", "native", Some("turn1"));
     assert_eq!(notify.event_id, done.event_id);
     let mut activity = AgentActivity::default();
@@ -134,7 +134,7 @@ fn older_native_contract_and_notify_retain_their_actual_capabilities() {
     assert!(!capabilities_for("codex").lifecycle);
     for name in ["SubagentStart", "SubagentStop", "invented"] {
         let wire = format!(
-            "nebula-hook/1 source=codex codex_hooks=full\n{{\"hook_event_name\":\"{name}\",\"session_id\":\"main\"}}"
+            "ceteris-hook/1 source=codex codex_hooks=full\n{{\"hook_event_name\":\"{name}\",\"session_id\":\"main\"}}"
         );
         assert!(parse_remote_envelope(wire.as_bytes(), Some(90)).is_none());
     }
@@ -163,7 +163,7 @@ fn authenticated_remote_process_can_clear_its_session_without_accepting_a_child_
     );
     assert!(!activity.apply_hook(&stopped));
     assert_eq!(activity.primary_pid(), None, "remote process must never become a host PID");
-    let local = protocol::parse_envelope(b"nebula-hook/1 source=codex codex_hooks=full process=100:55\n{\"hook_event_name\":\"SessionStart\",\"session_id\":\"local\"}").unwrap();
+    let local = protocol::parse_envelope(b"ceteris-hook/1 source=codex codex_hooks=full process=100:55\n{\"hook_event_name\":\"SessionStart\",\"session_id\":\"local\"}").unwrap();
     assert!(local.remote_process.is_none());
 }
 
@@ -171,7 +171,7 @@ fn authenticated_remote_process_can_clear_its_session_without_accepting_a_child_
 fn normal_tool_hooks_inside_a_codex_subagent_do_not_change_the_primary_turn() {
     for name in ["PermissionRequest", "PostToolUse", "Stop", "UserPromptSubmit"] {
         let payload = json!({"hook_event_name":name,"session_id":"main","turn_id":"main-turn","agent_id":"child","agent_type":"worker"});
-        let wire = format!("nebula-hook/1 source=codex codex_hooks=full\n{payload}");
+        let wire = format!("ceteris-hook/1 source=codex codex_hooks=full\n{payload}");
         assert!(parse_remote_envelope(wire.as_bytes(), Some(1)).is_none());
     }
 }
@@ -220,7 +220,7 @@ fn codex_native_hooks_resume_the_transcript_thread_not_the_runtime_group() {
 #[test]
 fn claude_transcript_is_retained_without_changing_its_native_session_id() {
     let event = parse_remote_envelope(
-        b"nebula-hook/1 source=claude\n{\"hook_event_name\":\"SessionStart\",\"session_id\":\"claude-id\",\"transcript_path\":\"/home/user/.claude/projects/project/claude-id.jsonl\"}",
+        b"ceteris-hook/1 source=claude\n{\"hook_event_name\":\"SessionStart\",\"session_id\":\"claude-id\",\"transcript_path\":\"/home/user/.claude/projects/project/claude-id.jsonl\"}",
         Some(91),
     ).unwrap();
     assert_eq!(event.session_id.as_deref(), Some("claude-id"));
@@ -260,7 +260,7 @@ fn codex_user_questions_are_structured_attention_and_prose_in_tools_is_not() {
             json!({"hook_event_name":"PreToolUse", "tool_name":"request_user_input", "tool_input":{"questions":[]}}),
         ),
     ] {
-        let wire = format!("nebula-hook/1 source=codex codex_hooks={mode}\n{body}");
+        let wire = format!("ceteris-hook/1 source=codex codex_hooks={mode}\n{body}");
         assert!(parse_remote_envelope(wire.as_bytes(), Some(1)).is_none());
     }
 }
@@ -292,7 +292,7 @@ fn kimi_failure_and_interrupt_do_not_announce_success() {
         ("Interrupt", AiTurnOutcome::Cancelled),
     ] {
         let raw = format!(
-            "nebula-hook/1 source=kimi pane=3\n{}",
+            "ceteris-hook/1 source=kimi pane=3\n{}",
             json!({"hook_event_name":event_name, "session_id":"kimi-1", "error":"rate_limit"})
         );
         let event = parse_remote_envelope(raw.as_bytes(), Some(3)).unwrap();
@@ -344,8 +344,11 @@ fn queued_input_and_compaction_keep_native_turn_running() {
 fn claude_question_tool_failure_and_terminal_failure_have_distinct_effects() {
     let mut activity = AgentActivity::default();
     let parse = |payload: Value| {
-        parse_remote_envelope(format!("nebula-hook/1 source=claude\n{payload}").as_bytes(), Some(1))
-            .unwrap()
+        parse_remote_envelope(
+            format!("ceteris-hook/1 source=claude\n{payload}").as_bytes(),
+            Some(1),
+        )
+        .unwrap()
     };
     let question = parse(json!({"hook_event_name":"PreToolUse", "tool_name":"AskUserQuestion",
         "tool_input":{"questions":[{"question":"Choose a scope","options":[{"label":"Current"}]}]}}));

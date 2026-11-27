@@ -347,7 +347,7 @@ fn mobile_three_states_and_manual_copy_use_the_rendered_controls(cx: &mut gpui::
 }
 
 #[test]
-#[ignore = "requires a native Windows desktop and PEBREL_MOBILE_QA_DIR"]
+#[ignore = "requires a native Windows desktop and CETERIS_MOBILE_QA_DIR"]
 fn native_mobile_three_state_preview() {
     use gpui::{Bounds, WindowBounds, WindowOptions, point};
     use std::{
@@ -356,7 +356,7 @@ fn native_mobile_three_state_preview() {
         time::Duration,
     };
 
-    let output = PathBuf::from(std::env::var_os("PEBREL_MOBILE_QA_DIR").expect("QA directory"));
+    let output = PathBuf::from(std::env::var_os("CETERIS_MOBILE_QA_DIR").expect("QA directory"));
     std::fs::create_dir_all(&output).unwrap();
     assert!(!output.join("off-ready.json").exists(), "use a fresh QA directory");
     let result = Arc::new(Mutex::new(0));

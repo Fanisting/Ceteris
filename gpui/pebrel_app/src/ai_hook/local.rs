@@ -34,7 +34,7 @@ fn announce() {
     }
     match claim_setup_announcement(&pebrel_settings::settings_dir()) {
         Ok(true) => crate::notify::toast(
-            "Pebrel",
+            "Ceteris",
             crate::i18n::LanguagePreference::from(
                 pebrel_settings::RuntimeSettings::load().language,
             )
@@ -59,12 +59,12 @@ fn claim_setup_announcement(directory: &Path) -> std::io::Result<bool> {
     }
 }
 
-// ─── opencode plugin (~/.config/opencode/plugins/nebula.js) ─────────────
+// ─── opencode plugin (~/.config/opencode/plugins/ceteris.js) ─────────────
 
 /// The Nebula↔opencode bridge, auto-dropped into opencode's global plugin
 /// dir. opencode is a Bun app that auto-loads `{plugin,plugins}/*.js`; this
-/// plugin subscribes to its event bus and shells out to nebula-hook.exe
-/// (path in `NEBULA_HOOK_EXE`, pipe in the inherited `NEBULA_NOTIFY_PIPE`),
+/// plugin subscribes to its event bus and shells out to ceteris-hook.exe
+/// (path in `CETERIS_HOOK_EXE`, pipe in the inherited `CETERIS_NOTIFY_PIPE`),
 /// normalizing events into the small payload `parse_envelope` reads. The
 /// send chain serializes delivery: Bun waits for one helper to close before
 /// starting the next, so a delayed processing edge cannot overtake idle.
@@ -72,7 +72,7 @@ fn claim_setup_announcement(directory: &Path) -> std::io::Result<bool> {
 /// process would swallow every later event, including the final idle.
 
 // Pi 官方扩展 API 在 agent_start/agent_end 提供稳定的回合边界。扩展只做
-// fire-and-forget 转发，且 NEBULA_HOOK_EXE 不存在时完全静默，因此全局安装
+// fire-and-forget 转发，且 CETERIS_HOOK_EXE 不存在时完全静默，因此全局安装
 // 不会影响从其他终端启动的 Pi。
 
 /// Idempotently install/heal our hook entries in claude's settings.json.
@@ -114,7 +114,7 @@ pub fn ensure_claude_hooks() -> bool {
 
     // First modification keeps a pristine copy next to the original.
     if path.exists() {
-        let bak = path.with_extension("json.pebrel-bak");
+        let bak = path.with_extension("json.ceteris-bak");
         if !bak.exists() {
             if let Err(err) = std::fs::copy(&path, &bak) {
                 log::warn!("ai_hook: backup failed ({err}); not touching {}", path.display());
@@ -137,7 +137,7 @@ pub fn ensure_claude_hooks() -> bool {
 }
 
 /// Pure JSON surgery: ensure each subscribed event carries exactly one
-/// nebula-hook command, healing a stale absolute path in place. `None`
+/// ceteris-hook command, healing a stale absolute path in place. `None`
 /// means the document's shape is not what claude documents — refuse.
 fn install_into(root: &mut Value, command: &str) -> Option<bool> {
     // Unix provider 按 shell 字符串执行；沿用远端安装器的字面量引用规则。
@@ -205,7 +205,7 @@ fn is_our_claude_hook(entry: &Value) -> bool {
     }
 }
 
-/// Strip every nebula-hook entry (and matchers left empty by that).
+/// Strip every ceteris-hook entry (and matchers left empty by that).
 fn remove_hooks() -> std::io::Result<bool> {
     let Some(dir) = claude_config_dir() else { return Ok(false) };
     let path = dir.join("settings.json");
@@ -268,7 +268,7 @@ pub fn setup_ai_cli(remove: bool) -> i32 {
         }
     };
     if !remove && helper_path().is_none() {
-        eprintln!("runtime/ 和 Pebrel 可执行文件同目录中均未找到 Hook 辅助程序，无法安装。");
+        eprintln!("runtime/ 和 Ceteris 可执行文件同目录中均未找到 Hook 辅助程序，无法安装。");
         return 1;
     }
     let updates = if remove { AgentHook::all_updates(false) } else { AgentHook::setup_updates() };
@@ -292,7 +292,7 @@ pub fn setup_ai_cli(remove: bool) -> i32 {
             continue;
         }
         match settings::apply_and_verify(agent, !remove) {
-            Ok(()) if remove => println!("{name}: Pebrel Hook 已清理，用户的其他配置已保留。"),
+            Ok(()) if remove => println!("{name}: Ceteris Hook 已清理，用户的其他配置已保留。"),
             Ok(()) => println!("{name}: Hook 配置已写入并校验。"),
             Err(error) => {
                 eprintln!("{name}: Hook 配置操作失败：{error}");
@@ -304,7 +304,7 @@ pub fn setup_ai_cli(remove: bool) -> i32 {
         for (agent, path) in runtime_skill_candidates() {
             match remove_runtime_skill(&path) {
                 Ok(ManagedSkillRemoval::Removed) => {
-                    println!("{agent}: 已移除 Pebrel Runtime Skill（{}）。", path.display())
+                    println!("{agent}: 已移除 Ceteris Runtime Skill（{}）。", path.display())
                 },
                 Ok(ManagedSkillRemoval::Absent) => {},
                 Ok(ManagedSkillRemoval::Conflict) => {
@@ -321,12 +321,12 @@ pub fn setup_ai_cli(remove: bool) -> i32 {
         for (agent, path, result) in ensure_runtime_skills() {
             match result {
                 Ok(ManagedSkillInstall::Installed) => {
-                    println!("{agent}: 已安装 Pebrel Runtime Skill 到 {}。", path.display())
+                    println!("{agent}: 已安装 Ceteris Runtime Skill 到 {}。", path.display())
                 },
                 Ok(ManagedSkillInstall::Current) => {},
                 Ok(ManagedSkillInstall::Conflict) => {
                     eprintln!(
-                        "{agent}: {} 存在非 Pebrel 管理或被编辑的 Skill，未覆盖。",
+                        "{agent}: {} 存在非 Ceteris 管理或被编辑的 Skill，未覆盖。",
                         path.display()
                     );
                     failed = true;
@@ -351,7 +351,7 @@ fn claude_config_dir() -> Option<PathBuf> {
     Some(crate::platform::dirs::home_dir()?.join(".claude"))
 }
 
-// ─── opencode plugin (~/.config/opencode/plugins/nebula.js) ─────────────
+// ─── opencode plugin (~/.config/opencode/plugins/ceteris.js) ─────────────
 
 /// opencode's global config dir. It uses `xdg-basedir`, which on Windows
 /// resolves `$XDG_CONFIG_HOME` else `~/.config` (NOT %APPDATA%), so mirror
@@ -372,7 +372,7 @@ pub fn ensure_opencode_plugin() -> bool {
     // Only act when opencode exists — don't scaffold its config tree.
     let Some(cfg) = opencode_config_dir().filter(|d| d.exists()) else { return false };
     let dir = cfg.join("plugins");
-    report_bridge_install(&dir.join("pebrel.js"), install_bridge(&dir, Bridge::Opencode))
+    report_bridge_install(&dir.join("ceteris.js"), install_bridge(&dir, Bridge::Opencode))
 }
 
 /// Undo [`ensure_opencode_plugin`]: delete the plugin file if it is ours.
@@ -381,7 +381,7 @@ fn remove_opencode_plugin() -> std::io::Result<bool> {
     remove_bridge(&cfg.join("plugins"), Bridge::Opencode)
 }
 
-// ─── Pi extension (~/.pi/agent/extensions/nebula.ts) ───────────────────
+// ─── Pi extension (~/.pi/agent/extensions/ceteris.ts) ───────────────────
 
 fn pi_agent_dir() -> Option<PathBuf> {
     if let Some(directory) = std::env::var_os("PI_CODING_AGENT_DIR") {
@@ -395,7 +395,7 @@ fn pi_agent_dir() -> Option<PathBuf> {
 pub fn ensure_pi_extension() -> bool {
     let Some(agent) = pi_agent_dir().filter(|dir| dir.exists()) else { return false };
     let dir = agent.join("extensions");
-    report_bridge_install(&dir.join("pebrel.ts"), install_bridge(&dir, Bridge::Pi))
+    report_bridge_install(&dir.join("ceteris.ts"), install_bridge(&dir, Bridge::Pi))
 }
 
 fn remove_pi_extension() -> std::io::Result<bool> {
@@ -410,42 +410,22 @@ enum Bridge {
 }
 
 impl Bridge {
-    fn files(self) -> (&'static str, &'static str, &'static str, &'static [&'static str]) {
-        // Exact embedded payloads verified from v1.0.0 through v1.5.0.
+    fn files(self) -> (&'static str, &'static str) {
         match self {
-            Self::Opencode => (
-                "pebrel.js",
-                "nebula.js",
-                OPENCODE_PLUGIN_JS,
-                &[
-                    "137965614dc3d04892209a7419dbfd40e42a285493398b4e989c64ff7a13cb0e",
-                    "f42225dac77b7f9e577b6a025309c44f8b35a830a60dee475eefc68f00c30190",
-                    "e81481ed990d205911f22096a34aff5bbbda3d220450a3b39230b121ca158075",
-                    "5f155e7330a9ef51c5ad1a048e27bedf6f48ade94e0bbe0624d76e632b545a06",
-                ],
-            ),
-            Self::Pi => (
-                "pebrel.ts",
-                "nebula.ts",
-                PI_EXTENSION_TS,
-                &[
-                    "52a13a3a39114a9ca1ddb1e224712449124a532a21e9a57e6627a89d2ae02302",
-                    "496680cbec44d1f4b60f2138ec86b8fe453a74e974507867cb72736c0ac00766",
-                    "50e81b910107150fd4c7e47064ab2b78e4fc6dfca4484d8ad3d64f17a0a5fb7e",
-                ],
-            ),
+            Self::Opencode => ("ceteris.js", OPENCODE_PLUGIN_JS),
+            Self::Pi => ("ceteris.ts", PI_EXTENSION_TS),
         }
     }
 }
 
 fn install_bridge(dir: &Path, bridge: Bridge) -> std::io::Result<managed_files::Install> {
-    let (name, legacy, content, hashes) = bridge.files();
-    managed_files::install(&dir.join(name), &dir.join(legacy), content, hashes)
+    let (name, content) = bridge.files();
+    managed_files::install(&dir.join(name), content)
 }
 
 fn remove_bridge(dir: &Path, bridge: Bridge) -> std::io::Result<bool> {
-    let (name, legacy, content, hashes) = bridge.files();
-    managed_files::remove(&dir.join(name), &dir.join(legacy), content, hashes)
+    let (name, content) = bridge.files();
+    managed_files::remove(&dir.join(name), content)
 }
 
 fn report_bridge_install(path: &Path, result: std::io::Result<managed_files::Install>) -> bool {
@@ -501,26 +481,22 @@ pub(super) fn helper_path() -> Option<PathBuf> {
 
 fn helper_path_from_exe(exe: &Path) -> Option<PathBuf> {
     let exe_dir = exe.parent()?;
-    // 新包优先使用分类目录，旧同目录位置仅用于开发构建和兼容历史包。
-    let names = ["pebrel-hook", "nebula-hook"]
-        .map(|stem| format!("{stem}{}", std::env::consts::EXE_SUFFIX));
-    names
-        .into_iter()
-        .flat_map(|name| [exe_dir.join("runtime").join(&name), exe_dir.join(name)])
-        .find(|path| {
-            let Ok(metadata) = path.metadata() else { return false };
-            if !metadata.is_file() {
-                return false;
-            }
-            #[cfg(unix)]
-            {
-                use std::os::unix::fs::PermissionsExt as _;
-                // 打包漏掉执行位时不能写入永远无法运行的 Hook。
-                metadata.permissions().mode() & 0o111 != 0
-            }
-            #[cfg(not(unix))]
-            true
-        })
+    // 新包优先使用分类目录，同目录位置用于开发构建。
+    let name = format!("ceteris-hook{}", std::env::consts::EXE_SUFFIX);
+    [exe_dir.join("runtime").join(&name), exe_dir.join(name)].into_iter().find(|path| {
+        let Ok(metadata) = path.metadata() else { return false };
+        if !metadata.is_file() {
+            return false;
+        }
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt as _;
+            // 打包漏掉执行位时不能写入永远无法运行的 Hook。
+            metadata.permissions().mode() & 0o111 != 0
+        }
+        #[cfg(not(unix))]
+        true
+    })
 }
 
 /// The hook entry's `command`: nothing but the helper's absolute path.
@@ -530,7 +506,7 @@ fn helper_path_from_exe(exe: &Path) -> Option<PathBuf> {
 /// That is the only shape that holds on Windows: claude routes shell-form
 /// hooks through PowerShell (or Git Bash / cmd, depending on version and
 /// per-hook `shell`), and PowerShell parses a leading quoted token as a
-/// *string expression* — `"C:/…/nebula-hook.exe" claude` therefore dies
+/// *string expression* — `"C:/…/ceteris-hook.exe" claude` therefore dies
 /// with `UnexpectedToken: claude` (#80). The garbled text next to that
 /// error is the same failure: PowerShell writes its localized parser
 /// message in the console codepage and claude reads it back as UTF-8.
@@ -564,7 +540,7 @@ mod generated_hook_tests {
 
     use super::{CLAUDE_EVENTS, OPENCODE_PLUGIN_JS, PI_EXTENSION_TS, install_into};
 
-    const HELPER: &str = "C:/Program Files/Pebrel/runtime/pebrel-hook.exe";
+    const HELPER: &str = "C:/Program Files/CeterisNext/runtime/ceteris-hook.exe";
 
     #[cfg(unix)]
     #[test]
@@ -575,7 +551,7 @@ mod generated_hook_tests {
         let dir = tempfile::tempdir().unwrap();
         let parent = dir.path().join("用户's $data `literal` folder");
         std::fs::create_dir(&parent).unwrap();
-        let helper = parent.join("pebrel-hook");
+        let helper = parent.join("ceteris-hook");
         std::fs::write(&helper, "#!/bin/sh\nprintf '%s\\n' \"$@\"\ncat\n").unwrap();
         std::fs::set_permissions(&helper, std::fs::Permissions::from_mode(0o700)).unwrap();
         let mut root = json!({});
@@ -599,12 +575,12 @@ mod generated_hook_tests {
     #[test]
     fn claude_install_and_remove_preserve_commands_that_only_mention_the_helper() {
         let foreign = json!([
-            {"type":"command", "command":"echo pebrel-hook.exe"},
-            {"type":"command", "command":"echo C:/pebrel-hook.exe"},
-            {"type":"command", "command":"echo C:/pebrel-hook.exe claude"},
-            {"type":"command", "command":"C:/pebrel-hook.exe.backup", "args":["claude"]},
+            {"type":"command", "command":"echo ceteris-hook.exe"},
+            {"type":"command", "command":"echo C:/ceteris-hook.exe"},
+            {"type":"command", "command":"echo C:/ceteris-hook.exe claude"},
+            {"type":"command", "command":"C:/ceteris-hook.exe.backup", "args":["claude"]},
             {"type":"command", "command":HELPER, "args":["custom"]},
-            {"type":"command", "command":"\"C:/pebrel-hook.exe\" claude && echo user"}
+            {"type":"command", "command":"\"C:/ceteris-hook.exe\" claude && echo user"}
         ]);
         let mut root = json!({"hooks":{"Stop":[{"hooks":foreign}]}, "custom":true});
         for _ in 0..12 {
@@ -661,7 +637,7 @@ mod generated_hook_tests {
                 "SessionStart": [{
                     "hooks": [{
                         "type": "command",
-                        "command": "\"D:/old/Nebula/runtime/nebula-hook.exe\" claude",
+                        "command": "\"D:/old/Nebula/runtime/ceteris-hook.exe\" claude",
                         "timeout": 10,
                     }]
                 }]
@@ -692,36 +668,7 @@ mod generated_hook_tests {
         assert!(PI_EXTENSION_TS.contains("const sequenceEpoch = BigInt(Date.now())"));
         assert!(PI_EXTENSION_TS.contains("event_id"));
         for source in [OPENCODE_PLUGIN_JS, PI_EXTENSION_TS] {
-            assert!(source.contains("process.env.PEBREL_HOOK_EXE ?? process.env.NEBULA_HOOK_EXE"));
-        }
-    }
-
-    #[test]
-    fn verified_legacy_plugins_migrate_to_a_single_current_bridge() {
-        use super::{Bridge, install_bridge, managed_files};
-
-        let temp = tempfile::tempdir().unwrap();
-        // Fixed payloads from v1.5.0: deriving an "old" plugin from today's
-        // implementation invents bytes that no released version ever owned.
-        for (bridge, legacy) in [
-            (
-                Bridge::Opencode,
-                include_str!("../../../scripts/tests/fixtures/ai-hooks-v1.5.0/opencode.js"),
-            ),
-            (Bridge::Pi, include_str!("../../../scripts/tests/fixtures/ai-hooks-v1.5.0/pi.ts")),
-        ] {
-            let (name, legacy_name, source, _) = bridge.files();
-            std::fs::write(temp.path().join(legacy_name), legacy).unwrap();
-            assert_eq!(
-                install_bridge(temp.path(), bridge).unwrap(),
-                managed_files::Install::Installed
-            );
-            assert!(!temp.path().join(legacy_name).exists());
-            assert_eq!(std::fs::read_to_string(temp.path().join(name)).unwrap(), source);
-            assert_eq!(
-                install_bridge(temp.path(), bridge).unwrap(),
-                managed_files::Install::Current
-            );
+            assert!(source.contains("process.env.CETERIS_HOOK_EXE"));
         }
     }
 }
@@ -788,18 +735,18 @@ mod runtime_asset_tests {
         let exe = dir.path().join(name("pebrel"));
         let runtime = dir.path().join("runtime");
         std::fs::create_dir(&runtime).unwrap();
-        helper(&dir.path().join(name("nebula-hook")));
-        helper(&runtime.join(name("nebula-hook")));
-        helper(&runtime.join(name("pebrel-hook")));
+        helper(&dir.path().join(name("ceteris-hook")));
+        helper(&runtime.join(name("ceteris-hook")));
+        helper(&runtime.join(name("ceteris-hook")));
 
-        assert_eq!(helper_path_from_exe(&exe), Some(runtime.join(name("pebrel-hook"))));
+        assert_eq!(helper_path_from_exe(&exe), Some(runtime.join(name("ceteris-hook"))));
     }
 
     #[test]
     fn hook_helper_falls_back_to_legacy_sibling() {
         let dir = tempfile::tempdir().unwrap();
         let exe = dir.path().join(name("nebula"));
-        let legacy = dir.path().join(name("nebula-hook"));
+        let legacy = dir.path().join(name("ceteris-hook"));
         helper(&legacy);
 
         assert_eq!(helper_path_from_exe(&exe), Some(legacy));
@@ -809,7 +756,7 @@ mod runtime_asset_tests {
     #[test]
     fn non_executable_helper_is_not_installed_into_agent_configuration() {
         let dir = tempfile::tempdir().unwrap();
-        std::fs::write(dir.path().join("pebrel-hook"), b"fixture").unwrap();
+        std::fs::write(dir.path().join("ceteris-hook"), b"fixture").unwrap();
         assert!(helper_path_from_exe(&dir.path().join("pebrel")).is_none());
     }
 }

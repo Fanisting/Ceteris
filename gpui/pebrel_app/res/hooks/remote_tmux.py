@@ -118,7 +118,7 @@ def pane(route, deadline):
 
 def route_directory():
     # The installed bridge path is stable even when an old server inherited
-    # a different XDG_CACHE_HOME or no Pebrel environment at all.
+    # a different XDG_CACHE_HOME or no Ceteris environment at all.
     root = Path(__file__).absolute().parent / "tmux-routes"
     if any(path.is_symlink() for path in (root, *root.parents)):
         raise ValueError("remote pane route directory contains a symbolic link")
@@ -265,6 +265,6 @@ if __name__ == "__main__":
         request = sys.stdin.buffer.read(16385)
         if len(request) <= 16384:
             result = observe(json.loads(request))
-            print("PEBREL_TMUX=" + json.dumps(result, ensure_ascii=False, separators=(",", ":")))
+            print("CETERIS_TMUX=" + json.dumps(result, ensure_ascii=False, separators=(",", ":")))
     except (OSError, ValueError, KeyError, TimeoutError, subprocess.SubprocessError):
         pass

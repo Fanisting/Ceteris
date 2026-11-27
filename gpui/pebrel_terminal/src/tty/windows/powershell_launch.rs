@@ -23,8 +23,9 @@ fn generation(version: &str, source: &[u8]) -> String {
 pub(super) fn versioned_path(base: &Path) -> PathBuf {
     // 同版本测试构建也可能修改脚本；指纹只计算一次，不随每次开标签重复散列。
     static GENERATION: OnceLock<String> = OnceLock::new();
-    let generation = GENERATION
-        .get_or_init(|| generation(env!("CARGO_PKG_VERSION"), super::NEBULA_PROMPT_PS1.as_bytes()));
+    let generation = GENERATION.get_or_init(|| {
+        generation(env!("CARGO_PKG_VERSION"), super::CETERIS_PROMPT_PS1.as_bytes())
+    });
     base.join(SCRIPT_DIRECTORY).join(generation).join("pebrel_prompt.ps1")
 }
 
@@ -42,7 +43,7 @@ pub(super) fn refresh(shell: &Shell) -> Option<Shell> {
     if let Some(local) = std::env::var_os("LOCALAPPDATA") {
         directories.push(PathBuf::from(local).join("Temp"));
     }
-    if let Some(config) = std::env::var_os("PEBREL_CONFIG_DIR") {
+    if let Some(config) = std::env::var_os("CETERIS_CONFIG_DIR") {
         directories.push(PathBuf::from(config).join("shell-integration"));
     }
     let args = original_args(shell, &script, &directories)?;
@@ -237,7 +238,7 @@ mod tests {
         assert_eq!(std::fs::read(&old).ok(), before);
         let bytes = std::fs::read(&current).unwrap();
         assert_eq!(&bytes[..3], &[0xef, 0xbb, 0xbf]);
-        assert_eq!(&bytes[3..], super::super::NEBULA_PROMPT_PS1.as_bytes());
+        assert_eq!(&bytes[3..], super::super::CETERIS_PROMPT_PS1.as_bytes());
         assert!(String::from_utf8_lossy(&bytes).contains("pebrel_editor_ready"));
         assert_eq!(options.shell.as_ref().unwrap().args(), shell.args());
     }

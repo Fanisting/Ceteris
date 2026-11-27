@@ -165,8 +165,8 @@ test('transport uses authenticated loopback HTTP and bounds its response', async
   });
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   t.after(() => { server.closeAllConnections(); server.close(); });
-  const env = { PEBREL_PREDICTION_ENDPOINT: `http://127.0.0.1:${server.address().port}`,
-    PEBREL_PREDICTION_TOKEN: 'test-only-token' };
+  const env = { CETERIS_PREDICTION_ENDPOINT: `http://127.0.0.1:${server.address().port}`,
+    CETERIS_PREDICTION_TOKEN: 'test-only-token' };
   const transport = createTransport(env);
   const signal = new AbortController().signal;
   assert.equal((await transport.config(signal)).enabled, true);
@@ -175,6 +175,6 @@ test('transport uses authenticated loopback HTTP and bounds its response', async
   await assert.rejects(transport.predict({ large: true }, signal), /response too large/);
   await assert.rejects(transport.predict({ text: 'x'.repeat(128 * 1024) }, signal), /request too large/);
   for (const url of ['https://example.com', 'http://localhost', 'http://user@127.0.0.1', 'http://127.0.0.1/path']) {
-    assert.equal(createTransport({ ...env, PEBREL_PREDICTION_ENDPOINT: url }), undefined);
+    assert.equal(createTransport({ ...env, CETERIS_PREDICTION_ENDPOINT: url }), undefined);
   }
 });

@@ -503,7 +503,7 @@ impl WindowContext {
         pane_id: PaneId,
     ) -> Result<Pane, Box<dyn Error>> {
         crate::platform::environment::prepare_local_pty(&mut pty_config);
-        // Per-pane identity for AI-CLI lifecycle hooks: nebula-hook.exe reads
+        // Per-pane identity for AI-CLI lifecycle hooks: ceteris-hook.exe reads
         // it and stamps its pipe messages, so turn state lands on the right
         // tab dot (see `ai_hook`). The same call also exports the terminal
         // identity and control-plane path an in-pane agent needs to find us
@@ -1123,7 +1123,7 @@ impl WindowContext {
         {
             let _ = remote_cwd;
             let Ok(exe) = std::env::current_exe() else {
-                error!("Cannot locate the Pebrel executable for the SSH AskPass helper");
+                error!("Cannot locate the Ceteris executable for the SSH AskPass helper");
                 return;
             };
             let shell_id = self.display.nebula_shell_id.clone().unwrap_or_else(|| {
@@ -1463,7 +1463,7 @@ impl WindowContext {
         let Some(session) = session::load_from(&path) else {
             let user_error = crate::ux::UserFacingError::new(
                 "工作区导入失败",
-                "所选文件不是可识别的 Pebrel 工作区。",
+                "所选文件不是可识别的 Ceteris 工作区。",
                 "确认选择的是导出生成的 .pebrel-workspace.json 或旧版 .nebula-workspace.json 文件。",
             );
             self.message_buffer.push(crate::message_bar::Message::user_error(&user_error));

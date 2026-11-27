@@ -311,7 +311,7 @@ fn reader_drag_selection_keeps_text_and_copy_after_theme_switch(cx: &mut TestApp
 /// events are dispatched to this test window, never to another desktop window.
 /// The probe does not touch the OS clipboard or start a terminal/AI session.
 #[test]
-#[ignore = "requires a Windows desktop and PEBREL_SELECTION_QA_DIR for screenshots"]
+#[ignore = "requires a Windows desktop and CETERIS_SELECTION_QA_DIR for screenshots"]
 fn native_reader_selection_preview() {
     assert_eq!(
         crate::platform::Platform::current(),
@@ -325,11 +325,11 @@ fn native_reader_selection_preview() {
     use std::{path::PathBuf, time::Duration};
 
     let output = PathBuf::from(
-        std::env::var_os("PEBREL_SELECTION_QA_DIR").expect("set QA output directory"),
+        std::env::var_os("CETERIS_SELECTION_QA_DIR").expect("set QA output directory"),
     );
-    let name = std::env::var("PEBREL_SELECTION_QA_THEME").unwrap_or_else(|_| "MintLight".into());
+    let name = std::env::var("CETERIS_SELECTION_QA_THEME").unwrap_or_else(|_| "MintLight".into());
     let name = ThemeName::from_prompt_name(&name).expect("a built-in theme name");
-    let width: f32 = std::env::var("PEBREL_SELECTION_QA_WIDTH")
+    let width: f32 = std::env::var("CETERIS_SELECTION_QA_WIDTH")
         .unwrap_or_else(|_| "480".into())
         .parse()
         .expect("numeric width");

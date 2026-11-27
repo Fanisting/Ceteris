@@ -9,7 +9,7 @@ const HOLDER: &str = "platform::ai_session_identity::windows::tests::hold_rollou
 
 #[test]
 fn probe_helper() {
-    let Ok(parameters) = std::env::var("PEBREL_TEST_PROBE_ROOT") else { return };
+    let Ok(parameters) = std::env::var("CETERIS_TEST_PROBE_ROOT") else { return };
     if parameters == "stall" {
         std::thread::sleep(Duration::from_secs(30));
         return;
@@ -21,7 +21,7 @@ fn probe_helper() {
 
 #[test]
 fn hold_rollouts() {
-    let Ok(paths) = std::env::var("PEBREL_TEST_ROLLOUT_FILES") else { return };
+    let Ok(paths) = std::env::var("CETERIS_TEST_ROLLOUT_FILES") else { return };
     let paths: Vec<String> = serde_json::from_str(&paths).unwrap();
     let mut files: Vec<_> = paths
         .iter()
@@ -32,7 +32,7 @@ fn hold_rollouts() {
         })
         .collect();
     std::fs::write(
-        std::env::var_os("PEBREL_TEST_ROLLOUT_READY").unwrap(),
+        std::env::var_os("CETERIS_TEST_ROLLOUT_READY").unwrap(),
         std::process::id().to_string(),
     )
     .unwrap();
@@ -57,7 +57,7 @@ impl Fixture {
                 "-NoProfile",
                 "-NonInteractive",
                 "-Command",
-                &format!("& $env:PEBREL_TEST_ROLLOUT_EXE --exact {HOLDER} --nocapture | Out-Null"),
+                &format!("& $env:CETERIS_TEST_ROLLOUT_EXE --exact {HOLDER} --nocapture | Out-Null"),
             ]);
             command
         } else {
@@ -72,9 +72,9 @@ impl Fixture {
             command
         };
         command
-            .env("PEBREL_TEST_ROLLOUT_EXE", executable)
-            .env("PEBREL_TEST_ROLLOUT_FILES", serde_json::to_string(paths).unwrap())
-            .env("PEBREL_TEST_ROLLOUT_READY", &ready)
+            .env("CETERIS_TEST_ROLLOUT_EXE", executable)
+            .env("CETERIS_TEST_ROLLOUT_FILES", serde_json::to_string(paths).unwrap())
+            .env("CETERIS_TEST_ROLLOUT_READY", &ready)
             .stdin(Stdio::piped())
             .stdout(Stdio::null())
             .stderr(Stdio::null());
@@ -198,7 +198,7 @@ fn native_probe_requires_selection_for_multiple_rollouts_and_rejects_mismatched_
 #[test]
 fn native_helper_is_terminated_at_the_probe_deadline() {
     let mut command = helper_command(0, 0).unwrap();
-    command.env("PEBREL_TEST_PROBE_ROOT", "stall");
+    command.env("CETERIS_TEST_PROBE_ROOT", "stall");
     let started = Instant::now();
     assert!(run_probe_command(command).is_none());
     assert!(started.elapsed() < Duration::from_secs(5));

@@ -19,11 +19,11 @@ use crate::logging::LOG_TARGET_IPC_CONFIG;
 mod tab;
 pub use tab::*;
 
-/// CLI options for the main Pebrel executable.
+/// CLI options for the main Ceteris executable.
 #[derive(Parser, Default, Debug)]
 #[clap(
     name = crate::brand::NAME,
-    bin_name = "pebrel",
+    bin_name = "ceteris",
     display_name = crate::brand::NAME,
     author,
     about = crate::brand::DESCRIPTION,
@@ -1345,7 +1345,7 @@ pub struct IpcConfig {
     /// Window ID for the new config.
     ///
     /// Use `-1` to apply this change to all windows.
-    #[clap(short, long, allow_hyphen_values = true, env = "PEBREL_WINDOW_ID")]
+    #[clap(short, long, allow_hyphen_values = true, env = "CETERIS_WINDOW_ID")]
     pub window_id: Option<i128>,
 
     /// Clear all runtime configuration changes.
@@ -1360,7 +1360,7 @@ pub struct IpcGetConfig {
     /// Window ID for the config request.
     ///
     /// Use `-1` to get the global config.
-    #[clap(short, long, allow_hyphen_values = true, env = "PEBREL_WINDOW_ID")]
+    #[clap(short, long, allow_hyphen_values = true, env = "CETERIS_WINDOW_ID")]
     pub window_id: Option<i128>,
 }
 
@@ -1897,10 +1897,10 @@ mod tests {
         let mut clap = Options::command();
 
         for (shell, file) in
-            &[(Shell::Bash, "pebrel.bash"), (Shell::Fish, "pebrel.fish"), (Shell::Zsh, "_pebrel")]
+            &[(Shell::Bash, "ceteris.bash"), (Shell::Fish, "ceteris.fish"), (Shell::Zsh, "_ceteris")]
         {
             let mut generated = Vec::new();
-            clap_complete::generate(*shell, &mut clap, "pebrel", &mut generated);
+            clap_complete::generate(*shell, &mut clap, "ceteris", &mut generated);
             let generated = String::from_utf8_lossy(&generated);
 
             let mut completion = String::new();
@@ -1924,16 +1924,15 @@ mod tests {
     #[ignore = "maintenance command: rewrites checked-in shell completions"]
     fn regenerate_completions() {
         let mut clap = Options::command();
-        let directory = std::env::var_os("PEBREL_COMPLETION_OUTPUT")
-            .or_else(|| std::env::var_os("NEBULA_COMPLETION_OUTPUT"))
+        let directory = std::env::var_os("CETERIS_COMPLETION_OUTPUT")
             .map(PathBuf::from)
             .unwrap_or_else(completion_directory);
         std::fs::create_dir_all(&directory).expect("create completion directory");
         for (shell, file) in
-            &[(Shell::Bash, "pebrel.bash"), (Shell::Fish, "pebrel.fish"), (Shell::Zsh, "_pebrel")]
+            &[(Shell::Bash, "ceteris.bash"), (Shell::Fish, "ceteris.fish"), (Shell::Zsh, "_ceteris")]
         {
             let mut generated = Vec::new();
-            clap_complete::generate(*shell, &mut clap, "pebrel", &mut generated);
+            clap_complete::generate(*shell, &mut clap, "ceteris", &mut generated);
             File::create(directory.join(file))
                 .and_then(|mut file| file.write_all(&generated))
                 .expect("write generated completion");

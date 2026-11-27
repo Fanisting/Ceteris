@@ -22,8 +22,8 @@ TextView 控件在深浅主题与宽窄布局下的鼠标拖选、键盘复制�
 ![阅读器选区修复前后对照，修复后文字仍然可读](screenshots/reader-selection-opacity.png)
 
 原生预览可通过默认忽略的 `native_reader_selection_preview` 测试复核：先将
-`PEBREL_SELECTION_QA_DIR` 设置为新的绝对输出目录，按需设置
-`PEBREL_SELECTION_QA_THEME`（默认 MintLight）和 `PEBREL_SELECTION_QA_WIDTH`
+`CETERIS_SELECTION_QA_DIR` 设置为新的绝对输出目录，按需设置
+`CETERIS_SELECTION_QA_THEME`（默认 MintLight）和 `CETERIS_SELECTION_QA_WIDTH`
 （默认 480），然后运行：
 
 ```text

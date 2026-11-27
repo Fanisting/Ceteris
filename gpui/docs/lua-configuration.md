@@ -295,8 +295,8 @@ end
 
 ## Discovery Order
 
-An explicit `--config-file` wins, followed by `PEBREL_CONFIG_FILE` and then the
-legacy `NEBULA_CONFIG_FILE` alias. Empty environment values are ignored. Explicit
+An explicit `--config-file` wins, followed by `CETERIS_CONFIG_FILE` and then the
+legacy `CETERIS_CONFIG_FILE` alias. Empty environment values are ignored. Explicit
 paths must end in `.luau`, `.lua`, `.toml`, `.yml`, or `.yaml`.
 
 Without an explicit path, Pebrel searches its own filenames before legacy
@@ -312,7 +312,7 @@ The default data directories are:
 | macOS | `$HOME/Library/Application Support/Pebrel` |
 | Linux | `${XDG_CONFIG_HOME:-$HOME/.config}/pebrel` |
 
-`PEBREL_CONFIG_DIR` overrides the data directory, with `NEBULA_CONFIG_DIR` as a
+`CETERIS_CONFIG_DIR` overrides the data directory, with `CETERIS_CONFIG_DIR` as a
 fallback alias. When either nonempty override is set, automatic discovery stays
 inside that directory; it does not read configuration from the executable,
 home, or system directories. `pebrel config init` writes `pebrel.luau` into the
@@ -320,7 +320,7 @@ active data directory.
 
 Windows Luau locations:
 
-1. `pebrel.luau` beside `pebrel.exe` for portable installations.
+1. `pebrel.luau` beside `ceteris.exe` for portable installations.
 2. `%APPDATA%/Pebrel/pebrel.luau`.
 3. `%USERPROFILE%/.pebrel.luau`.
 
@@ -398,6 +398,6 @@ Lua 文件。普通空表 `{}` 表示对象；空数组必须写成 `pebrel.arra
 读取；修改后重启生效，设置界面的即时更新沿用原有路径。
 
 旧的 `require 'nebula'` 与新的 `require 'pebrel'` 指向同一 API。显式配置文件优先，
-其次为 `PEBREL_CONFIG_FILE`、兼容的 `NEBULA_CONFIG_FILE`，然后依次查找 Pebrel 与
+其次为 `CETERIS_CONFIG_FILE`、兼容的 `CETERIS_CONFIG_FILE`，然后依次查找 Pebrel 与
 Nebula 文件；每种名称内按 Luau、兼容 Lua 文件名、TOML、YML、YAML 排序。首次迁移会非覆盖复制旧数据，
 保留旧目录与文件供恢复使用，不删除来源，也不覆盖已有的新配置。

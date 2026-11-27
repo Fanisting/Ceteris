@@ -29,23 +29,23 @@ Pebrel 打开的每个**本地** pane 都带上下面这些变量。pane 里的�
 |---|---|
 | `TERM_PROGRAM=pebrel` | 外面这层终端是 Pebrel；识别旧版 `nebula` 的第三方工具应同时接受新值 |
 | `TERM_PROGRAM_VERSION` | Pebrel 版本 |
-| `PEBREL_PANE_ID` | 调用者所在 pane。AI hook 用同一个值给回合状态定位 tab 圆点 |
-| `PEBREL_CLI` | 提供控制面的那个可执行文件的绝对路径。便携版不一定在 `PATH` 上，所以给精确路径 |
-| `PEBREL_BIN_DIR` | 上者所在目录，同时被**前置**到 `PATH`，因此裸 `pebrel` 也可用 |
-| `PEBREL_PANE_REMOTE=1` | 这是 SSH pane。见下 |
+| `CETERIS_PANE_ID` | 调用者所在 pane。AI hook 用同一个值给回合状态定位 tab 圆点 |
+| `CETERIS_CLI` | 提供控制面的那个可执行文件的绝对路径。便携版不一定在 `PATH` 上，所以给精确路径 |
+| `CETERIS_BIN_DIR` | 上者所在目录，同时被**前置**到 `PATH`，因此裸 `pebrel` 也可用 |
+| `CETERIS_PANE_REMOTE=1` | 这是 SSH pane。见下 |
 
 1.6 同时导出对应的 `NEBULA_*` 兼容别名；显式提供的 `PEBREL_*` 值优先。
-连接旧版 Nebula 时，可在新变量缺失时使用旧版导出的 `NEBULA_CLI` 与 `NEBULA_PANE_ID`。
+连接旧版 Nebula 时，可在新变量缺失时使用旧版导出的 `CETERIS_CLI` 与 `CETERIS_PANE_ID`。
 CLI 路径由环境给出，调用方无需根据展示名称猜测文件名。
 
 实现在 `pebrel_app/src/agent_env.rs`，两个壳共用同一个 `apply()`。三条设计约束：
 
-1. **只进本地 PTY。** SSH pane 注入的是 `PEBREL_PANE_REMOTE=1`，不给 `PEBREL_CLI`/`PEBREL_BIN_DIR`
+1. **只进本地 PTY。** SSH pane 注入的是 `CETERIS_PANE_REMOTE=1`，不给 `CETERIS_CLI`/`CETERIS_BIN_DIR`
    ——远端主机上没有这个二进制，把本机绝对路径送过去只会造出一个"变量有了但永远执行不了"的伪能力，
    还会绕开远端 pane 不得取用本地上下文的护栏。
 2. **幂等。** 在 Pebrel 的 pane 里再开一个 Pebrel 是常规操作（嵌套 shell、`wsl.exe`、隔离实例）。
    `PATH` 前置与 `WSLENV` 追加都按值判重，套多少层环境块都不增长。
-3. **WSL 透传。** `WSLENV` 里带 `PEBREL_CLI/p`、`PEBREL_BIN_DIR/p`、`PEBREL_HOOK_EXE/p`——`/p` 让 WSL 把 Windows
+3. **WSL 透传。** `WSLENV` 里带 `CETERIS_CLI/p`、`CETERIS_BIN_DIR/p`、`CETERIS_HOOK_EXE/p`——`/p` 让 WSL 把 Windows
    路径翻成 `/mnt/...`，否则来宾 shell 拿到的是一个执行不了的 `D:\…` 字面量。合并以环境表里的
    现值为基准，因此与 `shell_detect::wsl_cwd_report_env` 的 cwd 上报条目互不覆盖。
 
@@ -53,7 +53,7 @@ CLI 路径由环境给出，调用方无需根据展示名称猜测文件名。
 `features: ["env.pane_identity", "cli.resource_verbs"]` 供旧版本探测后回落。
 
 环境契约解决的是**可达性**，不是**该不该调**。后者属于 Skill
-（`docs/skills/pebrel-runtime/SKILL.md`）。两者不能互相替代：没有契约，Skill 里写的命令是空头
+（`docs/skills/ceteris-runtime/SKILL.md`）。两者不能互相替代：没有契约，Skill 里写的命令是空头
 承诺；把发现层全押在 Skill 上（用户得手工安装一段提示词）则是不可靠的单点——所以 `pebrel env`
 本身也是发现入口，见下节。
 
@@ -66,7 +66,7 @@ CLI 路径由环境给出，调用方无需根据展示名称猜测文件名。
 配置仍然共享；该进程不恢复或自动保存普通工作区，关闭最后一个窗口时退出。
 
 独立进程不替换共享的 `runtime.port`。它的本地终端通过继承的
-`PEBREL_RUNTIME_ENDPOINT` 访问自己的控制面，因此应在对应终端中运行
+`CETERIS_RUNTIME_ENDPOINT` 访问自己的控制面，因此应在对应终端中运行
 `pebrel pane list` 等命令。已有实例及其终端继续使用自己的控制面。
 
 ### 资源 + 动词
@@ -141,7 +141,7 @@ Agent 投递时，状态结束不能单独证明某一条请求已完成。`sett
 边界键或 Enter。此处的提交只说明已交给 PTY 输入链路，不是服务端模型请求成功的保证。
 
 `agent send` 与 `agent delegate` 的结果合同不同：前者只负责投递（可选同步等待），后者从
-`PEBREL_PANE_ID` 记录调用 Agent 的位置和会话身份，登记并提交成功后立即返回。目标 Agent 的
+`CETERIS_PANE_ID` 记录调用 Agent 的位置和会话身份，登记并提交成功后立即返回。目标 Agent 的
 完成 Hook 到达后，Pebrel 把最多 4000 字符的结构化最终消息作为不可信 `worker_output` 自动提交
 给原 Agent，由它向用户总结。回传只认原 pane 中的同一 managed generation，或普通 Agent 的
 同一 provider session；不会退回当前焦点，也不会把旧任务交给同 pane 中后来启动的新会话。
@@ -455,10 +455,10 @@ token。无 token 的连接会被静默丢弃。该边界用于阻止其他本�
 
 ### 地址发现与实例生命周期
 
-普通驻留实例为本地 PTY 导出 `PEBREL_RUNTIME_ENDPOINT=resident`。CLI 在每次新调用时读取
+普通驻留实例为本地 PTY 导出 `CETERIS_RUNTIME_ENDPOINT=resident`。CLI 在每次新调用时读取
 当前 `runtime.port`，因此端口或 token 在驻留实例重启后变化时，终端继承的环境值仍然有效。
 此前，普通 PTY 与隔离实例一样继承固定的端口/token，已存在的 Shell 会一直使用旧地址。
-新标记沿用现有 `WSLENV` 透传与 `PEBREL_CLI` 可执行文件入口，不增加环境变量或后台轮询。
+新标记沿用现有 `WSLENV` 透传与 `CETERIS_CLI` 可执行文件入口，不增加环境变量或后台轮询。
 
 管理员等隔离实例仍导出固定的端口/token，不写共享发现文件。显式填写的端口/token
 （包括旧格式末尾的协议版本号）也保持固定目标；无效的显式值不会回退到其他实例。
@@ -470,10 +470,10 @@ token。无 token 的连接会被静默丢弃。该边界用于阻止其他本�
 恢复旧的 Window/Pane/Agent 身份；调用方仍需核对当前目标及 generation。
 
 升级前已打开的终端可能仍继承固定的旧值。确认它属于普通驻留实例后，可重新打开终端，
-或在该 Shell 中一次性设置 `$env:PEBREL_RUNTIME_ENDPOINT = 'resident'`（PowerShell）/
-`export PEBREL_RUNTIME_ENDPOINT=resident`（POSIX），使后续 CLI 子进程使用当前发现记录。
+或在该 Shell 中一次性设置 `$env:CETERIS_RUNTIME_ENDPOINT = 'resident'`（PowerShell）/
+`export CETERIS_RUNTIME_ENDPOINT=resident`（POSIX），使后续 CLI 子进程使用当前发现记录。
 不要把隔离实例的专属地址改为此标记。旧版 CLI 不识别 `resident`，应使用当前 PTY 导出的
-`PEBREL_CLI`。生命周期取舍与验证边界见
+`CETERIS_CLI`。生命周期取舍与验证边界见
 [地址发现决策](../architecture/notes/pebrel_app/runtime_api/2026-10-23-resident-endpoint-lifetime.md)。
 
 旧版 `PING/ATTACH` 文本请求仍由同一服务端接受，保证单实例与会话重新挂载不因协议升级

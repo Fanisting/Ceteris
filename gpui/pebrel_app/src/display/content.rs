@@ -29,7 +29,7 @@ use pebrel_terminal::vte::ansi::{Color, CursorShape};
 
 #[cfg(feature = "legacy-shell")]
 use crate::config::UiConfig;
-use crate::config::color::{InvertedCellColors, NEBULA_DEFAULT_CURSOR};
+use crate::config::color::{CETERIS_DEFAULT_CURSOR, InvertedCellColors};
 use crate::display::color::Rgb;
 #[cfg(feature = "legacy-shell")]
 use crate::display::color::{CellRgb, DIM_FACTOR, List};
@@ -249,7 +249,7 @@ impl<'a> RenderableContent<'a> {
 }
 
 fn cursor_follows_theme(color: InvertedCellColors) -> bool {
-    color == NEBULA_DEFAULT_CURSOR
+    color == CETERIS_DEFAULT_CURSOR
 }
 
 #[cfg(feature = "legacy-shell")]
@@ -744,7 +744,7 @@ mod tests {
         composite_overlay, cursor_follows_theme, is_application_cursor_cell,
         is_application_cursor_glyph, is_terminal_graphic, mix_rgb, themed_cursor_style,
     };
-    use crate::config::color::NEBULA_DEFAULT_CURSOR;
+    use crate::config::color::CETERIS_DEFAULT_CURSOR;
     use crate::display::color::Rgb;
     use crate::display::ui::tokens::terminal_feedback;
     use pebrel_terminal::index::{Column, Line, Point};
@@ -792,7 +792,7 @@ mod tests {
         assert_eq!(style.0, anchor);
         assert_eq!(style.1, foreground);
         assert_eq!(style.2, terminal_feedback::BLOCK_CURSOR_ALPHA_LIGHT);
-        assert!(cursor_follows_theme(NEBULA_DEFAULT_CURSOR));
+        assert!(cursor_follows_theme(CETERIS_DEFAULT_CURSOR));
     }
 
     #[test]

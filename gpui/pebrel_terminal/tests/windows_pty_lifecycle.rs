@@ -52,7 +52,7 @@ fn assert_handles_return(baseline: u32, phase: &str) {
 
 #[test]
 fn bundled_conpty_resources_return_after_close_and_failed_spawn() {
-    if env::var_os("PEBREL_PTY_LIFECYCLE_CHILD").is_none() {
+    if env::var_os("CETERIS_PTY_LIFECYCLE_CHILD").is_none() {
         run_with_bundled_host();
         return;
     }
@@ -123,9 +123,8 @@ fn run_with_bundled_host() {
             "bundled_conpty_resources_return_after_close_and_failed_spawn",
             "--nocapture",
         ])
-        .env("PEBREL_PTY_LIFECYCLE_CHILD", "1")
-        .env("PEBREL_CONFIG_DIR", &directory)
-        .env("NEBULA_CONFIG_DIR", &directory)
+        .env("CETERIS_PTY_LIFECYCLE_CHILD", "1")
+        .env("CETERIS_CONFIG_DIR", &directory)
         .status();
     // The host can finish asynchronously after ClosePseudoConsole. Windows
     // keeps its image mapped briefly after the test process has exited.

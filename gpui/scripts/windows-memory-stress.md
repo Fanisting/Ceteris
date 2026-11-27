@@ -10,7 +10,7 @@
 cargo build --release --locked -p pebrel --bin pebrel --features gpui-shell
 ```
 
-确认 `pebrel.exe` 同目录存在产品附带的 `conpty.dll` 和 `OpenConsole.exe`。
+确认 `ceteris.exe` 同目录存在产品附带的 `conpty.dll` 和 `OpenConsole.exe`。
 后面的命令在仓库根目录运行；构建及测试输出都应放在当前环境允许的路径内。
 
 ## 短回归与长测
@@ -22,14 +22,14 @@ Maple Mono Normal NF CN 16 px 的回归条件。首次校准可不传预算，�
 
 ```powershell
 python scripts/windows_memory_stress.py `
-  --app target/release/pebrel.exe `
+  --app target/release/ceteris.exe `
   --output tmp/memory-short-01 `
   --cycles 8 --tabs 4 --payload-mib 11 `
   --max-private-commit-mib 256 --max-growth-mib 16 `
   --max-handle-growth 8 --max-thread-growth 4
 
 python scripts/windows_memory_stress.py `
-  --app target/release/pebrel.exe `
+  --app target/release/ceteris.exe `
   --output tmp/memory-long-01 `
   --cycles 32 --tabs 4 --payload-mib 64 `
   --max-private-commit-mib 256 --max-growth-mib 16 `

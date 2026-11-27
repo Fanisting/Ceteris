@@ -45,7 +45,7 @@ param(
     [ValidateRange(0, 120000)]
     [int]$ResizePauseMs = 0,
 
-    [string]$PaneId = $env:NEBULA_PANE_ID,
+    [string]$PaneId = $env:CETERIS_PANE_ID,
     [string]$WindowId = '',
     [string]$LogPath = (Join-Path ([System.IO.Path]::GetTempPath()) "nebula-tui-dup-$PID.jsonl")
 )
@@ -230,13 +230,13 @@ function New-Burst {
 
 try {
     if ([string]::IsNullOrWhiteSpace($PaneId)) {
-        throw '拿不到 NEBULA_PANE_ID：请在 Nebula 的本地 pane 里运行本脚本，或显式传 -PaneId。'
+        throw '拿不到 CETERIS_PANE_ID：请在 Nebula 的本地 pane 里运行本脚本，或显式传 -PaneId。'
     }
-    if ($env:NEBULA_PANE_REMOTE -eq '1') {
+    if ($env:CETERIS_PANE_REMOTE -eq '1') {
         throw '这是 SSH pane：远端主机上没有 nebula CLI，控制面判据不可用。请在本地 pane 里跑。'
     }
 
-    $script:cli = if ($env:NEBULA_CLI) { $env:NEBULA_CLI } else { 'nebula' }
+    $script:cli = if ($env:CETERIS_CLI) { $env:CETERIS_CLI } else { 'nebula' }
     $script:paneId = $PaneId
     $script:windowArg = if ($WindowId) { @('--window', $WindowId) } else { @() }
 

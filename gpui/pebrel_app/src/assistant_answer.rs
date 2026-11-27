@@ -232,7 +232,7 @@ mod tests {
     ) -> crate::ai_hook::AiHookEvent {
         let mut body = payload(provider, "answer");
         body[if provider == "claude" { "session_id" } else { "thread-id" }] = json!(session);
-        let wire = format!("nebula-hook/1 source={provider} pane={pane}\n{body}");
+        let wire = format!("ceteris-hook/1 source={provider} pane={pane}\n{body}");
         let mut event = crate::ai_hook::parse_remote_envelope(wire.as_bytes(), Some(pane)).unwrap();
         event.received_sequence = sequence;
         event.kind = kind;

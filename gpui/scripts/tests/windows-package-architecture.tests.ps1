@@ -11,11 +11,11 @@ try {
         [BitConverter]::GetBytes([uint32]0x4550).CopyTo($bytes, 64)
         $machine = if ($architecture -eq 'arm64') { 0xAA64 } else { 0x8664 }
         [BitConverter]::GetBytes([uint16]$machine).CopyTo($bytes, 68)
-        foreach ($name in @('pebrel.exe', 'pebrel-cli.exe', 'pebrel-hook.exe', 'conpty.dll', 'OpenConsole.exe')) {
+        foreach ($name in @('ceteris.exe', 'ceteris-cli.exe', 'ceteris-hook.exe', 'conpty.dll', 'OpenConsole.exe')) {
             [IO.File]::WriteAllBytes((Join-Path $fixtureRoot $name), $bytes)
         }
         Assert-WindowsPackageArchitecture -Root $fixtureRoot -Architecture $architecture
-        Copy-Item -LiteralPath (Join-Path $fixtureRoot 'pebrel-cli.exe') -Destination (Join-Path $fixtureRoot 'pebrel.com')
+        Copy-Item -LiteralPath (Join-Path $fixtureRoot 'ceteris-cli.exe') -Destination (Join-Path $fixtureRoot 'pebrel.com')
         Assert-WindowsPackageArchitecture -Root $fixtureRoot -Architecture $architecture -CliExecutable 'pebrel.com'
         [IO.File]::WriteAllBytes((Join-Path $fixtureRoot 'pebrel.com'), [byte[]]@(0, 1, 2))
         $rejected = $false
@@ -31,13 +31,13 @@ try {
         if (-not $rejected) { throw 'Mislabeled machine type was accepted' }
         # The application alone is insufficient: the packaged hook and console runtime must match.
         $bytes[68] = 0
-        [IO.File]::WriteAllBytes((Join-Path $fixtureRoot 'pebrel-hook.exe'), $bytes)
+        [IO.File]::WriteAllBytes((Join-Path $fixtureRoot 'ceteris-hook.exe'), $bytes)
         $rejected = $false
         try { Assert-WindowsPackageArchitecture -Root $fixtureRoot -Architecture $architecture } catch {
-            $rejected = $_.Exception.Message -match 'pebrel-hook.exe'
+            $rejected = $_.Exception.Message -match 'ceteris-hook.exe'
         }
         if (-not $rejected) { throw 'Mismatched hook helper was accepted' }
-        [IO.File]::WriteAllBytes((Join-Path $fixtureRoot 'pebrel.exe'), [byte[]]@(0, 1, 2))
+        [IO.File]::WriteAllBytes((Join-Path $fixtureRoot 'ceteris.exe'), [byte[]]@(0, 1, 2))
         $rejected = $false
         try { Assert-WindowsPackageArchitecture -Root $fixtureRoot -Architecture $architecture } catch {
             $rejected = $_.Exception.Message -match 'Invalid executable header'

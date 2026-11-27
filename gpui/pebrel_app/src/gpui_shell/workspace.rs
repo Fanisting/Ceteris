@@ -187,7 +187,7 @@ pub fn init(cx: &mut App) {
 }
 
 /// 一个终端 pane：视图实体 + 宿主订阅。id 即 `TerminalView::pane_id`
-/// （AI hook 的 `NEBULA_PANE_ID` 同源），全工作区唯一、终生不复用。
+/// （AI hook 的 `CETERIS_PANE_ID` 同源），全工作区唯一、终生不复用。
 struct TerminalPane {
     id: u64,
     custom_name: Option<String>,

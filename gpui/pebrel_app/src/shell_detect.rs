@@ -1009,13 +1009,13 @@ pub fn wsl_cwd_report_env(
     // 首个提示符撤掉只给 zsh 的接管（验证后来宾又 `chsh` 的兜底），规则同
     // [`strip_wsl_zsh_takeover`]。
     const REPORT: &str = r#"__nebula_status=$?; if [ -z "${__pebrel_shell_token:-}" ]; then __pebrel_shell_token=$(printf '%s' "wsl|${WSL_DISTRO_NAME:-}|bash:${HOSTNAME:-wsl}:${BASHPID:-$$}:$RANDOM" | base64 | tr -d '\r\n');
-if [ -n "${NEBULA_ZSH_INTEGRATION:-}" ]; then [ "${ZDOTDIR-}" = "$NEBULA_ZSH_INTEGRATION" ] && unset ZDOTDIR; unset NEBULA_ZSH_INTEGRATION; __nebula_keep=; for __nebula_entry in ${WSLENV//:/ }; do case ${__nebula_entry%%/*} in ZDOTDIR|NEBULA_ZSH_INTEGRATION) ;; *) __nebula_keep=${__nebula_keep:+$__nebula_keep:}$__nebula_entry ;; esac; done; WSLENV=$__nebula_keep; unset __nebula_keep __nebula_entry; fi
-__PEBREL_CONNECTION_HOOK__
+if [ -n "${CETERIS_ZSH_INTEGRATION:-}" ]; then [ "${ZDOTDIR-}" = "$CETERIS_ZSH_INTEGRATION" ] && unset ZDOTDIR; unset CETERIS_ZSH_INTEGRATION; __nebula_keep=; for __nebula_entry in ${WSLENV//:/ }; do case ${__nebula_entry%%/*} in ZDOTDIR|CETERIS_ZSH_INTEGRATION) ;; *) __nebula_keep=${__nebula_keep:+$__nebula_keep:}$__nebula_entry ;; esac; done; WSLENV=$__nebula_keep; unset __nebula_keep __nebula_entry; fi
+__CETERIS_CONNECTION_HOOK__
 fi; printf '\033]1337;SetUserVar=pebrel_shell=%s\007' "$__pebrel_shell_token"; if typeset -f __pebrel_editor_ready_report >/dev/null; then __pebrel_editor_ready_report; fi; printf '\033]133;D;%s\007\033]7;file://%s%s\007\033]133;A\007' "$__nebula_status" "${HOSTNAME:-wsl}" "$PWD""#;
     // 宿主侧可能已经有 WSLENV（别的工具设的），必须追加而不是覆盖。
     let mut wslenv = effective_wslenv(current_wslenv);
     let report =
-        REPORT.replace("__PEBREL_CONNECTION_HOOK__", pebrel_terminal::tty::connection_shell());
+        REPORT.replace("__CETERIS_CONNECTION_HOOK__", pebrel_terminal::tty::connection_shell());
     let mut additions = vec![("PROMPT_COMMAND".to_owned(), report)];
     append_wslenv(&mut wslenv, "PROMPT_COMMAND");
     if let Some(directory) = zsh_integration {
@@ -1030,14 +1030,14 @@ fi; printf '\033]1337;SetUserVar=pebrel_shell=%s\007' "$__pebrel_shell_token"; i
 }
 
 /// The variables of [`wsl_cwd_report_env`]'s zsh takeover.
-const WSL_ZSH_TAKEOVER: [&str; 2] = ["ZDOTDIR", "NEBULA_ZSH_INTEGRATION"];
+const WSL_ZSH_TAKEOVER: [&str; 2] = ["ZDOTDIR", "CETERIS_ZSH_INTEGRATION"];
 
 /// Remove the zsh takeover from a pane environment for a `wsl.exe --exec`
 /// helper (`pane.exec`, Runtime git): it never runs the bootstrap `.zshenv`
 /// that undoes it, so an installer would overwrite the bootstrap and a nested
 /// `wsl.exe` would carry it into another guest.
 pub(crate) fn strip_wsl_zsh_takeover(env: &mut std::collections::HashMap<String, String>) {
-    let Some(bootstrap) = env.remove("NEBULA_ZSH_INTEGRATION") else { return };
+    let Some(bootstrap) = env.remove("CETERIS_ZSH_INTEGRATION") else { return };
     if env.get("ZDOTDIR") == Some(&bootstrap) {
         env.remove("ZDOTDIR");
     }
@@ -1097,7 +1097,7 @@ pub(crate) fn append_wslenv(wslenv: &mut String, entry: &str) {
     wslenv.push_str(entry);
 }
 
-/// The variable name of a `WSLENV` entry (`NEBULA_CLI/p` → `NEBULA_CLI`).
+/// The variable name of a `WSLENV` entry (`CETERIS_CLI/p` → `CETERIS_CLI`).
 pub(crate) fn wslenv_name(entry: &str) -> &str {
     entry.split('/').next().unwrap_or(entry)
 }
@@ -1605,19 +1605,19 @@ mod tests {
 
     #[test]
     fn wsl_zsh_takeover_travels_through_wslenv_and_never_reaches_guest_helpers() {
-        let dir = r"C:\Users\guest\AppData\Roaming\Pebrel\shell-integration\wsl-zsh";
+        let dir = r"C:\Users\guest\AppData\Roaming\Ceteris\shell-integration\wsl-zsh";
         let additions: std::collections::HashMap<_, _> =
             wsl_cwd_report_env("wsl.exe", Some("KEEP/u"), Some(dir)).into_iter().collect();
         assert_eq!(additions.get("ZDOTDIR").map(String::as_str), Some(dir));
-        assert_eq!(additions.get("NEBULA_ZSH_INTEGRATION").map(String::as_str), Some(dir));
+        assert_eq!(additions.get("CETERIS_ZSH_INTEGRATION").map(String::as_str), Some(dir));
         assert_eq!(
             additions.get("WSLENV").map(String::as_str),
-            Some("KEEP/u:PROMPT_COMMAND:ZDOTDIR/pu:NEBULA_ZSH_INTEGRATION/pu")
+            Some("KEEP/u:PROMPT_COMMAND:ZDOTDIR/pu:CETERIS_ZSH_INTEGRATION/pu")
         );
         // `wsl.exe --exec` helpers never run the bootstrap that undoes the takeover.
         let mut helper = additions.clone();
         strip_wsl_zsh_takeover(&mut helper);
-        assert!(!helper.contains_key("ZDOTDIR") && !helper.contains_key("NEBULA_ZSH_INTEGRATION"));
+        assert!(!helper.contains_key("ZDOTDIR") && !helper.contains_key("CETERIS_ZSH_INTEGRATION"));
         assert_eq!(helper.get("WSLENV").map(String::as_str), Some("KEEP/u:PROMPT_COMMAND"));
         // A ZDOTDIR the takeover did not set, and the user's forwarded one, stay.
         let mut own = std::collections::HashMap::from([
@@ -1637,7 +1637,7 @@ mod tests {
         let environment = wsl_cwd_report_env("wsl.exe", Some("PROMPT_COMMAND:KEEP/u"), None);
         assert_eq!(environment[1].1, "PROMPT_COMMAND:KEEP/u");
         let prompt = &environment[0].1;
-        let bash = std::env::var_os("PEBREL_BASH").unwrap_or_else(|| {
+        let bash = std::env::var_os("CETERIS_BASH").unwrap_or_else(|| {
             [r"C:\Program Files\Git\bin\bash.exe", r"C:\Program Files (x86)\Git\bin\bash.exe"]
                 .into_iter()
                 .find(|path| std::path::Path::new(path).is_file())
@@ -1654,8 +1654,8 @@ mod tests {
                 .env_remove("__pebrel_shell_token")
                 // A bash guest must drop the zsh-only bootstrap variables.
                 .env("ZDOTDIR", "/mnt/c/pebrel/wsl-zsh")
-                .env("NEBULA_ZSH_INTEGRATION", "/mnt/c/pebrel/wsl-zsh")
-                .env("WSLENV", "KEEP/u:ZDOTDIR/pu:NEBULA_ZSH_INTEGRATION/pu")
+                .env("CETERIS_ZSH_INTEGRATION", "/mnt/c/pebrel/wsl-zsh")
+                .env("WSLENV", "KEEP/u:ZDOTDIR/pu:CETERIS_ZSH_INTEGRATION/pu")
                 .stdin(Stdio::piped())
                 .stdout(Stdio::piped())
                 .stderr(Stdio::piped())
@@ -1665,7 +1665,7 @@ mod tests {
                 r#"{user_function}
 (exit 7); eval "$PROMPT_COMMAND" || exit 91
 typeset -f __pebrel_connection >/dev/null || exit 92
-test -z "${{ZDOTDIR+x}}${{NEBULA_ZSH_INTEGRATION+x}}" && test "$WSLENV" = KEEP/u || exit 98
+test -z "${{ZDOTDIR+x}}${{CETERIS_ZSH_INTEGRATION+x}}" && test "$WSLENV" = KEEP/u || exit 98
 typeset -f ssh >/dev/null || exit 93
 token=$__pebrel_shell_token
 test -n "$token" || exit 94

@@ -582,7 +582,7 @@ mod tests {
                 ("session-end", AiHookKind::SessionEnd),
             ] {
                 let raw = format!(
-                    "nebula-hook/1 source={source} pane=7 event={event}\n{{\"sessionId\":\"native-session\"}}"
+                    "ceteris-hook/1 source={source} pane=7 event={event}\n{{\"sessionId\":\"native-session\"}}"
                 );
                 let parsed = parse_envelope(raw.as_bytes()).unwrap();
                 assert_eq!(parsed.source, source);
@@ -591,11 +591,11 @@ mod tests {
                 assert_eq!(parsed.pane, Some(7));
             }
             let idle = format!(
-                "nebula-hook/1 source={source} event=notification\n{{\"notification_type\":\"idle_prompt\"}}"
+                "ceteris-hook/1 source={source} event=notification\n{{\"notification_type\":\"idle_prompt\"}}"
             );
             assert!(parse_envelope(idle.as_bytes()).is_none());
             let attention = format!(
-                "nebula-hook/1 source={source} event=notification\n{{\"notificationType\":\"elicitation_dialog\",\"message\":\"Approve?\"}}"
+                "ceteris-hook/1 source={source} event=notification\n{{\"notificationType\":\"elicitation_dialog\",\"message\":\"Approve?\"}}"
             );
             assert_eq!(
                 parse_envelope(attention.as_bytes()).unwrap().kind,
@@ -609,14 +609,14 @@ mod tests {
         for (source, field) in [("cursor", "conversation_id"), ("cursor", "session_id")] {
             for event in ["session-start", "prompt", "done", "tool-complete", "session-end"] {
                 let raw = format!(
-                    "nebula-hook/1 source={source} pane=4 event={event}\n{{\"{field}\":\"native-id\",\"sessionId\":\"foreign-id\"}}"
+                    "ceteris-hook/1 source={source} pane=4 event={event}\n{{\"{field}\":\"native-id\",\"sessionId\":\"foreign-id\"}}"
                 );
                 let parsed = parse_envelope(raw.as_bytes()).unwrap();
                 assert_eq!(parsed.source, source);
                 assert_eq!(parsed.session_id.as_deref(), Some("native-id"));
             }
             let raw = format!(
-                "nebula-hook/1 source={source} event=done\n{{\"sessionId\":\"foreign-id\"}}"
+                "ceteris-hook/1 source={source} event=done\n{{\"sessionId\":\"foreign-id\"}}"
             );
             assert!(parse_envelope(raw.as_bytes()).unwrap().session_id.is_none());
         }
@@ -626,7 +626,7 @@ mod tests {
             ("error", AiTurnOutcome::Failed),
         ] {
             let raw = format!(
-                "nebula-hook/1 source=cursor event=done\n{{\"status\":\"{status}\",\"conversation_id\":\"id\"}}"
+                "ceteris-hook/1 source=cursor event=done\n{{\"status\":\"{status}\",\"conversation_id\":\"id\"}}"
             );
             let parsed = parse_envelope(raw.as_bytes()).unwrap();
             assert_eq!(parsed.kind, AiHookKind::TurnDone);
@@ -636,7 +636,7 @@ mod tests {
 
     #[test]
     fn omp_results_do_not_become_pi_sessions() {
-        let parsed = parse_envelope(b"nebula-hook/1 source=omp pane=3\n{\"kind\":\"done\",\"session_id\":\"omp-session\",\"stop_reason\":\"error\"}").unwrap();
+        let parsed = parse_envelope(b"ceteris-hook/1 source=omp pane=3\n{\"kind\":\"done\",\"session_id\":\"omp-session\",\"stop_reason\":\"error\"}").unwrap();
         assert_eq!(parsed.source, "omp");
         assert_eq!(parsed.session_id.as_deref(), Some("omp-session"));
         assert_eq!(parsed.kind, AiHookKind::TurnDone);
@@ -645,19 +645,19 @@ mod tests {
 
     #[test]
     fn native_failures_and_foreign_cursor_payloads_never_report_success() {
-        let grok = parse_envelope(b"nebula-hook/1 source=grok event=failed\n{\"hookEventName\":\"StopFailure\",\"sessionId\":\"grok-session\"}").unwrap();
+        let grok = parse_envelope(b"ceteris-hook/1 source=grok event=failed\n{\"hookEventName\":\"StopFailure\",\"sessionId\":\"grok-session\"}").unwrap();
         assert_eq!(grok.turn_outcome, AiTurnOutcome::Failed);
-        let retry = b"nebula-hook/1 source=copilot event=error\n{\"recoverable\":true,\"sessionId\":\"retry\"}";
+        let retry = b"ceteris-hook/1 source=copilot event=error\n{\"recoverable\":true,\"sessionId\":\"retry\"}";
         assert!(parse_envelope(retry).is_none());
-        let failed = b"nebula-hook/1 source=copilot event=error\n{\"recoverable\":false,\"sessionId\":\"failed\"}";
+        let failed = b"ceteris-hook/1 source=copilot event=error\n{\"recoverable\":false,\"sessionId\":\"failed\"}";
         assert_eq!(parse_envelope(failed).unwrap().turn_outcome, AiTurnOutcome::Failed);
-        assert!(parse_envelope(b"nebula-hook/1 source=cursor event=done\n{\"hookEventName\":\"Stop\",\"sessionId\":\"grok\"}").is_none());
+        assert!(parse_envelope(b"ceteris-hook/1 source=cursor event=done\n{\"hookEventName\":\"Stop\",\"sessionId\":\"grok\"}").is_none());
     }
 
     #[test]
     fn antigravity_uses_its_conversation_id_and_only_classifies_known_stops() {
         let parse = |event: &str, body: &str| {
-            let raw = format!("nebula-hook/1 source=antigravity pane=5 event={event}\n{body}");
+            let raw = format!("ceteris-hook/1 source=antigravity pane=5 event={event}\n{body}");
             parse_envelope(raw.as_bytes())
         };
         for (event, kind) in [
@@ -686,7 +686,7 @@ mod tests {
     #[test]
     fn antigravity_hook_identity_resumes_after_session_round_trip() {
         let event = parse_envelope(
-            b"nebula-hook/1 source=antigravity pane=5 event=session-start\n{\"conversationId\":\"b5f6c1c2-1111-2222-3333-444455556666\"}",
+            b"ceteris-hook/1 source=antigravity pane=5 event=session-start\n{\"conversationId\":\"b5f6c1c2-1111-2222-3333-444455556666\"}",
         )
         .unwrap();
         let saved = crate::session::AgentSession {
@@ -729,7 +729,7 @@ mod tests {
         let mut activity = AgentActivity::default();
         for (idle, expected) in [(false, AgentStatus::Working), (true, AgentStatus::Done)] {
             let wire = format!(
-                "nebula-hook/1 source=antigravity pane=5 event=done\n{{\"conversationId\":\"conv-1\",\"terminationReason\":\"model_stop\",\"fullyIdle\":{idle}}}"
+                "ceteris-hook/1 source=antigravity pane=5 event=done\n{{\"conversationId\":\"conv-1\",\"terminationReason\":\"model_stop\",\"fullyIdle\":{idle}}}"
             );
             let event = parse_envelope(wire.as_bytes()).unwrap();
             assert!(event.capabilities().background_tasks);
@@ -742,7 +742,7 @@ mod tests {
             );
         }
         let event = parse_envelope(
-            b"nebula-hook/1 source=antigravity event=done\n{\"terminationReason\":\"model_stop\"}",
+            b"ceteris-hook/1 source=antigravity event=done\n{\"terminationReason\":\"model_stop\"}",
         )
         .unwrap();
         assert!(crate::notify::Notification::from_ai_hook(&event, None, false).is_none());

@@ -560,7 +560,7 @@ mod runtime_asset_tests {
 
     #[test]
     fn complete_environment_does_not_restore_parent_variables() {
-        let custom = HashMap::from([("NEBULA_REFRESH_TEST".to_owned(), "fresh".to_owned())]);
+        let custom = HashMap::from([("CETERIS_REFRESH_TEST".to_owned(), "fresh".to_owned())]);
         let block = convert_custom_env(&custom, true).expect("environment block");
         let entries: Vec<String> = block
             .split(|character| *character == 0)
@@ -568,7 +568,7 @@ mod runtime_asset_tests {
             .map(String::from_utf16_lossy)
             .collect();
 
-        assert_eq!(entries, vec!["NEBULA_REFRESH_TEST=fresh"]);
+        assert_eq!(entries, vec!["CETERIS_REFRESH_TEST=fresh"]);
     }
 
     #[test]

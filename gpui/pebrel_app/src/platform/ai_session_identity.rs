@@ -67,11 +67,11 @@ for proc in /proc/[0-9]*; do
     esac
     [ -r "$proc/environ" ] || continue
     environment=$(tr "\0" "\n" < "$proc/environ" 2>/dev/null || true)
-    pane_id=$(printf '%s\n' "$environment" | sed -n "s/^PEBREL_PANE_ID=//p" | head -n 1)
+    pane_id=$(printf '%s\n' "$environment" | sed -n "s/^CETERIS_PANE_ID=//p" | head -n 1)
     if [ "$pane_id" != "$pane" ]; then
-        pane_id=$(printf '%s\n' "$environment" | sed -n "s/^NEBULA_PANE_ID=//p" | head -n 1)
+        pane_id=$(printf '%s\n' "$environment" | sed -n "s/^CETERIS_PANE_ID=//p" | head -n 1)
     fi
-    process_id=$(printf '%s\n' "$environment" | sed -n "s/^PEBREL_PROCESS_ID=//p" | head -n 1)
+    process_id=$(printf '%s\n' "$environment" | sed -n "s/^CETERIS_PROCESS_ID=//p" | head -n 1)
     [ "$pane_id" = "$pane" ] && [ "$process_id" = "$instance" ] || continue
     # A shared backend can keep the pane's environment after leaving its PTY.
     IFS= read -r stat < "$proc/stat" 2>/dev/null || continue
@@ -378,8 +378,8 @@ fn probe_local_proc(pane_id: &str, instance: &str, shell_pid: u32) -> Option<Cod
             continue;
         }
         let Ok(environment) = std::fs::read(proc_dir.join("environ")) else { continue };
-        if !environment_has_value(&environment, b"PEBREL_PANE_ID", pane_id.as_bytes())
-            && !environment_has_value(&environment, b"NEBULA_PANE_ID", pane_id.as_bytes())
+        if !environment_has_value(&environment, b"CETERIS_PANE_ID", pane_id.as_bytes())
+            && !environment_has_value(&environment, b"CETERIS_PANE_ID", pane_id.as_bytes())
         {
             continue;
         }
@@ -656,8 +656,7 @@ mod tests {
             .current_dir(root.path())
             .env_clear()
             .env("HOME", &home)
-            .env("PEBREL_PANE_ID", pane)
-            .env("NEBULA_PANE_ID", pane)
+            .env("CETERIS_PANE_ID", pane)
             .env(crate::agent_env::PROCESS_ENV, &instance)
             .stdin(Stdio::piped())
             .stdout(Stdio::null())
@@ -700,8 +699,7 @@ mod tests {
                 .current_dir(root.path())
                 .env_clear()
                 .env("HOME", &home)
-                .env("PEBREL_PANE_ID", pane)
-                .env("NEBULA_PANE_ID", pane)
+                .env("CETERIS_PANE_ID", pane)
                 .env(crate::agent_env::PROCESS_ENV, &instance)
                 .stdin(Stdio::piped())
                 .stdout(Stdio::piped())

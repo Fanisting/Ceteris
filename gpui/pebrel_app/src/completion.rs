@@ -387,9 +387,9 @@ mod tests {
     #[ignore = "requires an owned WSL distribution and an isolated SSH config fixture"]
     fn wsl_ssh_completion_reads_the_captured_guest_config() {
         assert_eq!(crate::platform::Platform::current(), crate::platform::Platform::Windows);
-        let distro = std::env::var("PEBREL_WSL_SSH_QA_DISTRO").unwrap();
-        let user = std::env::var("PEBREL_WSL_SSH_QA_USER").unwrap();
-        let config = std::env::var("PEBREL_WSL_SSH_QA_CONFIG").unwrap();
+        let distro = std::env::var("CETERIS_WSL_SSH_QA_DISTRO").unwrap();
+        let user = std::env::var("CETERIS_WSL_SSH_QA_USER").unwrap();
+        let config = std::env::var("CETERIS_WSL_SSH_QA_CONFIG").unwrap();
         assert!(config.starts_with('/') && !config.contains('\''));
         let execution = PaneExecContext::from_pty_options(&pebrel_terminal::tty::Options {
             shell: Some(pebrel_terminal::tty::Shell::new(

@@ -191,7 +191,7 @@
     "session": "Sitzung",
     "key": "Taste",
     "action": "Aktion",
-    "update_notice": "Pebrel v{latest} ist verfügbar (aktuell v{current})",
+    "update_notice": "Ceteris v{latest} ist verfügbar (aktuell v{current})",
     "copied_lines": "{lines} Zeilen in die Zwischenablage kopiert",
     "paste_lines": "{lines} Zeilen einfügen?",
     "sent_to": "An {target} gesendet"
@@ -207,6 +207,6 @@
     "tab_color": "Tab-Farbe"
   },
   "startup": {
-    "handover_unconfirmed": "Die laufende Pebrel-Instanz hat die Öffnungsanfrage nicht bestätigt. Der Tab oder das Fenster wurde möglicherweise bereits geöffnet. Prüfen Sie das vorhandene Fenster, bevor Sie es erneut versuchen. Dieser Start wiederholt die Anfrage nicht."
+    "handover_unconfirmed": "Die laufende Ceteris-Instanz hat die Öffnungsanfrage nicht bestätigt. Der Tab oder das Fenster wurde möglicherweise bereits geöffnet. Prüfen Sie das vorhandene Fenster, bevor Sie es erneut versuchen. Dieser Start wiederholt die Anfrage nicht."
   }
 }

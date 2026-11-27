@@ -8,7 +8,7 @@ fn powershells() -> Vec<std::path::PathBuf> {
     vec![
         std::path::PathBuf::from(std::env::var_os("SystemRoot").unwrap())
             .join("System32/WindowsPowerShell/v1.0/powershell.exe"),
-        std::env::var_os("PEBREL_TEST_PWSH").map(Into::into).unwrap_or_else(|| "pwsh.exe".into()),
+        std::env::var_os("CETERIS_TEST_PWSH").map(Into::into).unwrap_or_else(|| "pwsh.exe".into()),
     ]
 }
 
@@ -74,7 +74,7 @@ fn selected_http_proxy_reaches_real_powershell5_and_7_requests() {
                 include_str!("proxy.ps1")
             );
             let output = powershell_command(&shell, &script)
-                .env("PEBREL_HTTP_PROXY", format!("http://{user}127.0.0.1:{port}"))
+                .env("CETERIS_HTTP_PROXY", format!("http://{user}127.0.0.1:{port}"))
                 .env_remove("HTTP_PROXY")
                 .env_remove("HTTPS_PROXY")
                 .env_remove("ALL_PROXY")
@@ -102,7 +102,7 @@ fn empty_http_marker_does_not_configure_a_socks_proxy_as_http() {
             include_str!("proxy.ps1")
         );
         let output = powershell_command(&shell, &script)
-            .env("PEBREL_HTTP_PROXY", "")
+            .env("CETERIS_HTTP_PROXY", "")
             .env("http_proxy", "socks5://127.0.0.1:1080")
             .output()
             .unwrap();

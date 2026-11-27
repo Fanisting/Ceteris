@@ -10,8 +10,8 @@ fn codex_hook_requires_the_launchers_controlling_terminal() {
     use std::os::unix::process::CommandExt as _;
     use std::process::{Command, Stdio};
 
-    const ENDPOINT: &str = "PEBREL_TEST_CODEX_SOCKET";
-    const HELPER: &str = "PEBREL_TEST_CODEX_HELPER";
+    const ENDPOINT: &str = "CETERIS_TEST_CODEX_SOCKET";
+    const HELPER: &str = "CETERIS_TEST_CODEX_HELPER";
     const TEST: &[&str] = &[
         "--exact",
         "ai_hook::unix::linux_hook_socket_tests::codex_hook_requires_the_launchers_controlling_terminal",
@@ -38,7 +38,7 @@ fn codex_hook_requires_the_launchers_controlling_terminal() {
         let mut stream = UnixStream::connect(endpoint).unwrap();
         stream.set_read_timeout(Some(Duration::from_secs(3))).unwrap();
         stream.write_all(
-            b"nebula-hook/1 source=codex pane=42 codex_hooks=full\n{\"hook_event_name\":\"SessionStart\",\"session_id\":\"other-pane\"}",
+            b"ceteris-hook/1 source=codex pane=42 codex_hooks=full\n{\"hook_event_name\":\"SessionStart\",\"session_id\":\"other-pane\"}",
         ).unwrap();
         stream.shutdown(std::net::Shutdown::Write).unwrap();
         let mut ack = [0];

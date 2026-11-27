@@ -602,7 +602,7 @@ pub fn probe_system_proxy() -> Option<(String, SystemProxySource)> {
 /// PowerShell 只在这个变量存在时设置 `WebRequest` / `-Proxy`。
 /// 值必须是 Rust 已经接受的 `http://` URL。SOCKS 不写它，也不改写成 HTTP。
 /// 不进入 `WSLENV`：来宾里没有这套 .NET 默认值。
-const POWERSHELL_HTTP_PROXY: &str = "PEBREL_HTTP_PROXY";
+const POWERSHELL_HTTP_PROXY: &str = "CETERIS_HTTP_PROXY";
 const TERMINAL_PROXY_VARIABLES: [&str; 3] = ["http_proxy", "https_proxy", "all_proxy"];
 
 /// 新开的本地终端要带上的代理变量。
@@ -613,7 +613,7 @@ const TERMINAL_PROXY_VARIABLES: [&str; 3] = ["http_proxy", "https_proxy", "all_p
 ///
 /// `http_proxy`、`https_proxy`、`all_proxy` 使用同一条已校验 URL，协议不改写。
 /// curl 在协议专用变量存在时忽略 `all_proxy`，所以不能只把原协议留在 `all_proxy`。
-/// HTTP URL 另加 `PEBREL_HTTP_PROXY`，系统代理和自定义地址走同一条标记。
+/// HTTP URL 另加 `CETERIS_HTTP_PROXY`，系统代理和自定义地址走同一条标记。
 /// `no_proxy` 只在这次真的导出代理时追加；绕过列表为空时退回本机回环
 /// [`DEFAULT_TERMINAL_NO_PROXY`]，避免本地 HTTP 客户端把 localhost 也发给代理。
 fn terminal_proxy_assignments(
@@ -713,7 +713,7 @@ fn ipv4_prefix_wildcard_cidr(entry: &str) -> Option<String> {
 
 /// 把 [`terminal_proxy_assignments`] 写进子进程环境。同名变量不分大小写替换，
 /// 避免刷新出来的 `HTTP_PROXY` 和这里的 `http_proxy` 各留一份。三个代理变量
-/// 保留选定协议。SOCKS 用空标记遮蔽继承来的 `PEBREL_HTTP_PROXY`，避免
+/// 保留选定协议。SOCKS 用空标记遮蔽继承来的 `CETERIS_HTTP_PROXY`，避免
 /// WebRequest 还指着上一次的 HTTP 代理。`no_proxy` 总会替换继承值。
 /// 没有导出代理时这两项都不动。Windows 适配器另行维护 WSLENV。
 fn apply_terminal_proxy_env(
@@ -1432,7 +1432,7 @@ mod tests {
         assert_eq!(assigned_proxy(&pairs, "HTTP_PROXY"), Some("socks5://127.0.0.1:7897"));
         assert_eq!(assigned_proxy(&pairs, "HTTPS_PROXY"), Some("socks5://127.0.0.1:7897"));
         assert_eq!(assigned_proxy(&pairs, "ALL_PROXY"), Some("socks5://127.0.0.1:7897"));
-        assert_eq!(assigned_proxy(&pairs, "PEBREL_HTTP_PROXY"), None);
+        assert_eq!(assigned_proxy(&pairs, "CETERIS_HTTP_PROXY"), None);
     }
 
     #[test]
@@ -1450,7 +1450,7 @@ mod tests {
                 .filter(|(name, _)| name != "no_proxy")
                 .all(|(_, value)| value == "http://127.0.0.1:8080")
         );
-        assert_eq!(assigned_proxy(&custom, "PEBREL_HTTP_PROXY"), Some("http://127.0.0.1:8080"));
+        assert_eq!(assigned_proxy(&custom, "CETERIS_HTTP_PROXY"), Some("http://127.0.0.1:8080"));
         assert!(
             terminal_proxy_assignments(
                 ProxyMode::System,
@@ -1474,7 +1474,7 @@ mod tests {
                 .filter(|(name, _)| name != "no_proxy")
                 .all(|(_, value)| value == "http://system:9")
         );
-        assert_eq!(assigned_proxy(&system, "PEBREL_HTTP_PROXY"), Some("http://system:9"));
+        assert_eq!(assigned_proxy(&system, "CETERIS_HTTP_PROXY"), Some("http://system:9"));
         assert!(terminal_proxy_assignments(ProxyMode::System, "", true, None, "").is_empty());
         assert!(
             terminal_proxy_assignments(
@@ -1507,7 +1507,7 @@ mod tests {
         assert_eq!(assigned_proxy(&pairs, "http_proxy"), Some("socks5://127.0.0.1:7890"));
         assert_eq!(assigned_proxy(&pairs, "https_proxy"), Some("socks5://127.0.0.1:7890"));
         assert_eq!(assigned_proxy(&pairs, "all_proxy"), Some("socks5://127.0.0.1:7890"));
-        assert_eq!(assigned_proxy(&pairs, "PEBREL_HTTP_PROXY"), None);
+        assert_eq!(assigned_proxy(&pairs, "CETERIS_HTTP_PROXY"), None);
     }
 
     #[test]
@@ -1534,7 +1534,7 @@ mod tests {
             env.iter().find(|(key, _)| key.eq_ignore_ascii_case("all_proxy")).unwrap().1,
             "socks5://user:p%40ss@127.0.0.1:7890"
         );
-        assert_eq!(env.get("PEBREL_HTTP_PROXY").map(String::as_str), Some(""));
+        assert_eq!(env.get("CETERIS_HTTP_PROXY").map(String::as_str), Some(""));
         forward_terminal_proxy_to_wsl(&mut env, None);
         let wslenv = env.get("WSLENV").expect("proxy names are listed for WSL");
         assert!(wslenv.split(':').any(|entry| entry == "KEEP/p"));
@@ -1554,7 +1554,7 @@ mod tests {
         );
         assert_eq!(assigned_proxy(&http, "http_proxy"), Some("http://user:p%40ss@[::1]:8080"));
         assert_eq!(
-            assigned_proxy(&http, "PEBREL_HTTP_PROXY"),
+            assigned_proxy(&http, "CETERIS_HTTP_PROXY"),
             Some("http://user:p%40ss@[::1]:8080")
         );
         let system_socks = terminal_proxy_assignments(
@@ -1565,10 +1565,10 @@ mod tests {
             "",
         );
         assert_eq!(assigned_proxy(&system_socks, "https_proxy"), Some("socks5://[::1]:1080"));
-        assert_eq!(assigned_proxy(&system_socks, "PEBREL_HTTP_PROXY"), None);
+        assert_eq!(assigned_proxy(&system_socks, "CETERIS_HTTP_PROXY"), None);
 
         let mut env =
-            HashMap::from([("PEBREL_HTTP_PROXY".to_owned(), "http://stale:1".to_owned())]);
+            HashMap::from([("CETERIS_HTTP_PROXY".to_owned(), "http://stale:1".to_owned())]);
         assert!(apply_terminal_proxy_env(
             &mut env,
             ProxyMode::Custom,
@@ -1578,10 +1578,10 @@ mod tests {
             "",
         ));
         assert_eq!(env.get("http_proxy").map(String::as_str), Some("socks5h://127.0.0.1:1080"));
-        assert_eq!(env.get("PEBREL_HTTP_PROXY").map(String::as_str), Some(""));
+        assert_eq!(env.get("CETERIS_HTTP_PROXY").map(String::as_str), Some(""));
         forward_terminal_proxy_to_wsl(&mut env, None);
         let wslenv = env.get("WSLENV").expect("proxy names are listed for WSL");
-        assert!(!wslenv.split(':').any(|entry| entry.eq_ignore_ascii_case("PEBREL_HTTP_PROXY")));
+        assert!(!wslenv.split(':').any(|entry| entry.eq_ignore_ascii_case("CETERIS_HTTP_PROXY")));
 
         assert!(apply_terminal_proxy_env(
             &mut env,
@@ -1592,9 +1592,9 @@ mod tests {
             "",
         ));
         assert_eq!(env.get("http_proxy").map(String::as_str), Some("HTTP://system:9"));
-        assert_eq!(env.get("PEBREL_HTTP_PROXY").map(String::as_str), Some("HTTP://system:9"));
+        assert_eq!(env.get("CETERIS_HTTP_PROXY").map(String::as_str), Some("HTTP://system:9"));
         let wslenv = env.get("WSLENV").expect("proxy names are listed for WSL");
-        assert!(!wslenv.split(':').any(|entry| entry.eq_ignore_ascii_case("PEBREL_HTTP_PROXY")));
+        assert!(!wslenv.split(':').any(|entry| entry.eq_ignore_ascii_case("CETERIS_HTTP_PROXY")));
     }
 
     #[test]
@@ -1627,7 +1627,7 @@ mod tests {
 
     #[test]
     fn wsl_forwarding_removes_powershell_marker_from_both_sources() {
-        let entries = "PEBREL_HTTP_PROXY/u:KEEP/p:pebrel_http_proxy:HTTP_PROXY/u:NO_PROXY/lp";
+        let entries = "CETERIS_HTTP_PROXY/u:KEEP/p:ceteris_http_proxy:HTTP_PROXY/u:NO_PROXY/lp";
         for explicit in [false, true] {
             let mut env = HashMap::from([("no_proxy".to_owned(), "localhost".to_owned())]);
             if explicit {
@@ -1657,7 +1657,7 @@ mod tests {
             )
         );
         assert_eq!(assigned_proxy(&pairs, "http_proxy"), Some("socks5://127.0.0.1:1080"));
-        assert_eq!(assigned_proxy(&pairs, "PEBREL_HTTP_PROXY"), None);
+        assert_eq!(assigned_proxy(&pairs, "CETERIS_HTTP_PROXY"), None);
 
         let mut env = HashMap::from([("NO_PROXY".to_owned(), "stale.example".to_owned())]);
         assert!(apply_terminal_proxy_env(
@@ -1670,12 +1670,12 @@ mod tests {
         ));
         assert_eq!(env.get("http_proxy").map(String::as_str), Some("socks5h://127.0.0.1:1080"));
         assert_eq!(env.get("no_proxy").map(String::as_str), Some("localhost"));
-        assert_eq!(env.get("PEBREL_HTTP_PROXY").map(String::as_str), Some(""));
+        assert_eq!(env.get("CETERIS_HTTP_PROXY").map(String::as_str), Some(""));
         assert_eq!(env.keys().filter(|key| key.eq_ignore_ascii_case("no_proxy")).count(), 1);
         forward_terminal_proxy_to_wsl(&mut env, None);
         let wslenv = env.get("WSLENV").expect("bypass name is listed for WSL");
         assert!(wslenv.split(':').any(|entry| entry.eq_ignore_ascii_case("no_proxy")));
-        assert!(!wslenv.split(':').any(|entry| entry.eq_ignore_ascii_case("PEBREL_HTTP_PROXY")));
+        assert!(!wslenv.split(':').any(|entry| entry.eq_ignore_ascii_case("CETERIS_HTTP_PROXY")));
     }
 
     #[test]
@@ -1724,7 +1724,7 @@ mod tests {
         let wslenv = env.get("WSLENV").expect("empty bypass is still forwarded");
         assert!(wslenv.split(':').any(|entry| entry == "KEEP/p"));
         assert!(wslenv.split(':').any(|entry| entry.eq_ignore_ascii_case("no_proxy")));
-        assert!(!wslenv.split(':').any(|entry| entry.eq_ignore_ascii_case("PEBREL_HTTP_PROXY")));
+        assert!(!wslenv.split(':').any(|entry| entry.eq_ignore_ascii_case("CETERIS_HTTP_PROXY")));
 
         let mut untouched = HashMap::from([
             ("WSLENV".to_owned(), "KEEP/p".to_owned()),

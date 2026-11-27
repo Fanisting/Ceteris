@@ -43,7 +43,7 @@ test('a missing helper fails silently without terminating the agent process', ()
     console.log('agent-alive');
   `], {
     encoding: 'utf8', windowsHide: true,
-    env: { ...process.env, PEBREL_HOOK_EXE: join(directory, 'missing-helper.exe') },
+    env: { ...process.env, CETERIS_HOOK_EXE: join(directory, 'missing-helper.exe') },
   });
   assert.equal(child.status, 0, child.stderr);
   assert.match(child.stdout, /agent-alive/);
@@ -125,8 +125,8 @@ test('OMP accepts its optional title slot before a matching native header', asyn
 });
 
 test('a retryable failed attempt must not report successful completion', async () => {
-  const previous = process.env.PEBREL_HOOK_EXE;
-  process.env.PEBREL_HOOK_EXE = 'test-hook';
+  const previous = process.env.CETERIS_HOOK_EXE;
+  process.env.CETERIS_HOOK_EXE = 'test-hook';
   const firstEvent = events.length;
   try {
     const callbacks = new Map();
@@ -139,15 +139,15 @@ test('a retryable failed attempt must not report successful completion', async (
     assert.deepEqual(events.slice(firstEvent).map(event => event.kind), ['prompt']);
   } finally {
     events.splice(firstEvent);
-    if (previous === undefined) delete process.env.PEBREL_HOOK_EXE;
-    else process.env.PEBREL_HOOK_EXE = previous;
+    if (previous === undefined) delete process.env.CETERIS_HOOK_EXE;
+    else process.env.CETERIS_HOOK_EXE = previous;
   }
 });
 
 for (const reason of ['stop', 'error', 'aborted', 'future', 'length', 'toolUse']) {
   test(`settled ${reason} reports its stop_reason once, without leaking error text`, async () => {
-    const previous = process.env.PEBREL_HOOK_EXE;
-    process.env.PEBREL_HOOK_EXE = 'test-hook';
+    const previous = process.env.CETERIS_HOOK_EXE;
+    process.env.CETERIS_HOOK_EXE = 'test-hook';
     const firstEvent = events.length;
     try {
       const callbacks = new Map();
@@ -167,15 +167,15 @@ for (const reason of ['stop', 'error', 'aborted', 'future', 'length', 'toolUse']
       assert.ok(!JSON.stringify(events.slice(firstEvent)).includes('SECRET'));
     } finally {
       events.splice(firstEvent);
-      if (previous === undefined) delete process.env.PEBREL_HOOK_EXE;
-      else process.env.PEBREL_HOOK_EXE = previous;
+      if (previous === undefined) delete process.env.CETERIS_HOOK_EXE;
+      else process.env.CETERIS_HOOK_EXE = previous;
     }
   });
 }
 
 test('retry success replaces the failed attempt; switching sessions drops unfinished results', async () => {
-  const previous = process.env.PEBREL_HOOK_EXE;
-  process.env.PEBREL_HOOK_EXE = 'test-hook';
+  const previous = process.env.CETERIS_HOOK_EXE;
+  process.env.CETERIS_HOOK_EXE = 'test-hook';
   const firstEvent = events.length;
   try {
     const callbacks = new Map();
@@ -195,8 +195,8 @@ test('retry success replaces the failed attempt; switching sessions drops unfini
     assert.equal(events.at(-1).kind, 'session-start');
   } finally {
     events.splice(firstEvent);
-    if (previous === undefined) delete process.env.PEBREL_HOOK_EXE;
-    else process.env.PEBREL_HOOK_EXE = previous;
+    if (previous === undefined) delete process.env.CETERIS_HOOK_EXE;
+    else process.env.CETERIS_HOOK_EXE = previous;
   }
 });
 
@@ -204,8 +204,8 @@ test('pre-settled Pi versions retain agent_end fallback without registering unsu
   const previousVersion = globalThis.__pebrelPiVersion;
   globalThis.__pebrelPiVersion = '0.80.3';
   const legacy = bridge;
-  const previous = process.env.PEBREL_HOOK_EXE;
-  process.env.PEBREL_HOOK_EXE = 'test-hook';
+  const previous = process.env.CETERIS_HOOK_EXE;
+  process.env.CETERIS_HOOK_EXE = 'test-hook';
   const firstEvent = events.length;
   try {
     const callbacks = new Map();
@@ -219,14 +219,14 @@ test('pre-settled Pi versions retain agent_end fallback without registering unsu
   } finally {
     globalThis.__pebrelPiVersion = previousVersion;
     events.splice(firstEvent);
-    if (previous === undefined) delete process.env.PEBREL_HOOK_EXE;
-    else process.env.PEBREL_HOOK_EXE = previous;
+    if (previous === undefined) delete process.env.CETERIS_HOOK_EXE;
+    else process.env.CETERIS_HOOK_EXE = previous;
   }
 });
 
 test('shutdown discards pending completion and a new turn cannot reuse an old result', async () => {
-  const previous = process.env.PEBREL_HOOK_EXE;
-  process.env.PEBREL_HOOK_EXE = 'test-hook';
+  const previous = process.env.CETERIS_HOOK_EXE;
+  process.env.CETERIS_HOOK_EXE = 'test-hook';
   const firstEvent = events.length;
   try {
     const callbacks = new Map();
@@ -243,14 +243,14 @@ test('shutdown discards pending completion and a new turn cannot reuse an old re
     assert.equal(events.at(-1).stop_reason, 'unknown');
   } finally {
     events.splice(firstEvent);
-    if (previous === undefined) delete process.env.PEBREL_HOOK_EXE;
-    else process.env.PEBREL_HOOK_EXE = previous;
+    if (previous === undefined) delete process.env.CETERIS_HOOK_EXE;
+    else process.env.CETERIS_HOOK_EXE = previous;
   }
 });
 
 test('session switch retains one process ordering stream and reports identity before turns', async () => {
-  const previous = process.env.PEBREL_HOOK_EXE;
-  process.env.PEBREL_HOOK_EXE = 'test-hook';
+  const previous = process.env.CETERIS_HOOK_EXE;
+  process.env.CETERIS_HOOK_EXE = 'test-hook';
   try {
     const callbacks = new Map();
     await bridge.default({ on: (kind, callback) => callbacks.set(kind, callback) });
@@ -267,7 +267,7 @@ test('session switch retains one process ordering stream and reports identity be
       assert.notEqual(events[i].event_id, events[i - 1].event_id);
     }
   } finally {
-    if (previous === undefined) delete process.env.PEBREL_HOOK_EXE;
-    else process.env.PEBREL_HOOK_EXE = previous;
+    if (previous === undefined) delete process.env.CETERIS_HOOK_EXE;
+    else process.env.CETERIS_HOOK_EXE = previous;
   }
 });

@@ -190,7 +190,7 @@ mod tests {
 
     #[test]
     fn inherited_host_cwd_uses_guest_home_without_changing_distribution_or_user() {
-        for cwd in [r"C:\Users\example", r"D:\Apps\Pebrel"] {
+        for cwd in [r"C:\Users\example", r"D:\Apps\Ceteris"] {
             let mut launch = options(&["-d", "Team Linux", "--user", "guest"], Some(cwd));
             prepare_wsl(&mut launch, None);
             assert_eq!(

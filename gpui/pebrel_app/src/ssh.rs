@@ -143,10 +143,10 @@ pub fn ssh_destination(line: &str) -> Option<String> {
 pub(crate) fn ssh_destination_words(words: &[String]) -> Option<String> {
     let mut tokens = words.iter().map(String::as_str);
     // Program identity, path/extension-normalized (`/usr/bin/ssh`,
-    // `ssh.exe`); `nebula ssh …` counts too — same wrapper, same semantics.
+    // `ssh.exe`); `ceteris ssh …` counts too: same wrapper, same semantics.
     let executable = tokens.next()?.rsplit(['/', '\\']).next()?;
     let mut program = crate::display::extract_program(executable)?;
-    if matches!(program.as_str(), "pebrel" | "nebula") {
+    if program == "ceteris" {
         if tokens.next() != Some("ssh") {
             return None;
         }
@@ -406,7 +406,7 @@ fn parse_g_says_passthrough(g_output: &str) -> bool {
 #[cfg(windows)]
 fn build_bootstrap(bash_b64: &str, zsh_b64: &str) -> String {
     format!(
-        "export NEBULA_SSH=1; \
+        "export CETERIS_SSH=1; \
          D=$(mktemp -d 2>/dev/null || echo /tmp/nebula-$$); mkdir -p \"$D\"; \
          if command -v base64 >/dev/null 2>&1; then \
            if command -v zsh >/dev/null 2>&1; then \
@@ -677,9 +677,9 @@ pub fn build_askpass_env(
     values.insert("SSH_ASKPASS".into(), exe.to_string_lossy().into_owned());
     values.insert("SSH_ASKPASS_REQUIRE".into(), "force".into());
     values.insert("DISPLAY".into(), "pebrel".into());
-    values.insert("PEBREL_SSH_ASKPASS".into(), "1".into());
-    values.insert("PEBREL_SSH_DESTINATION".into(), destination.into());
-    values.insert("PEBREL_SSH_ASKPASS_ATTEMPT".into(), attempt_path.display().to_string());
+    values.insert("CETERIS_SSH_ASKPASS".into(), "1".into());
+    values.insert("CETERIS_SSH_DESTINATION".into(), destination.into());
+    values.insert("CETERIS_SSH_ASKPASS_ATTEMPT".into(), attempt_path.display().to_string());
     SshAskpassEnv { values, attempt_path }
 }
 
@@ -967,9 +967,9 @@ mod tests {
             Some("host".into())
         );
         assert_eq!(d(r#"ssh -o 'ProxyCommand=ssh -W %h:%p jump' host"#), Some("host".into()));
-        assert_eq!(d("nebula ssh host"), Some("host".into()));
-        assert_eq!(d("pebrel ssh host"), Some("host".into()));
-        assert_eq!(d("pebrel.exe ssh -- user@host"), Some("user@host".into()));
+        assert_eq!(d("ceteris ssh host"), Some("host".into()));
+        assert_eq!(d("pebrel ssh host"), None);
+        assert_eq!(d("ceteris.exe ssh -- user@host"), Some("user@host".into()));
         assert_eq!(d("ssh -i key -t user@host"), Some("user@host".into()));
         assert_eq!(d("ssh -J jump user@host"), Some("user@host".into()));
         assert_eq!(d("ssh -- host"), Some("host".into()));
@@ -1010,62 +1010,62 @@ mod tests {
 
     #[test]
     fn ssh_pane_launch_uses_shell_specific_quoting() {
-        let exe = std::path::Path::new(r"C:\Program Files\Nebula\nebula.exe");
+        let exe = std::path::Path::new(r"C:\Program Files\Nebula\ceteris.exe");
         let ps = build_pane_launch("pwsh", exe, "root@example.com").unwrap();
         assert_eq!(
             String::from_utf8(ps.command).unwrap(),
-            "& 'C:\\Program Files\\Nebula\\nebula.exe' ssh -- 'root@example.com'\r"
+            "& 'C:\\Program Files\\Nebula\\ceteris.exe' ssh -- 'root@example.com'\r"
         );
 
         let cmd = build_pane_launch("cmd", exe, "root@example.com").unwrap();
         assert_eq!(
             String::from_utf8(cmd.command).unwrap(),
-            "\"C:\\Program Files\\Nebula\\nebula.exe\" ssh -- root@example.com\r"
+            "\"C:\\Program Files\\Nebula\\ceteris.exe\" ssh -- root@example.com\r"
         );
 
         let bash = build_pane_launch("git-bash", exe, "root@example.com").unwrap();
         assert_eq!(
             String::from_utf8(bash.command).unwrap(),
-            "'/c/Program Files/Nebula/nebula.exe' ssh -- 'root@example.com'\r"
+            "'/c/Program Files/Nebula/ceteris.exe' ssh -- 'root@example.com'\r"
         );
 
         let nu = build_pane_launch("nu", exe, "root@example.com").unwrap();
         assert_eq!(
             String::from_utf8(nu.command).unwrap(),
-            "^'C:\\Program Files\\Nebula\\nebula.exe' ssh -- 'root@example.com'\r"
+            "^'C:\\Program Files\\Nebula\\ceteris.exe' ssh -- 'root@example.com'\r"
         );
 
         let wsl = build_pane_launch("wsl:Ubuntu", exe, "root@example.com").unwrap();
         assert_eq!(
             String::from_utf8(wsl.command).unwrap(),
-            "'/mnt/c/Program Files/Nebula/nebula.exe' ssh -- 'root@example.com'\r"
+            "'/mnt/c/Program Files/Nebula/ceteris.exe' ssh -- 'root@example.com'\r"
         );
     }
 
     #[test]
     fn ssh_pane_launch_sets_askpass_environment() {
         let launch = build_askpass_env(
-            std::path::Path::new(r"C:\Pebrel\pebrel.exe"),
+            std::path::Path::new(r"C:\Ceteris\ceteris.exe"),
             "alice@example.com",
             42,
         );
         assert_eq!(
             launch.values.get("SSH_ASKPASS").map(String::as_str),
-            Some(r"C:\Pebrel\pebrel.exe")
+            Some(r"C:\Ceteris\ceteris.exe")
         );
         assert_eq!(launch.values.get("SSH_ASKPASS_REQUIRE").map(String::as_str), Some("force"));
-        assert_eq!(launch.values.get("PEBREL_SSH_ASKPASS").map(String::as_str), Some("1"));
+        assert_eq!(launch.values.get("CETERIS_SSH_ASKPASS").map(String::as_str), Some("1"));
         assert_eq!(
-            launch.values.get("PEBREL_SSH_DESTINATION").map(String::as_str),
+            launch.values.get("CETERIS_SSH_DESTINATION").map(String::as_str),
             Some("alice@example.com")
         );
-        assert!(launch.values["PEBREL_SSH_ASKPASS_ATTEMPT"].contains("42"));
+        assert!(launch.values["CETERIS_SSH_ASKPASS_ATTEMPT"].contains("42"));
         assert!(launch.values.keys().all(|key| !key.starts_with("NEBULA_")));
     }
 
     #[test]
     fn ssh_pane_launch_rejects_shell_injection() {
-        let exe = std::path::Path::new(r"C:\Nebula\nebula.exe");
+        let exe = std::path::Path::new(r"C:\Nebula\ceteris.exe");
         for bad in ["host name", "host\nwhoami", "host;whoami", "host&whoami", "'host'"] {
             assert!(build_pane_launch("pwsh", exe, bad).is_err(), "accepted {bad:?}");
         }

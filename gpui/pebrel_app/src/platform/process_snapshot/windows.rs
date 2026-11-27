@@ -169,7 +169,7 @@ mod tests {
         // its normal exit. The guard also reaps it if an assertion fails.
         let child = OwnedChild(
             Command::new("cmd.exe")
-                .args(["/d", "/q", "/c", "set /p _PEBREL_PARENT_TEST="])
+                .args(["/d", "/q", "/c", "set /p _CETERIS_PARENT_TEST="])
                 .stdin(Stdio::piped())
                 .stdout(Stdio::null())
                 .stderr(Stdio::null())

@@ -4,8 +4,8 @@ from conformance.harness import ApiFailure, ConformanceContext, require
 
 
 def run(ctx: ConformanceContext) -> dict[str, object]:
-    first = "NEBULA_PASTE_ALPHA"
-    last = "NEBULA_PASTE_OMEGA"
+    first = "CETERIS_PASTE_ALPHA"
+    last = "CETERIS_PASTE_OMEGA"
     try:
         ctx.paste(f"{first}\n{last}", submit=False)
     except ApiFailure as error:

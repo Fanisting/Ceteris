@@ -2,7 +2,7 @@
 name = "pebrel_hook"
 version = "0.6.0"
 license = "GPL-3.0-or-later"
-description = "Tiny bridge: AI-CLI lifecycle hooks -> Nebula named pipe"
+description = "Tiny bridge: AI-CLI lifecycle hooks -> Ceteris named pipe"
 publish = false
 edition.workspace = true
 rust-version.workspace = true
@@ -11,5 +11,5 @@ rust-version.workspace = true
 # startup IS the latency budget. No deps = minimal imports = <15 ms cold.
 
 [[bin]]
-name = "pebrel-hook"
+name = "ceteris-hook"
 path = "src/main.rs"

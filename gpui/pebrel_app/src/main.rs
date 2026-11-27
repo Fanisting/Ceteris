@@ -184,8 +184,6 @@ fn main() -> Result<(), Box<dyn Error>> {
     if let Some(code) = platform::ai_session_identity::run_helper_if_requested() {
         std::process::exit(code);
     }
-    // No worker threads exist yet; import the new override names for legacy readers.
-    unsafe { platform::environment::import_environment_aliases() };
     // OpenSSH AskPass reuses the GUI executable as a credential helper. It
     // must exit before CLI parsing or window initialization because ssh passes
     // the human-readable prompt as an argument, not as a Nebula subcommand.
@@ -208,10 +206,6 @@ fn main() -> Result<(), Box<dyn Error>> {
     let options = Options::new();
     #[cfg(feature = "gpui-shell")]
     platform::startup::instance::initialize(options.new_instance);
-    if let Err(error) = pebrel_settings::migrate_legacy_data() {
-        platform::startup::report_error(&error, options.subcommands.is_none());
-        return Err(error.into());
-    }
     #[cfg(windows)]
     panic::attach_handler();
 
@@ -222,7 +216,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         return Err(error.into());
     }
 
-    // 产品主窗：GPUI 作为 nebula.exe 的 UI 层，从主线程直接进 GPUI
+    // 产品主窗：GPUI 作为 ceteris.exe 的 UI 层，从主线程直接进 GPUI
     // 消息循环，winit 旧壳完全不启动。1.1.0 安装包 / 双击 / 资源管理器
     // 右键都走这里；`--legacy-shell` 才回旧壳。
     //
@@ -373,7 +367,7 @@ impl Drop for TemporaryFiles {
     }
 }
 
-/// Startup profiling: `PEBREL_BOOT_TRACE=1 pebrel` prints a per-stage
+/// Startup profiling: `CETERIS_BOOT_TRACE=1 pebrel` prints a per-stage
 /// timeline to stderr, timed from process entry. First call sets t=0, so it
 /// must be the first statement in `main`.
 pub(crate) fn boot_trace(label: &str) {
@@ -382,7 +376,7 @@ pub(crate) fn boot_trace(label: &str) {
     static T0: OnceLock<Instant> = OnceLock::new();
     static ON: OnceLock<bool> = OnceLock::new();
     let t0 = *T0.get_or_init(Instant::now);
-    if *ON.get_or_init(|| std::env::var_os("PEBREL_BOOT_TRACE").is_some()) {
+    if *ON.get_or_init(|| std::env::var_os("CETERIS_BOOT_TRACE").is_some()) {
         eprintln!("[boot +{:>7.1}ms] {label}", t0.elapsed().as_secs_f64() * 1000.0);
     }
 }
@@ -429,7 +423,7 @@ fn nebula(mut options: Options) -> Result<(), Box<dyn Error>> {
     info!("Version {}", env!("VERSION"));
 
     // Real-time AI-CLI turn notifications: the named-pipe server must exist
-    // before the first PTY spawns (children inherit NEBULA_NOTIFY_PIPE), and
+    // before the first PTY spawns (children inherit CETERIS_NOTIFY_PIPE), and
     // the settings guard installs claude's hooks / codex's notify now and
     // re-installs them whenever another tool (ccswitch…) rewrites the config.
     // The notify proxy powers toast click-to-focus. See ai_hook / notify.

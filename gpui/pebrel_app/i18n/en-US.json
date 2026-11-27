@@ -73,7 +73,7 @@
     "more_options": "More settings",
     "delete_node": "Delete this node",
     "cancel": "Cancel",
-    "use_assistant": "Use for Pebrel assistant",
+    "use_assistant": "Use for Ceteris assistant",
     "apply_claude": "Apply to Claude Code",
     "applied_claude": "Applied to Claude Code",
     "claude_confirmation": "Click again to confirm: the key will be written to Claude settings.json; the original file will be backed up.",
@@ -142,7 +142,7 @@
     "truncated": "Showing the first 10,000 matches. Narrow your search."
   },
   "tray": {
-    "show": "Show Pebrel",
+    "show": "Show Ceteris",
     "quit": "Quit"
   },
   "notification": {
@@ -220,15 +220,15 @@
       "title": "Window background opacity",
       "description": "Lower values make terminal and Settings backgrounds more transparent. Text stays opaque."
     },
-    "quick_terminal_unavailable": "Global shortcut could not be registered: {error}. Enable a GlobalShortcuts desktop portal or use the tray to show Pebrel.",
+    "quick_terminal_unavailable": "Global shortcut could not be registered: {error}. Enable a GlobalShortcuts desktop portal or use the tray to show Ceteris.",
     "completion": {
       "history": {
-        "title": "Pebrel command history",
-        "description": "Manage the commands Pebrel remembers for suggestions.",
+        "title": "Ceteris command history",
+        "description": "Manage the commands Ceteris remembers for suggestions.",
         "clear": "Clear history",
         "clearing": "Clearing…",
-        "confirm": "Clear all command history recorded by Pebrel for local, WSL and SSH terminals? This cannot be undone. Saved commands and your shells' own history are kept.",
-        "cleared": "Pebrel command history cleared.",
+        "confirm": "Clear all command history recorded by Ceteris for local, WSL and SSH terminals? This cannot be undone. Saved commands and your shells' own history are kept.",
+        "cleared": "Ceteris command history cleared.",
         "failed": "Some history could not be cleared: {error}"
       },
       "mode": "Completion mode",
@@ -246,7 +246,7 @@
     },
     "environment": {
       "refresh": "Refresh system environment for new terminals",
-      "refresh_description": "Read current Windows environment settings when opening a terminal. Turn off to inherit the environment used to launch Pebrel, including temporary PATH entries. Open terminals are unchanged."
+      "refresh_description": "Read current Windows environment settings when opening a terminal. Turn off to inherit the environment used to launch Ceteris, including temporary PATH entries. Open terminals are unchanged."
     },
     "cursor_motion": {
       "title": "Smooth cursor",
@@ -519,14 +519,14 @@
     "reset_description": "This will reset your settings and keyboard shortcuts. SSH hosts, credentials and history will be kept, and your current settings will be backed up. Continue?",
     "startup": {
       "launch_at_login": "Start at login",
-      "launch_at_login_help": "Start Pebrel when you sign in, using the current user's system startup entry.",
+      "launch_at_login_help": "Start Ceteris when you sign in, using the current user's system startup entry.",
       "silent_start": "Start silently",
       "silent_start_help": "Start in the background without showing a window. Enables the system tray; click its icon to reopen. Applies while the tray is enabled, except when opening a directory explicitly.",
       "save_failed": "Could not change startup settings: {error}"
     },
     "agents": {
       "title": "Coding agents",
-      "description": "Show agent activity, completion and approval requests in Pebrel. Claude Code and Codex are enabled by default.",
+      "description": "Show agent activity, completion and approval requests in Ceteris. Claude Code and Codex are enabled by default.",
       "refresh": "Refresh",
       "platform_unsupported": "Automatic hook installation is currently available on Windows.",
       "checking": "Checking installed agents and hooks…",
@@ -543,7 +543,7 @@
       "enabled": "Hooks installed. Restart the agent to apply.",
       "disabled": "Hooks removed. Restart the agent to apply.",
       "failed": "Could not update hooks: {error}",
-      "helper_missing": "The hook helper is missing. Repair the Pebrel installation to enable hooks.",
+      "helper_missing": "The hook helper is missing. Repair the Ceteris installation to enable hooks.",
       "needs_repair": "Hook installed · needs repair",
       "initialize": "Run this agent once to create its configuration, then refresh.",
       "config_path": "Configuration: {path}"
@@ -851,7 +851,7 @@
     "session": "Session",
     "key": "Key",
     "action": "Action",
-    "update_notice": "Pebrel v{latest} is available (current v{current})",
+    "update_notice": "Ceteris v{latest} is available (current v{current})",
     "copied_lines": "Copied {lines} lines to clipboard",
     "copy_working_directory": "Copy working directory",
     "cwd_copied": "Working directory copied",
@@ -1292,7 +1292,7 @@
     "edit": "Edit",
     "delete": "Delete",
     "default_saved": "{shell} is now the default Shell.",
-    "admin_started": "Requested {shell} in a new administrator Pebrel window.",
+    "admin_started": "Requested {shell} in a new administrator Ceteris window.",
     "admin_cancelled": "Administrator launch cancelled.",
     "admin_failed": "Could not open an administrator terminal: {error}"
   },
@@ -1488,7 +1488,7 @@
     "downloading_hint": "Downloading and verifying the update package for this device.",
     "no_verified_package": "This release has no verified update package for this device. Open the Releases page to download it manually.",
     "download_zip": "Download ZIP",
-    "portable_hint": "Portable copies update manually. Download the ZIP, quit Pebrel, then extract it into a new folder.",
+    "portable_hint": "Portable copies update manually. Download the ZIP, quit Ceteris, then extract it into a new folder.",
     "portable_missing_zip": "Portable copies update manually. Open Releases to look for the ZIP that matches this device.",
     "check_fallback_failed": "GitHub API access is restricted (HTTP {status}), and the official Releases page could not be reached: {error}. Retry later or open the Releases page.",
     "check_unrecognized_release": "The official Releases page did not identify a supported stable version. Retry later or open the Releases page.",
@@ -1511,11 +1511,11 @@
     "skip_version": "Skip version",
     "restart_install": "Restart and install",
     "install_next_launch": "Install on launch",
-    "ready_hint": "The update is ready. Pebrel will save your workspace and exit before installation, then reopen it.",
+    "ready_hint": "The update is ready. Ceteris will save your workspace and exit before installation, then reopen it.",
     "later": "Later",
-    "prepare_failed": "Could not prepare the update: {error}. Pebrel will stay open.",
+    "prepare_failed": "Could not prepare the update: {error}. Ceteris will stay open.",
     "draft_changed": "A document changed while preparing to exit. Save or discard the latest changes, then retry.",
-    "in_progress": "This installation is being updated. Wait for the update to finish; Pebrel will reopen automatically."
+    "in_progress": "This installation is being updated. Wait for the update to finish; Ceteris will reopen automatically."
   },
   "files.filter_placeholder": "Filter files...",
   "files.match_case": "Match case",
@@ -1633,7 +1633,7 @@
     "tab_color": "Tab color"
   },
   "chrome": {
-    "local_administrator": "Local Pebrel process is running as Windows administrator",
+    "local_administrator": "Local Ceteris process is running as Windows administrator",
     "new_terminal_ctrl_shift_t": "New terminal (Ctrl+Shift+T)",
     "more": "More",
     "scroll_tabs_left": "Scroll tabs left",
@@ -1702,7 +1702,7 @@
     "clear_selection": "Clear selection (Esc)"
   },
   "backup_flow": {
-    "password_notice": "Pebrel keeps this password in memory only for the current run and never writes it to disk. You will be asked again for the first backup after restarting. If you forget it, existing backups cannot be unlocked.",
+    "password_notice": "Ceteris keeps this password in memory only for the current run and never writes it to disk. You will be asked again for the first backup after restarting. If you forget it, existing backups cannot be unlocked.",
     "connect_provider": "Connect {provider}",
     "address_label": "Address",
     "folder_label": "Directory",
@@ -1720,7 +1720,7 @@
     "bucket_placeholder": "pebrel-backup",
     "access_key_placeholder": "AKIA…",
     "secret_key_placeholder": "Enter it here once",
-    "folder_placeholder": "D:\\OneDrive\\Pebrel",
+    "folder_placeholder": "D:\\OneDrive\\Ceteris",
     "remote_path_placeholder": "~/pebrel-backup",
     "new_password_placeholder": "At least 8 characters",
     "webdav_address_hint": "Start with https://. HTTP for a self-hosted NAS must be explicitly allowed in the backup configuration file.",
@@ -1812,7 +1812,7 @@
     "pair_description": "This QR code can be used once and expires after 10 minutes.",
     "lan": "LAN / Tailscale",
     "relay": "Self-hosted relay",
-    "step_open": "Open Pebrel on your phone",
+    "step_open": "Open Ceteris on your phone",
     "step_scan": "Tap Connect computer and scan the QR code",
     "step_approve": "Compare the verification codes, then approve this phone here",
     "step_relay": "Use the same relay server on your phone and computer",
@@ -2054,7 +2054,7 @@
     "serial_write_failed": "Serial write failed: {error}",
     "serial_start_failed": "Could not open serial port: {error}",
     "pty_start_failed": "Could not start the PTY: {error}",
-    "zmodem_cancelled": "Pebrel does not support ZMODEM (rz/sz) transfers, so it cancelled the transfer to keep the terminal usable. Use scp or SFTP to transfer files."
+    "zmodem_cancelled": "Ceteris does not support ZMODEM (rz/sz) transfers, so it cancelled the transfer to keep the terminal usable. Use scp or SFTP to transfer files."
   },
   "confirmation": {
     "cover_title": "Extend the background image behind window controls?",
@@ -2062,10 +2062,10 @@
     "resize_title": "Enable dragging to resize sidebars?",
     "resize_body": "Terminal contents reflow as you resize the sidebar or drawer. Large scrollback buffers or slower devices may reduce frame rates. Resize updates are throttled by frame rate and column width. Drag the left sidebar fully left to collapse it. Widths are saved, and you can turn this off at any time.",
     "font_title": "A terminal font is recommended",
-    "font_body": "Maple Mono Nerd Font was not found. If icons are missing, install the font and restart Pebrel.",
+    "font_body": "Maple Mono Nerd Font was not found. If icons are missing, install the font and restart Ceteris.",
     "paste_body": "The shell may execute a multiline paste one line at a time. Only continue if you trust the source.",
     "ssh_hide_title": "Hide SSH host {host}?",
-    "ssh_hide_body": "This only hides the host from Pebrel. ~/.ssh/config is unchanged. Saved passwords are cleared after the undo period.",
+    "ssh_hide_body": "This only hides the host from Ceteris. ~/.ssh/config is unchanged. Saved passwords are cleared after the undo period.",
     "ssh_delete_title": "Delete SSH host {host}?",
     "ssh_delete_body": "The host is removed from the list. Saved Windows passwords are cleared after the undo period.",
     "remote_delete_title": "Delete remote item {name}?",
@@ -2074,7 +2074,7 @@
     "restore_passphrase_title": "Enter the restore passphrase",
     "restore_passphrase_body": "Enter the passphrase used when exporting the backup. No files are written until authentication succeeds.",
     "backup_passphrase_title": "Set a backup passphrase",
-    "backup_passphrase_body": "Use at least 8 characters. Pebrel does not save the passphrase; the backup cannot be restored if you lose it."
+    "backup_passphrase_body": "Use at least 8 characters. Ceteris does not save the passphrase; the backup cannot be restored if you lose it."
   },
   "terminal.ssh_disconnected": "Connection closed. Press R to reconnect.",
   "terminal.ssh_reconnect": "Reconnect (R)",
@@ -2086,6 +2086,6 @@
   "terminal.ssh_session_keys": "Press R to reconnect. Press Enter to close this terminal.",
   "terminal.ssh_reconnecting": "Reconnecting…",
   "startup": {
-    "handover_unconfirmed": "The running Pebrel instance did not confirm the open request. It may already have opened the tab or window. Check the existing window before trying again; this launch will not retry."
+    "handover_unconfirmed": "The running Ceteris instance did not confirm the open request. It may already have opened the tab or window. Check the existing window before trying again; this launch will not retry."
   }
 }

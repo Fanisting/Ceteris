@@ -50,12 +50,12 @@ fn fixture() -> String {
 }
 
 #[test]
-#[ignore = "requires a native desktop and fresh isolated PEBREL_GRID_QA_DIR/config"]
+#[ignore = "requires a native desktop and fresh isolated CETERIS_GRID_QA_DIR/config"]
 fn native_character_grid_preserves_art_text_and_viewport() {
-    let output = PathBuf::from(std::env::var_os("PEBREL_GRID_QA_DIR").expect("QA output"));
+    let output = PathBuf::from(std::env::var_os("CETERIS_GRID_QA_DIR").expect("QA output"));
     assert!(output.is_absolute());
     assert_eq!(
-        std::env::var_os("PEBREL_CONFIG_DIR").map(PathBuf::from),
+        std::env::var_os("CETERIS_CONFIG_DIR").map(PathBuf::from),
         Some(output.join("config"))
     );
     assert!(!output.join("metrics.json").exists(), "use a fresh fixture");
@@ -75,7 +75,7 @@ fn native_character_grid_preserves_art_text_and_viewport() {
         gpui_component::init(cx);
         crate::gpui_shell::scientific_render::init(cx);
         let mut settings = Settings::load(pebrel_settings::ThemeName::Nord);
-        let font_size = std::env::var("PEBREL_GRID_QA_FONT_SIZE")
+        let font_size = std::env::var("CETERIS_GRID_QA_FONT_SIZE")
             .map(|value| value.parse::<f32>().expect("finite fixture font size"))
             .unwrap_or(14.0);
         assert!(font_size.is_finite() && (10.0..=24.0).contains(&font_size));

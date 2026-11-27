@@ -26,14 +26,14 @@ pub(super) fn directory(agent: AgentHook) -> Option<PathBuf> {
 
 pub(super) fn path(agent: AgentHook) -> Option<PathBuf> {
     let suffix =
-        if agent == AgentHook::OhMyPi { "extensions/pebrel.ts" } else { "hooks/pebrel.json" };
+        if agent == AgentHook::OhMyPi { "extensions/ceteris.ts" } else { "hooks/ceteris.json" };
     Some(directory(agent)?.join(suffix))
 }
 
 pub(super) fn content(agent: AgentHook, helper: &str) -> io::Result<String> {
     if agent == AgentHook::OhMyPi {
         return Ok(super::PI_EXTENSION_TS
-            .replace("Pebrel ↔ Pi", "Pebrel ↔ Oh My Pi")
+            .replace("Ceteris ↔ Pi", "Ceteris ↔ Oh My Pi")
             .replace("@earendil-works/pi-coding-agent", "@oh-my-pi/pi-coding-agent")
             .replace("const SOURCE: string = \"pi\";", "const SOURCE: string = \"omp\";"));
     }
@@ -130,8 +130,7 @@ pub(super) fn owns_command(command: &str, tail: &str) -> bool {
         return false;
     }
     let filename = helper.rsplit(['/', '\\']).next().unwrap_or("");
-    ["pebrel-hook.exe", "nebula-hook.exe"].iter().any(|name| filename.eq_ignore_ascii_case(name))
-        && script_tail == tail
+    filename.eq_ignore_ascii_case("ceteris-hook.exe") && script_tail == tail
 }
 
 pub(super) fn encoded_powershell(script: &str) -> String {
@@ -145,33 +144,27 @@ pub(super) fn encoded_powershell(script: &str) -> String {
 
 pub(super) fn installed(agent: AgentHook, helper: &str) -> io::Result<bool> {
     let Some(path) = path(agent) else { return Ok(false) };
-    let legacy =
-        path.with_file_name(if agent == AgentHook::OhMyPi { "nebula.ts" } else { "nebula.json" });
-    managed_files::installed(&path, &legacy, &content(agent, helper)?, &[])
+    managed_files::installed(&path, &content(agent, helper)?)
 }
 
 pub(super) fn apply(agent: AgentHook, helper: &str, enabled: bool) -> io::Result<()> {
     let path =
         path(agent).ok_or_else(|| io::Error::other("Agent configuration directory unavailable"))?;
-    let legacy =
-        path.with_file_name(if agent == AgentHook::OhMyPi { "nebula.ts" } else { "nebula.json" });
     let content = content(agent, helper)?;
-    if !enabled && !path.exists() && !legacy.exists() {
+    if !enabled && !path.exists() {
         return Ok(());
     }
     let _lock = crate::atomic_file::try_lock(&path)?
         .ok_or_else(|| io::Error::other("Hook configuration is busy"))?;
     if enabled {
-        if managed_files::install(&path, &legacy, &content, &[])?
-            == managed_files::Install::Conflict
-        {
+        if managed_files::install(&path, &content)? == managed_files::Install::Conflict {
             return Err(io::Error::other(format!(
                 "Preserving edited or unmanaged integration: {}",
                 path.display()
             )));
         }
     } else {
-        managed_files::remove(&path, &legacy, &content, &[])?;
+        managed_files::remove(&path, &content)?;
     }
     Ok(())
 }
@@ -183,7 +176,7 @@ mod tests {
 
     #[test]
     fn native_event_names_and_shell_paths_are_preserved() {
-        let helper = "C:/Program Files/用户's Tools/pebrel-hook.exe";
+        let helper = "C:/Program Files/用户's Tools/ceteris-hook.exe";
         let copilot: Value =
             serde_json::from_str(&content(AgentHook::Copilot, helper).unwrap()).unwrap();
         assert_eq!(copilot["version"], 1);

@@ -7,12 +7,12 @@ use std::sync::Mutex;
 use std::time::Duration;
 
 #[test]
-#[ignore = "requires native Windows, pwsh and fresh PEBREL_CURSOR_QA_DIR/config"]
+#[ignore = "requires native Windows, pwsh and fresh CETERIS_CURSOR_QA_DIR/config"]
 fn native_psreadline_typing_animates_each_echoed_character() {
-    let output = PathBuf::from(std::env::var_os("PEBREL_CURSOR_QA_DIR").expect("QA output"));
+    let output = PathBuf::from(std::env::var_os("CETERIS_CURSOR_QA_DIR").expect("QA output"));
     assert!(output.is_absolute());
     assert_eq!(
-        std::env::var_os("PEBREL_CONFIG_DIR").map(PathBuf::from),
+        std::env::var_os("CETERIS_CONFIG_DIR").map(PathBuf::from),
         Some(output.join("config"))
     );
     let script = output.join("typing-shell.ps1");

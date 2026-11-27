@@ -7,7 +7,7 @@ from conformance.harness import ConformanceContext, require
 
 def run(ctx: ConformanceContext) -> dict[str, object]:
     generated_lines = 600
-    marker = "NEBULA_SCROLL_DONE"
+    marker = "CETERIS_SCROLL_DONE"
     ctx.prompt(ctx.scrollback_command(generated_lines, marker))
     _, read = ctx.wait_for_line(re.compile(marker), timeout=20.0)
     read = ctx.poll(

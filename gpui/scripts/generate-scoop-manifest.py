@@ -62,8 +62,8 @@ def manifest_from_release(release: dict) -> dict:
             "[IO.File]::WriteAllText((Join-Path $dir 'pebrel-distribution'), "
             '"scoop`n", [Text.UTF8Encoding]::new($false))'
         ),
-        "bin": "pebrel.exe",
-        "shortcuts": [["pebrel.exe", "Pebrel", "--gpui"]],
+        "bin": "ceteris.exe",
+        "shortcuts": [["ceteris.exe", "Pebrel", "--gpui"]],
         "checkver": "github",
         "autoupdate": {"architecture": autoupdate},
     }

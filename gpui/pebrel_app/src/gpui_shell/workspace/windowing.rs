@@ -413,7 +413,7 @@ fn open_workspace_window_with_visibility(
         });
         workspace.update(cx, |workspace, _| workspace.window_hidden = start_hidden);
         if runtime_window_id == 1
-            && let Ok(path) = std::env::var("PEBREL_GPUI_OPEN_DOC")
+            && let Ok(path) = std::env::var("CETERIS_GPUI_OPEN_DOC")
             && !path.is_empty()
         {
             workspace.update(cx, |workspace, cx| {
@@ -837,7 +837,7 @@ pub(crate) fn dispatch_ai_events(events: Vec<crate::ai_hook::AiHookEvent>, cx: &
     let mut handled = false;
     for event in crate::ai_hook::reorder_batch(events) {
         // 明确 pane id 是严格路由合同：pane 已关闭时，迟到 Hook 必须丢弃；
-        // 只有发送端确实没有 NEBULA_PANE_ID 时才允许落到 MRU 窗口。
+        // 只有发送端确实没有 CETERIS_PANE_ID 时才允许落到 MRU 窗口。
         let target = match event.pane {
             Some(pane_id) => entry_with_pane(pane_id, cx),
             None => entries_by_mru(cx).into_iter().next(),

@@ -5,14 +5,14 @@ import { predictionEditor } from './editor.mjs';
 import { createPrediction } from '../shared/client.mjs';
 
 // Point at an external, pinned SDK install. No upstream source is vendored.
-const root = process.env.PEBREL_PI_NATIVE_QA_MODULES;
+const root = process.env.CETERIS_PI_NATIVE_QA_MODULES;
 const native = root ? await import(pathToFileURL(`${root}/@earendil-works/pi-tui/dist/index.js`)) : undefined;
 const agent = root ? await import(pathToFileURL(
   `${root}/@earendil-works/pi-coding-agent/dist/modes/interactive/components/custom-editor.js`)) : undefined;
 const flush = () => new Promise(resolve => setImmediate(resolve));
 
 test('official Pi CustomEditor retains Unicode input/undo/host callbacks and native render',
-  { skip: !root && 'set PEBREL_PI_NATIVE_QA_MODULES to the Pi 1.4.0 SDK node_modules' }, async () => {
+  { skip: !root && 'set CETERIS_PI_NATIVE_QA_MODULES to the Pi 1.4.0 SDK node_modules' }, async () => {
     let editor;
     let revision = 0;
     let resolve;

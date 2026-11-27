@@ -81,7 +81,7 @@ pub fn show(title: &str, body: &str) {
     prepare_legacy();
     #[cfg(target_os = "macos")]
     if !MACOS_READY.get().copied().unwrap_or(false) {
-        log::warn!("System notifications require a registered Pebrel application bundle");
+        log::warn!("System notifications require a registered Ceteris application bundle");
         return;
     }
     let title = title.to_owned();
@@ -123,7 +123,7 @@ pub(crate) fn toast_actionable(
     #[cfg(target_os = "macos")]
     {
         if objc2_foundation::NSBundle::mainBundle().bundleIdentifier().is_none() {
-            log::warn!("System notifications require a registered Pebrel application bundle");
+            log::warn!("System notifications require a registered Ceteris application bundle");
             return;
         }
         prepare_legacy();
@@ -244,7 +244,7 @@ mod win {
     use windows_sys::Win32::System::Registry::{HKEY_CURRENT_USER, REG_SZ, RegSetKeyValueW};
 
     /// AppUserModelID for Pebrel. Toast notifications fire under this identity
-    /// so the system shows "Pebrel" instead of "PowerShell" / "cmd.exe".
+    /// so the system shows "Ceteris" instead of "PowerShell" / "cmd.exe".
     pub const AUMID: &str = crate::brand::WINDOWS_APP_ID;
 
     /// Ensure the AUMID is registered. Best-effort, cached per process: the

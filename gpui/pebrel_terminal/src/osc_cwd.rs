@@ -552,10 +552,12 @@ fn parse_user_var(rest: &[u8]) -> Option<OscEvent> {
 }
 
 /// Remote bridges installed on a host are shared by every client version that
-/// connects to it, so they keep emitting `nebula-hook`; `pebrel-hook` is
+/// connects to it, so they keep emitting `ceteris-hook`; `ceteris-hook` is
 /// accepted for a later, backward-compatible switch.
 fn remote_hook_payload(payload: &[u8]) -> Option<&[u8]> {
-    payload.strip_prefix(b"777;nebula-hook;").or_else(|| payload.strip_prefix(b"777;pebrel-hook;"))
+    payload
+        .strip_prefix(b"777;ceteris-hook;")
+        .or_else(|| payload.strip_prefix(b"777;ceteris-hook;"))
 }
 
 fn parse_remote_hook(rest: &[u8]) -> Option<OscEvent> {
@@ -933,9 +935,9 @@ mod tests {
     #[test]
     fn remote_hook_requires_valid_token_and_base64() {
         use base64::Engine as _;
-        let envelope = b"nebula-hook/1 source=codex pane=999\n{\"type\":\"agent-turn-complete\"}";
+        let envelope = b"ceteris-hook/1 source=codex pane=999\n{\"type\":\"agent-turn-complete\"}";
         let encoded = base64::engine::general_purpose::STANDARD.encode(envelope);
-        let seq = format!("\x1b]777;nebula-hook;0123456789abcdef0123456789abcdef;{encoded}\x07");
+        let seq = format!("\x1b]777;ceteris-hook;0123456789abcdef0123456789abcdef;{encoded}\x07");
         assert_eq!(
             events(seq.as_bytes()),
             vec![(
@@ -946,10 +948,10 @@ mod tests {
                 }
             )]
         );
-        assert!(events(b"\x1b]777;nebula-hook;short;AAAA\x07").is_empty());
-        let renamed = seq.replace("777;nebula-hook;", "777;pebrel-hook;");
+        assert!(events(b"\x1b]777;ceteris-hook;short;AAAA\x07").is_empty());
+        let renamed = seq.replace("777;ceteris-hook;", "777;ceteris-hook;");
         assert_eq!(events(renamed.as_bytes()).len(), 1);
-        assert!(events(b"\x1b]777;pebrel-hook;short;AAAA\x07").is_empty());
+        assert!(events(b"\x1b]777;ceteris-hook;short;AAAA\x07").is_empty());
     }
 
     #[test]

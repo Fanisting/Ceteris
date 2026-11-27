@@ -41,8 +41,8 @@ class ActiveRolloutProbeTests(unittest.TestCase):
                 }}) + "\n", encoding="utf-8")
                 paths.append(str(path))
             instance = f"probe-test-{os.getpid()}"
-            environment = dict(os.environ, PEBREL_PROCESS_ID=instance,
-                               PEBREL_PANE_ID="713", CODEX_HOME=str(codex_directory))
+            environment = dict(os.environ, CETERIS_PROCESS_ID=instance,
+                               CETERIS_PANE_ID="713", CODEX_HOME=str(codex_directory))
             master, slave = pty.openpty()
             try:
                 child = subprocess.Popen(

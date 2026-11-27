@@ -48,7 +48,7 @@ and executable-architecture validation. It then:
 
 1. Extracts its own validated portable package into an isolated staging folder.
 2. Generates the XML identity and three logo sizes from the existing product icon.
-3. Declares `Windows.FullTrustApplication`, `runFullTrust`, and the `pebrel.exe`
+3. Declares `Windows.FullTrustApplication`, `runFullTrust`, and the `ceteris.exe`
    application execution alias with its console subsystem for CLI use.
 4. Runs `MakeAppx pack` with validation enabled; `/nv` is not used.
 5. Produces `Pebrel-vVERSION-windows-ARCH.msix` and reports its SHA256.
@@ -76,7 +76,7 @@ validation is not a Store certification result.
 
 ## Integration acceptance still required
 
-- Start-menu launch and `pebrel.exe` alias, CLI exit codes and working directory.
+- Start-menu launch and `ceteris.exe` alias, CLI exit codes and working directory.
 - ConPTY, PowerShell/cmd, WSL, SSH and lookup of packaged console/helper files.
 - Runtime discovery and communication with commands started outside the package.
 - Existing configuration import, packaged AppData behavior, plugin/config paths

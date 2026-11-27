@@ -40,7 +40,7 @@ pub(crate) fn open_initial_window(
         WindowRole::Regular,
         start_hidden,
     )
-    .expect("failed to open Pebrel GPUI window");
+    .expect("failed to open Ceteris GPUI window");
 
     // The Runtime can accept subscriptions during boot. Publish once after
     // all initial windows are registered, including when startup stays quiet.

@@ -1,9 +1,9 @@
 # Rust selects and validates the proxy. SOCKS URLs stay in the child environment;
 # only the explicit HTTP marker configures PowerShell's HTTP request cmdlets.
 & {
-    if (-not $env:PEBREL_HTTP_PROXY) { return }
+    if (-not $env:CETERIS_HTTP_PROXY) { return }
     try {
-        $address = [Uri]$env:PEBREL_HTTP_PROXY
+        $address = [Uri]$env:CETERIS_HTTP_PROXY
         if ($address.Scheme -ne 'http') { throw 'Expected an HTTP proxy' }
         $builder = [UriBuilder]$address
         $builder.UserName = ''

@@ -38,7 +38,7 @@ class ShellSession:
             [program, *args], stdin=slave, stdout=slave, stderr=slave, cwd=home,
             env={"PATH": os.environ["PATH"], "HOME": str(home), "TERM": "xterm-256color",
                  "LC_ALL": "en_US.UTF-8" if sys.platform == "darwin" else "C.UTF-8", "PS1": "nebula-test> ",
-                 **{name: os.environ[name] for name in ("FPATH", "NEBULA_TEST_ZSH_MODULE_DIR") if name in os.environ},
+                 **{name: os.environ[name] for name in ("FPATH", "CETERIS_TEST_ZSH_MODULE_DIR") if name in os.environ},
                  **env},
             start_new_session=True,
         )
@@ -94,21 +94,21 @@ class ShellIntegrationTests(unittest.TestCase):
             dotfiles.mkdir(exist_ok=True)
             if user_files:
                 (dotfiles / ".zshenv").write_text(
-                    '[[ -n $NEBULA_TEST_ZSH_MODULE_DIR ]] && module_path=("$NEBULA_TEST_ZSH_MODULE_DIR" $module_path)\n'
-                    "export NEBULA_PROFILE_TEST=env\n", encoding="utf-8")
-                (dotfiles / ".zprofile").write_text("NEBULA_PROFILE_TEST+=:profile\n" + profile,
+                    '[[ -n $CETERIS_TEST_ZSH_MODULE_DIR ]] && module_path=("$CETERIS_TEST_ZSH_MODULE_DIR" $module_path)\n'
+                    "export CETERIS_PROFILE_TEST=env\n", encoding="utf-8")
+                (dotfiles / ".zprofile").write_text("CETERIS_PROFILE_TEST+=:profile\n" + profile,
                                                     encoding="utf-8")
-                (dotfiles / ".zshrc").write_text("NEBULA_PROFILE_TEST+=:rc\n" + rc, encoding="utf-8")
-                (dotfiles / ".zlogin").write_text("NEBULA_PROFILE_TEST+=:login\n", encoding="utf-8")
+                (dotfiles / ".zshrc").write_text("CETERIS_PROFILE_TEST+=:rc\n" + rc, encoding="utf-8")
+                (dotfiles / ".zlogin").write_text("CETERIS_PROFILE_TEST+=:login\n", encoding="utf-8")
             wrapper = self.home / "integration"
             wrapper.mkdir()
             for source, target in [("zshenv", ".zshenv"), ("zprofile", ".zprofile"), ("zshrc", ".zshrc")]:
                 shutil.copyfile(SCRIPTS / source, wrapper / target)
             args = ["-l", "-i"] if global_rcs else ["-d", "-l", "-i"]
-            env = {"ZDOTDIR": str(wrapper), "NEBULA_ZSH_INTEGRATION": str(wrapper),
-                   "NEBULA_ZDOTDIR_WAS_SET": "1" if original_zdotdir else "0"}
+            env = {"ZDOTDIR": str(wrapper), "CETERIS_ZSH_INTEGRATION": str(wrapper),
+                   "CETERIS_ZDOTDIR_WAS_SET": "1" if original_zdotdir else "0"}
             if original_zdotdir:
-                env["NEBULA_ORIGINAL_ZDOTDIR"] = str(original_zdotdir)
+                env["CETERIS_ORIGINAL_ZDOTDIR"] = str(original_zdotdir)
         session = ShellSession(program, self.home, args, env)
         self.addCleanup(session.close)
         session.wait(marker)
@@ -131,7 +131,7 @@ class ShellIntegrationTests(unittest.TestCase):
             self.bootstrap("integration")
         env = {"PATH": os.environ["PATH"], "HOME": str(self.home), "TERM": "dumb", "ZDOTDIR": str(wrapper)}
         if companions:
-            env |= {"NEBULA_ZSH_INTEGRATION": str(wrapper), "NEBULA_ZDOTDIR_WAS_SET": "0"}
+            env |= {"CETERIS_ZSH_INTEGRATION": str(wrapper), "CETERIS_ZDOTDIR_WAS_SET": "0"}
         return subprocess.run([program, *args], cwd=self.home, capture_output=True, text=True,
                               check=True, env=env | extra).stdout
 
@@ -254,7 +254,7 @@ class ShellIntegrationTests(unittest.TestCase):
                 (self.home / ".bashrc").write_text("(( user_rc_count += 1 ))\n", encoding="utf-8")
                 session = ShellSession(shutil.which("bash"), self.home,
                                        ["--rcfile", str(SCRIPTS / "bashrc"), "-i"],
-                                       {"PEBREL_REMOTE_LOGIN": "1"})
+                                       {"CETERIS_REMOTE_LOGIN": "1"})
                 self.addCleanup(session.close)
                 session.wait(b"\x1b]133;A\x07")
                 output = session.command('printf "STARTUP=%s:%s_END\\n" "$profile_count" "$user_rc_count"', b"\x1b]133;D;0\x07")
@@ -273,13 +273,13 @@ class ShellIntegrationTests(unittest.TestCase):
 
     def test_zsh_sources_login_files_and_restores_zdotdir(self) -> None:
         session = self.start("zsh")
-        session.command('printf "PROFILE=%s ZDOTDIR=%s\\n" "$NEBULA_PROFILE_TEST" "${ZDOTDIR-unset}"',
+        session.command('printf "PROFILE=%s ZDOTDIR=%s\\n" "$CETERIS_PROFILE_TEST" "${ZDOTDIR-unset}"',
                         b"PROFILE=env:profile:rc:login ZDOTDIR=unset")
 
     def test_zsh_preserves_custom_zdotdir(self) -> None:
         directory = self.home / "custom dotfiles"
         session = self.start("zsh", original_zdotdir=directory)
-        session.command('printf "PROFILE=%s ZDOTDIR=%s_END\\n" "$NEBULA_PROFILE_TEST" "$ZDOTDIR"',
+        session.command('printf "PROFILE=%s ZDOTDIR=%s_END\\n" "$CETERIS_PROFILE_TEST" "$ZDOTDIR"',
                         f"PROFILE=env:profile:rc:login ZDOTDIR={directory}_END".encode())
 
     def test_non_interactive_zsh_does_not_leak_the_bootstrap_zdotdir(self) -> None:
@@ -288,10 +288,10 @@ class ShellIntegrationTests(unittest.TestCase):
         dotfiles = self.home / ".config/zsh"
         dotfiles.mkdir(parents=True)
         (self.home / ".zshenv").write_text('export ZDOTDIR="$HOME/.config/zsh"\n', encoding="utf-8")
-        (dotfiles / ".zshrc").write_text("NEBULA_PROFILE_TEST=rc\n", encoding="utf-8")
-        nested = 'zsh -i -c \'print -r -- "RC=${NEBULA_PROFILE_TEST-unset} ZDOTDIR=$ZDOTDIR"\'; env'
+        (dotfiles / ".zshrc").write_text("CETERIS_PROFILE_TEST=rc\n", encoding="utf-8")
+        nested = 'zsh -i -c \'print -r -- "RC=${CETERIS_PROFILE_TEST-unset} ZDOTDIR=$ZDOTDIR"\'; env'
         output = self.run_bootstrapped_zsh(
-            "-c", nested, WSLENV="KEEP/u:PROMPT_COMMAND:ZDOTDIR/pu:NEBULA_ZSH_INTEGRATION/pu")
+            "-c", nested, WSLENV="KEEP/u:PROMPT_COMMAND:ZDOTDIR/pu:CETERIS_ZSH_INTEGRATION/pu")
         self.assertIn(f"RC=rc ZDOTDIR={dotfiles}", output)
         environment = dict(line.split("=", 1) for line in output.splitlines()[1:] if "=" in line)
         self.assertEqual(environment.get("ZDOTDIR"), str(dotfiles))
@@ -301,10 +301,10 @@ class ShellIntegrationTests(unittest.TestCase):
     def test_zsh_started_during_the_bootstrap_window_still_loads_the_user_rc(self) -> None:
         # A global zshrc that execs a multiplexer starts zsh while the parent bootstrap still
         # exports ZDOTDIR but has unexported its companions.
-        (self.home / ".zshrc").write_text("NEBULA_PROFILE_TEST=rc\n", encoding="utf-8")
+        (self.home / ".zshrc").write_text("CETERIS_PROFILE_TEST=rc\n", encoding="utf-8")
         for args in (["-d", "-i"], ["-d", "-l", "-i"]):
             output = self.run_bootstrapped_zsh(
-                *args, "-c", 'print -r -- "RC=${NEBULA_PROFILE_TEST-unset} Z=${ZDOTDIR-unset}"',
+                *args, "-c", 'print -r -- "RC=${CETERIS_PROFILE_TEST-unset} Z=${ZDOTDIR-unset}"',
                 companions=False)
             self.assertIn("RC=rc Z=unset", output, args)
 
@@ -315,14 +315,14 @@ class ShellIntegrationTests(unittest.TestCase):
         dotfiles = self.home / ".config/zsh"
         dotfiles.mkdir(parents=True)
         (self.home / ".zshenv").write_text(
-            'ZDOTDIR="$HOME/.config/zsh"\nexport NEBULA_TEST_MARK=home-zshenv\n', encoding="utf-8")
+            'ZDOTDIR="$HOME/.config/zsh"\nexport CETERIS_TEST_MARK=home-zshenv\n', encoding="utf-8")
         (dotfiles / ".zprofile").write_text("", encoding="utf-8")
         (dotfiles / ".zshrc").write_text("", encoding="utf-8")
         interactive = ('typeset -p ZDOTDIR; print -r -- "WSLENV=$WSLENV"; '
-                       "env -u NEBULA_TEST_MARK zsh -c 'print -r -- \"CHILD=${NEBULA_TEST_MARK-unset}\"'")
+                       "env -u CETERIS_TEST_MARK zsh -c 'print -r -- \"CHILD=${CETERIS_TEST_MARK-unset}\"'")
         for args in (["-d", "-l", "-i", "-c", interactive], ["-d", "-i", "-c", interactive]):
             output = self.run_bootstrapped_zsh(
-                *args, WSLENV="KEEP/u:PROMPT_COMMAND:ZDOTDIR/pu:NEBULA_ZSH_INTEGRATION/pu")
+                *args, WSLENV="KEEP/u:PROMPT_COMMAND:ZDOTDIR/pu:CETERIS_ZSH_INTEGRATION/pu")
             self.assertIn("WSLENV=KEEP/u:PROMPT_COMMAND\n", output, args)
             self.assertIn(f"typeset ZDOTDIR={dotfiles}", output, args)
             self.assertNotIn("export ZDOTDIR", output, args)
@@ -332,7 +332,7 @@ class ShellIntegrationTests(unittest.TestCase):
         # A terminal multiplexer exec'd from a user rc file must not carry the bootstrap state along.
         session = self.start("zsh", 'print -r -- "RC_ENV=$(env | grep -cE "^NEBULA_(Z|ORIGINAL_Z)")_END"\n')
         self.assertIn(b"RC_ENV=0_END", session.output)
-        session.command('print -r -- "LEFT=${+NEBULA_ZSH_INTEGRATION}_END"', b"LEFT=0_END")
+        session.command('print -r -- "LEFT=${+CETERIS_ZSH_INTEGRATION}_END"', b"LEFT=0_END")
 
     def require_ubuntu_global_zshrc(self) -> None:
         try:
@@ -393,7 +393,7 @@ precmd_functions=(_user_precmd)
     def test_wsl_guest_probe_reports_the_login_shell_and_bootstrap_readability(self) -> None:
         # The host runs this once per guest before handing zsh the bootstrap as
         # ZDOTDIR: `wsl.exe --exec sh -s` with the script on stdin and the bootstrap
-        # directory translated into NEBULA_ZSH_INTEGRATION.
+        # directory translated into CETERIS_ZSH_INTEGRATION.
         import pwd
 
         def probe(bootstrap: str, path: str = os.environ["PATH"]) -> dict[str, str]:
@@ -401,7 +401,7 @@ precmd_functions=(_user_precmd)
                 ["sh", "-s"], input=(SCRIPTS / "wsl-guest-probe.sh").read_text(encoding="utf-8"),
                 capture_output=True, text=True, check=True, cwd=self.home,
                 env={"PATH": path, "HOME": str(self.home),
-                     "NEBULA_ZSH_INTEGRATION": bootstrap, "SHELL": "/bin/false"},
+                     "CETERIS_ZSH_INTEGRATION": bootstrap, "SHELL": "/bin/false"},
             )
             self.assertEqual(result.stderr, "")
             lines = result.stdout.splitlines()

@@ -141,7 +141,7 @@ header = (
     "//! `=` ring with front/back occlusion, sparse starfield.\n"
     "//! Regenerate with `python tools/gen_fetch_art.py`.\n\n"
     "#[cfg(any(windows, test))]\n"
-    "pub const NEBULA_STAR_ART: &[&str] = &[\n"
+    "pub const CETERIS_STAR_ART: &[&str] = &[\n"
 )
 body = "".join(f'    "{l}",\n' for l in rs_lines)
 with open(OUT_RS, "w", encoding="utf-8") as f:

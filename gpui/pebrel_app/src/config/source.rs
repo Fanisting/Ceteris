@@ -1,7 +1,7 @@
 use std::env;
 use std::path::{Path, PathBuf};
 
-pub const CONFIG_FILE_ENV: &str = "PEBREL_CONFIG_FILE";
+pub const CONFIG_FILE_ENV: &str = "CETERIS_CONFIG_FILE";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ConfigFormat {
@@ -52,7 +52,7 @@ impl DiscoveryRoots {
             #[cfg(not(windows))]
             system_dir: Some(PathBuf::from("/etc")),
             windows_portable: cfg!(windows),
-            isolated: ["PEBREL_CONFIG_DIR", "NEBULA_CONFIG_DIR"]
+            isolated: ["CETERIS_CONFIG_DIR"]
                 .into_iter()
                 .any(|name| env::var_os(name).is_some_and(|value| !value.is_empty())),
         }
@@ -104,7 +104,7 @@ impl DiscoveryRoots {
 }
 
 pub fn discover(explicit_path: Option<PathBuf>) -> Result<Option<ConfigSource>, String> {
-    let environment_path = [CONFIG_FILE_ENV, "NEBULA_CONFIG_FILE"]
+    let environment_path = [CONFIG_FILE_ENV, "CETERIS_CONFIG_FILE"]
         .into_iter()
         .find_map(|name| env::var_os(name).filter(|value| !value.is_empty()));
     discover_with(

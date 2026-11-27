@@ -454,7 +454,7 @@ mod tests {
 
     #[test]
     fn native_launch_window_copies_requests_and_cancels_on_shutdown() {
-        const WINDOW_ENV: &str = "PEBREL_ELEVATED_MESSAGE_TEST_WINDOW";
+        const WINDOW_ENV: &str = "CETERIS_ELEVATED_MESSAGE_TEST_WINDOW";
         if let Ok(name) = std::env::var(WINDOW_ENV) {
             let wide: Vec<u16> = name.encode_utf16().chain(Some(0)).collect();
             let window = unsafe { FindWindowW(wide.as_ptr(), std::ptr::null()) };

@@ -18,7 +18,7 @@ use crate::cli::{Options, SocketMessage};
 use crate::event::{Event, EventType};
 
 /// Environment variable name for the IPC socket path.
-const NEBULA_SOCKET_ENV: &str = "NEBULA_SOCKET";
+const CETERIS_SOCKET_ENV: &str = "CETERIS_SOCKET";
 
 /// IPC socket listener.
 pub struct IpcListener {
@@ -39,9 +39,9 @@ impl IpcListener {
         socket.set_nonblocking(true)?;
 
         // Register socket path as environment variable for `nebula msg`.
-        unsafe { env::set_var(NEBULA_SOCKET_ENV, path.as_os_str()) };
+        unsafe { env::set_var(CETERIS_SOCKET_ENV, path.as_os_str()) };
         if options.daemon {
-            println!("NEBULA_SOCKET={}; export NEBULA_SOCKET", path.display());
+            println!("CETERIS_SOCKET={}; export CETERIS_SOCKET", path.display());
         }
 
         Ok(Self { event_proxy, socket, data: Default::default() })
@@ -178,7 +178,7 @@ fn find_socket(socket_path: Option<PathBuf>) -> IoResult<UnixStream> {
     }
 
     // Handle environment variable.
-    if let Ok(path) = env::var(NEBULA_SOCKET_ENV) {
+    if let Ok(path) = env::var(CETERIS_SOCKET_ENV) {
         let socket_path = PathBuf::from(path);
         if let Ok(socket) = UnixStream::connect(socket_path) {
             return Ok(socket);

@@ -33,13 +33,13 @@ fn prepare_unix(options: &mut tty::Options) -> std::io::Result<()> {
             if let Some(original) = options.env.get("ZDOTDIR").cloned().or_else(|| {
                 std::env::var_os("ZDOTDIR").map(|value| value.to_string_lossy().into_owned())
             }) {
-                options.env.insert("NEBULA_ORIGINAL_ZDOTDIR".into(), original);
-                options.env.insert("NEBULA_ZDOTDIR_WAS_SET".into(), "1".into());
+                options.env.insert("CETERIS_ORIGINAL_ZDOTDIR".into(), original);
+                options.env.insert("CETERIS_ZDOTDIR_WAS_SET".into(), "1".into());
             } else {
-                options.env.insert("NEBULA_ZDOTDIR_WAS_SET".into(), "0".into());
+                options.env.insert("CETERIS_ZDOTDIR_WAS_SET".into(), "0".into());
             }
             let directory = directory.to_string_lossy().into_owned();
-            options.env.insert("NEBULA_ZSH_INTEGRATION".into(), directory.clone());
+            options.env.insert("CETERIS_ZSH_INTEGRATION".into(), directory.clone());
             options.env.insert("ZDOTDIR".into(), directory);
         },
         "pwsh" => {
@@ -189,8 +189,8 @@ mod tests {
                     "pebrel-color-test",
                 ])
                 .arg(&integration)
-                .env("NEBULA_ZDOTDIR_WAS_SET", "1")
-                .env("NEBULA_ORIGINAL_ZDOTDIR", directory.path())
+                .env("CETERIS_ZDOTDIR_WAS_SET", "1")
+                .env("CETERIS_ORIGINAL_ZDOTDIR", directory.path())
                 .env("ZDOTDIR", directory.path())
                 .env("TERM", "xterm-256color")
                 .env_remove("CLICOLOR")

@@ -1028,7 +1028,7 @@ fn review_regression_cold_resume_survives_initial_prompt_and_clears_on_exit(
         view.process_event(Event::CommandStart, cx);
         assert_eq!(view.runtime_agent().unwrap().kind, "codex");
         let mut event = crate::ai_hook::parse_remote_envelope(
-            b"nebula-hook/1 source=codex\n{\"type\":\"agent-turn-complete\",\"thread-id\":\"saved-42\"}", Some(view.pane_id)
+            b"ceteris-hook/1 source=codex\n{\"type\":\"agent-turn-complete\",\"thread-id\":\"saved-42\"}", Some(view.pane_id)
         ).expect("native hook");
         event.pane = Some(view.pane_id);
         assert!(view.handle_ai_hook(&event, cx));
@@ -1048,7 +1048,7 @@ fn pi_cancelled_turn_becomes_idle_instead_of_completed(cx: &mut TestAppContext) 
             r#"{"kind":"prompt","session_id":"pi-cancelled-test"}"#,
             r#"{"kind":"done","stop_reason":"aborted","session_id":"pi-cancelled-test"}"#,
         ] {
-            let wire = format!("nebula-hook/1 source=pi\n{payload}");
+            let wire = format!("ceteris-hook/1 source=pi\n{payload}");
             let event = crate::ai_hook::parse_remote_envelope(wire.as_bytes(), Some(view.pane_id))
                 .expect("Pi hook");
             assert!(view.handle_ai_hook(&event, cx));
@@ -1083,7 +1083,7 @@ fn pi_outcomes_emit_only_the_matching_notification(cx: &mut TestAppContext) {
                 serde_json::json!({"kind": "prompt", "session_id": "pi-test"}),
                 serde_json::json!({"kind": "done", "stop_reason": reason, "session_id": "pi-test"}),
             ] {
-                let wire = format!("nebula-hook/1 source=pi\n{payload}");
+                let wire = format!("ceteris-hook/1 source=pi\n{payload}");
                 let event =
                     crate::ai_hook::parse_remote_envelope(wire.as_bytes(), Some(view.pane_id))
                         .expect("Pi hook");
@@ -1321,7 +1321,7 @@ fn cold_resume_normalizes_codex_identity_before_waiting_for_native_confirmation(
         assert_eq!(target.resume_command(), Some(format!("codex resume {thread}")));
         let event = crate::ai_hook::parse_remote_envelope(
             format!(
-                "nebula-hook/1 source=codex codex_hooks=full\n{}",
+                "ceteris-hook/1 source=codex codex_hooks=full\n{}",
                 serde_json::json!({
                     "hook_event_name": "SessionStart", "session_id": "new-runtime-group",
                     "transcript_path": path,
@@ -1408,7 +1408,7 @@ fn cold_resume_preserves_codex_id_with_a_legacy_native_file(cx: &mut TestAppCont
     let (view, window, receiver) = open(cx);
     view.update(window, |view, cx| {
         let event = crate::ai_hook::parse_remote_envelope(
-            b"nebula-hook/1 source=codex codex_hooks=full\n{\"hook_event_name\":\"SessionStart\",\"session_id\":\"saved-thread\",\"session_file\":\"/sessions/conversation.jsonl\"}",
+            b"ceteris-hook/1 source=codex codex_hooks=full\n{\"hook_event_name\":\"SessionStart\",\"session_id\":\"saved-thread\",\"session_file\":\"/sessions/conversation.jsonl\"}",
             Some(view.pane_id),
         ).unwrap();
         let reported = crate::session::AgentSession {
@@ -1505,7 +1505,7 @@ fn missing_codex_target_opens_the_native_chooser_and_confirms_the_users_choice(
             ..selected.clone()
         }));
         let event = crate::ai_hook::parse_remote_envelope(
-            b"nebula-hook/1 source=codex codex_hooks=full\n{\"hook_event_name\":\"SessionStart\",\"session_id\":\"hook-group\",\"transcript_path\":\"/sessions/rollout-date-0199a213-c2a4-7cf5-8f6b-d746fbb6e86c.jsonl\"}",
+            b"ceteris-hook/1 source=codex codex_hooks=full\n{\"hook_event_name\":\"SessionStart\",\"session_id\":\"hook-group\",\"transcript_path\":\"/sessions/rollout-date-0199a213-c2a4-7cf5-8f6b-d746fbb6e86c.jsonl\"}",
             Some(view.pane_id),
         ).unwrap();
         let mut old_end = event.clone();
@@ -1603,7 +1603,7 @@ fn lifecycle_only_hook_cannot_replace_a_verified_rollout_id(cx: &mut TestAppCont
         view.running_program = Some("codex".into());
         view.agent_activity.begin_command(true);
         let event = crate::ai_hook::parse_remote_envelope(
-            b"nebula-hook/1 source=codex codex_hooks=full\n{\"hook_event_name\":\"SessionStart\",\"session_id\":\"runtime-group\"}", Some(view.pane_id),
+            b"ceteris-hook/1 source=codex codex_hooks=full\n{\"hook_event_name\":\"SessionStart\",\"session_id\":\"runtime-group\"}", Some(view.pane_id),
         ).unwrap();
         assert!(view.handle_ai_hook(&event, cx));
         assert_eq!(view.session_agent(), Some(target));

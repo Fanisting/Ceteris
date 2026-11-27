@@ -23,9 +23,7 @@ pub(crate) fn next_receive_sequence() -> u64 {
     RECEIVE_SEQUENCE.load(Ordering::Relaxed)
 }
 
-/// Parse one pipe message: a `nebula-hook/1 source=<s> pane=<n>` header line
-/// (`pebrel-hook/1` is accepted too; emitters keep the original name so hook
-/// helpers from another installed version still reach this one),
+/// Parse one pipe message: a `ceteris-hook/1 source=<s> pane=<n>` header line,
 /// then the hook's raw JSON payload verbatim (the helper never re-encodes;
 /// all JSON work happens here, off the turn's hot path).
 pub(super) fn parse_envelope(bytes: &[u8]) -> Option<AiHookEvent> {
@@ -40,7 +38,7 @@ fn parse_envelope_with_transport(bytes: &[u8], local_transport: bool) -> Option<
     let raw = &bytes[nl + 1..];
 
     let mut fields = header.split_whitespace();
-    if !matches!(fields.next(), Some("nebula-hook/1" | "pebrel-hook/1")) {
+    if !matches!(fields.next(), Some("ceteris-hook/1")) {
         return None;
     }
     let (mut source, mut pane, mut codex_mode, mut native_event) = (None, None, None, None);

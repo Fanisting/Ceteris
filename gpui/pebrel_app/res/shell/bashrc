@@ -5,10 +5,10 @@ if [[ ${__pebrel_integration_pid:-} == ${BASHPID:-$$} ]]; then
 fi
 __pebrel_integration_pid=${BASHPID:-$$}
 
-if [[ ${PEBREL_REMOTE_LOGIN:-0} == 1 ]]; then
+if [[ ${CETERIS_REMOTE_LOGIN:-0} == 1 ]]; then
     # Startup source observation: Copyright 2026 l0ng-ai, Apache-2.0.
     # See THIRD-PARTY-NOTICES; Pebrel supplies the lifecycle/prompt integration.
-    unset PEBREL_REMOTE_LOGIN
+    unset CETERIS_REMOTE_LOGIN
     # --rcfile is ignored by bash -l. Replay login startup, observing whether
     # it already sourced .bashrc. This is an interactive rcfile shell; Bash's
     # read-only login_shell flag cannot be enabled by shopt.

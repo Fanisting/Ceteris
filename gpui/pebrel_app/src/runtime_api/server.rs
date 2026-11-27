@@ -17,6 +17,8 @@ const RESIDENT_ENDPOINT: &str = "resident";
 struct HostedEndpoint {
     endpoint: Endpoint,
     shared_discovery: bool,
+    /// The `runtime.port` this server wrote, exported as [`PORT_FILE_ENV`].
+    discovery_file: Option<PathBuf>,
     prediction_token: String,
 }
 
@@ -43,8 +45,8 @@ pub(crate) fn apply_child_endpoint(env: &mut std::collections::HashMap<String, S
             ENDPOINT_ENV.to_owned(),
             child_endpoint_value(&hosted.endpoint, hosted.shared_discovery),
         );
-        if hosted.shared_discovery {
-            env.insert(PORT_FILE_ENV.to_owned(), port_file().display().to_string());
+        if let Some(file) = &hosted.discovery_file {
+            env.insert(PORT_FILE_ENV.to_owned(), file.display().to_string());
         }
     }
 }
@@ -272,6 +274,7 @@ impl RuntimeServer {
                 Some(HostedEndpoint {
                     endpoint: endpoint.clone(),
                     shared_discovery: path.is_some(),
+                    discovery_file: path.clone(),
                     prediction_token,
                 });
             Some(Self { endpoint, port_file: path, _owner_lock: owner_lock })
@@ -434,8 +437,9 @@ mod tests {
         // including differently cased Windows environment keys.
         env.insert(ENDPOINT_ENV.to_ascii_lowercase(), "old private endpoint".into());
         apply_child_endpoint(&mut env);
-        assert_eq!(env.len(), 3);
+        assert_eq!(env.len(), 4);
         assert_eq!(env[ENDPOINT_ENV], RESIDENT_ENDPOINT);
+        assert_eq!(env[PORT_FILE_ENV], path.display().to_string());
         let discovered =
             read_inherited_endpoint(Some(env[ENDPOINT_ENV].as_ref()), || path.clone()).unwrap();
         assert_eq!(discovered, resident.endpoint);

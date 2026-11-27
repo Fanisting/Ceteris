@@ -11,48 +11,36 @@ pub(crate) fn open_initial_window(
     shell_id: Option<String>,
     launched_at_login: bool,
 ) {
-    if !crate::platform::startup::instance::explicitly_requested()
-        && let Some(sessions) = crate::update_download::handoff::restore_ticket()
-    {
-        if let Err(error) = open_update_windows(sessions, Some(ai_events), Some(shell_events), cx) {
-            log::error!("Could not reopen updated workspace: {}", error.message);
-            assert!(
-                !cx.global::<WindowRegistry>().entries.is_empty(),
-                "failed to reopen updated workspace"
-            );
+    let startup = if shell_id.is_some() {
+        match runtime_window_startup(initial_cwd, shell_id.as_deref()) {
+            Ok(startup) => startup,
+            Err(error) => {
+                log::error!("Could not resolve requested shell: {error:?}");
+                return;
+            },
         }
     } else {
-        let startup = if shell_id.is_some() {
-            match runtime_window_startup(initial_cwd, shell_id.as_deref()) {
-                Ok(startup) => startup,
-                Err(error) => {
-                    log::error!("Could not resolve requested shell: {error:?}");
-                    return;
-                },
-            }
-        } else {
-            initial_startup(
-                initial_cwd,
-                initial_command,
-                crate::platform::startup::instance::is_private(),
-            )
-        };
-        let start_hidden = initial_window_hidden(
-            &startup,
-            &pebrel_settings::RuntimeSettings::load(),
-            launched_at_login,
-        );
-        open_workspace_window_with_visibility(
-            cx,
-            startup,
-            Some(ai_events),
-            Some(shell_events),
-            true,
-            WindowRole::Regular,
-            start_hidden,
+        initial_startup(
+            initial_cwd,
+            initial_command,
+            crate::platform::startup::instance::is_private(),
         )
-        .expect("failed to open Pebrel GPUI window");
-    }
+    };
+    let start_hidden = initial_window_hidden(
+        &startup,
+        &pebrel_settings::RuntimeSettings::load(),
+        launched_at_login,
+    );
+    open_workspace_window_with_visibility(
+        cx,
+        startup,
+        Some(ai_events),
+        Some(shell_events),
+        true,
+        WindowRole::Regular,
+        start_hidden,
+    )
+    .expect("failed to open Pebrel GPUI window");
 
     // The Runtime can accept subscriptions during boot. Publish once after
     // all initial windows are registered, including when startup stays quiet.
@@ -168,7 +156,6 @@ mod startup_tests {
                 false,
             ),
             initial_startup(None, None, true),
-            WorkspaceStartup::RestoreUpdate(crate::session::Session::new(0, vec![])),
             WorkspaceStartup::Empty,
         ] {
             assert!(!initial_window_hidden(&startup, &settings, true));

@@ -72,7 +72,6 @@ mod plugins_view;
 mod shell_picker;
 #[cfg(all(test, feature = "gpui-test-support"))]
 mod shell_picker_tests;
-mod sponsor;
 mod status;
 mod theme_advanced;
 mod theme_community;
@@ -91,9 +90,7 @@ pub(super) use navigation::SETTINGS_NAV_WIDTH;
 use navigation::*;
 use shell_picker::*;
 pub(super) use status::SshStatus;
-use status::{
-    AboutUpdateState, BackupCompletion, BackupStatus, ProviderStatus, TerminalImportError,
-};
+use status::{BackupCompletion, BackupStatus, ProviderStatus, TerminalImportError};
 
 /// 宿主（workspace）监听：设置已写盘 / 终端目录已变 / 请求打开 SSH 会话。
 pub enum SettingsPaneEvent {
@@ -140,11 +137,6 @@ pub struct SettingsPane {
     theme_picker_trigger: FocusHandle,
     icon_picker_trigger: FocusHandle,
     expanded_setting_help: std::collections::HashSet<&'static str>,
-    about_update: AboutUpdateState,
-    about_update_seq: u64,
-    about_last_checked: Option<String>,
-    /// 首页「项目与支持」→ 赞助商：独立页面，不是外链行。切换分区时清掉。
-    about_sponsor_open: bool,
     settings_search_input: Entity<InputState>,
     settings_search_focus: search_header::SearchFocus,
     search_origin_section: Option<usize>,
@@ -1304,43 +1296,6 @@ impl SettingsPane {
         )
     }
 
-    fn check_for_updates(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if matches!(self.about_update, AboutUpdateState::Checking) {
-            return;
-        }
-        self.about_update_seq = self.about_update_seq.wrapping_add(1);
-        let sequence = self.about_update_seq;
-        self.about_update = AboutUpdateState::Checking;
-        let window_handle = window.window_handle();
-        let task = cx.background_executor().spawn(async { crate::update_check::check_now() });
-        cx.spawn(async move |this, cx| {
-            let result = task.await;
-            let prompt = result.as_ref().ok().filter(|result| result.update_available).cloned();
-            let _ = this.update(cx, |pane, cx| {
-                if pane.about_update_seq != sequence {
-                    return;
-                }
-                pane.about_last_checked =
-                    Some(chrono::Local::now().format("%Y-%m-%d %H:%M").to_string());
-                pane.about_update = match result {
-                    Ok(result) if result.update_available => {
-                        AboutUpdateState::Available(result.latest)
-                    },
-                    Ok(result) => AboutUpdateState::UpToDate(result.latest),
-                    Err(error) => AboutUpdateState::Failed(error),
-                };
-                cx.notify();
-            });
-            if let Some(result) = prompt {
-                let _ = window_handle.update(cx, move |_, window, cx| {
-                    crate::gpui_shell::workspace::open_update_dialog(result, window, cx);
-                });
-            }
-        })
-        .detach();
-        cx.notify();
-    }
-
     fn section_profiles(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> gpui::Div {
         let language = crate::gpui_shell::config::ui_language(cx);
         let terminal = self
@@ -1584,7 +1539,6 @@ impl SettingsPane {
                 .into_any_element();
         }
         match self.active_section {
-            0 if self.about_sponsor_open => self.section_sponsor(cx),
             0 => self.section_home(window, cx),
             1 => self.section_appearance(window, cx),
             2 => self.section_profiles(window, cx),
@@ -1691,7 +1645,6 @@ impl SettingsPane {
                     .when(!active, |item| item.text_color(muted).hover(|s| s.bg(hover_bg)))
                     .on_click(cx.listener(move |this, _, _, cx| {
                         this.active_section = ix;
-                        this.about_sponsor_open = false;
                         cx.notify();
                     }))
                     .child(

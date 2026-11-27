@@ -1085,11 +1085,6 @@ pub struct RuntimeSettings {
     pub notification_duration: NotificationDuration,
     /// 新会话欢迎屏 fastfetch（默认关：启动速度优先于观感，旧壳裁定）。
     pub fetch: bool,
-    /// Check GitHub Releases after startup. Manual checks remain available
-    /// from the Application settings page when this is disabled.
-    pub auto_check_updates: bool,
-    /// Optional background package download; never grants install permission.
-    pub auto_download_updates: bool,
     pub keep_session: bool,
     /// Start the first window hidden when a system tray is available and enabled.
     pub silent_start: bool,
@@ -1297,8 +1292,6 @@ impl RuntimeSettings {
                 .and_then(NotificationDuration::from_settings)
                 .unwrap_or_default(),
             fetch: raw.bool_on("fetch").unwrap_or(false),
-            auto_check_updates: raw.bool_on("auto_check_updates").unwrap_or(true),
-            auto_download_updates: raw.bool_on("auto_download_updates").unwrap_or(false),
             keep_session: raw.bool_on("keep_session").unwrap_or(false),
             silent_start: raw.bool_on("silent_start").unwrap_or(false),
             restore_session: raw.bool_on("restore_session").unwrap_or(true),
@@ -1658,7 +1651,6 @@ mod tests {
         assert_eq!(settings.windowing_behavior, WindowingBehaviorName::UseAnyExisting);
         assert_eq!(settings.cell_width_mode, CellWidthModeName::Compact);
         assert!(!settings.fetch);
-        assert!(settings.auto_check_updates);
         assert!(!settings.keep_session);
         assert!(!settings.silent_start);
         assert!(settings.restore_session);
@@ -1680,19 +1672,6 @@ mod tests {
     }
 
     #[test]
-    fn automatic_update_checks_can_be_disabled_without_changing_the_default() {
-        assert!(RuntimeSettings::from_raw(&RawSettings::default()).auto_check_updates);
-        assert!(
-            RuntimeSettings::from_raw(&RawSettings::from_text("auto_check_updates=1\n"))
-                .auto_check_updates
-        );
-        assert!(
-            !RuntimeSettings::from_raw(&RawSettings::from_text("auto_check_updates=0\n"))
-                .auto_check_updates
-        );
-    }
-
-    #[test]
     fn ai_toasts_default_on_and_accept_all_boolean_spellings() {
         for value in ["", "invalid", "1", "true", "YES", "On"] {
             let raw = RawSettings::from_text(&format!("ai_toasts={value}\n"));
@@ -1704,7 +1683,6 @@ mod tests {
             let settings = RuntimeSettings::from_raw(&raw);
             assert!(!settings.ai_toasts, "{value:?}");
             assert_eq!(settings.bell, BellModeName::Both);
-            assert!(settings.auto_check_updates);
             assert!(settings.resume_ai);
         }
     }

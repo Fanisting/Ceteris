@@ -16,8 +16,6 @@ pub(crate) fn prepare(directory: &Path) -> std::io::Result<()> {
     std::fs::write(directory.join("home/.ssh/config"), "")?;
     let mut updates = pebrel_settings::AgentHook::all_updates(false);
     updates.extend([
-        ("auto_check_updates", "0".into()),
-        ("auto_download_updates", "0".into()),
         ("restore_session", "0".into()),
         ("resume_ai", "0".into()),
         ("refresh_environment", "0".into()),
@@ -96,7 +94,6 @@ pub(crate) fn assert_isolated() {
         assert!(!agent.enabled(&raw));
     }
     let settings = pebrel_settings::RuntimeSettings::from_raw(&raw);
-    assert!(!settings.auto_check_updates && !settings.auto_download_updates);
     assert!(!settings.restore_session && !settings.resume_ai && !settings.refresh_environment);
     assert_eq!(super::dirs::ssh_config_home(), Some(directory.join("home")));
     assert_eq!(crate::ssh::ssh_config_path(), Some(directory.join("home/.ssh/config")));

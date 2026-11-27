@@ -147,9 +147,6 @@ mod text_preview;
 #[cfg(feature = "gpui-shell")]
 pub(crate) mod theme_library;
 mod tray;
-mod update_check;
-#[cfg(feature = "gpui-shell")]
-mod update_download;
 mod update_proxy;
 mod ux;
 #[cfg(feature = "legacy-shell")]
@@ -184,10 +181,6 @@ use crate::macos::locale;
 use crate::polling::{IoListener, ipc};
 
 fn main() -> Result<(), Box<dyn Error>> {
-    #[cfg(all(target_os = "macos", feature = "gpui-shell"))]
-    if let Some(code) = update_download::handoff::macos::run_helper_if_requested() {
-        std::process::exit(code);
-    }
     if let Some(code) = platform::ai_session_identity::run_helper_if_requested() {
         std::process::exit(code);
     }
@@ -441,7 +434,6 @@ fn nebula(mut options: Options) -> Result<(), Box<dyn Error>> {
     // re-installs them whenever another tool (ccswitch…) rewrites the config.
     // The notify proxy powers toast click-to-focus. See ai_hook / notify.
     notify::init_proxy(window_event_loop.create_proxy());
-    update_check::spawn_once(window_event_loop.create_proxy());
     #[cfg(windows)]
     let _ai_config_guard = ai_hook::spawn_config_guard();
     #[cfg(windows)]

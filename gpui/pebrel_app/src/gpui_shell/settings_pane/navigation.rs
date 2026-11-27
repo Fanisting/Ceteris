@@ -3,8 +3,7 @@ use super::*;
 /// 主题下拉（展示名 = 持久化名，与旧壳一致）。
 pub(super) const THEME_VALUES: [&str; ThemeName::BUILTIN.len()] = ThemeName::BUILTIN_NAMES;
 
-pub(super) const REPOSITORY_URL: &str = "https://github.com/Kuddev/pebrel";
-pub(super) const BUG_REPORT_TEMPLATE: &str = "bug_report.yml";
+pub(super) const REPOSITORY_URL: &str = "https://github.com/Fanisting/Ceteris";
 
 /// 稳定路由只追加；视觉顺序独立放在 NAV_GROUPS，避免旧入口指向另一页。
 pub(super) const MOBILE_SECTION: usize = 11;
@@ -149,7 +148,6 @@ impl SettingsPane {
             .on_click(cx.listener(|pane, _, _, cx| {
                 pane.appearance_expanded = pane.active_section != 1 || !pane.appearance_expanded;
                 pane.active_section = 1;
-                pane.about_sponsor_open = false;
                 cx.notify();
             }));
 
@@ -186,7 +184,6 @@ impl SettingsPane {
                                 .on_click(cx.listener(move |pane, _, _, cx| {
                                     pane.active_section = 1;
                                     pane.appearance_section = Some(section);
-                                    pane.about_sponsor_open = false;
                                     cx.notify();
                                 }))
                         },
@@ -289,17 +286,13 @@ pub(super) fn issue_url() -> String {
         std::env::consts::OS,
         std::env::consts::ARCH,
     );
-    let params = [
-        ("template", BUG_REPORT_TEMPLATE),
-        ("title", "[Bug] "),
-        ("version", version),
-        ("platform", platform),
-        ("install_source", install_source),
-        ("logs", logs.as_str()),
-    ]
-    .into_iter()
-    .map(|(key, value)| format!("{key}={}", query_component(value)))
-    .collect::<Vec<_>>()
-    .join("&");
+    let body = format!(
+        "Version: {version}\nPlatform: {platform}\nInstall source: {install_source}\n\n{logs}"
+    );
+    let params = [("title", "[Bug] "), ("body", body.as_str())]
+        .into_iter()
+        .map(|(key, value)| format!("{key}={}", query_component(value)))
+        .collect::<Vec<_>>()
+        .join("&");
     format!("{REPOSITORY_URL}/issues/new?{params}")
 }

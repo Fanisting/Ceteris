@@ -376,5 +376,3 @@ fn spawn(args: &[String], files: [&File; 3]) -> io::Result<(OwnedHandle, OwnedHa
 
 #[cfg(test)]
 mod tests;
-#[cfg(test)]
-mod update_tests;

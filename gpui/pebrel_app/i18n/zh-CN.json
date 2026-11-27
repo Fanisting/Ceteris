@@ -1942,7 +1942,7 @@
       "author": "作者 {author}",
       "download_size": "下载 {size}",
       "no_preview": "暂无预览图",
-      "notice": "来自 pebrel-community/themes 社区目录。下载内容会按目录登记的 SHA-256 校验，只加入主题库，不会自动应用。",
+      "notice": "Ceteris 暂不提供社区主题。",
       "added": "{name} 已加入主题库。可以在这里预览，满意后点「使用此主题」。",
       "install_failed": "无法安装 {name}：{error}",
       "error": {
@@ -1954,7 +1954,8 @@
         "http": "服务器返回 HTTP {status}。",
         "integrity": "下载内容与目录登记的大小和 SHA-256 不一致，没有安装。",
         "catalog": "无法读取社区目录：{detail}",
-        "package": "主题包未通过校验：{detail}"
+        "package": "主题包未通过校验：{detail}",
+        "unavailable": "Ceteris 暂未发布社区主题目录。"
       }
     }
   },

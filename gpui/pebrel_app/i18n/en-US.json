@@ -1942,7 +1942,7 @@
       "author": "by {author}",
       "download_size": "{size} download",
       "no_preview": "No preview",
-      "notice": "From the pebrel-community/themes catalog. Downloads are checked against the catalog's SHA-256 and added to your library without being applied.",
+      "notice": "Community themes are not available in Ceteris yet.",
       "added": "{name} was added to your library. Preview it here, then choose Use this theme.",
       "install_failed": "Could not install {name}: {error}",
       "error": {
@@ -1954,7 +1954,8 @@
         "http": "The server returned HTTP {status}.",
         "integrity": "The download does not match the size and SHA-256 recorded in the catalog, so it was not installed.",
         "catalog": "The community catalog could not be read: {detail}",
-        "package": "The theme package was rejected: {detail}"
+        "package": "The theme package was rejected: {detail}",
+        "unavailable": "Ceteris does not publish a community theme catalog yet."
       }
     }
   },

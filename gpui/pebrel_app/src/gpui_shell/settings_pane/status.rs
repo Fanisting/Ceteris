@@ -1,15 +1,5 @@
 use crate::gpui_shell::ssh_settings::SshValidationError;
 
-#[derive(Clone, Debug, Default)]
-pub(super) enum AboutUpdateState {
-    #[default]
-    Idle,
-    Checking,
-    UpToDate(String),
-    Available(String),
-    Failed(String),
-}
-
 #[derive(Clone, Debug)]
 pub(super) enum ProviderStatus {
     Notice(crate::i18n::Message),

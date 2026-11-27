@@ -30,24 +30,6 @@ impl NebulaWorkspace {
         )
     }
 
-    pub(super) fn restore_update_session(
-        &mut self,
-        session: &crate::session::Session,
-        resume_ai: bool,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) -> bool {
-        let mut restored = false;
-        for tab in &session.tabs {
-            restored |= self.restore_tab(tab, resume_ai, window, cx);
-        }
-        if restored {
-            self.active = session.active_tab.min(self.tabs.len().saturating_sub(1));
-            self.focus_active(window, cx);
-        }
-        restored
-    }
-
     /// 启动恢复：断路器跳闸就隔离现场并走干净路径；标签重建后提示
     /// 会话仍在启动（崩溃现场多一句来源说明）。返回是否恢复出了 tab。
     pub(super) fn try_restore_session(

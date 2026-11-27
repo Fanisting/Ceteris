@@ -5,7 +5,7 @@
 //! 变更投递到对应 workspace，避免多个 receiver 竞争消费同一事件流。
 
 mod shutdown;
-pub(crate) use shutdown::{quit_all, quit_for_update, schedule_update};
+pub(crate) use shutdown::quit_all;
 mod startup;
 pub(crate) use startup::open_initial_window;
 use startup::{initial_startup, runtime_window_startup};
@@ -15,8 +15,6 @@ pub(super) mod startup_geometry;
 pub(super) use startup_geometry::prepare_initial_grid;
 
 mod elevated_launch;
-mod update_recovery;
-use update_recovery::{open_update_windows, ready_update_windows};
 
 #[cfg(windows)]
 mod quick_window;
@@ -115,7 +113,6 @@ mod transfer_tests;
 /// 明确创建一个新终端或暂时保持空白，不能把同一份 session 重放多次。
 pub(crate) enum WorkspaceStartup {
     RestoreOrDefault,
-    RestoreUpdate(crate::session::Session),
     NewTerminal { cwd: Option<PathBuf> },
     LaunchTerminal { cwd: Option<PathBuf>, launch: crate::session::LaunchSession },
     Empty,
@@ -215,7 +212,6 @@ pub(crate) struct WindowRegistry {
     runtime_hub: crate::runtime_api::RuntimeHub,
     session_persistence: SessionPersistence,
     quit_pending: bool,
-    update_restore_windows: Option<Vec<Option<u64>>>,
     quick_terminal: Option<QuickTerminalWindow>,
     quick_size_dirty: Option<pebrel_settings::QuickTerminalSize>,
     _subscriptions: Vec<Subscription>,
@@ -280,7 +276,6 @@ pub(crate) fn initialize(cx: &mut App, runtime_hub: crate::runtime_api::RuntimeH
         runtime_hub,
         session_persistence: SessionPersistence::default(),
         quit_pending: false,
-        update_restore_windows: None,
         quick_terminal: None,
         quick_size_dirty: None,
         _subscriptions: Vec::new(),
@@ -807,12 +802,6 @@ pub(crate) fn dispatch_shell_events(events: Vec<GpuiShellEvent>, cx: &mut App) {
             },
             GpuiShellEvent::RuntimeControl(dispatch) => dispatch_runtime(dispatch, cx),
             GpuiShellEvent::ElevatedLaunch(request) => elevated_launch::dispatch(request, cx),
-            GpuiShellEvent::UpdateAvailable(result) => {
-                let Some(entry) = entries_by_mru(cx).into_iter().next() else { continue };
-                let _ = entry.handle.update(cx, move |_, window, cx| {
-                    super::show_update_notification(result, window, cx);
-                });
-            },
             GpuiShellEvent::SshPrompt(request) => {
                 let Some(entry) = entries_by_mru(cx).into_iter().next() else {
                     request.respond(crate::ssh_prompt::PromptResponse::Cancel);
@@ -1332,12 +1321,6 @@ pub(crate) fn autosave_tick(cx: &mut App) {
     persist_quick_size(cx);
     if let Err(error) = save_combined_session(cx, false) {
         log::warn!("Session checkpoint: {error}");
-        return;
-    }
-    if let Some(count) = ready_update_windows(cx)
-        && crate::update_download::handoff::acknowledge_restore(count)
-    {
-        cx.global_mut::<WindowRegistry>().update_restore_windows = None;
     }
 }
 

@@ -4,27 +4,6 @@ use crate::i18n::Message;
 use gpui::SharedString;
 
 pub(crate) fn quit_all(cx: &mut App) {
-    request_quit(None, cx);
-}
-
-pub(crate) fn quit_for_update(asset: crate::update_check::UpdateAsset, cx: &mut App) {
-    request_quit(Some(asset), cx);
-}
-
-pub(crate) fn schedule_update(
-    asset: &crate::update_check::UpdateAsset,
-    cx: &mut App,
-) -> Result<(), String> {
-    save_combined_session(cx, false).map_err(|error| error.to_string())?;
-    let windows = cx
-        .global::<WindowRegistry>()
-        .session_persistence
-        .update_windows()
-        .map_err(|error| error.to_string())?;
-    crate::update_download::handoff::schedule(asset, &windows)
-}
-
-fn request_quit(update: Option<crate::update_check::UpdateAsset>, cx: &mut App) {
     if cx.global::<WindowRegistry>().quit_pending {
         return;
     }
@@ -67,22 +46,6 @@ fn request_quit(update: Option<crate::update_check::UpdateAsset>, cx: &mut App) 
             }
             true
         };
-        let mut prepared = if let Some(asset) = update {
-            let result = cx
-                .background_executor()
-                .spawn(async move { crate::update_download::handoff::prepare(&asset) })
-                .await;
-            match result {
-                Ok(prepared) => Some(prepared),
-                Err(error) => {
-                    log::warn!("Could not prepare update: {error}");
-                    cx.update(|cx| abort_update(&error, cx));
-                    return;
-                },
-            }
-        } else {
-            None
-        };
         cx.update(|cx| {
             // Recheck the current pane set after asynchronous preparation. A
             // window/pane opened during the handshake also needs a native target.
@@ -112,36 +75,10 @@ fn request_quit(update: Option<crate::update_check::UpdateAsset>, cx: &mut App) 
                 abort_quit(Message::SessionSaveFailed, cx);
                 return;
             }
-            if let Some(prepared) = prepared.as_mut() {
-                // 提交持久保存包括活跃窗口顺序的快照；管理员不经过普通共享会话文件。
-                let result = cx
-                    .global::<WindowRegistry>()
-                    .session_persistence
-                    .update_windows()
-                    .map_err(|error| error.to_string())
-                    .and_then(|snapshots| prepared.commit(&snapshots));
-                if let Err(error) = result {
-                    log::warn!("Update commit failed: {error}");
-                    cx.global_mut::<WindowRegistry>().session_persistence.cancel_quit();
-                    abort_update(&error, cx);
-                    return;
-                }
-            }
             finish_quit_all(cx);
         });
     })
     .detach();
-}
-
-fn abort_update(error: &str, cx: &mut App) {
-    cx.global_mut::<WindowRegistry>().quit_pending = false;
-    for entry in cx.global::<WindowRegistry>().entries.clone() {
-        let _ = entry.handle.update(cx, |_, window, cx| {
-            let language = crate::gpui_shell::config::ui_language(cx);
-            let text = language.format(Message::UpdatePrepareFailed, &[("error", error)]);
-            crate::gpui_shell::toast::banner(window, cx, crate::display::ToastKind::Warning, text);
-        });
-    }
 }
 
 fn abort_quit(message: Message, cx: &mut App) {

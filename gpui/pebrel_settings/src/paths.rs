@@ -44,8 +44,23 @@ fn default_dir(name: &str) -> PathBuf {
 /// Ceteris data directory. `CeterisNext`, not `Ceteris`: the Electron build
 /// owns `%APPDATA%\Ceteris` and the two must never share files. The only
 /// override is `CETERIS_CONFIG_DIR`; Pebrel and Nebula names are not read.
+///
+/// Test builds (this crate's own tests, or a dependent crate's tests through the
+/// `isolated-data-dir` feature) fall back to a per-process temp folder instead,
+/// so unit tests never touch the user's data even without the override.
 pub fn settings_dir() -> PathBuf {
-    override_dir().unwrap_or_else(|| default_dir("CeterisNext"))
+    override_dir().unwrap_or_else(|| {
+        if cfg!(any(test, feature = "isolated-data-dir")) {
+            std::env::temp_dir().join(format!("ceteris-test-data-{}", std::process::id()))
+        } else {
+            default_settings_dir()
+        }
+    })
+}
+
+/// Where a product build keeps its data when no override is set.
+pub fn default_settings_dir() -> PathBuf {
+    default_dir("CeterisNext")
 }
 
 pub fn settings_path() -> PathBuf {
@@ -71,8 +86,16 @@ mod tests {
 
     #[test]
     fn default_directory_is_ceteris_next_not_the_electron_ceteris() {
-        let leaf = default_dir("CeterisNext");
+        let leaf = default_settings_dir();
         let name = leaf.file_name().and_then(|name| name.to_str()).unwrap();
         assert!(name.eq_ignore_ascii_case("ceterisnext"), "{leaf:?}");
+    }
+
+    #[test]
+    fn tests_never_resolve_to_the_real_data_dir() {
+        if override_dir().is_none() {
+            assert_ne!(settings_dir(), default_settings_dir());
+            assert!(settings_dir().starts_with(std::env::temp_dir()));
+        }
     }
 }

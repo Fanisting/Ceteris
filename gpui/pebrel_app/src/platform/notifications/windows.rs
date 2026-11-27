@@ -27,6 +27,13 @@ pub(super) fn enqueue(
     open: Option<ToastActivation>,
     actions: Vec<ToastAction>,
 ) {
+    // Unit tests reach toast policy code; a real toast would pop on the
+    // developer's desktop and register the app id in HKCU.
+    if cfg!(test) {
+        log::debug!("notify: test build, native toast skipped: {title}");
+        let _ = (body, open, actions);
+        return;
+    }
     static WORKER: OnceLock<Option<mpsc::SyncSender<Request>>> = OnceLock::new();
     let worker = WORKER.get_or_init(|| {
         let (sender, receiver) = mpsc::sync_channel(32);

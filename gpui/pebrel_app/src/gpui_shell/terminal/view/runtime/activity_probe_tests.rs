@@ -12,7 +12,7 @@ fn a_hook_owner_arriving_during_a_probe_invalidates_old_process_evidence(cx: &mu
         view.session.as_mut().unwrap().shell_pid = 4242;
         // The probe started without a known agent; a real hook then identifies it.
         let mut event = crate::ai_hook::parse_remote_envelope(
-            b"nebula-hook/1 source=claude pane=42\n{\"hook_event_name\":\"UserPromptSubmit\",\"session_id\":\"probe-owner\"}", Some(42)
+            b"ceteris-hook/1 source=claude pane=42\n{\"hook_event_name\":\"UserPromptSubmit\",\"session_id\":\"probe-owner\"}", Some(42)
         ).unwrap();
         event.agent_pid = Some(100);
         view.agent_activity.apply_hook(&event);

@@ -1,19 +1,13 @@
 use std::ffi::OsString;
-use std::io;
 use std::path::PathBuf;
 
 #[path = "paths/migration.rs"]
 mod migration;
 
-pub use migration::{
-    adopt_legacy_data_file, canonical_data_file_name, is_migration_artifact, legacy_data_file_name,
-};
+pub use migration::{canonical_data_file_name, is_migration_artifact, legacy_data_file_name};
 
 fn first_override(mut variable: impl FnMut(&str) -> Option<OsString>) -> Option<PathBuf> {
-    ["PEBREL_CONFIG_DIR", "NEBULA_CONFIG_DIR"]
-        .into_iter()
-        .find_map(|name| variable(name).filter(|value| !value.is_empty()))
-        .map(PathBuf::from)
+    variable("CETERIS_CONFIG_DIR").filter(|value| !value.is_empty()).map(PathBuf::from)
 }
 
 fn override_dir() -> Option<PathBuf> {
@@ -47,29 +41,15 @@ fn default_dir(name: &str) -> PathBuf {
     root.unwrap_or_else(std::env::temp_dir).join(name)
 }
 
-/// Pebrel's data directory. The legacy override remains an input alias.
+/// Ceteris data directory. `CeterisNext`, not `Ceteris`: the Electron build
+/// owns `%APPDATA%\Ceteris` and the two must never share files. The only
+/// override is `CETERIS_CONFIG_DIR`; Pebrel and Nebula names are not read.
 pub fn settings_dir() -> PathBuf {
-    override_dir().unwrap_or_else(|| default_dir("Pebrel"))
+    override_dir().unwrap_or_else(|| default_dir("CeterisNext"))
 }
 
 pub fn settings_path() -> PathBuf {
     settings_dir().join("pebrel_settings.txt")
-}
-
-/// Run at process startup before settings, databases or background tasks open.
-pub fn migrate_legacy_data() -> io::Result<()> {
-    let destination = settings_dir();
-    let source = override_dir().unwrap_or_else(|| default_dir("Nebula"));
-    migration::migrate_data_at(&source, &destination).map_err(|error| {
-        io::Error::new(
-            error.kind(),
-            format!(
-                "Could not migrate Nebula data from {} to {}: {error}",
-                source.display(),
-                destination.display(),
-            ),
-        )
-    })
 }
 
 #[cfg(test)]
@@ -77,19 +57,22 @@ mod tests {
     use super::*;
 
     #[test]
-    fn new_override_precedes_legacy_alias_and_empty_values_are_ignored() {
+    fn only_ceteris_config_dir_overrides_and_empty_is_ignored() {
         assert_eq!(
             first_override(|name| Some(OsString::from(name))),
-            Some(PathBuf::from("PEBREL_CONFIG_DIR"))
+            Some(PathBuf::from("CETERIS_CONFIG_DIR"))
         );
-        assert_eq!(
-            first_override(|name| Some(OsString::from(if name == "PEBREL_CONFIG_DIR" {
-                ""
-            } else {
-                "legacy"
-            }))),
-            Some(PathBuf::from("legacy"))
-        );
+        for legacy in ["PEBREL", "NEBULA"].map(|brand| format!("{brand}_CONFIG_DIR")) {
+            assert_eq!(first_override(|name| (name == legacy).then(|| "old".into())), None);
+        }
+        assert_eq!(first_override(|_| Some(OsString::new())), None);
         assert_eq!(first_override(|_| None), None);
+    }
+
+    #[test]
+    fn default_directory_is_ceteris_next_not_the_electron_ceteris() {
+        let leaf = default_dir("CeterisNext");
+        let name = leaf.file_name().and_then(|name| name.to_str()).unwrap();
+        assert!(name.eq_ignore_ascii_case("ceterisnext"), "{leaf:?}");
     }
 }

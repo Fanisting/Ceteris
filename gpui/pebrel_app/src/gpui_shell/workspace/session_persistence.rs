@@ -99,14 +99,12 @@ impl SessionPersistence {
         // A failed final write is cancellable: windows stay live and subsequent
         // checkpoints must still be able to save newly confirmed identities.
         if self.isolated {
-            // 未预约更新时只记忆当前会话，绝不写入普通会话文件或开启常规管理员恢复。
-            if !crate::update_download::handoff::checkpoint_scheduled(&session)? {
-                self.quitting |= reason == SaveReason::Quit && !system_ending;
-                return Ok(());
-            }
-        } else {
-            write(&session)?;
+            // Private instances only remember the session; they never write the
+            // shared session file.
+            self.quitting |= reason == SaveReason::Quit && !system_ending;
+            return Ok(());
         }
+        write(&session)?;
         self.saved = Some(session);
         self.quitting |= reason == SaveReason::Quit && !system_ending;
         Ok(())

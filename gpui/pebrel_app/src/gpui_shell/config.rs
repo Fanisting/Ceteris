@@ -543,10 +543,10 @@ pub(crate) fn startup_grid(cx: &App) -> (f32, f32) {
 }
 
 /// 查找配置文件；顺序与 `pebrel_app::config::installed_config` 一致。
-/// `NEBULA_GPUI_CONFIG` 用于隔离测试：绝不能往用户真实配置目录写测试文件，
+/// `CETERIS_GPUI_CONFIG` 用于隔离测试：绝不能往用户真实配置目录写测试文件，
 /// 正式版 Nebula 正在监视它做热重载。
 fn find_config_file() -> Option<PathBuf> {
-    if let Some(explicit) = ["PEBREL_GPUI_CONFIG", "NEBULA_GPUI_CONFIG"]
+    if let Some(explicit) = ["CETERIS_GPUI_CONFIG"]
         .into_iter()
         .find_map(|name| std::env::var_os(name).filter(|value| !value.is_empty()))
     {

@@ -17,9 +17,8 @@ from ci_native_tests import native_commands
 def run_backend(backend: str, output: Path) -> None:
     output.mkdir(parents=True, exist_ok=False)
     environment = os.environ.copy()
-    environment.update(PEBREL_DESKTOP_QA_DIR=str(output),
-                       PEBREL_CONFIG_DIR=str(output / 'config'),
-                       NEBULA_CONFIG_DIR=str(output / 'config'),
+    environment.update(CETERIS_DESKTOP_QA_DIR=str(output),
+                       CETERIS_CONFIG_DIR=str(output / 'config'),
                        LEAK_BACKTRACE='1')
     compositor = None
     compositor_log = None
@@ -61,7 +60,7 @@ def run_backend(backend: str, output: Path) -> None:
             raise RuntimeError(f'Expected {backend}, actually tested {report["backend"]}')
         if backend == 'wayland':
             trace = log_path.read_text(encoding='utf-8', errors='replace')
-            before, after = trace.split('PEBREL_DESKTOP_QA_SHOW', 1)
+            before, after = trace.split('CETERIS_DESKTOP_QA_SHOW', 1)
             # 核对真实 surface 提交；窗口对象存在不代表静默启动时没有映射。
             attach = rf'wl_surface[@#]{report["id"]}\.attach\(wl_buffer[@#]\d+'
             if re.search(attach, before) or not re.search(attach, after):

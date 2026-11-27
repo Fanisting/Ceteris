@@ -76,8 +76,8 @@ export function validSuggestion(text) {
 
 export function createTransport(env = process.env, fetcher = fetch) {
   let endpoint;
-  try { endpoint = new URL(env.PEBREL_PREDICTION_ENDPOINT); } catch { return undefined; }
-  const token = env.PEBREL_PREDICTION_TOKEN;
+  try { endpoint = new URL(env.CETERIS_PREDICTION_ENDPOINT); } catch { return undefined; }
+  const token = env.CETERIS_PREDICTION_TOKEN;
   if (endpoint.protocol !== 'http:' || !['127.0.0.1', '[::1]'].includes(endpoint.hostname)
       || endpoint.username || endpoint.password || endpoint.pathname !== '/'
       || endpoint.search || endpoint.hash || !token || /[\r\n]/u.test(token)) return undefined;

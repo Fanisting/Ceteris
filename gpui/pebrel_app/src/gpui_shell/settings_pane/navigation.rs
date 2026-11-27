@@ -3,13 +3,14 @@ use super::*;
 /// 主题下拉（展示名 = 持久化名，与旧壳一致）。
 pub(super) const THEME_VALUES: [&str; ThemeName::BUILTIN.len()] = ThemeName::BUILTIN_NAMES;
 
-pub(super) const REPOSITORY_URL: &str = "https://github.com/Kuddev/pebrel";
-pub(super) const BUG_REPORT_TEMPLATE: &str = "bug_report.yml";
+pub(super) const REPOSITORY_URL: &str = "https://github.com/Fanisting/Ceteris";
 
 /// 稳定路由只追加；视觉顺序独立放在 NAV_GROUPS，避免旧入口指向另一页。
 pub(super) const MOBILE_SECTION: usize = 11;
 pub(super) const PLUGINS_SECTION: usize = 12;
-pub(super) const SECTION_IDS: [&str; 13] = [
+/// Ceteris feature settings; rows come from `gpui_shell/ceteris/settings.rs`.
+pub(super) const CETERIS_SECTION: usize = 13;
+pub(super) const SECTION_IDS: [&str; 14] = [
     "application",
     "appearance",
     "profiles",
@@ -23,11 +24,12 @@ pub(super) const SECTION_IDS: [&str; 13] = [
     "agents",
     "mobile",
     "plugins",
+    "ceteris",
 ];
 
 /// Catalog search aliases for each stable section route. English and Chinese
 /// remain searchable in every locale alongside the current language.
-pub(super) const SECTION_SEARCH_TERMS: [crate::i18n::Message; 13] = [
+pub(super) const SECTION_SEARCH_TERMS: [crate::i18n::Message; 14] = [
     crate::i18n::Message::SettingsSearchTermsApplication,
     crate::i18n::Message::SettingsSearchTermsAppearance,
     crate::i18n::Message::SettingsSearchTermsProfiles,
@@ -41,12 +43,13 @@ pub(super) const SECTION_SEARCH_TERMS: [crate::i18n::Message; 13] = [
     crate::i18n::Message::SettingsSearchTermsAgents,
     crate::i18n::Message::SettingsSearchTermsMobile,
     crate::i18n::Message::SettingsSearchTermsPlugins,
+    crate::i18n::Message::CeterisSettingsSearchTerms,
 ];
 
 /// 保留原来的分组展开顺序，组名不再渲染；数组里仍保存稳定的 [`SECTION_IDS`]
 /// 下标，不复制设置状态或路由。
 pub(super) const NAV_GROUPS: [(&str, &[usize]); 3] = [
-    ("workspace", &[0, 1, 2, 10, PLUGINS_SECTION, 6, 7]),
+    ("workspace", &[0, 1, 2, 10, PLUGINS_SECTION, 6, 7, CETERIS_SECTION]),
     ("connections", &[3, 4, 5, MOBILE_SECTION]),
     ("system", &[8, 9]),
 ];
@@ -66,12 +69,15 @@ pub(super) fn section_label(index: usize, language: crate::display::UiLanguage) 
         Some("agents") => language.text(crate::i18n::Message::SettingsSidebarAgents),
         Some("mobile") => language.text(crate::i18n::Message::MobileTitle),
         Some("plugins") => language.text(crate::i18n::Message::SettingsSidebarPlugins),
+        Some("ceteris") => language.text(crate::i18n::Message::CeterisSettingsTitle),
         _ => "",
     }
 }
 
 pub(super) fn is_nav_section_visible(index: usize) -> bool {
-    index < SECTION_IDS.len() && index != 3
+    index < SECTION_IDS.len()
+        && index != 3
+        && (index != CETERIS_SECTION || crate::gpui_shell::ceteris::settings::has_rows())
 }
 
 pub(super) fn visible_nav_sections() -> impl Iterator<Item = usize> {
@@ -149,7 +155,6 @@ impl SettingsPane {
             .on_click(cx.listener(|pane, _, _, cx| {
                 pane.appearance_expanded = pane.active_section != 1 || !pane.appearance_expanded;
                 pane.active_section = 1;
-                pane.about_sponsor_open = false;
                 cx.notify();
             }));
 
@@ -186,7 +191,6 @@ impl SettingsPane {
                                 .on_click(cx.listener(move |pane, _, _, cx| {
                                     pane.active_section = 1;
                                     pane.appearance_section = Some(section);
-                                    pane.about_sponsor_open = false;
                                     cx.notify();
                                 }))
                         },
@@ -289,17 +293,13 @@ pub(super) fn issue_url() -> String {
         std::env::consts::OS,
         std::env::consts::ARCH,
     );
-    let params = [
-        ("template", BUG_REPORT_TEMPLATE),
-        ("title", "[Bug] "),
-        ("version", version),
-        ("platform", platform),
-        ("install_source", install_source),
-        ("logs", logs.as_str()),
-    ]
-    .into_iter()
-    .map(|(key, value)| format!("{key}={}", query_component(value)))
-    .collect::<Vec<_>>()
-    .join("&");
+    let body = format!(
+        "Version: {version}\nPlatform: {platform}\nInstall source: {install_source}\n\n{logs}"
+    );
+    let params = [("title", "[Bug] "), ("body", body.as_str())]
+        .into_iter()
+        .map(|(key, value)| format!("{key}={}", query_component(value)))
+        .collect::<Vec<_>>()
+        .join("&");
     format!("{REPOSITORY_URL}/issues/new?{params}")
 }

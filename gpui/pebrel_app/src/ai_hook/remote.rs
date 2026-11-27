@@ -12,7 +12,7 @@ use super::{CLAUDE_EVENTS, bridges, installation};
 pub(crate) const FILE_ADAPTER: &str = include_str!("../../res/hooks/remote_files.py");
 const BRIDGE: &str = include_str!("../../res/hooks/remote_bridge.py");
 const SHELL: &str = include_str!("../../res/hooks/remote_shell.py");
-pub(crate) const TOKEN_ENV: &str = "PEBREL_REMOTE_HOOK_TOKEN";
+pub(crate) const TOKEN_ENV: &str = "CETERIS_REMOTE_HOOK_TOKEN";
 
 pub(crate) fn new_token() -> std::io::Result<String> {
     use std::fmt::Write as _;
@@ -101,7 +101,7 @@ pub(crate) fn response(raw: &str) -> Result<Value, String> {
     let line = raw
         .lines()
         .rev()
-        .find_map(|line| line.strip_prefix("PEBREL_INTEGRATION="))
+        .find_map(|line| line.strip_prefix("CETERIS_INTEGRATION="))
         .ok_or("remote integration response is missing")?;
     let result: Value = serde_json::from_str(line).map_err(|_| "invalid integration response")?;
     if result.get("version").and_then(Value::as_u64) != Some(1) || result.get("error").is_some() {
@@ -203,7 +203,7 @@ impl Snapshot {
     }
 
     fn install(&self, manifest: &mut Manifest, edits: &mut Vec<Edit>) -> Result<(), String> {
-        let helper = &self.file("pebrel-hook")?.path;
+        let helper = &self.file("ceteris-hook")?.path;
         if self.present("claude") {
             let command = format!("{} claude", quote(helper));
             let groups = CLAUDE_EVENTS.into_iter().map(|event| {
@@ -230,7 +230,7 @@ impl Snapshot {
             pebrel_terminal::tty::connection_shell()
         );
         let mut assets = vec![
-            ("pebrel-hook", launcher.as_str()),
+            ("ceteris-hook", launcher.as_str()),
             ("bridge.py", BRIDGE),
             ("remote_tmux.py", include_str!("../../res/hooks/remote_tmux.py")),
             ("shell.py", SHELL),

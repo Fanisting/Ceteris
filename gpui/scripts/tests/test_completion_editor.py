@@ -50,7 +50,7 @@ class CompletionEditorTests(unittest.TestCase):
             source = (root / "pebrel_app/src/shell_detect.rs").read_text()
             report = re.search(r'const REPORT: &str = r#"(.*?)"#;', source, re.S)
             self.assertIsNotNone(report)
-            prompt = report.group(1).replace("__PEBREL_CONNECTION_HOOK__", adapter)
+            prompt = report.group(1).replace("__CETERIS_CONNECTION_HOOK__", adapter)
             args = ["--noprofile", "--norc", "-i"]
             env = {"PROMPT_COMMAND": prompt, "WSL_DISTRO_NAME": "completion-fixture"}
         else:

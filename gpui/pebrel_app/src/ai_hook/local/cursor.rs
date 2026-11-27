@@ -114,7 +114,7 @@ pub(super) fn apply_at(path: &Path, helper: &str, enabled: bool) -> io::Result<(
 #[cfg(test)]
 mod tests {
     use super::*;
-    const HELPER: &str = "C:/Program Files/用户's Tools/pebrel-hook.exe";
+    const HELPER: &str = "C:/Program Files/用户's Tools/ceteris-hook.exe";
 
     #[test]
     fn preserves_foreign_hooks_and_migrates_old_helpers_without_duplicates() {
@@ -123,7 +123,7 @@ mod tests {
         let original =
             r#"{"version":1,"custom":true,"hooks":{"stop":[{"command":"foreign-hook"}]}}"#;
         std::fs::write(&path, original).unwrap();
-        apply_at(&path, "C:/old/nebula-hook.exe", true).unwrap();
+        apply_at(&path, "C:/old/ceteris-hook.exe", true).unwrap();
         assert!(installed_at(&path).unwrap());
         assert!(!current(&std::fs::read_to_string(&path).unwrap(), HELPER).unwrap());
         apply_at(&path, HELPER, true).unwrap();
@@ -170,10 +170,10 @@ mod tests {
     fn edited_commands_are_not_claimed_by_filename_substring() {
         assert!(owned(&command(HELPER, "done")));
         for script in [
-            "echo 'pebrel-hook.exe'",
-            "& 'C:/pebrel-hook.exe' cursor --event done; echo custom",
+            "echo 'ceteris-hook.exe'",
+            "& 'C:/ceteris-hook.exe' cursor --event done; echo custom",
             "& 'C:/other.exe' cursor --event done",
-            "& 'C:/pebrel-hook.exe' other --event done",
+            "& 'C:/ceteris-hook.exe' other --event done",
         ] {
             assert!(!owned(&super::super::extended::encoded_powershell(script)));
         }

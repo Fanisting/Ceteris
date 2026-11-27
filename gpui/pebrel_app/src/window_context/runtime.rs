@@ -808,7 +808,7 @@ mod tests {
             ("Stop", RuntimeTaskState::Finished),
         ] {
             let wire = format!(
-                "nebula-hook/1 source=claude\n{{\"hook_event_name\":\"{name}\",\"session_id\":\"main\"}}"
+                "ceteris-hook/1 source=claude\n{{\"hook_event_name\":\"{name}\",\"session_id\":\"main\"}}"
             );
             let event = crate::ai_hook::parse_remote_envelope(wire.as_bytes(), Some(1)).unwrap();
             state.agent_activity.apply_hook(&event);

@@ -169,7 +169,7 @@ fn cancelled_sample_never_starts_collection() {
     );
 }
 
-const SAMPLER_CHILD_READY: &str = "PEBREL_TEST_RESOURCE_SAMPLER_CHILD_READY";
+const SAMPLER_CHILD_READY: &str = "CETERIS_TEST_RESOURCE_SAMPLER_CHILD_READY";
 
 // Re-enter the test binary so that the observed process owns the readiness marker on every OS.
 fn idle_child(ready: &std::path::Path) -> std::process::Command {

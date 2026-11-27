@@ -36,7 +36,7 @@ impl fmt::Display for InvalidEnvironment {
             Self::Name(name) => write!(f, "invalid environment name: {name:?}"),
             Self::Value(name) => write!(f, "environment value contains NUL: {name:?}"),
             Self::Reserved(name) => {
-                write!(f, "environment name is owned by Pebrel integration: {name:?}")
+                write!(f, "environment name is owned by Ceteris integration: {name:?}")
             },
             Self::Duplicate(name) => write!(f, "duplicate environment name: {name:?}"),
         }
@@ -111,32 +111,19 @@ fn validate_pair(name: &str, value: &str, insensitive: bool) -> Result<(), Inval
         "TERM_PROGRAM",
         "TERM_PROGRAM_VERSION",
         "WINDOWID",
-        "PEBREL_WINDOW_ID",
-        "NEBULA_WINDOW_ID",
-        "PEBREL_PANE_ID",
-        "NEBULA_PANE_ID",
-        "PEBREL_PROCESS_ID",
-        "NEBULA_PROCESS_ID",
-        "PEBREL_CLI",
-        "NEBULA_CLI",
-        "PEBREL_BIN_DIR",
-        "NEBULA_BIN_DIR",
-        "PEBREL_HOOK_EXE",
-        "NEBULA_HOOK_EXE",
-        "PEBREL_NOTIFY_PIPE",
-        "NEBULA_NOTIFY_PIPE",
-        "PEBREL_REMOTE_HOOK_TOKEN",
-        "NEBULA_REMOTE_HOOK_TOKEN",
-        "PEBREL_CONFIG_DIR",
-        "NEBULA_CONFIG_DIR",
-        "PEBREL_RUNTIME_ENDPOINT",
-        "NEBULA_RUNTIME_ENDPOINT",
-        "PEBREL_ZSH_INTEGRATION",
-        "NEBULA_ZSH_INTEGRATION",
-        "PEBREL_ORIGINAL_ZDOTDIR",
-        "NEBULA_ORIGINAL_ZDOTDIR",
-        "PEBREL_ZDOTDIR_WAS_SET",
-        "NEBULA_ZDOTDIR_WAS_SET",
+        "CETERIS_WINDOW_ID",
+        "CETERIS_PANE_ID",
+        "CETERIS_PROCESS_ID",
+        "CETERIS_CLI",
+        "CETERIS_BIN_DIR",
+        "CETERIS_HOOK_EXE",
+        "CETERIS_NOTIFY_PIPE",
+        "CETERIS_REMOTE_HOOK_TOKEN",
+        "CETERIS_CONFIG_DIR",
+        "CETERIS_RUNTIME_ENDPOINT",
+        "CETERIS_ZSH_INTEGRATION",
+        "CETERIS_ORIGINAL_ZDOTDIR",
+        "CETERIS_ZDOTDIR_WAS_SET",
     ];
     if RESERVED.iter().any(|reserved| same_name(name, reserved, insensitive)) {
         return Err(InvalidEnvironment::Reserved(name.into()));
@@ -170,7 +157,7 @@ mod tests {
     fn local_profile_environment_keeps_selected_network_proxy_authoritative() {
         let profile = ProfileEnvironment::from_pairs([
             ("HTTP_PROXY".into(), "http://profile.invalid:1234".into()),
-            ("PEBREL_HTTP_PROXY".into(), "http://profile.invalid:1234".into()),
+            ("CETERIS_HTTP_PROXY".into(), "http://profile.invalid:1234".into()),
             ("QA_UNRELATED".into(), "keep".into()),
         ])
         .unwrap();
@@ -185,7 +172,7 @@ mod tests {
         for name in ["http_proxy", "https_proxy", "all_proxy"] {
             assert_eq!(environment[name], "socks5://127.0.0.1:7897");
         }
-        assert_eq!(environment["PEBREL_HTTP_PROXY"], "");
+        assert_eq!(environment["CETERIS_HTTP_PROXY"], "");
         assert_eq!(environment["QA_UNRELATED"], "keep");
     }
 
@@ -213,7 +200,7 @@ mod tests {
             .is_ok()
         );
         assert!(
-            ProfileEnvironment::from_pairs([("PEBREL_PANE_ID".into(), "forged".into())]).is_err()
+            ProfileEnvironment::from_pairs([("CETERIS_PANE_ID".into(), "forged".into())]).is_err()
         );
         for suffix in [
             "WINDOW_ID",
@@ -223,7 +210,7 @@ mod tests {
             "ORIGINAL_ZDOTDIR",
             "ZDOTDIR_WAS_SET",
         ] {
-            for prefix in ["PEBREL", "NEBULA"] {
+            for prefix in ["CETERIS"] {
                 let name = format!("{prefix}_{suffix}");
                 assert!(matches!(
                     ProfileEnvironment::from_pairs([(name, "forged".into())]),

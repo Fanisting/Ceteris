@@ -1,19 +1,19 @@
 {
-  "name": "ceteris",
+  "name": "ceteris-next",
   "owner": {
     "name": "Fanisting",
     "url": "https://github.com/Fanisting"
   },
   "plugins": [
     {
-      "name": "ceteris-tabs",
-      "source": "./ceteris-tabs",
-      "description": "Agents in Ceteris show the files they write beside the tab and save prompts; coordinator tabs control the other tabs of their folder (right-click a tab, Coordinator)",
+      "name": "ceteris-next-tabs",
+      "source": "./ceteris-next-tabs",
+      "description": "Agents in Ceteris Next show the files they write beside the tab and save prompts; coordinator tabs control the other tabs of their folder (right-click a tab, Coordinator)",
       "category": "productivity",
       "tags": ["ceteris", "terminal", "tabs", "multi-agent"]
     }
   ],
   "metadata": {
-    "description": "Claude Code plugins that ship with the Ceteris GPUI build. Ceteris installs this folder with its app, so it can be added as a local marketplace."
+    "description": "Claude Code plugins that ship with Ceteris Next, the GPUI build. Ceteris installs this folder with its app, so it can be added as a local marketplace. Its names differ from the Electron build's marketplace (ceteris) so both can be installed on one machine."
   }
 }

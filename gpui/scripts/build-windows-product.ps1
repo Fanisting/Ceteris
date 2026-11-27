@@ -21,8 +21,8 @@ try {
     # The acceptance lab is tested by CI but does not supply a packaged binary.
     $arguments = @(
         'build', '--locked', '--timings',
-        '-p', 'pebrel', '--bin', 'pebrel', '--bin', 'pebrel-cli',
-        '-p', 'pebrel_hook', '--bin', 'pebrel-hook',
+        '-p', 'pebrel', '--bin', 'ceteris', '--bin', 'ceteris-cli',
+        '-p', 'pebrel_hook', '--bin', 'ceteris-hook',
         '-p', 'ceteris_mcp', '--bin', 'ceteris-mcp',
         '--features', 'pebrel/gpui-shell'
     )

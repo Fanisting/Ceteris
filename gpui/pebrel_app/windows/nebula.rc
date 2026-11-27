@@ -1,8 +1,8 @@
 #define IDI_ICON 0x101
 
-IDI_ICON ICON "nebula.ico"
+IDI_ICON ICON "ceteris.ico"
 
-#ifndef NEBULA_GPUI_MANIFEST
+#ifndef CETERIS_GPUI_MANIFEST
 #define RT_MANIFEST 24
 #define APP_MANIFEST 1
 
@@ -22,12 +22,12 @@ BEGIN
     BEGIN
         BLOCK "040904b0"
         BEGIN
-            VALUE "CompanyName", "Kuddev"
-            VALUE "FileDescription", "Pebrel"
+            VALUE "CompanyName", "Fanisting"
+            VALUE "FileDescription", "Ceteris"
             VALUE "FileVersion", "2.5.0"
-            VALUE "InternalName", "nebula"
-            VALUE "OriginalFilename", "pebrel.exe"
-            VALUE "ProductName", "Pebrel"
+            VALUE "InternalName", "ceteris"
+            VALUE "OriginalFilename", "ceteris.exe"
+            VALUE "ProductName", "Ceteris"
             VALUE "ProductVersion", "2.5.0"
         END
     END

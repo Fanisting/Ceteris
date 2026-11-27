@@ -37,10 +37,10 @@ assets/windows/conhost/
 !/docs/internationalization.md
 !/docs/answer-reader-language.md
 !/docs/skills/
-!/docs/skills/pebrel-runtime/
-!/docs/skills/pebrel-runtime/SKILL.md
-!/docs/skills/pebrel-runtime/agents/
-!/docs/skills/pebrel-runtime/agents/openai.yaml
+!/docs/skills/ceteris-runtime/
+!/docs/skills/ceteris-runtime/SKILL.md
+!/docs/skills/ceteris-runtime/agents/
+!/docs/skills/ceteris-runtime/agents/openai.yaml
 !/docs/release-notes/
 !/docs/release-notes/AGENTS.md
 !/docs/release-notes/v[0-9]*.md
@@ -117,14 +117,14 @@ target-aligned/
 target-fix/
 _nebula-front-stage/
 message-queue-prototype.html
-package.json
-package-lock.json
+# Root tooling only: the prompt suggestion bridge ships its own package.json.
+/package.json
+/package-lock.json
 node_modules/
 scripts/drawer_repro.ps1
 scripts/ghost_repro/
 scripts/icon-build/
 scripts/render_shell_icon.html
-!/scripts/check_prohibited_names.py
 /scripts/markdown-memory-*
 !/scripts/markdown-memory-stress.ps1
 

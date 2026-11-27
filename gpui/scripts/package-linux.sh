@@ -115,7 +115,7 @@ fi
 script_directory="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 repo="$(cd "$script_directory/.." && pwd -P)"
 binary="$(cd "$(dirname "$binary")" && pwd -P)/$(basename "$binary")"
-hook_binary="$(dirname "$binary")/pebrel-hook"
+hook_binary="$(dirname "$binary")/ceteris-hook"
 if [[ ! -f "$hook_binary" || ! -x "$hook_binary" ]] || \
   ! readelf -h "$hook_binary" | grep -Fq "Advanced Micro Devices X86-64"; then
   echo "missing or incompatible native hook helper: $hook_binary" >&2
@@ -232,7 +232,7 @@ mkdir -p \
   "$common_root/usr/share/zsh/vendor-completions"
 
 install -m 0755 "$binary" "$common_root/usr/bin/pebrel"
-install -m 0755 "$hook_binary" "$common_root/usr/bin/pebrel-hook"
+install -m 0755 "$hook_binary" "$common_root/usr/bin/ceteris-hook"
 install -m 0644 "$desktop_source" \
   "$common_root/usr/share/applications/$desktop_id.desktop"
 install -m 0644 "$metainfo_source" \

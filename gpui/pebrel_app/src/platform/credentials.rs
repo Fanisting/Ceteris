@@ -1,6 +1,11 @@
 use std::borrow::Cow;
 use std::io;
 
+/// Credential Manager / Keychain service for every Ceteris secret. Targets
+/// carry the `CeterisNext/` prefix so they never collide with entries written
+/// by Pebrel, Nebula or the Electron build; their entries are never read.
+pub const SERVICE: &str = "CeterisNext";
+
 struct CredentialIdentity<'a> {
     service: &'static str,
     target: Cow<'a, str>,
@@ -8,24 +13,7 @@ struct CredentialIdentity<'a> {
 
 impl<'a> CredentialIdentity<'a> {
     fn current(target: &'a str) -> Self {
-        let target = match target.strip_prefix("Nebula/") {
-            Some(suffix) => Cow::Owned(format!("Pebrel/{suffix}")),
-            None => Cow::Borrowed(target),
-        };
-        Self { service: "Pebrel", target }
-    }
-
-    fn legacy(target: &'a str) -> Option<Self> {
-        let suffix = target.strip_prefix("Pebrel/").or_else(|| target.strip_prefix("Nebula/"));
-        #[cfg(windows)]
-        if suffix.is_none() {
-            return None;
-        }
-        let target = match suffix {
-            Some(suffix) => Cow::Owned(format!("Nebula/{suffix}")),
-            None => Cow::Borrowed(target),
-        };
-        Some(Self { service: "Nebula", target })
+        Self { service: SERVICE, target: Cow::Borrowed(target) }
     }
 }
 
@@ -37,17 +25,11 @@ fn load_with(
     target: &str,
     mut load: impl FnMut(&CredentialIdentity<'_>) -> io::Result<Option<Vec<u8>>>,
 ) -> io::Result<Option<Vec<u8>>> {
-    if let Some(secret) = load(&CredentialIdentity::current(target))? {
-        return Ok(Some(secret));
-    }
-    match CredentialIdentity::legacy(target) {
-        Some(identity) => load(&identity),
-        None => Ok(None),
-    }
+    load(&CredentialIdentity::current(target))
 }
 
 pub fn store(target: &str, secret: &[u8]) -> io::Result<()> {
-    store_with_username(target, "Pebrel", secret)
+    store_with_username(target, SERVICE, secret)
 }
 
 pub fn store_with_username(target: &str, username: &str, secret: &[u8]) -> io::Result<()> {
@@ -62,11 +44,6 @@ fn delete_with(
     target: &str,
     mut delete: impl FnMut(&CredentialIdentity<'_>) -> io::Result<()>,
 ) -> io::Result<()> {
-    // Remove the fallback first: a failed legacy deletion must not expose it
-    // by removing the newer credential that currently takes precedence.
-    if let Some(identity) = CredentialIdentity::legacy(target) {
-        delete(&identity)?;
-    }
     delete(&CredentialIdentity::current(target))
 }
 
@@ -148,7 +125,7 @@ fn invoke(
     let mut command = Command::new(program);
     command.arg(operation);
     if operation == "store" {
-        command.arg("--label=Pebrel SSH");
+        command.arg("--label=Ceteris SSH");
     }
     let mut child = command
         .args(["application", identity.service, "target", &identity.target])
@@ -231,8 +208,8 @@ mod tests {
     #[cfg(target_os = "macos")]
     #[test]
     fn keychain_secret_survives_a_process_boundary_and_is_removed() {
-        const CHILD_TARGET: &str = "PEBREL_TEST_KEYCHAIN_TARGET";
-        const PREFIX: &str = "Pebrel/Test/BackupKeychain/";
+        const CHILD_TARGET: &str = "CETERIS_TEST_KEYCHAIN_TARGET";
+        const PREFIX: &str = "CeterisNext/Test/BackupKeychain/";
         const SECRET: &str = "synthetic backup secret \u{53e3}\u{4ee4}";
         if let Ok(target) = std::env::var(CHILD_TARGET) {
             assert!(target.starts_with(PREFIX));
@@ -282,78 +259,35 @@ mod tests {
     }
 
     #[test]
-    fn legacy_targets_write_to_pebrel_and_read_the_existing_secret() {
-        for target in ["Pebrel/SSH/user@host", "Nebula/SSH/user@host"] {
-            let current = CredentialIdentity::current(target);
-            assert_eq!(key(&current), ("Pebrel".into(), "Pebrel/SSH/user@host".into()));
-            let stored = HashMap::from([(
-                ("Nebula".into(), "Nebula/SSH/user@host".into()),
-                b"old password".to_vec(),
-            )]);
-            assert_eq!(
-                load_with(target, |identity| Ok(stored.get(&key(identity)).cloned())).unwrap(),
-                Some(b"old password".to_vec())
-            );
-        }
+    fn ceteris_targets_never_read_pebrel_or_nebula_entries() {
+        let target = "CeterisNext/SSH/user@host";
+        assert_eq!(
+            key(&CredentialIdentity::current(target)),
+            ("CeterisNext".into(), "CeterisNext/SSH/user@host".into())
+        );
+        let stored = HashMap::from([
+            (("Pebrel".into(), "Pebrel/SSH/user@host".into()), b"pebrel".to_vec()),
+            (("Nebula".into(), "Nebula/SSH/user@host".into()), b"nebula".to_vec()),
+        ]);
+        let mut reads = Vec::new();
+        let secret = load_with(target, |identity| {
+            reads.push(key(identity));
+            Ok(stored.get(&key(identity)).cloned())
+        })
+        .unwrap();
+        assert_eq!(secret, None);
+        assert_eq!(reads, [("CeterisNext".into(), "CeterisNext/SSH/user@host".into())]);
     }
 
     #[test]
-    fn replacing_and_forgetting_a_secret_cannot_restore_the_legacy_value() {
-        let target = "Pebrel/AI/provider";
-        let mut stored = HashMap::from([
-            (("Nebula".into(), "Nebula/AI/provider".into()), b"old key".to_vec()),
-            (("Pebrel".into(), "Pebrel/AI/provider".into()), b"new key".to_vec()),
-        ]);
-        assert_eq!(
-            load_with(target, |identity| Ok(stored.get(&key(identity)).cloned())).unwrap(),
-            Some(b"new key".to_vec())
-        );
-        delete_with(target, |identity| {
-            stored.remove(&key(identity));
+    fn deleting_touches_only_the_ceteris_entry() {
+        let mut removed = Vec::new();
+        delete_with("CeterisNext/AI/provider", |identity| {
+            removed.push(key(identity));
             Ok(())
         })
         .unwrap();
-        assert_eq!(
-            load_with(target, |identity| Ok(stored.get(&key(identity)).cloned())).unwrap(),
-            None
-        );
-        assert!(stored.is_empty());
-    }
-
-    #[test]
-    fn a_failed_legacy_deletion_preserves_the_current_secret() {
-        let mut removed = Vec::new();
-        let error = delete_with("Pebrel/SSH/user@host", |identity| {
-            removed.push(key(identity));
-            Err(io::Error::from(io::ErrorKind::PermissionDenied))
-        })
-        .unwrap_err();
-        assert_eq!(error.kind(), io::ErrorKind::PermissionDenied);
-        assert_eq!(removed, [("Nebula".into(), "Nebula/SSH/user@host".into())]);
-    }
-
-    #[test]
-    fn a_read_failure_does_not_fall_back_to_an_older_secret() {
-        let mut reads = Vec::new();
-        let error = load_with("Pebrel/SSH/user@host", |identity| {
-            reads.push(key(identity));
-            Err(io::Error::from(io::ErrorKind::PermissionDenied))
-        })
-        .unwrap_err();
-        assert_eq!(error.kind(), io::ErrorKind::PermissionDenied);
-        assert_eq!(reads, [("Pebrel".into(), "Pebrel/SSH/user@host".into())]);
-    }
-
-    #[cfg(not(windows))]
-    #[test]
-    fn unbranded_targets_keep_their_name_and_read_the_old_service() {
-        let target = "user-owned-service-key";
-        let current = CredentialIdentity::current(target);
-        let legacy = CredentialIdentity::legacy(target).unwrap();
-        assert_eq!(current.target, target);
-        assert_eq!(legacy.target, target);
-        assert_eq!(current.service, "Pebrel");
-        assert_eq!(legacy.service, "Nebula");
+        assert_eq!(removed, [("CeterisNext".into(), "CeterisNext/AI/provider".into())]);
     }
 
     #[cfg(not(any(windows, target_os = "macos")))]

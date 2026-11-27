@@ -8,10 +8,10 @@ pub(super) struct Endpoint {
     pub(super) token: String,
 }
 
-pub(crate) const ENDPOINT_ENV: &str = "PEBREL_RUNTIME_ENDPOINT";
+pub(crate) const ENDPOINT_ENV: &str = "CETERIS_RUNTIME_ENDPOINT";
 /// The discovery file a `resident` endpoint means. Exported because helpers that are not
 /// this executable (the ceteris-mcp agent tools) cannot derive the data folder themselves.
-pub(crate) const PORT_FILE_ENV: &str = "PEBREL_RUNTIME_PORT_FILE";
+pub(crate) const PORT_FILE_ENV: &str = "CETERIS_RUNTIME_PORT_FILE";
 const RESIDENT_ENDPOINT: &str = "resident";
 
 struct HostedEndpoint {
@@ -28,7 +28,7 @@ static CHILD_ENDPOINT: Mutex<Option<HostedEndpoint>> = Mutex::new(None);
 /// own address. An explicit mode also replaces a nested launch's inherited pin.
 pub(crate) fn apply_child_endpoint(env: &mut std::collections::HashMap<String, String>) {
     env.retain(|key, _| {
-        ![ENDPOINT_ENV, PORT_FILE_ENV, "PEBREL_PREDICTION_ENDPOINT", "PEBREL_PREDICTION_TOKEN"]
+        ![ENDPOINT_ENV, PORT_FILE_ENV, "CETERIS_PREDICTION_ENDPOINT", "CETERIS_PREDICTION_TOKEN"]
             .iter()
             .any(|name| key.eq_ignore_ascii_case(name))
     });
@@ -36,10 +36,10 @@ pub(crate) fn apply_child_endpoint(env: &mut std::collections::HashMap<String, S
     {
         if !hosted.prediction_token.is_empty() {
             env.insert(
-                "PEBREL_PREDICTION_ENDPOINT".into(),
+                "CETERIS_PREDICTION_ENDPOINT".into(),
                 format!("http://127.0.0.1:{}", hosted.endpoint.port),
             );
-            env.insert("PEBREL_PREDICTION_TOKEN".into(), hosted.prediction_token.clone());
+            env.insert("CETERIS_PREDICTION_TOKEN".into(), hosted.prediction_token.clone());
         }
         env.insert(
             ENDPOINT_ENV.to_owned(),
@@ -266,7 +266,7 @@ impl RuntimeServer {
         let prediction_token = hub.predictions.token.clone();
         let server_token = endpoint.token.clone();
         let spawned = std::thread::Builder::new()
-            .name("nebula-runtime-api".into())
+            .name("ceteris-runtime-api".into())
             .spawn(move || serve(listener, server_token, sink, hub))
             .is_ok();
         if spawned {

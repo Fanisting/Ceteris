@@ -135,7 +135,7 @@ fn posix(script: &str) -> String {
     format!("sh -c {}", quote(script))
 }
 
-pub(super) const PROBE_REPLY: &str = "PEBREL_POSIX_2:'\"$\\ spaced";
+pub(super) const PROBE_REPLY: &str = "CETERIS_POSIX_2:'\"$\\ spaced";
 
 pub(super) fn probe_command() -> String {
     // Some gateways acknowledge the outer PTY but run exec commands on the
@@ -167,7 +167,7 @@ pub(super) fn startup(
     // connections. The filter shows malformed markers verbatim, so send one only on success.
     let mut script = format!(
         "if pebrel_tty=$(tty 2>/dev/null); then \
-         printf '\\036PEBREL_PTY_{token}=%s:%s\\037' \"$pebrel_tty\" \"$$\"; fi; "
+         printf '\\036CETERIS_PTY_{token}=%s:%s\\037' \"$pebrel_tty\" \"$$\"; fi; "
     );
     if let Some(target) = target {
         script.push_str(&target.attach());
@@ -176,7 +176,7 @@ pub(super) fn startup(
         script.push_str(&format!("cd {} 2>/dev/null || :; ", quote(path)));
     }
     script.push_str(&format!(
-        "export NEBULA_REMOTE_HOOK_TOKEN={} NEBULA_PANE_REMOTE=1; ",
+        "export CETERIS_REMOTE_HOOK_TOKEN={} CETERIS_PANE_REMOTE=1; ",
         quote(token)
     ));
     script.push_str(bootstrap.unwrap_or("exec \"${SHELL:-/bin/sh}\" -l"));

@@ -125,7 +125,7 @@ impl SshConnectionOptions {
         for byte in digest.finalize() {
             let _ = write!(fingerprint, "{byte:02x}");
         }
-        Some(format!("Pebrel/SSH/Proxy/{fingerprint}"))
+        Some(format!("CeterisNext/SSH/Proxy/{fingerprint}"))
     }
 }
 

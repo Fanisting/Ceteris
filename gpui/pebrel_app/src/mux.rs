@@ -99,7 +99,7 @@ impl MuxServer {
     }
 
     /// Same protocol as [`Self::spawn_callback`], with an injectable port path
-    /// so tests do not depend on `NEBULA_CONFIG_DIR` / `data_dir` OnceLock.
+    /// so tests do not depend on `CETERIS_CONFIG_DIR` / `data_dir` OnceLock.
     pub fn spawn_callback_at(path: PathBuf, on_attach: impl Fn() + Send + 'static) -> Option<Self> {
         if request_at(&path, "PING").is_some() {
             info!("Mux server already running; this instance won't serve attach requests");

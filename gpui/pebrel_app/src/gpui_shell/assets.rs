@@ -24,7 +24,7 @@ macro_rules! icons {
     };
 }
 
-const NEBULA_ICONS: &[(&str, &[u8])] = icons![
+const CETERIS_ICONS: &[(&str, &[u8])] = icons![
     "terminal",
     "command-manager",
     "keymap",
@@ -97,7 +97,7 @@ pub struct NebulaAssets;
 impl AssetSource for NebulaAssets {
     fn load(&self, path: &str) -> Result<Option<Cow<'static, [u8]>>> {
         let path = if path == "icons/square-terminal.svg" { nav::TERMINAL } else { path };
-        if let Some((_, bytes)) = NEBULA_ICONS
+        if let Some((_, bytes)) = CETERIS_ICONS
             .iter()
             .chain(AGENT_ICONS)
             .chain(COMPRESSED_ICONS)
@@ -115,7 +115,7 @@ impl AssetSource for NebulaAssets {
     fn list(&self, path: &str) -> Result<Vec<SharedString>> {
         let mut names = gpui_component_assets::Assets.list(path)?;
         names.extend(
-            NEBULA_ICONS
+            CETERIS_ICONS
                 .iter()
                 .chain(AGENT_ICONS)
                 .chain(COMPRESSED_ICONS)
@@ -188,7 +188,7 @@ mod tests {
     #[test]
     fn navigation_icons_load_the_exact_editable_svg_sources() {
         let directory = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("assets");
-        for (path, _) in NEBULA_ICONS {
+        for (path, _) in CETERIS_ICONS {
             let source = std::fs::read(directory.join(path)).unwrap();
             let loaded = NebulaAssets.load(path).unwrap().unwrap();
             assert_eq!(loaded.as_ref(), source, "compressed icon is stale: {path}");

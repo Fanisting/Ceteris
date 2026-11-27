@@ -294,7 +294,7 @@ fn env_inner(options: EnvOptions) -> Result<(), Box<dyn Error>> {
             "bin_dir": std::env::var(crate::agent_env::BIN_DIR_ENV).ok(),
             // 远端 pane 不得取用本地上下文，控制面对它也不适用。明说比让调用方
             // 从一堆 `null` 里反推更省事。
-            "remote": std::env::var("NEBULA_PANE_REMOTE").is_ok(),
+            "remote": std::env::var("CETERIS_PANE_REMOTE").is_ok(),
             "runtime": runtime,
             // 控制面没通时不要再发第二次请求——那只会让一条探测命令白等两个
             // 超时，而答案早就写在 `runtime` 段里了。
@@ -440,7 +440,7 @@ fn command_catalog() -> Value {
         {
             "command": "pebrel agent delegate <agent> <task>",
             "purpose": "Delegate one task and automatically route the target Agent's final answer \
-                        back to the calling Agent pane. Requires NEBULA_PANE_ID and a stable \
+                        back to the calling Agent pane. Requires CETERIS_PANE_ID and a stable \
                         caller session identity.",
             "example": "pebrel agent delegate codex \"review the vc skill and report the result\"",
         },
@@ -666,7 +666,7 @@ fn agent_delegate(options: AgentDelegateOptions) -> Result<(), Box<dyn Error>> {
         .ok_or_else(|| {
             CliError::new(
                 "runtime_unavailable",
-                "agent delegation must be started inside a local Pebrel Agent pane with NEBULA_PANE_ID",
+                "agent delegation must be started inside a local Ceteris Agent pane with CETERIS_PANE_ID",
             )
         })?;
     let response = request_once(

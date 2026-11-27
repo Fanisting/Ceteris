@@ -1,4 +1,4 @@
-//! The ceteris-tabs tools: names, input schemas, and how each call maps onto `tabctl.*`
+//! The ceteris-next-tabs tools: names, input schemas, and how each call maps onto `tabctl.*`
 //! runtime methods and back into the text the agent reads.
 //!
 //! Names, parameters and result texts match the Electron plugin 0.4.1

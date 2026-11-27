@@ -8,7 +8,7 @@ use serde_json::{Value, json};
 
 use super::extended::{command_for, owns_command};
 
-const GROUP: &str = "pebrel";
+const GROUP: &str = "ceteris";
 
 /// Antigravity event and helper event. The payload carries no event name, so each command
 /// passes it as an argument. Tool events are left out: 1.2.7 was observed ignoring them.
@@ -116,7 +116,7 @@ pub(super) fn current(raw: &str, helper: &str) -> io::Result<bool> {
 
 pub(super) fn apply_at(path: &Path, helper: &str, enabled: bool) -> io::Result<()> {
     if enabled && helper.is_empty() {
-        return Err(io::Error::other("The Pebrel hook helper is missing from this installation."));
+        return Err(io::Error::other("The Ceteris hook helper is missing from this installation."));
     }
     if !enabled && !path.exists() {
         return Ok(());
@@ -139,7 +139,7 @@ pub(super) fn apply_at(path: &Path, helper: &str, enabled: bool) -> io::Result<(
 mod tests {
     use super::*;
 
-    const HELPER: &str = "C:/Program Files/用户's Tools/pebrel-hook.exe";
+    const HELPER: &str = "C:/Program Files/用户's Tools/ceteris-hook.exe";
 
     #[test]
     fn owns_one_named_group_and_preserves_everything_else() {
@@ -149,17 +149,17 @@ mod tests {
         let original =
             r#"{"lint":{"enabled":true,"Stop":[{"type":"command","command":"foreign"}]},"note":1}"#;
         std::fs::write(&path, original).unwrap();
-        apply_at(&path, "C:/old/nebula-hook.exe", true).unwrap();
+        apply_at(&path, "C:/old/ceteris-hook.exe", true).unwrap();
         assert!(installed_at(&path).unwrap());
         assert!(!current(&std::fs::read_to_string(&path).unwrap(), HELPER).unwrap());
         apply_at(&path, HELPER, true).unwrap();
         let installed = std::fs::read_to_string(&path).unwrap();
         assert!(current(&installed, HELPER).unwrap());
         let parsed: Value = serde_json::from_str(&installed).unwrap();
-        assert_eq!(parsed["pebrel"]["enabled"], true);
-        assert_eq!(parsed["pebrel"]["Stop"][0]["command"], command(HELPER, "done"));
+        assert_eq!(parsed["ceteris"]["enabled"], true);
+        assert_eq!(parsed["ceteris"]["Stop"][0]["command"], command(HELPER, "done"));
         assert_eq!(
-            parsed["pebrel"]["PreInvocation"][0]["command"],
+            parsed["ceteris"]["PreInvocation"][0]["command"],
             command(HELPER, "tool-complete")
         );
         assert_eq!(parsed["lint"]["Stop"][0]["command"], "foreign");
@@ -183,12 +183,12 @@ mod tests {
             json!({"enabled": true, "Stop": [{"type": "command", "command": "foreign"}]}),
             json!({"Stop": [{"command": mine}, {"command": "foreign"}]}),
         ] {
-            let raw = json!({"pebrel": group}).to_string();
+            let raw = json!({"ceteris": group}).to_string();
             std::fs::write(&path, &raw).unwrap();
             assert!(apply_at(&path, HELPER, true).is_err());
             assert_eq!(std::fs::read_to_string(&path).unwrap(), raw);
         }
-        let foreign = r#"{"pebrel":{"Stop":[{"command":"foreign"}]}}"#;
+        let foreign = r#"{"ceteris":{"Stop":[{"command":"foreign"}]}}"#;
         std::fs::write(&path, foreign).unwrap();
         apply_at(&path, "", false).unwrap();
         assert_eq!(std::fs::read_to_string(&path).unwrap(), foreign);

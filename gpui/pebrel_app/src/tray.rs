@@ -198,7 +198,7 @@ mod win {
             TranslateMessage, WNDCLASSW, WS_OVERLAPPED,
         };
 
-        let class_name = wide("NebulaTrayWindow");
+        let class_name = wide("CeterisTrayWindow");
         // SAFETY: 类名/实例句柄在调用期间有效；重复注册返回 0 也无妨——
         // 单进程只会走到这里一次（THREAD_STARTED 闸）。
         unsafe {
@@ -221,7 +221,7 @@ mod win {
             let hwnd = CreateWindowExW(
                 0,
                 class_name.as_ptr(),
-                wide("Nebula Tray").as_ptr(),
+                wide("Ceteris Tray").as_ptr(),
                 WS_OVERLAPPED,
                 CW_USEDEFAULT,
                 CW_USEDEFAULT,

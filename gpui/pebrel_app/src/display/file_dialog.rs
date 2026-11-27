@@ -50,7 +50,7 @@ const PRIVATE_KEY_FILTERS: &[FileFilter] = &[
 ];
 const WORKSPACE_FILTERS: &[FileFilter] = &[
     FileFilter {
-        name: "Pebrel workspaces",
+        name: "Ceteris workspaces",
         extensions: &["json"],
         patterns: &["*.pebrel-workspace.json", "*.nebula-workspace.json", "*.json"],
     },
@@ -58,7 +58,7 @@ const WORKSPACE_FILTERS: &[FileFilter] = &[
 ];
 const BACKUP_FILTERS: &[FileFilter] = &[
     FileFilter {
-        name: "Pebrel encrypted backups",
+        name: "Ceteris encrypted backups",
         // 改名前导出的 `.nebula-backup` 仍可恢复。
         extensions: &["pebrel-backup", "nebula-backup"],
         patterns: &["*.pebrel-backup", "*.nebula-backup"],
@@ -213,12 +213,12 @@ pub(super) fn pick_workspace_file(owner: &Window) -> Option<PathBuf> {
 
 #[cfg(feature = "legacy-shell")]
 pub(super) fn save_backup_file(owner: &Window) -> Option<PathBuf> {
-    platform::save_file(owner, "导出 Pebrel 备份", BACKUP_FILTERS, "pebrel-backup.pebrel-backup")
+    platform::save_file(owner, "导出 Ceteris 备份", BACKUP_FILTERS, "pebrel-backup.pebrel-backup")
 }
 
 #[cfg(feature = "legacy-shell")]
 pub(super) fn pick_backup_file(owner: &Window) -> Option<PathBuf> {
-    platform::pick_file(owner, "恢复 Pebrel 备份", BACKUP_FILTERS)
+    platform::pick_file(owner, "恢复 Ceteris 备份", BACKUP_FILTERS)
 }
 
 #[cfg(test)]

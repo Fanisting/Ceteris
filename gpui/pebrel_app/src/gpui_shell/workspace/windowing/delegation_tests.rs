@@ -41,7 +41,7 @@ impl TestAgent {
             Ingress::Native => String::new(),
         };
         // The authenticated receiving PTY must override this claimed pane.
-        format!("nebula-hook/1 source={source} pane=999999{process}{contract}\n{payload}")
+        format!("ceteris-hook/1 source={source} pane=999999{process}{contract}\n{payload}")
             .into_bytes()
     }
 

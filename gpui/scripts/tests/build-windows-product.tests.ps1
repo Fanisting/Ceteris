@@ -20,7 +20,7 @@ try {
         if ($arguments[$i] -eq '--bin') { $binaries += $arguments[$i + 1] }
     }
     if (($packages -join ',') -ne 'pebrel,pebrel_hook,ceteris_mcp') { throw 'Unexpected package selection' }
-    if (($binaries -join ',') -ne 'pebrel,pebrel-cli,pebrel-hook,ceteris-mcp') { throw 'Unexpected product binaries' }
+    if (($binaries -join ',') -ne 'ceteris,ceteris-cli,ceteris-hook,ceteris-mcp') { throw 'Unexpected product binaries' }
     foreach ($required in @('--locked', '--release', '--features', 'pebrel/gpui-shell')) {
         if ($required -notin $arguments) { throw "Missing product build argument: $required" }
     }

@@ -22,7 +22,7 @@ async function bridge() {
   const ctx = { cwd: "/project", sessionManager: { getSessionId: () => "session-1" } };
   await runInNewContext(`${code}\nregister(pi);`, {
     pi: { on: (name, handler) => handlers.set(name, handler) },
-    process: { pid: 42, env: { PEBREL_HOOK_EXE: "fake-helper" } },
+    process: { pid: 42, env: { CETERIS_HOOK_EXE: "fake-helper" } },
     openSync, readSync, closeSync, randomUUID, Buffer,
     loadPiModule: async () => ({ VERSION: "0.85.1" }),
     spawn: (_exe, args) => {

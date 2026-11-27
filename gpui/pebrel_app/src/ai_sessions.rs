@@ -156,7 +156,7 @@ struct RegistrySession {
 
 fn registry_path() -> PathBuf {
     static PATH: std::sync::OnceLock<PathBuf> = std::sync::OnceLock::new();
-    PATH.get_or_init(|| crate::platform::dirs::adopted_data_entry("ai_sessions.json")).clone()
+    PATH.get_or_init(|| crate::platform::dirs::data_entry("ai_sessions.json")).clone()
 }
 
 /// Upsert one hook-reported identity. The registry stores no transcript or

@@ -10,7 +10,7 @@ fn snapshot() -> Snapshot {
         "pi",
         "manifest",
         "disabled",
-        "pebrel-hook",
+        "ceteris-hook",
         "bridge.py",
         "remote_tmux.py",
         "shell.py",
@@ -154,17 +154,17 @@ fn transport_requests_are_framed_and_bootstrap_keeps_token_out_of_assets() {
     assert!(command.contains("'\\''user/shell.py'"));
     let plan = snapshot.plan(Action::Install).unwrap().unwrap();
     assert!(!serde_json::to_string(&plan).unwrap().contains(token));
-    assert!(response("banner\nPEBREL_INTEGRATION={\"version\":1,\"applied\":true}\n").is_ok());
-    assert!(response("PEBREL_INTEGRATION={\"version\":1,\"error\":\"ValueError\"}\n").is_err());
+    assert!(response("banner\nCETERIS_INTEGRATION={\"version\":1,\"applied\":true}\n").is_ok());
+    assert!(response("CETERIS_INTEGRATION={\"version\":1,\"error\":\"ValueError\"}\n").is_err());
 }
 
 /// Cross-language acceptance driver: the supplied snapshot must come from an
 /// isolated SSH test account. It exports production plans, not a second policy.
 #[test]
-#[ignore = "requires PEBREL_SSH_ACCEPTANCE_DIR with an isolated snapshot.json"]
+#[ignore = "requires CETERIS_SSH_ACCEPTANCE_DIR with an isolated snapshot.json"]
 fn export_isolated_ssh_acceptance_plan() {
     let directory =
-        std::path::PathBuf::from(std::env::var_os("PEBREL_SSH_ACCEPTANCE_DIR").unwrap());
+        std::path::PathBuf::from(std::env::var_os("CETERIS_SSH_ACCEPTANCE_DIR").unwrap());
     let mut snapshot: Snapshot =
         serde_json::from_str(&std::fs::read_to_string(directory.join("snapshot.json")).unwrap())
             .unwrap();
@@ -222,7 +222,7 @@ fn wsl_replaces_the_legacy_windows_helper_without_chaining_a_dead_executable() {
     put(
         &mut snapshot,
         "codex_config",
-        "notify = ['D:/Program Files/Nebula Terminal/runtime/nebula-hook.exe', 'codex']\n",
+        "notify = ['D:/Program Files/Nebula Terminal/runtime/ceteris-hook.exe', 'codex']\n",
     );
     let edits = snapshot.plan(Action::Install).unwrap().unwrap();
     apply(&mut snapshot, edits);

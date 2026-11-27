@@ -417,7 +417,7 @@ fn initialize_negotiates_the_protocol_and_reports_instructions() {
     )
     .unwrap();
     assert_eq!(reply["result"]["protocolVersion"], "2025-03-26");
-    assert_eq!(reply["result"]["serverInfo"]["name"], "ceteris-tabs");
+    assert_eq!(reply["result"]["serverInfo"]["name"], "ceteris-next-tabs");
     assert_eq!(reply["result"]["instructions"], "Not in a Ceteris tab; no tools.");
     let unknown = now_reply(
         &outside,

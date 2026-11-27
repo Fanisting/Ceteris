@@ -16,30 +16,29 @@ if ((Test-Path -LiteralPath $OutputDirectory) -and (Get-ChildItem -LiteralPath $
 }
 New-Item -ItemType Directory -Force -Path $OutputDirectory | Out-Null
 $OutputDirectory = (Resolve-Path -LiteralPath $OutputDirectory).Path
-$env:PEBREL_COMPLETION_QA_DIR = $OutputDirectory
-$env:PEBREL_CONFIG_DIR = Join-Path $OutputDirectory 'config'
-$env:NEBULA_CONFIG_DIR = $env:PEBREL_CONFIG_DIR
+$env:CETERIS_COMPLETION_QA_DIR = $OutputDirectory
+$env:CETERIS_CONFIG_DIR = Join-Path $OutputDirectory 'config'
 Remove-Item Env:PSModulePath -ErrorAction SilentlyContinue
-if ($PowerShellProgram) { $env:PEBREL_COMPLETION_QA_PWSH = (Resolve-Path -LiteralPath $PowerShellProgram).Path.Replace('\', '/') }
-else { Remove-Item Env:PEBREL_COMPLETION_QA_PWSH -ErrorAction SilentlyContinue }
+if ($PowerShellProgram) { $env:CETERIS_COMPLETION_QA_PWSH = (Resolve-Path -LiteralPath $PowerShellProgram).Path.Replace('\', '/') }
+else { Remove-Item Env:CETERIS_COMPLETION_QA_PWSH -ErrorAction SilentlyContinue }
 if ($Prediction) {
     if (-not $PowerShellProgram) { throw 'Prediction acceptance requires a supplied PowerShell 7 executable' }
-    $env:PEBREL_COMPLETION_QA_PREDICTION = '1'
-} else { Remove-Item Env:PEBREL_COMPLETION_QA_PREDICTION -ErrorAction SilentlyContinue }
-New-Item -ItemType Directory -Force -Path $env:PEBREL_CONFIG_DIR | Out-Null
+    $env:CETERIS_COMPLETION_QA_PREDICTION = '1'
+} else { Remove-Item Env:CETERIS_COMPLETION_QA_PREDICTION -ErrorAction SilentlyContinue }
+New-Item -ItemType Directory -Force -Path $env:CETERIS_CONFIG_DIR | Out-Null
 if ($Case -eq 'remote') {
     if (-not $RemoteFixture) { throw 'Remote acceptance requires an owned WSL/SSH fixture' }
     if ($PowerShellProgram -or $Prediction) { throw 'Remote acceptance uses the fixture shell' }
-    $env:PEBREL_COMPLETION_QA_REMOTE_FIXTURE = (Resolve-Path -LiteralPath $RemoteFixture).Path
-    $fixture = Get-Content -LiteralPath $env:PEBREL_COMPLETION_QA_REMOTE_FIXTURE -Raw | ConvertFrom-Json
+    $env:CETERIS_COMPLETION_QA_REMOTE_FIXTURE = (Resolve-Path -LiteralPath $RemoteFixture).Path
+    $fixture = Get-Content -LiteralPath $env:CETERIS_COMPLETION_QA_REMOTE_FIXTURE -Raw | ConvertFrom-Json
     if ($fixture.route -notin @('wsl', 'ssh')) { throw 'Remote fixture route must be wsl or ssh' }
     if ($fixture.route -eq 'wsl') {
         # Only this fresh QA config disables hook installation into the guest home.
-        Set-Content -LiteralPath (Join-Path $env:PEBREL_CONFIG_DIR 'pebrel_settings.txt') -Value 'ai_hooks=0' -Encoding utf8
+        Set-Content -LiteralPath (Join-Path $env:CETERIS_CONFIG_DIR 'pebrel_settings.txt') -Value 'ai_hooks=0' -Encoding utf8
         $env:HISTFILE = $fixture.cwd.TrimEnd('/') + '/.qa-shell-history'
         $env:WSLENV = (@($env:WSLENV, 'HISTFILE/u') | Where-Object { $_ }) -join ':'
     }
-} else { Remove-Item Env:PEBREL_COMPLETION_QA_REMOTE_FIXTURE -ErrorAction SilentlyContinue }
+} else { Remove-Item Env:CETERIS_COMPLETION_QA_REMOTE_FIXTURE -ErrorAction SilentlyContinue }
 $executable = Join-Path $OutputDirectory 'pebrel-test.exe'
 # The owned copy prevents concurrent builds from linking over a running test image.
 Copy-Item -LiteralPath $TestBinary -Destination $executable

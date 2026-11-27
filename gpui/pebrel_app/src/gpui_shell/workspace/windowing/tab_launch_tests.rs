@@ -376,12 +376,8 @@ fn elevated_directory_handover_uses_the_imported_default_profile(cx: &mut TestAp
             crate::gpui_shell::config::Settings::load(pebrel_settings::ThemeName::Nord);
         settings.shell_id = Some(format!("profile:pwsh|{}", profile.id));
         cx.set_global(settings);
-        let (dispatch, reply) = Dispatch::new(Request {
-            cwd: Some(root.clone()),
-            command: None,
-            shell_id: None,
-            update_restore: None,
-        });
+        let (dispatch, reply) =
+            Dispatch::new(Request { cwd: Some(root.clone()), command: None, shell_id: None });
         dispatch_shell_events(vec![GpuiShellEvent::ElevatedLaunch(dispatch)], cx);
         reply.try_recv().unwrap().unwrap();
         let workspace = workspace.read(cx);

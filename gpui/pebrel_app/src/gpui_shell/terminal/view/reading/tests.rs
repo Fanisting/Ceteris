@@ -8,19 +8,19 @@ use std::sync::mpsc::Receiver;
 mod output_hover;
 
 #[test]
-#[ignore = "requires a native desktop and isolated PEBREL_READING_QA_DIR/config and source"]
+#[ignore = "requires a native desktop and isolated CETERIS_READING_QA_DIR/config and source"]
 fn native_result_desktop_visual_review() {
     use pebrel_terminal::inline_content::Packet;
     use std::{path::PathBuf, time::Duration};
 
-    let output = PathBuf::from(std::env::var_os("PEBREL_READING_QA_DIR").expect("QA output"));
+    let output = PathBuf::from(std::env::var_os("CETERIS_READING_QA_DIR").expect("QA output"));
     assert!(output.is_absolute());
     assert_eq!(
-        std::env::var_os("PEBREL_CONFIG_DIR").map(PathBuf::from),
+        std::env::var_os("CETERIS_CONFIG_DIR").map(PathBuf::from),
         Some(output.join("config"))
     );
     assert!(!output.join("ready.json").exists(), "use a fresh isolated fixture");
-    let mime = std::env::var("PEBREL_READING_QA_MIME").expect("fixture MIME");
+    let mime = std::env::var("CETERIS_READING_QA_MIME").expect("fixture MIME");
     assert!(matches!(mime.as_str(), "application/json" | "text/markdown"));
     let source = std::fs::read_to_string(output.join("source")).unwrap();
     let wire = format!(

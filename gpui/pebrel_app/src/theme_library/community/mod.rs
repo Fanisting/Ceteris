@@ -16,9 +16,7 @@ pub(crate) use transfer::install_file;
 pub(crate) use transfer::{Error, fetch_catalog, fetch_preview, install};
 
 /// Provenance name written into install receipts.
-pub(crate) const CATALOG: &str = "pebrel-community/themes";
-pub(crate) const CATALOG_URL: &str =
-    "https://raw.githubusercontent.com/pebrel-community/themes/main/catalog/index.json";
+pub(crate) const CATALOG: &str = "ceteris-community/themes";
 /// Same as the community repository's `policy.json`.
 const MAX_CATALOG_BYTES: u64 = 1024 * 1024;
 const MAX_CATALOG_ENTRIES: usize = 1000;

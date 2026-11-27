@@ -4,12 +4,12 @@
 use super::*;
 
 #[test]
-#[ignore = "requires a desktop, PEBREL_I18N_QA_DIR, isolated PEBREL_CONFIG_DIR and UI verification"]
+#[ignore = "requires a desktop, CETERIS_I18N_QA_DIR, isolated CETERIS_CONFIG_DIR and UI verification"]
 fn native_merge_localization() {
-    let output = PathBuf::from(std::env::var_os("PEBREL_I18N_QA_DIR").unwrap());
+    let output = PathBuf::from(std::env::var_os("CETERIS_I18N_QA_DIR").unwrap());
     assert_eq!(std::env::current_dir().unwrap(), output);
     assert_eq!(
-        std::env::var_os("PEBREL_CONFIG_DIR").map(PathBuf::from),
+        std::env::var_os("CETERIS_CONFIG_DIR").map(PathBuf::from),
         Some(output.join("config")),
     );
     assert!(!output.join("ready").exists(), "use a fresh QA directory");

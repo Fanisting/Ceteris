@@ -10,7 +10,7 @@ fn hook(session: &str, name: &str, sequence: u64) -> AiHookEvent {
         "session_id": session,
         "bridge_sequence": sequence,
     });
-    let wire = format!("nebula-hook/1 source=claude pane=42\n{payload}");
+    let wire = format!("ceteris-hook/1 source=claude pane=42\n{payload}");
     crate::ai_hook::parse_remote_envelope(wire.as_bytes(), Some(42)).unwrap()
 }
 
@@ -22,7 +22,7 @@ fn remote_hook(session: &str, name: &str, process: &str, sequence: u64) -> AiHoo
         "session_id": session,
         "bridge_sequence": sequence,
     });
-    let wire = format!("nebula-hook/1 source=claude process={process}\n{payload}");
+    let wire = format!("ceteris-hook/1 source=claude process={process}\n{payload}");
     crate::ai_hook::parse_remote_envelope(wire.as_bytes(), None).unwrap()
 }
 
@@ -63,7 +63,7 @@ fn runtime_attention_details_track_hook_requests_and_disappear_after_resolution(
             let mut payload = payload;
             payload["session_id"] = "runtime-attention-details".into();
             payload["bridge_sequence"] = ((index + 1) as u64).into();
-            let wire = format!("nebula-hook/1 source=claude pane=42\n{payload}");
+            let wire = format!("ceteris-hook/1 source=claude pane=42\n{payload}");
             let event = crate::ai_hook::parse_remote_envelope(wire.as_bytes(), Some(42)).unwrap();
             assert!(view.handle_ai_hook(&event, cx));
             assert_eq!(view.runtime_task_state(), RuntimeTaskState::Attention);
@@ -90,7 +90,7 @@ fn pi_redraw_anchor_follows_accepted_hook_and_command_lifecycle(cx: &mut TestApp
     view.update(window, |view, cx| {
         let event = |kind: &str, seq: u64| {
             crate::ai_hook::parse_remote_envelope(
-                format!("nebula-hook/1 source=pi pane=42\n{{\"kind\":\"{kind}\",\"session_id\":\"redraw-policy\",\"bridge_sequence\":{seq}}}").as_bytes(),
+                format!("ceteris-hook/1 source=pi pane=42\n{{\"kind\":\"{kind}\",\"session_id\":\"redraw-policy\",\"bridge_sequence\":{seq}}}").as_bytes(),
                 Some(42),
             ).unwrap()
         };
@@ -246,7 +246,7 @@ fn omp_message_redraw_keeps_its_session_until_the_process_exits(cx: &mut TestApp
     view.update(window, |view, cx| {
         view.session.as_mut().unwrap().shell_pid = 4242;
         view.suggest.suggest_env = crate::display::SuggestEnv::Local;
-        let wire = br#"nebula-hook/1 source=omp pane=42
+        let wire = br#"ceteris-hook/1 source=omp pane=42
 {"kind":"session-start","session_id":"omp-message-redraw"}"#;
         let mut event = crate::ai_hook::parse_remote_envelope(wire, Some(42)).unwrap();
         event.agent_pid = Some(100);
@@ -271,7 +271,7 @@ fn omp_message_redraw_keeps_its_session_until_the_process_exits(cx: &mut TestApp
         assert!(!view.agent_activity.hook_seen());
 
         view.on_command_start(cx);
-        let wire = br#"nebula-hook/1 source=omp pane=42
+        let wire = br#"ceteris-hook/1 source=omp pane=42
 {"kind":"session-start","session_id":"omp-real-error"}"#;
         let next = crate::ai_hook::parse_remote_envelope(wire, Some(42)).unwrap();
         assert!(view.handle_ai_hook(&next, cx));
@@ -645,7 +645,7 @@ fn ignored_idle_notification_does_not_reopen_the_hook_ordering_gate(cx: &mut Tes
     let (view, window, _) = open(cx);
     view.update(window, |view, cx| {
         for name in ["UserPromptSubmit", "Stop", "Notification", "PostToolUse"] {
-            let wire = format!("nebula-hook/1 source=claude\n{{\"hook_event_name\":\"{name}\",\"session_id\":\"idle-notification-order\"}}");
+            let wire = format!("ceteris-hook/1 source=claude\n{{\"hook_event_name\":\"{name}\",\"session_id\":\"idle-notification-order\"}}");
             let Some(event) = crate::ai_hook::parse_remote_envelope(wire.as_bytes(), Some(42))
             else {
                 // An untyped notification is not a waiting signal and never reaches the view.

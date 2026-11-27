@@ -65,7 +65,7 @@ fn first_and_repeated_translation_lookups_allocate_nothing() {
 
 #[test]
 fn translation_lookup_fits_a_small_stack() {
-    const CHILD: &str = "PEBREL_I18N_SMALL_STACK_CHILD";
+    const CHILD: &str = "CETERIS_I18N_SMALL_STACK_CHILD";
     if std::env::var_os(CHILD).is_some() {
         std::thread::Builder::new()
             .stack_size(64 * 1024)

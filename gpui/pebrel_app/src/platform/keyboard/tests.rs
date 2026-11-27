@@ -18,7 +18,7 @@ const FIXTURE: &str = "platform::keyboard::tests::console_reader_fixture";
 
 #[test]
 fn console_reader_fixture() {
-    let Some(directory) = std::env::var_os("PEBREL_TEST_KEYBOARD_READER") else { return };
+    let Some(directory) = std::env::var_os("CETERIS_TEST_KEYBOARD_READER") else { return };
     let directory = Path::new(&directory);
     if let Err(error) = read_console(directory) {
         std::fs::write(directory.join("error"), error.to_string()).unwrap();
@@ -31,7 +31,7 @@ fn read_console(directory: &Path) -> io::Result<()> {
     // pseudoconsole; attaching here affects this isolated fixture process only.
     unsafe { AttachConsole(ATTACH_PARENT_PROCESS) };
     let input = unsafe { GetStdHandle(STD_INPUT_HANDLE) };
-    let native = std::env::var("PEBREL_TEST_KEYBOARD_MODE").unwrap() == "native";
+    let native = std::env::var("CETERIS_TEST_KEYBOARD_MODE").unwrap() == "native";
     let mode = if native { 0 } else { ENABLE_VIRTUAL_TERMINAL_INPUT };
     if unsafe { SetConsoleMode(input, mode) } == 0 {
         return Err(io::Error::last_os_error());
@@ -188,8 +188,8 @@ fn modified_enter_reaches_native_and_byte_readers_through_conpty() {
                 )],
             )),
             env: HashMap::from([
-                ("PEBREL_TEST_KEYBOARD_READER".into(), directory.path().to_string_lossy().into()),
-                ("PEBREL_TEST_KEYBOARD_MODE".into(), reader.into()),
+                ("CETERIS_TEST_KEYBOARD_READER".into(), directory.path().to_string_lossy().into()),
+                ("CETERIS_TEST_KEYBOARD_MODE".into(), reader.into()),
             ]),
             ..Default::default()
         };

@@ -217,11 +217,11 @@ fn git_bash_wrapped_input_can_be_fully_erased_in_byte_and_utf8_locales() {
             let mut environment = HashMap::from([
                 ("LC_ALL".into(), locale.into()),
                 ("TERM".into(), "xterm-256color".into()),
-                ("NEBULA_BASHRC_SOURCED".into(), "1".into()),
+                ("CETERIS_BASHRC_SOURCED".into(), "1".into()),
                 ("INPUTRC".into(), "/dev/null".into()),
                 ("HISTFILE".into(), "/dev/null".into()),
             ]);
-            for key in ["PEBREL_CONFIG_DIR", "NEBULA_CONFIG_DIR"] {
+            for key in ["CETERIS_CONFIG_DIR"] {
                 environment.insert(key.into(), directory.to_string_lossy().into_owned());
             }
             let options = tty::Options {
@@ -320,7 +320,7 @@ fn git_bash_wrapped_input_can_be_fully_erased_in_byte_and_utf8_locales() {
 #[test]
 fn prompt_width_tracks_locale_changes_without_overriding_user_configuration() {
     super::run_bash_integration_case(
-        "NEBULA_BASHRC_SOURCED=1\nHOME=/__pebrel_missing_home__\nPROMPT_COMMAND=",
+        "CETERIS_BASHRC_SOURCED=1\nHOME=/__pebrel_missing_home__\nPROMPT_COMMAND=",
         r#"
 for mode in 0 1; do
     __nebula_setting() { printf '%s' "$mode"; }

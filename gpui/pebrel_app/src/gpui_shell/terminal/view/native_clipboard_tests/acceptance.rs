@@ -98,7 +98,7 @@ async fn paste(
     cx.update_window(window, |_, window, cx| {
         cx.write_to_clipboard(ClipboardItem::new_string(text.into()));
         view.update(cx, |view, cx| {
-            if std::env::var("PEBREL_NATIVE_CLIPBOARD_VT").as_deref() == Ok("1") {
+            if std::env::var("CETERIS_NATIVE_CLIPBOARD_VT").as_deref() == Ok("1") {
                 // Exercise ConPTY's translated VT-key path on the same native shell.
                 feed(view, b"\x1b[?9001l");
             }
@@ -183,7 +183,7 @@ async fn run_cases(
         return Err("later pastes executed implicitly".into());
     }
 
-    if std::env::var("PEBREL_NATIVE_CLIPBOARD_CAPTURE").as_deref() == Ok("1") {
+    if std::env::var("CETERIS_NATIVE_CLIPBOARD_CAPTURE").as_deref() == Ok("1") {
         std::fs::write(output.join("capture-ready"), std::process::id().to_string())
             .map_err(|error| error.to_string())?;
         for _ in 0..1000 {
@@ -210,22 +210,22 @@ async fn run_cases(
 }
 
 #[test]
-#[ignore = "requires Windows desktop and fresh PEBREL_NATIVE_CLIPBOARD_QA_DIR/config"]
+#[ignore = "requires Windows desktop and fresh CETERIS_NATIVE_CLIPBOARD_QA_DIR/config"]
 fn native_clipboard_shell_end_to_end() {
     assert!(
         crate::platform::CAPABILITIES.native_shell_clipboard,
         "requires a supported native shell editor"
     );
-    let output = PathBuf::from(std::env::var_os("PEBREL_NATIVE_CLIPBOARD_QA_DIR").unwrap());
+    let output = PathBuf::from(std::env::var_os("CETERIS_NATIVE_CLIPBOARD_QA_DIR").unwrap());
     assert!(output.is_absolute());
     assert_eq!(
-        std::env::var_os("PEBREL_CONFIG_DIR").map(PathBuf::from),
+        std::env::var_os("CETERIS_CONFIG_DIR").map(PathBuf::from),
         Some(output.join("config"))
     );
     assert!(!output.join("result.json").exists(), "use a fresh fixture directory");
     std::fs::create_dir_all(output.join("config")).unwrap();
     let program =
-        std::env::var("PEBREL_TEST_POWERSHELL").unwrap_or_else(|_| "powershell.exe".into());
+        std::env::var("CETERIS_TEST_POWERSHELL").unwrap_or_else(|_| "powershell.exe".into());
     let shell = crate::platform::shell::native_clipboard_qa_shell(program.clone(), &output);
     let result = Arc::new(Mutex::new(None));
     let after = result.clone();
@@ -251,7 +251,7 @@ fn native_clipboard_shell_end_to_end() {
                         ..Default::default()
                     },
                     |window, cx| {
-                        window.set_window_title("Pebrel native multiline paste acceptance");
+                        window.set_window_title("Ceteris native multiline paste acceptance");
                         let view = cx.new(|cx| {
                             TerminalView::new(
                                 9567,

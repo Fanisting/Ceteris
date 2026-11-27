@@ -1,4 +1,4 @@
-//! ceteris-mcp: the native side of the ceteris-tabs Claude Code plugin and Codex MCP server
+//! ceteris-mcp: the native side of the ceteris-next-tabs Claude Code plugin and Codex MCP server
 //! for the Ceteris GPUI build, which has no Node.js to run the Electron plugin's scripts.
 //!
 //! ```text

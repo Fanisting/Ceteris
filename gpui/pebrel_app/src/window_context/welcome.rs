@@ -37,7 +37,7 @@ fn nebula_fastfetch_text(narrow: bool) -> String {
         .ok()
         .map(|path| path.display().to_string())
         .unwrap_or_else(|| ".".to_owned());
-    let art = super::nebula_fetch_art::NEBULA_STAR_ART;
+    let art = super::nebula_fetch_art::CETERIS_STAR_ART;
     let info = [
         format!("{white}Welcome to {green}{}{white},{reset}", crate::brand::NAME),
         format!(
@@ -286,7 +286,7 @@ mod tests {
                     assert_eq!(stdout, "FASTFETCH\n");
                 } else {
                     assert!(
-                        stdout.contains("Pebrel") && stdout.contains("FALLBACK"),
+                        stdout.contains("Ceteris") && stdout.contains("FALLBACK"),
                         "{shell}: {stdout:?}"
                     );
                 }

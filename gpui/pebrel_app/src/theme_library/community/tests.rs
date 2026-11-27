@@ -187,7 +187,7 @@ fn catalog_requests_go_through_the_proxy_and_report_http_and_size_failures() {
     assert!(matches!(catalog_with(&agent, url), Err(Error::TooLarge)));
     let requests = server.finish();
     assert!(requests[0].0.starts_with("CONNECT catalog.community.invalid:80 "));
-    assert!(requests[0].1.to_ascii_lowercase().contains("user-agent: pebrel-community"));
+    assert!(requests[0].1.to_ascii_lowercase().contains("user-agent: ceteris-community"));
 }
 
 #[test]

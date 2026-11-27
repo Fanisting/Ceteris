@@ -18,14 +18,14 @@ struct Fixture {
 #[test]
 #[ignore = "requires an isolated native desktop and an owned real WSL/SSH fixture"]
 fn remote_editor_completion_native_shell_end_to_end() {
-    let output = PathBuf::from(std::env::var_os("PEBREL_COMPLETION_QA_DIR").unwrap());
+    let output = PathBuf::from(std::env::var_os("CETERIS_COMPLETION_QA_DIR").unwrap());
     assert!(output.is_absolute());
     assert_eq!(
-        std::env::var_os("PEBREL_CONFIG_DIR").map(PathBuf::from),
+        std::env::var_os("CETERIS_CONFIG_DIR").map(PathBuf::from),
         Some(output.join("config"))
     );
     assert!(!output.join("result.json").exists(), "use a fresh QA directory");
-    let fixture_path = std::env::var_os("PEBREL_COMPLETION_QA_REMOTE_FIXTURE").unwrap();
+    let fixture_path = std::env::var_os("CETERIS_COMPLETION_QA_REMOTE_FIXTURE").unwrap();
     let fixture: Fixture = serde_json::from_slice(&std::fs::read(fixture_path).unwrap()).unwrap();
     let launch = match fixture.route.as_str() {
         "wsl" => TerminalLaunch::Local {

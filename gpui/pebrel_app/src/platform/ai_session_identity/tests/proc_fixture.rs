@@ -28,8 +28,7 @@ fn check(snapshot: &Snapshot, expected: &Expected<'_>) -> Result<(), &'static st
         return Err("comm is not a Codex fixture process name");
     }
     for (key, value) in [
-        (b"PEBREL_PANE_ID".as_slice(), expected.pane.as_bytes()),
-        (b"NEBULA_PANE_ID".as_slice(), expected.pane.as_bytes()),
+        (b"CETERIS_PANE_ID".as_slice(), expected.pane.as_bytes()),
         (crate::agent_env::PROCESS_ENV.as_bytes(), expected.instance.as_bytes()),
         (b"HOME".as_slice(), expected.home.as_os_str().as_bytes()),
     ] {
@@ -125,11 +124,9 @@ pub(super) fn wait_for_child(
 }
 
 fn environment(pane: &str, instance: &str, home: &Path, codex_home: Option<&Path>) -> Vec<u8> {
-    let mut bytes = format!(
-        "PEBREL_PANE_ID={pane}\0NEBULA_PANE_ID={pane}\0{}={instance}\0HOME=",
-        crate::agent_env::PROCESS_ENV
-    )
-    .into_bytes();
+    let mut bytes =
+        format!("CETERIS_PANE_ID={pane}\0{}={instance}\0HOME=", crate::agent_env::PROCESS_ENV)
+            .into_bytes();
     bytes.extend_from_slice(home.as_os_str().as_bytes());
     bytes.push(0);
     if let Some(codex_home) = codex_home {

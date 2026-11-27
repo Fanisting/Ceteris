@@ -129,7 +129,7 @@ fn real_http_path_accepts_only_a_complete_result_and_never_follows_redirects() {
 #[ignore = "requires a private evaluation directory and an explicitly authorized model request"]
 fn live_empty_prompt_voice_evaluation() {
     let root = std::path::PathBuf::from(
-        std::env::var_os("PEBREL_PROMPT_EVAL_DIR").expect("evaluation directory"),
+        std::env::var_os("CETERIS_PROMPT_EVAL_DIR").expect("evaluation directory"),
     );
     let config: Value =
         serde_json::from_slice(&std::fs::read(root.join("model-config.json")).unwrap()).unwrap();

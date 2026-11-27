@@ -62,8 +62,8 @@ pub(super) fn load(target: &str) -> io::Result<Option<Vec<u8>>> {
     })
 }
 
-const WEBDAV_ENV: &str = "PEBREL_BACKUP_WEBDAV_PASSWORD";
-const S3_ENV: &str = "PEBREL_BACKUP_S3_SECRET";
+const WEBDAV_ENV: &str = "CETERIS_BACKUP_WEBDAV_PASSWORD";
+const S3_ENV: &str = "CETERIS_BACKUP_S3_SECRET";
 
 #[test]
 fn public_save_and_load_keep_each_protocols_target_username_and_utf8_secret() {
@@ -81,11 +81,15 @@ fn public_save_and_load_keep_each_protocols_target_username_and_utf8_secret() {
             state.writes,
             [
                 (
-                    "Pebrel Backup WebDAV Password".into(),
+                    "CeterisNext Backup WebDAV Password".into(),
                     "dav-user".into(),
                     "口令 dav".as_bytes().into()
                 ),
-                ("Pebrel Backup S3 Secret Key".into(), "access-key".into(), b"s3 secret".to_vec()),
+                (
+                    "CeterisNext Backup S3 Secret Key".into(),
+                    "access-key".into(),
+                    b"s3 secret".to_vec()
+                ),
             ]
         );
         assert_eq!(&state.reads[..2], [WEBDAV_PASSWORD_TARGET, S3_SECRET_TARGET]);
@@ -195,7 +199,7 @@ fn failed_public_saves_propagate_the_error_and_do_not_claim_credentials_exist() 
 }
 
 fn loopback_child(test: &str) -> bool {
-    const CHILD: &str = "PEBREL_BACKUP_CREDENTIAL_LOOPBACK_TEST";
+    const CHILD: &str = "CETERIS_BACKUP_CREDENTIAL_LOOPBACK_TEST";
     if std::env::var(CHILD).as_deref() == Ok(test) {
         return true;
     }

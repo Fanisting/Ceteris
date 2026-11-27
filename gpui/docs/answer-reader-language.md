@@ -42,8 +42,8 @@ Other desktop environments require their own visual acceptance.
 
 The opt-in `native_reader_localization` test opens this fixture. Build the `pebrel`
 test binary with `gpui-test-support`, then run the test with `--ignored`, its full name
-and `--test-threads=1`. Set `PEBREL_READER_QA_DIR` to a fresh QA directory and
-`PEBREL_CONFIG_DIR` to its `config` subdirectory. In that subdirectory,
+and `--test-threads=1`. Set `CETERIS_READER_QA_DIR` to a fresh QA directory and
+`CETERIS_CONFIG_DIR` to its `config` subdirectory. In that subdirectory,
 `pebrel_settings.txt` selects `language=en-US` or `language=zh-CN`.
 After the fixture writes its process id to `ready`, verify the controls and inspect
 the rendered window. Write `verified` and then `capture-complete` in the QA directory

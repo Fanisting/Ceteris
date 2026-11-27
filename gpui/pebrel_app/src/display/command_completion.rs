@@ -8,7 +8,7 @@ use std::path::Path;
 
 /// Cap on ghost-text length so a deeply nested path cannot spill across the
 /// whole row and cover surrounding UI.
-pub(crate) const NEBULA_GHOST_MAX: usize = 96;
+pub(crate) const CETERIS_GHOST_MAX: usize = 96;
 
 /// First word of a committed command line, normalized to a program identity:
 /// lowercase, without path prefix or common Windows launcher extensions.

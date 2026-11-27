@@ -2,8 +2,8 @@
 //!
 //! The app exports these through `pebrel_app/src/agent_env.rs` (pane id) and
 //! `pebrel_app/src/runtime_api/server.rs` (`apply_child_endpoint`: endpoint and port
-//! file). The names are the ones the app sets today. The rebrand renames them in the
-//! app; rename them here in the same commit, since nothing else ties the two together.
+//! file). Keep the names equal to the app's: nothing else ties the two together, so a
+//! rename in the app must change them here in the same commit.
 //!
 //! Do not add fallbacks to other names here: a pane either carries the current names
 //! or it is not a pane of this app.
@@ -11,11 +11,11 @@
 use std::path::PathBuf;
 
 /// The pane the agent runs in. Pane ids are unique within one app process.
-pub const PANE_ENV: &str = "PEBREL_PANE_ID";
+pub const PANE_ENV: &str = "CETERIS_PANE_ID";
 /// `resident` (read the port file on every call) or `<port> <token>` (a private instance).
-pub const ENDPOINT_ENV: &str = "PEBREL_RUNTIME_ENDPOINT";
+pub const ENDPOINT_ENV: &str = "CETERIS_RUNTIME_ENDPOINT";
 /// Absolute path of the resident instance's `runtime.port` discovery file.
-pub const PORT_FILE_ENV: &str = "PEBREL_RUNTIME_PORT_FILE";
+pub const PORT_FILE_ENV: &str = "CETERIS_RUNTIME_PORT_FILE";
 
 const RESIDENT: &str = "resident";
 
@@ -50,7 +50,7 @@ impl PaneContext {
         };
         let pane_id = pane.trim().parse::<u64>().map_err(|_| {
             format!(
-                "{PANE_ENV}={pane:?} is not a pane number. The ceteris-tabs plugin does not match \
+                "{PANE_ENV}={pane:?} is not a pane number. The ceteris-next-tabs plugin does not match \
                  this Ceteris; reinstall the plugin that ships with it."
             )
         })?;
@@ -58,7 +58,7 @@ impl PaneContext {
             let file = lookup(PORT_FILE_ENV).ok_or_else(|| {
                 format!(
                     "{ENDPOINT_ENV}=resident but {PORT_FILE_ENV} is not set. This Ceteris is \
-                     older than the ceteris-tabs plugin; update Ceteris or open a new tab."
+                     older than the ceteris-next-tabs plugin; update Ceteris or open a new tab."
                 )
             })?;
             EndpointSource::PortFile(PathBuf::from(file))

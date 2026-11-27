@@ -401,8 +401,7 @@ Files at or near 2000 with no allowance (any growth needs an extraction first): 
 ```powershell
 python scripts/check_architecture.py                  # line budgets + dependency direction (add --base <commit> for ratchet)
 python scripts/check_platform_cfg.py                  # platform cfg budget
-python scripts/check_prohibited_names.py range --base <base> --head <head>
-python -m unittest scripts.tests.test_architecture_budgets scripts.tests.test_architecture_dependencies scripts.tests.test_architecture_governance scripts.tests.test_prohibited_names
+python -m unittest scripts.tests.test_architecture_budgets scripts.tests.test_architecture_dependencies scripts.tests.test_architecture_governance scripts.tests.test_ceteris_branding
 cargo fmt --all -- --check                            # rustfmt.toml in gpui/
 cargo test -p pebrel-settings
 cargo test -p pebrel --test file_line_budget
@@ -414,7 +413,7 @@ cargo test -p pebrel_terminal <filter>
 python scripts/ci_native_tests.py                     # what CI runs: cargo test --locked --workspace --features pebrel/gpui-test-support
 ```
 
-Prohibited names (`scripts/check_prohibited_names.py`): new lines, commit messages and pushed commits must not name other terminal products. The list includes ghostty, wezterm, Windows Terminal, Alacritty, Kitty, Tabby, Warp, Contour, Orca, cmux, iTerm, Hyper, Rio, Termius, Xshell, WindTerm, MobaXterm, SecureCRT, FinalShell, electerm, Extraterm, Royal TS, herdr, kaku, otty, tty7 (word boundary, case insensitive). Existing identifiers such as `kitty_graphics` are old content; do not add new mentions in code, comments, docs or commit messages. Legal attribution lines are exempt.
+Pebrel's prohibited-names check was removed for Ceteris (it enforced Pebrel's own branding policy). `scripts/tests/test_ceteris_branding.py` now guards the Ceteris identity instead: binaries, data dir, env vars, hook pipe and envelope, credentials, and the absence of Pebrel update or sponsor endpoints.
 
 Note on this layout: Pebrel's CI lives in `gpui/.github/` and does not run in the Ceteris repo (GitHub only reads the repo root `.github/`). The scripts take `ROOT` as `gpui/`. The `--base` modes call `git show <commit>:<path>` with paths relative to `gpui/` while git expects repo root paths, so the ratchet mode is unverified here; run the checks without `--base` until the scripts are adapted.
 
@@ -514,3 +513,39 @@ Also conflict prone: `pebrel_app/src/gpui_shell/mod.rs` (`init`, module list), `
 - Rebranding (section 5) touches hundreds of files and every test fixture; do it as one dedicated branch while no other branch is open, or after the first wave merges.
 - `Cargo.lock` conflicts: only one branch adds dependencies at a time; regenerate with `cargo update -p <crate>` rather than hand merging.
 - Keep CHANGELOG edits to the final merge step, or give each branch one bullet appended at the end of its subsection.
+
+---
+
+## 7. Ceteris identity and extension points (state after the foundation commits)
+
+### 7.1 Identity
+
+| What | Ceteris value |
+|---|---|
+| Binaries (crates keep `pebrel_*` names) | `ceteris.exe` (package `pebrel`, `cargo build -p pebrel --bin ceteris --features pebrel/gpui-shell`), `ceteris-cli.exe`, `ceteris-hook.exe` |
+| Data dir | `%APPDATA%\CeterisNext`, override `CETERIS_CONFIG_DIR`. Never `%APPDATA%\Ceteris` (Electron data). No migration from Pebrel or Nebula. File names inside keep the `pebrel_` prefix (`pebrel_settings.txt`, ...) |
+| Env vars | every `PEBREL_*` and `NEBULA_*` became `CETERIS_*` (`CETERIS_PANE_ID`, `CETERIS_CLI`, `CETERIS_BIN_DIR`, `CETERIS_NOTIFY_PIPE`, `CETERIS_HOOK_EXE`, `CETERIS_RUNTIME_ENDPOINT`, `CETERIS_REMOTE_HOOK_TOKEN`, `CETERIS_PROCESS_ID`, `CETERIS_DEBUG_LOG`, ...). No aliases are read. `TERM_PROGRAM=ceteris` |
+| Hook transport | pipe `\\.\pipe\ceteris-notify-<pid>`, envelope header `ceteris-hook/1`; only `ceteris-hook(.exe)` entries count as ours |
+| Agent config entries | opencode `plugins/ceteris.js`, Pi `extensions/ceteris.ts`, Oh My Pi and others `hooks/ceteris.json`, Antigravity group `ceteris`, skill `ceteris-runtime`, markers `*.ceteris-managed`, backups `*.ceteris-bak` / `*.ceteris.bak`, Codex provider ids `ceteris_*`. Pebrel and Nebula files are never adopted, renamed or removed |
+| Credentials | service `CeterisNext`, targets `CeterisNext/SSH/...`, `CeterisNext/AI/...`, `CeterisNext Backup ...`, `CeterisNext Sync ...` |
+| Windows app id | `com.fanisting.ceteris.next` (Electron uses `com.fanisting.ceteris`) |
+| Icon | `pebrel_app/windows/ceteris.ico` (exe), `extra/logo/ceteris-256.png` (window, tray, toast); every `AppIconName` variant renders it |
+| Removed | update check, download, installer handoff and update dialog; sponsor page; community theme catalog fetch (`fetch_catalog` returns `Error::Unavailable`); prohibited-names check |
+
+### 7.2 Where Ceteris features go
+
+Add files, not lines in Pebrel hotspots. Each registry below is the single place a feature registers.
+
+| Need | Put it here |
+|---|---|
+| Domain code (models, persistence, protocols, no GPUI) | `pebrel_app/src/ceteris/<feature>.rs`, declared in `pebrel_app/src/ceteris/mod.rs` |
+| UI code | `pebrel_app/src/gpui_shell/ceteris/<feature>.rs`, declared in `gpui_shell/ceteris/mod.rs` |
+| Settings fields | struct and parsing in `pebrel_settings/src/ceteris/<feature>.rs`; one field in `CeterisSettings`, one line in its `from_raw`, keys in `RESET_KEYS`, kinds in `ui_value_kind` (all in `pebrel_settings/src/ceteris/mod.rs`). Read as `RuntimeSettings::ceteris.<feature>` |
+| Settings rows | append a `RowsFn` to `ROWS` in `gpui_shell/ceteris/settings.rs`; reset markers in its `setting_override`. Rows render on the "Ceteris" settings page (route `ceteris`, `CETERIS_SECTION` = 13), which stays hidden while `ROWS` is empty |
+| Side panel in the right drawer | `pub(crate) const ID: crate::ceteris::PanelId`, a render fn, and a `PanelSpec` appended to `PANELS` in `gpui_shell/ceteris/panels.rs`; open with `NebulaWorkspace::toggle_ceteris_panel(ID, cx)`. The drawer header tabs do not list Ceteris panels yet |
+| Work from another thread onto the UI thread | send `GpuiShellEvent::Ceteris(Box::new(move |cx| ...))`; do not add `GpuiShellEvent` variants |
+| User-visible strings | a top-level `ceteris.<feature>` namespace in `pebrel_app/i18n/en-US.json` and `zh-CN.json` (the `ceteris.settings` object already exists; add siblings) |
+
+Hotspots split by the foundation commits (pure moves): `pebrel_settings/src/lib.rs` tests now in `src/tests.rs` (lib.rs about 1410 lines); `settings_pane.rs` reset markers now in `settings_pane/overrides.rs`; `workspace/windowing.rs` shell event pump now in `windowing/shell_events.rs` and its tests in `windowing/tests.rs` (windowing.rs about 1700 lines).
+
+Running tests: Pebrel's unit tests read and write the real data dir and register the toast AUMID in HKCU when a toast path runs. Always set `CETERIS_CONFIG_DIR` to a temp dir for `cargo test` as well as for app runs.

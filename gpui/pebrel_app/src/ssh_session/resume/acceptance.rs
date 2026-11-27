@@ -45,10 +45,10 @@ async fn target(
 }
 
 #[test]
-#[ignore = "requires PEBREL_SSH_RESUME_FIXTURE with isolated generated keys and server"]
+#[ignore = "requires CETERIS_SSH_RESUME_FIXTURE with isolated generated keys and server"]
 fn isolated_openssh_reconnect_preserves_pooled_pane_targets() {
     let root =
-        PathBuf::from(std::env::var_os("PEBREL_SSH_RESUME_FIXTURE").expect("fixture directory"));
+        PathBuf::from(std::env::var_os("CETERIS_SSH_RESUME_FIXTURE").expect("fixture directory"));
     let read = |name| std::fs::read_to_string(root.join(name)).unwrap().trim().to_owned();
     let port: u16 = read("port").parse().unwrap();
     let user = read("user");
@@ -97,9 +97,9 @@ fn isolated_openssh_reconnect_preserves_pooled_pane_targets() {
             restored.finish().await.unwrap();
             query(&session, &posix(&format!("{} kill-session -t {}", endpoint.command(), quote(&saved.session)))).await.unwrap();
             let (mut fallback, fallback_identity) = open(&session, Some("exec /bin/sh"), Some(&saved)).await;
-            fallback.data_bytes(b"printf 'PEBREL_FALLBACK_READY\\n'\r".to_vec()).await.unwrap();
+            fallback.data_bytes(b"printf 'CETERIS_FALLBACK_READY\\n'\r".to_vec()).await.unwrap();
             let mut output = Vec::new();
-            while !String::from_utf8_lossy(&output).contains("PEBREL_FALLBACK_READY\r\n") {
+            while !String::from_utf8_lossy(&output).contains("CETERIS_FALLBACK_READY\r\n") {
                 if let Some(ChannelMsg::Data { data }) = fallback.wait().await { output.extend_from_slice(&data); }
                 assert!(output.len() < 8192);
             }

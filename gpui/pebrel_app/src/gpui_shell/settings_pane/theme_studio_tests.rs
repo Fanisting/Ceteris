@@ -1252,12 +1252,12 @@ fn theme_picker_foreground_swatches_are_local_until_apply(cx: &mut TestAppContex
 
 /// 仅按需显示真实 GPUI 控件；使用独立配置目录，不启动 PTY 或修改用户配置。
 #[test]
-#[ignore = "manual theme visual review; requires isolated PEBREL_CONFIG_DIR and PEBREL_THEME_QA_DIR"]
+#[ignore = "manual theme visual review; requires isolated CETERIS_CONFIG_DIR and CETERIS_THEME_QA_DIR"]
 fn native_theme_picker_visual_review() {
     use std::{path::PathBuf, time::Duration};
-    let config = PathBuf::from(std::env::var_os("PEBREL_CONFIG_DIR").expect("isolated config"));
-    let output = PathBuf::from(std::env::var_os("PEBREL_THEME_QA_DIR").expect("QA output"));
-    let mode = std::env::var("PEBREL_THEME_QA_MODE").unwrap_or_else(|_| "cards".into());
+    let config = PathBuf::from(std::env::var_os("CETERIS_CONFIG_DIR").expect("isolated config"));
+    let output = PathBuf::from(std::env::var_os("CETERIS_THEME_QA_DIR").expect("QA output"));
+    let mode = std::env::var("CETERIS_THEME_QA_MODE").unwrap_or_else(|_| "cards".into());
     assert!(config.is_absolute() && output.is_absolute());
     assert!(!config.join("pebrel_settings.txt").exists(), "use a fresh isolated config");
     std::fs::create_dir_all(&config).unwrap();

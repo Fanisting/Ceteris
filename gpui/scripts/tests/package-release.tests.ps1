@@ -31,7 +31,7 @@ try {
     }
     $releaseBody = $releaseProfile.Groups['body'].Value
     if ($releaseBody -notmatch '(?m)^debug\s*=\s*0\s*$') {
-        throw 'Release builds must set debug = 0 so DWARF sections do not inflate pebrel.exe'
+        throw 'Release builds must set debug = 0 so DWARF sections do not inflate ceteris.exe'
     }
     if ($releaseBody -notmatch '(?m)^strip\s*=\s*"symbols"\s*$') {
         throw 'Release builds must strip symbols before packaging (size budget: installer <30MB)'
@@ -77,20 +77,20 @@ try {
         'licenses/LICENSE-LUA'
         'licenses/LICENSE-MLUA'
         'licenses/THIRD-PARTY-NOTICES'
-        'pebrel.exe'
+        'ceteris.exe'
         'pebrel.com'
         'runtime/OpenConsole.exe'
         'runtime/conpty.dll'
-        'runtime/pebrel-hook.exe'
+        'runtime/ceteris-hook.exe'
         'ceteris-mcp.exe'
         'extensions/.claude-plugin/marketplace.json'
-        'extensions/ceteris-tabs/.claude-plugin/plugin.json'
-        'extensions/ceteris-tabs/.mcp.json'
-        'extensions/ceteris-tabs/hooks/hooks.json'
-        'extensions/ceteris-tabs/codex-config.toml'
-        'extensions/ceteris-tabs/README.md'
-        'skills/pebrel-runtime/SKILL.md'
-        'skills/pebrel-runtime/agents/openai.yaml'
+        'extensions/ceteris-next-tabs/.claude-plugin/plugin.json'
+        'extensions/ceteris-next-tabs/.mcp.json'
+        'extensions/ceteris-next-tabs/hooks/hooks.json'
+        'extensions/ceteris-next-tabs/codex-config.toml'
+        'extensions/ceteris-next-tabs/README.md'
+        'skills/ceteris-runtime/SKILL.md'
+        'skills/ceteris-runtime/agents/openai.yaml'
     ) | Sort-Object
 
     $difference = @(Compare-Object -ReferenceObject $expected -DifferenceObject $actual)
@@ -99,8 +99,8 @@ try {
     }
 
     $rootFiles = @($actual | Where-Object { -not $_.Contains('/') })
-    if (@(Compare-Object -ReferenceObject @('README.md', 'README.zh-CN.md', 'pebrel.com', 'pebrel.exe') -DifferenceObject $rootFiles).Count -ne 0) {
-        throw "ZIP root must contain the English and Chinese READMEs and pebrel.exe"
+    if (@(Compare-Object -ReferenceObject @('README.md', 'README.zh-CN.md', 'pebrel.com', 'ceteris.exe') -DifferenceObject $rootFiles).Count -ne 0) {
+        throw "ZIP root must contain the English and Chinese READMEs and ceteris.exe"
     }
 
     & $packageScript -Version 'unreleased' -PackageBrand NebulaTerminal -SkipBuild -AllowStale -OutputDirectory $resolvedOutput -TargetDirectory $TargetDirectory

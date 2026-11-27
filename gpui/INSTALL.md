@@ -1,6 +1,6 @@
 # Installing Pebrel
 
-Pebrel 1.6 uses the `pebrel` command, `pebrel.exe`, and Pebrel package names.
+Pebrel 1.6 uses the `pebrel` command, `ceteris.exe`, and Pebrel package names.
 Older releases keep their original filenames. Use the new installer to migrate
 an existing Nebula installation; configuration migration is handled by the
 application at startup.
@@ -98,8 +98,8 @@ the sibling `Pebrel` directory. For the old default installation, this changes
 and an explicitly chosen installer directory takes precedence.
 
 Close the old application normally before installing. The installer updates its
-managed shortcuts and PATH entry, installs `pebrel.exe` and
-`runtime/pebrel-hook.exe`, and removes recognized old program files. Unknown
+managed shortcuts and PATH entry, installs `ceteris.exe` and
+`runtime/ceteris-hook.exe`, and removes recognized old program files. Unknown
 files and user configuration remain in place. If cleanup fails after the new
 program is installed, the installer reports the failure and retains retry state.
 
@@ -117,7 +117,7 @@ Other user-owned hook and notifier entries are preserved.
 
 1. Download `Pebrel-v<version>-windows-x64.zip` from the Releases page.
 2. Unzip it anywhere.
-3. Run `pebrel.exe`. The portable application includes its terminal font, so
+3. Run `ceteris.exe`. The portable application includes its terminal font, so
    no separate font installation is required. The installer offers optional
    system font installation for use in other applications.
 
@@ -125,12 +125,12 @@ Keep the extracted directory structure intact:
 
 | Path | Purpose |
 | --- | --- |
-| `pebrel.exe` | the terminal |
+| `ceteris.exe` | the terminal |
 | `README.md` | overview and usage |
-| `runtime/pebrel-hook.exe` | AI turn-notification bridge (Claude Code / Codex) |
+| `runtime/ceteris-hook.exe` | AI turn-notification bridge (Claude Code / Codex) |
 | `runtime/conpty.dll` + `runtime/OpenConsole.exe` | modern ConPTY host (correct resize, fast tab spawn) |
 | `docs/CHANGELOG.md` + `docs/INSTALL.md` + `docs/lua-configuration.md` | release changes, installation, and Lua configuration |
-| `skills/pebrel-runtime/` | instructions for controlling Pebrel through its Runtime API |
+| `skills/ceteris-runtime/` | instructions for controlling Pebrel through its Runtime API |
 | `licenses/` | Pebrel and third-party license notices |
 
 ## Build from source

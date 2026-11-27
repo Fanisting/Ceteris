@@ -49,12 +49,12 @@ class LaunchEnvironmentTests(unittest.TestCase):
         inherited = {
             name: "parent-owned-value"
             for name in (
-                "PEBREL_RUNTIME_ENDPOINT", "PEBREL_PROCESS_ID",
-                "PEBREL_PANE_ID", "NEBULA_PANE_ID",
-                "PEBREL_CLI", "NEBULA_CLI", "PEBREL_BIN_DIR", "NEBULA_BIN_DIR",
+                "CETERIS_RUNTIME_ENDPOINT", "CETERIS_PROCESS_ID",
+                "CETERIS_PANE_ID",
+                "CETERIS_CLI", "CETERIS_BIN_DIR",
                 "TERM_PROGRAM", "TERM_PROGRAM_VERSION",
-                "PEBREL_CONFIG_FILE", "NEBULA_CONFIG_FILE",
-                "PEBREL_GPUI_CONFIG", "NEBULA_GPUI_CONFIG",
+                "CETERIS_CONFIG_FILE",
+                "CETERIS_GPUI_CONFIG",
             )
         }
         with tempfile.TemporaryDirectory(prefix="pebrel-launch-env-") as temporary:
@@ -77,8 +77,7 @@ class LaunchEnvironmentTests(unittest.TestCase):
                 for name in inherited:
                     self.assertFalse(name in child, name)
                     self.assertEqual(os.environ[name], inherited[name], "parent environment changed")
-                self.assertEqual(child["PEBREL_CONFIG_DIR"], str(root / "config"))
-                self.assertEqual(child["NEBULA_CONFIG_DIR"], str(root / "config"))
+                self.assertEqual(child["CETERIS_CONFIG_DIR"], str(root / "config"))
                 self.assertEqual(child["UNRELATED_FIXTURE_ENV"], "keep")
                 self.assertEqual(child.get("PATH"), os.environ.get("PATH"))
 

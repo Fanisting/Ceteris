@@ -46,7 +46,7 @@ fn codex_home() -> Option<PathBuf> {
 }
 
 fn provider_key(provider: &AiProvider) -> String {
-    let mut key = String::from("pebrel_");
+    let mut key = String::from("ceteris_");
     for character in provider.id.chars() {
         if character.is_ascii_alphanumeric() {
             key.push(character.to_ascii_lowercase());
@@ -59,7 +59,7 @@ fn provider_key(provider: &AiProvider) -> String {
 
 fn backup_path(path: &Path) -> PathBuf {
     let mut name: OsString = path.as_os_str().to_owned();
-    name.push(".pebrel.bak");
+    name.push(".ceteris.bak");
     PathBuf::from(name)
 }
 
@@ -268,8 +268,8 @@ mod tests {
         .unwrap();
         std::fs::write(temp.path().join("auth.json"), r#"{"tokens":{"access_token":"keep"}}"#)
             .unwrap();
-        let legacy_backup = temp.path().join("config.toml.nebula.bak");
-        std::fs::write(&legacy_backup, b"previous export backup").unwrap();
+        let pebrel_backup = temp.path().join("config.toml.pebrel.bak");
+        std::fs::write(&pebrel_backup, b"pebrel export backup").unwrap();
         let mut provider = AiProvider::preset(ProviderKind::Custom, "custom-7");
         provider.name = "Example".to_owned();
         provider.base_url = "https://example.test/v1".to_owned();
@@ -282,17 +282,17 @@ mod tests {
         assert!(config.contains("unknown_setting = 7"));
         assert!(config.contains("apps = true"));
         assert!(config.contains("goals = true"));
-        assert!(config.contains("model_provider = \"pebrel_custom_7\""));
+        assert!(config.contains("model_provider = \"ceteris_custom_7\""));
         let auth: JsonValue =
             serde_json::from_slice(&std::fs::read(temp.path().join("auth.json")).unwrap()).unwrap();
         assert_eq!(auth["OPENAI_API_KEY"], "sk-secret");
         assert_eq!(auth["tokens"]["access_token"], "keep");
         assert!(backup_path(&temp.path().join("config.toml")).exists());
         assert!(backup_path(&temp.path().join("auth.json")).exists());
-        assert_eq!(std::fs::read(legacy_backup).unwrap(), b"previous export backup");
+        assert_eq!(std::fs::read(pebrel_backup).unwrap(), b"pebrel export backup");
         {
             for name in
-                ["auth.json", "config.toml", "auth.json.pebrel.bak", "config.toml.pebrel.bak"]
+                ["auth.json", "config.toml", "auth.json.ceteris.bak", "config.toml.ceteris.bak"]
             {
                 crate::platform::private_file::assert_private(&temp.path().join(name));
             }

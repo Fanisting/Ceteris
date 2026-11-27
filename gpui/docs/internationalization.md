@@ -129,8 +129,8 @@ Language or ownership changes also follow the [engineering contracts](project-co
 
 The opt-in `native_merge_localization` test opens the production merge view. Run the
 built test executable from a fresh QA directory with a real unmerged
-`demo-project/conflict.rs`. Set `PEBREL_I18N_QA_DIR` to that directory and
-`PEBREL_CONFIG_DIR` to its `config` subdirectory; the settings file selects the language.
+`demo-project/conflict.rs`. Set `CETERIS_I18N_QA_DIR` to that directory and
+`CETERIS_CONFIG_DIR` to its `config` subdirectory; the settings file selects the language.
 The test publishes its process id in `ready`. Verify the controls and editor contents,
 inspect the rendered image, then create `verified` and `capture-complete` to finish.
 The regular test suite leaves this desktop fixture ignored.

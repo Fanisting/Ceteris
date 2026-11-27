@@ -3,12 +3,12 @@
 use super::*;
 
 #[test]
-#[ignore = "requires a Windows desktop, PEBREL_PASTE_QA_DIR and isolated PEBREL_CONFIG_DIR"]
+#[ignore = "requires a Windows desktop, CETERIS_PASTE_QA_DIR and isolated CETERIS_CONFIG_DIR"]
 fn native_command_dialog_paste() {
-    let output = std::path::PathBuf::from(std::env::var_os("PEBREL_PASTE_QA_DIR").unwrap());
+    let output = std::path::PathBuf::from(std::env::var_os("CETERIS_PASTE_QA_DIR").unwrap());
     let config = output.join("config");
     assert_eq!(
-        std::env::var_os("PEBREL_CONFIG_DIR").map(std::path::PathBuf::from),
+        std::env::var_os("CETERIS_CONFIG_DIR").map(std::path::PathBuf::from),
         Some(config.clone())
     );
     assert!(!output.join("ready").exists(), "use a fresh fixture directory");
@@ -16,7 +16,7 @@ fn native_command_dialog_paste() {
     let settings_file = config.join("pebrel_settings.txt");
     std::fs::write(&settings_file,
         "language=en-US\nkeybind=ctrl+v:ReceiveChar\nkeybind=ctrl+shift+v:ReceiveChar\nkeybind=ctrl+alt+v:Paste\n").unwrap();
-    let restore = std::env::var("PEBREL_PASTE_QA_RESTORE").as_deref() == Ok("1");
+    let restore = std::env::var("CETERIS_PASTE_QA_RESTORE").as_deref() == Ok("1");
     let checked = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
     let after_run = checked.clone();
     gpui_platform::application().with_assets(crate::gpui_shell::assets::NebulaAssets).run(

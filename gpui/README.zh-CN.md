@@ -200,7 +200,7 @@ Tab 打开列表，再次按 Tab 轮换候选，Enter 插入选中项但不执�
 Windows 为正式版，Linux 与 macOS 文件名在扩展名前带有 `-preview` 标记。
 同时提供旧名称的兼容安装器，供旧版自动更新客户端使用。
 
-Windows 可运行安装器，或解压 ZIP 后启动 `pebrel.exe`，保留随包目录结构。
+Windows 可运行安装器，或解压 ZIP 后启动 `ceteris.exe`，保留随包目录结构。
 Linux 可安装 DEB，或为 AppImage 添加执行权限。macOS 打开对应 DMG，把 Pebrel 拖入“应用程序”。
 采用临时签名的 macOS 包首次启动可能需要在“系统设置 > 隐私与安全性”中选择“仍要打开”。
 原生 macOS CI 运行在 macOS 15 上，部署目标并不代表每个较早系统版本都已通过运行验证。

@@ -7,7 +7,9 @@ use pebrel_settings::AppIconName;
 
 pub const FRAME_SIZES: [u32; 14] = [16, 20, 24, 28, 32, 40, 48, 56, 64, 80, 96, 112, 128, 256];
 const ATLAS_WIDTH: u32 = 512;
-const COVERAGE_PNG: &[u8] = include_bytes!("../../extra/logo/nebula-coverage.png");
+/// The Ceteris mark (copied from the Electron build icon). Every palette
+/// variant renders it unchanged: Ceteris ships one icon.
+const CETERIS_PNG: &[u8] = include_bytes!("../../extra/logo/ceteris-256.png");
 const CACHE_LIMIT: usize = 128;
 
 fn selection() -> &'static AtomicU8 {
@@ -31,47 +33,23 @@ pub fn frame_size(requested: u32) -> u32 {
         .unwrap_or(ATLAS_WIDTH)
 }
 
-fn coverage(requested: u32) -> Option<RgbaImage> {
-    static ATLAS: OnceLock<Option<RgbaImage>> = OnceLock::new();
-    let atlas = ATLAS
-        .get_or_init(|| {
-            let image = image::load_from_memory(COVERAGE_PNG).ok()?.to_rgba8();
-            let expected_height = FRAME_SIZES.iter().sum::<u32>() + ATLAS_WIDTH;
-            (image.dimensions() == (ATLAS_WIDTH, expected_height)).then_some(image)
-        })
-        .as_ref()?;
-    let size = requested.clamp(16, ATLAS_WIDTH);
-    let stored_size = frame_size(size);
-    let top: u32 = FRAME_SIZES.into_iter().take_while(|stored| *stored < stored_size).sum();
-    let pixels = image::imageops::crop_imm(atlas, 0, top, stored_size, stored_size).to_image();
-    Some(if stored_size == size {
-        pixels
-    } else {
-        image::imageops::resize(&pixels, size, size, image::imageops::FilterType::Triangle)
-    })
+fn source() -> Option<&'static RgbaImage> {
+    static SOURCE: OnceLock<Option<RgbaImage>> = OnceLock::new();
+    SOURCE
+        .get_or_init(|| image::load_from_memory(CETERIS_PNG).ok().map(|image| image.to_rgba8()))
+        .as_ref()
 }
 
-pub fn rgba(variant: AppIconName, requested: u32) -> Option<RgbaImage> {
-    let mut pixels = coverage(requested)?;
-    let palette = variant.palette();
-    let colors = [palette.tile, palette.border, palette.mark];
-    for pixel in pixels.pixels_mut() {
-        let weights = [u32::from(pixel[0]), u32::from(pixel[1]), u32::from(pixel[2])];
-        let total: u32 = weights.iter().sum();
-        if total == 0 || pixel[3] == 0 {
-            pixel.0 = [0; 4];
-            continue;
-        }
-        for (channel, shift) in [16, 8, 0].into_iter().enumerate() {
-            let mixed: u32 = colors
-                .iter()
-                .zip(weights)
-                .map(|(color, weight)| ((color >> shift) & 255) * weight)
-                .sum();
-            pixel[channel] = ((mixed + total / 2) / total) as u8;
-        }
-    }
-    Some(pixels)
+/// The app icon at `requested` pixels. `variant` is kept for the settings
+/// picker and the per variant handle caches; the pixels are the same.
+pub fn rgba(_variant: AppIconName, requested: u32) -> Option<RgbaImage> {
+    let size = requested.clamp(16, ATLAS_WIDTH);
+    let source = source()?;
+    Some(if source.width() == size {
+        source.clone()
+    } else {
+        image::imageops::resize(source, size, size, image::imageops::FilterType::Lanczos3)
+    })
 }
 
 pub fn png(variant: AppIconName, requested: u32) -> Option<Arc<[u8]>> {
@@ -194,57 +172,18 @@ mod tests {
     }
 
     #[test]
-    fn all_25_palettes_share_a_small_coverage_atlas() {
-        assert_eq!(AppIconName::ALL.len(), 25);
-        assert_eq!(AppIconName::default(), AppIconName::Titanium);
-        assert!(COVERAGE_PNG.len() + include_bytes!("../windows/nebula.ico").len() <= 96 * 1024);
-        for variant in AppIconName::ALL {
-            for size in FRAME_SIZES {
-                let pixels = rgba(variant, size).expect("palette image");
-                assert_eq!(pixels.dimensions(), (size, size));
-                assert_eq!(pixels.get_pixel(0, 0).0, [0; 4]);
-                assert!(pixels.pixels().any(|pixel| pixel[3] > 0 && pixel[3] < 255));
-            }
-        }
-    }
-
-    #[test]
-    fn runtime_pixels_match_the_default_and_legacy_exports() {
-        for (variant, bytes) in [
-            (AppIconName::Titanium, include_bytes!("../windows/nebula.ico").as_slice()),
-            (AppIconName::SilverViolet, include_bytes!("../windows/nebula-light.ico").as_slice()),
-            (AppIconName::GraphiteViolet, include_bytes!("../windows/nebula-dark.ico").as_slice()),
-        ] {
-            for size in FRAME_SIZES {
-                let expected = image::load_from_memory(ico_png(bytes, size)).unwrap().to_rgba8();
+    fn every_variant_renders_the_ceteris_icon_at_every_size() {
+        let reference = image::load_from_memory(CETERIS_PNG).unwrap().to_rgba8();
+        assert_eq!(reference.dimensions(), (256, 256));
+        for size in FRAME_SIZES.into_iter().chain([18, 25, 35, 50, 72, 144]) {
+            let expected = rgba(AppIconName::default(), size).unwrap();
+            assert_eq!(expected.dimensions(), (size, size));
+            assert!(expected.pixels().any(|pixel| pixel[3] > 0));
+            for variant in AppIconName::ALL {
                 assert_eq!(rgba(variant, size).unwrap(), expected);
             }
         }
-    }
-
-    #[test]
-    fn fractional_scale_sizes_are_exact_and_have_no_color_overshoot() {
-        for variant in AppIconName::ALL {
-            let palette = variant.palette();
-            for size in [18, 25, 35, 50, 60, 72, 100, 144, 192, 288, 384] {
-                let pixels = rgba(variant, size).unwrap();
-                assert_eq!(pixels.dimensions(), (size, size));
-                for pixel in pixels.pixels() {
-                    if pixel[3] == 0 {
-                        assert_eq!(pixel.0, [0; 4]);
-                        continue;
-                    }
-                    for (channel, shift) in [16, 8, 0].into_iter().enumerate() {
-                        let values = [palette.tile, palette.border, palette.mark]
-                            .map(|color| ((color >> shift) & 255) as u8);
-                        assert!(
-                            (*values.iter().min().unwrap()..=*values.iter().max().unwrap())
-                                .contains(&pixel[channel])
-                        );
-                    }
-                }
-            }
-        }
+        assert_eq!(rgba(AppIconName::default(), 256).unwrap(), reference);
     }
 
     #[test]

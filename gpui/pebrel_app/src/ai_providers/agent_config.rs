@@ -82,7 +82,7 @@ fn write_claude_settings(home: &Path, provider: &AiProvider, key: &str) -> io::R
     env.remove("CLAUDE_CODE_SUBAGENT_MODEL_FORCE");
     let text = Zeroizing::new(serde_json::to_string_pretty(&config).map_err(io::Error::other)?);
     if let Some(old) = old {
-        crate::atomic_file::write_private(&home.join("settings.json.pebrel.bak"), &old)?;
+        crate::atomic_file::write_private(&home.join("settings.json.ceteris.bak"), &old)?;
     }
     crate::atomic_file::write_private(&path, text.as_bytes())
 }
@@ -135,9 +135,9 @@ mod tests {
         assert_eq!(result["env"]["CLAUDE_CODE_SUBAGENT_MODEL"], "claude-small");
         assert_eq!(result["env"]["CLAUDE_CODE_EFFORT_LEVEL"], "max");
         assert_eq!(result["env"]["ANTHROPIC_BASE_URL"], "https://api.anthropic.com");
-        assert!(temp.path().join("settings.json.pebrel.bak").exists());
+        assert!(temp.path().join("settings.json.ceteris.bak").exists());
         {
-            for name in ["settings.json", "settings.json.pebrel.bak"] {
+            for name in ["settings.json", "settings.json.ceteris.bak"] {
                 crate::platform::private_file::assert_private(&temp.path().join(name));
             }
         }

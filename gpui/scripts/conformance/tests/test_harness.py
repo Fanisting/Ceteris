@@ -89,10 +89,10 @@ class NormalizationTests(unittest.TestCase):
 
     def test_line_match_accepts_output_attached_to_a_wrapped_command(self) -> None:
         text = (
-            "❯ Write-Output ('NEBULA_COLS_2_' + "
+            "❯ Write-Output ('CETERIS_COLS_2_' + "
             "$Host.UI.RawUI.WindowSNEBULA_COLS_2_57\n❯"
         )
-        match = find_last_line_match(re.compile(r"NEBULA_COLS_2_(\d+)"), text)
+        match = find_last_line_match(re.compile(r"CETERIS_COLS_2_(\d+)"), text)
         self.assertIsNotNone(match)
         assert match is not None
         self.assertEqual(match.group(1), "57")
@@ -184,12 +184,12 @@ class ArchiveSafetyTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             archive = Path(directory) / "Pebrel-v1.6.0-windows-x64.zip"
             with zipfile.ZipFile(archive, "w") as output:
-                output.writestr("pebrel.exe", b"MZfixture")
-                output.writestr("runtime/pebrel-hook.exe", b"MZhelper")
+                output.writestr("ceteris.exe", b"MZfixture")
+                output.writestr("runtime/ceteris-hook.exe", b"MZhelper")
                 output.writestr("runtime/OpenConsole.exe", b"MZhost")
             app = ResolvedApp(archive)
             try:
-                self.assertEqual(app.executable.name, "pebrel.exe")
+                self.assertEqual(app.executable.name, "ceteris.exe")
                 self.assertEqual(app.executable.read_bytes(), b"MZfixture")
             finally:
                 app.close()
@@ -197,8 +197,8 @@ class ArchiveSafetyTests(unittest.TestCase):
     def test_duplicate_product_binaries_remain_ambiguous(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            (root / "pebrel.exe").write_bytes(b"MZnew")
-            (root / "nebula.exe").write_bytes(b"MZold")
+            (root / "ceteris.exe").write_bytes(b"MZnew")
+            (root / "ceteris.exe").write_bytes(b"MZold")
             with self.assertRaisesRegex(ConformanceError, "2 product executables"):
                 ResolvedApp(root)
 

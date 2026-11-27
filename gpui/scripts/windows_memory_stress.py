@@ -318,7 +318,7 @@ def writer(args: argparse.Namespace) -> None:
                 byte_count += written
                 remaining = remaining[written:]
     elapsed = time.perf_counter() - started
-    marker = "PEBREL_STRESS_COMPLETED_" + Path(args.result).stem
+    marker = "CETERIS_STRESS_COMPLETED_" + Path(args.result).stem
     os.write(sys.stdout.fileno(), ("\r\n" + marker + "\r\n").encode())
     Path(args.result).write_text(json.dumps({"bytes": byte_count, "drain_seconds": elapsed, "marker": marker,
                                            "columns": grid.columns, "rows": grid.lines}), encoding="utf-8")

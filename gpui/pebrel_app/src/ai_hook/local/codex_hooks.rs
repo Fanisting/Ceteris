@@ -11,7 +11,7 @@ use serde_json::{Value, json};
 use super::{codex_config_dir, helper_path};
 use crate::ai_hook::{CodexHookMode, installation};
 
-const MARKER: &str = "hooks.pebrel-managed.json";
+const MARKER: &str = "hooks.ceteris-managed.json";
 const MAX_CONFIG_BYTES: u64 = 1024 * 1024;
 
 fn read(path: &Path) -> io::Result<Option<String>> {
@@ -276,7 +276,7 @@ mod tests {
     #[test]
     fn upgrades_cmd_style_owned_hooks_without_changing_user_entries() {
         let root = tempfile::tempdir().unwrap();
-        let helper = "C:/Program Files/Pebrel/runtime/pebrel-hook.exe";
+        let helper = "C:/Program Files/CeterisNext/runtime/ceteris-hook.exe";
         let old_command = format!("\"{helper}\" codex --hooks=full");
         let previous =
             installation::codex_groups(&old_command, Some(&old_command), CodexHookMode::Full);
@@ -311,7 +311,7 @@ mod tests {
         use std::os::windows::process::CommandExt as _;
 
         let root = tempfile::tempdir().unwrap();
-        let helper = root.path().join("Pebrel's $data `hook.ps1");
+        let helper = root.path().join("Ceteris's $data `hook.ps1");
         std::fs::write(
             &helper,
             "Write-Output ($args -join '|')\r\nWrite-Output ([Console]::In.ReadLine())\r\n",
@@ -357,14 +357,22 @@ mod tests {
         )
         .unwrap();
         assert!(
-            install(root.path(), "C:/Program Files/Pebrel/pebrel-hook.exe", CodexHookMode::Turns)
-                .unwrap()
+            install(
+                root.path(),
+                "C:/Program Files/CeterisNext/ceteris-hook.exe",
+                CodexHookMode::Turns
+            )
+            .unwrap()
         );
         assert!(
-            !install(root.path(), "C:/Program Files/Pebrel/pebrel-hook.exe", CodexHookMode::Turns)
-                .unwrap()
+            !install(
+                root.path(),
+                "C:/Program Files/CeterisNext/ceteris-hook.exe",
+                CodexHookMode::Turns
+            )
+            .unwrap()
         );
-        assert!(install(root.path(), "D:/new/pebrel-hook.exe", CodexHookMode::Full).unwrap());
+        assert!(install(root.path(), "D:/new/ceteris-hook.exe", CodexHookMode::Full).unwrap());
         assert!(remove(root.path()).unwrap());
         let hooks: Value =
             serde_json::from_str(&read(&root.path().join("hooks.json")).unwrap().unwrap()).unwrap();
@@ -385,7 +393,7 @@ mod tests {
             json!({"hooks":{"Stop":[foreign]}}).to_string(),
         )
         .unwrap();
-        let helper = "C:/Program Files/Pebrel/pebrel-hook.exe";
+        let helper = "C:/Program Files/CeterisNext/ceteris-hook.exe";
         for _ in 0..20 {
             assert!(install(root.path(), helper, CodexHookMode::Full).unwrap());
             assert!(installed_at(root.path()).unwrap());
@@ -428,7 +436,7 @@ mod tests {
         let root = tempfile::tempdir().unwrap();
         let config = root.path().join("config.toml");
         std::fs::write(&config, "# original\n[features]\nhooks = true\n").unwrap();
-        let helper = "C:/Pebrel/runtime/pebrel-hook.exe";
+        let helper = "C:/CeterisNext/runtime/ceteris-hook.exe";
         assert!(install(root.path(), helper, CodexHookMode::Full).unwrap());
         let path = root.path().join("hooks.json");
         let mut value: Value = serde_json::from_str(&read(&path).unwrap().unwrap()).unwrap();

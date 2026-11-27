@@ -159,7 +159,7 @@ fn prototype_ssh_rows_keep_icon_anchors_and_compact_filter(cx: &mut gpui::TestAp
 }
 
 #[test]
-#[ignore = "requires a native Windows desktop and PEBREL_SSH_COPY_QA_DIR"]
+#[ignore = "requires a native Windows desktop and CETERIS_SSH_COPY_QA_DIR"]
 fn native_ssh_copy_context_menu_preview() {
     assert_eq!(
         crate::platform::Platform::current(),
@@ -174,7 +174,7 @@ fn native_ssh_copy_context_menu_preview() {
     };
 
     let output =
-        PathBuf::from(std::env::var_os("PEBREL_SSH_COPY_QA_DIR").expect("QA output directory"));
+        PathBuf::from(std::env::var_os("CETERIS_SSH_COPY_QA_DIR").expect("QA output directory"));
     std::fs::create_dir_all(&output).unwrap();
     let menu_ready = output.join("menu-ready.json");
     assert!(!menu_ready.exists(), "use a fresh QA directory");
@@ -184,7 +184,7 @@ fn native_ssh_copy_context_menu_preview() {
     gpui_platform::application().with_assets(crate::gpui_shell::assets::NebulaAssets).run(
         move |cx| {
             gpui_component::init(cx);
-            let theme = if std::env::var("PEBREL_SSH_QA_THEME").as_deref() == Ok("paper") {
+            let theme = if std::env::var("CETERIS_SSH_QA_THEME").as_deref() == Ok("paper") {
                 pebrel_settings::ThemeName::Paper
             } else {
                 pebrel_settings::ThemeName::Nord

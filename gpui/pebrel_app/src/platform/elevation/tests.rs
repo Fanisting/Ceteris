@@ -37,7 +37,7 @@ fn native_windows_argument_parser_round_trips_quotes_paths_and_metacharacters() 
         "$(echo hidden); `literal` & | < > %PATH%",
         "--option=two words",
     ];
-    let mut command: Vec<u16> = "pebrel.exe".encode_utf16().collect();
+    let mut command: Vec<u16> = "ceteris.exe".encode_utf16().collect();
     for input in inputs {
         command.push(b' ' as u16);
         command.extend(quoted_argument(OsStr::new(input)).unwrap());

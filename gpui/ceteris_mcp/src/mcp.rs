@@ -18,7 +18,7 @@ pub const SERVER_VERSION: &str = env!("CARGO_PKG_VERSION");
 const SUPPORTED_MCP_VERSIONS: [&str; 3] = ["2024-11-05", "2025-03-26", "2025-06-18"];
 
 pub const INSTRUCTIONS: &str = "You are running in a terminal tab of Ceteris, a terminal app with a file viewer beside each tab. \
-open_file works from any tab. In Claude Code with the ceteris-tabs plugin, a file you write or \
+open_file works from any tab. In Claude Code with the ceteris-next-tabs plugin, a file you write or \
 edit with Write or Edit, and a PDF a latexmk, typst, pandoc or quarto command builds, open next \
 to this tab on their own; do not call open_file for them. Call open_file yourself after you \
 produce any other file the user will want to see (code, Markdown, a PDF, a figure, data) by \
@@ -80,7 +80,7 @@ pub fn handle_message(host: &Host, message: &Value, timing: Timing) -> Reply {
                 json!({
                     "protocolVersion": version,
                     "capabilities": { "tools": {} },
-                    "serverInfo": { "name": "ceteris-tabs", "version": SERVER_VERSION },
+                    "serverInfo": { "name": "ceteris-next-tabs", "version": SERVER_VERSION },
                     "instructions": instructions,
                 }),
             ))

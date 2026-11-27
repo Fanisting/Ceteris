@@ -35,11 +35,11 @@ fn main() {
         // emits a rerun-if-changed for the .rc only, which pins Cargo to that
         // file and makes it silently skip .ico-only updates — leaving the stale
         // Nebula icon embedded in the exe. Declaring the .ico here fixes that.
-        println!("cargo:rerun-if-changed=windows/nebula.ico");
+        println!("cargo:rerun-if-changed=windows/ceteris.ico");
         println!("cargo:rerun-if-changed=windows/nebula.rc");
         println!("cargo:rerun-if-changed=windows/nebula.manifest");
         let defines: &[&str] =
-            if cfg!(feature = "gpui-shell") { &["NEBULA_GPUI_MANIFEST"] } else { &[] };
+            if cfg!(feature = "gpui-shell") { &["CETERIS_GPUI_MANIFEST"] } else { &[] };
         embed_resource::compile("./windows/nebula.rc", defines).manifest_required().unwrap();
 
         deploy_conpty();

@@ -1,4 +1,4 @@
-//! pebrel-hook — the bridge between AI-CLI lifecycle hooks and Pebrel.
+//! ceteris-hook — the bridge between AI-CLI lifecycle hooks and Pebrel.
 //!
 //! Claude Code (`Stop` / `Notification` / `UserPromptSubmit` hooks), Kimi Code
 //! (`[[hooks]]` commands in `config.toml`, event JSON streamed on stdin like
@@ -17,22 +17,22 @@
 //!    running indefinitely and holding the installed executable open.
 //! 2. SCOPED: the hook config is global (settings.json / kimi's config.toml),
 //!    but the effect must be Nebula-only. The scope guard is the environment:
-//!    NEBULA_NOTIFY_PIPE only exists for processes spawned inside Nebula.
+//!    CETERIS_NOTIFY_PIPE only exists for processes spawned inside Nebula.
 //!    Anywhere else it forwards nothing and exits without affecting the caller.
 //! 3. BOUNDED: pure std, no JSON handling (Pebrel parses), one pipe write.
 //!    Forwarding has a deadline; startup and notification latency depend on the host.
 //!
 //! Usage (installed by `nebula setup-ai` / Nebula's boot self-heal):
 //! ```text
-//! nebula-hook claude                              # payload on stdin
-//! nebula-hook kimi                                # payload on stdin
-//! nebula-hook qoder|codebuddy|qwen|droid          # payload on stdin, claude-style
-//! nebula-hook antigravity --event <event>         # payload on stdin, event in argv
-//! nebula-hook codex <json>                        # payload as last arg
-//! nebula-hook codex --hooks=full                  # native hooks, stdin
-//! nebula-hook codex --chain <exe> <fixed…> <json> # + exec previous notifier
-//! nebula-hook opencode <json>                     # payload as last arg
-//! nebula-hook pi <json>                           # payload as last arg
+//! ceteris-hook claude                              # payload on stdin
+//! ceteris-hook kimi                                # payload on stdin
+//! ceteris-hook qoder|codebuddy|qwen|droid          # payload on stdin, claude-style
+//! ceteris-hook antigravity --event <event>         # payload on stdin, event in argv
+//! ceteris-hook codex <json>                        # payload as last arg
+//! ceteris-hook codex --hooks=full                  # native hooks, stdin
+//! ceteris-hook codex --chain <exe> <fixed…> <json> # + exec previous notifier
+//! ceteris-hook opencode <json>                     # payload as last arg
+//! ceteris-hook pi <json>                           # payload as last arg
 //! ```
 //! `--chain` exists because codex has a single `notify` slot which may
 //! already be taken (e.g. OpenAI's own computer-use notifier): we forward to
@@ -76,15 +76,9 @@ fn foreign_hook_runner() -> Option<&'static str> {
         .find(|name| std::env::var_os(name).is_some_and(|value| !value.is_empty()))
 }
 
-fn hook_env(name: &str) -> Option<std::ffi::OsString> {
-    aliased_env(name, |name| std::env::var_os(name))
-}
-
-fn aliased_env(
-    suffix: &str,
-    mut read: impl FnMut(&str) -> Option<std::ffi::OsString>,
-) -> Option<std::ffi::OsString> {
-    read(&format!("PEBREL_{suffix}")).or_else(|| read(&format!("NEBULA_{suffix}")))
+/// Ceteris variables only: a Pebrel or Nebula host must never receive our events.
+fn hook_env(suffix: &str) -> Option<std::ffi::OsString> {
+    std::env::var_os(format!("CETERIS_{suffix}"))
 }
 
 /// 一次调用的去向。写进侧信道日志，用来回答「通知为什么没出现」。
@@ -148,7 +142,7 @@ fn outcome_line(source: &str, pane: &str, bytes: usize, outcome: &Outcome, at_ms
     line
 }
 
-/// 结构化侧信道。默认完全关闭：只有 `NEBULA_HOOK_LOG` 指向一个可追加的文件时
+/// 结构化侧信道。默认完全关闭：只有 `CETERIS_HOOK_LOG` 指向一个可追加的文件时
 /// 才写，每次一行 NDJSON。
 ///
 /// 为什么需要它：这个进程的所有失败都被有意吞掉（约束 1——退出码对调用方的
@@ -282,10 +276,11 @@ fn native_event(args: &[String]) -> Option<&str> {
     .then_some(event)
 }
 
-/// 侧信道信封：一行 `nebula-hook/1 source=<s> pane=<p>` 头加原始载荷。helper 不重
+/// 侧信道信封：一行 `ceteris-hook/1 source=<s> pane=<p>` 头加原始载荷。helper 不重
 /// 编码，Nebula 侧按 source 路由到对应 provider 的解析分支。
 fn envelope(source: &str, pane: &str, contract: &str, payload: &[u8]) -> Vec<u8> {
-    let mut message = format!("nebula-hook/1 source={source} pane={pane}{contract}\n").into_bytes();
+    let mut message =
+        format!("ceteris-hook/1 source={source} pane={pane}{contract}\n").into_bytes();
     message.extend_from_slice(payload);
     message
 }
@@ -353,7 +348,7 @@ fn run(args: &[String]) {
             && token.bytes().all(|byte| byte.is_ascii_hexdigit())
             && message.len() <= 64 * 1024
         {
-            let osc = format!("\x1b]777;nebula-hook;{};{}\x07", token, base64_encode(&message));
+            let osc = format!("\x1b]777;ceteris-hook;{};{}\x07", token, base64_encode(&message));
             if let Ok(mut tty) = std::fs::OpenOptions::new().write(true).open("/dev/tty") {
                 let _ = tty.write_all(osc.as_bytes());
                 let _ = tty.flush();
@@ -418,32 +413,6 @@ mod tests {
     use super::{FOREIGN_HOOK_RUNNERS, Outcome, base64_encode, foreign_hook_runner, outcome_line};
 
     #[test]
-    fn environment_migration_retains_scope_and_prefers_current_names() {
-        use std::collections::HashMap;
-        use std::ffi::OsString;
-
-        let mut values = HashMap::<&str, OsString>::from([
-            ("NEBULA_NOTIFY_PIPE", "legacy-pipe".into()),
-            ("NEBULA_PANE_ID", "7".into()),
-        ]);
-        let read = |name: &str| values.get(name).cloned();
-        assert_eq!(super::aliased_env("NOTIFY_PIPE", read), Some("legacy-pipe".into()));
-        assert_eq!(super::aliased_env("PANE_ID", read), Some("7".into()));
-        assert_eq!(super::aliased_env("REMOTE_HOOK_TOKEN", read), None);
-        values.insert("PEBREL_NOTIFY_PIPE", "new-pipe".into());
-        assert_eq!(
-            super::aliased_env("NOTIFY_PIPE", |name| values.get(name).cloned()),
-            Some("new-pipe".into())
-        );
-        values.insert("PEBREL_NOTIFY_PIPE", "".into());
-        assert_eq!(
-            super::aliased_env("NOTIFY_PIPE", |name| values.get(name).cloned()),
-            Some("".into()),
-            "an explicit empty scope must not fall through to a legacy host"
-        );
-    }
-
-    #[test]
     fn oversized_stdin_is_drained_but_never_forwarded_as_truncated_json() {
         let bytes = vec![b'x'; super::MAX_PAYLOAD_BYTES * 2];
         let mut input = std::io::Cursor::new(&bytes);
@@ -475,7 +444,7 @@ mod tests {
         assert_eq!(payload, stdin_json);
 
         let message = super::envelope("kimi", "11", "", &payload);
-        let header: &[u8] = b"nebula-hook/1 source=kimi pane=11\n";
+        let header: &[u8] = b"ceteris-hook/1 source=kimi pane=11\n";
         assert!(message.starts_with(header));
         assert_eq!(&message[header.len()..], stdin_json);
     }

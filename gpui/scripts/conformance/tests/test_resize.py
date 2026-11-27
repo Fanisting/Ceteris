@@ -44,7 +44,7 @@ class ResizeContext:
         if method == "runtime.snapshot":
             return {"windows": [{"id": self.window_id}]}
         if method == "pane.read":
-            return {"text": "NEBULA_COLS_3_116"}
+            return {"text": "CETERIS_COLS_3_116"}
         raise AssertionError(method)
 
     def measure_columns(self, pane_id: int) -> int:

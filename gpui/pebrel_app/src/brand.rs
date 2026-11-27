@@ -1,22 +1,24 @@
-pub const NAME: &str = "Pebrel";
-pub const WINDOWS_APP_ID: &str = "com.pebrel.terminal";
+pub const NAME: &str = "Ceteris";
+/// Distinct from the Electron build (`com.fanisting.ceteris`) so toasts,
+/// taskbar pins and the Start menu entry never mix the two apps.
+pub const WINDOWS_APP_ID: &str = "com.fanisting.ceteris.next";
 pub const LINUX_APP_ID: &str = "io.github.kuddev.pebrel";
 pub const LINUX_PREVIEW_APP_ID: &str = "io.github.kuddev.pebrel.preview";
-pub const DESCRIPTION: &str = "Pebrel — a GPU-accelerated terminal emulator";
+pub const DESCRIPTION: &str = "Ceteris: a terminal for AI coding agents";
 
 #[cfg(test)]
 mod tests {
     use clap::CommandFactory;
 
     #[test]
-    fn display_name_and_cli_use_pebrel() {
+    fn display_name_and_cli_use_ceteris() {
         let mut command = crate::cli::Options::command();
         assert_eq!(command.get_name(), super::NAME);
-        assert_eq!(command.get_bin_name(), Some("pebrel"));
+        assert_eq!(command.get_bin_name(), Some("ceteris"));
         assert!(command.render_version().starts_with(super::NAME));
         assert!(command.render_long_help().to_string().contains(super::DESCRIPTION));
         assert_eq!(crate::config::window::Identity::default().title, super::NAME);
-        assert_eq!(crate::config::window::DEFAULT_CLASS, "Pebrel");
+        assert_eq!(crate::config::window::DEFAULT_CLASS, "Ceteris");
     }
 
     #[test]

@@ -421,8 +421,8 @@ async fn open_shell_channel(
             },
         }
     }
-    channel.set_env(false, "NEBULA_REMOTE_HOOK_TOKEN", hook_token.clone()).await?;
-    let _ = channel.set_env(false, "NEBULA_PANE_REMOTE", "1").await;
+    channel.set_env(false, "CETERIS_REMOTE_HOOK_TOKEN", hook_token.clone()).await?;
+    let _ = channel.set_env(false, "CETERIS_PANE_REMOTE", "1").await;
     channel.request_shell(true).await?;
     wait_request_success(&mut channel, "shell").await?;
     if let Some(command) = super::initial_remote_cd_command(remote_cwd) {

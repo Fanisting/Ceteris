@@ -120,7 +120,7 @@ var
 begin
   RegQueryStringValue(HKCU, ProductUninstallKey, 'Inno Setup: App Path', PreviousInstallDir);
   if (PreviousInstallDir <> '') and
-    FileExists(AddBackslash(PreviousInstallDir) + 'nebula.exe') then begin
+    FileExists(AddBackslash(PreviousInstallDir) + 'ceteris.exe') then begin
     LegacyInstallDir := NormalizedDirectory(PreviousInstallDir);
     if RegQueryStringValue(HKCU, ProductUninstallKey, 'UninstallString', UninstallCommand) then begin
       UninstallCommand := RemoveQuotes(Trim(UninstallCommand));
@@ -207,12 +207,12 @@ procedure RemoveLegacyPayload(OldDir, NewDir, Uninstaller: string);
 begin
   if OldDir = '' then
     Exit;
-  RemoveLegacyFile(OldDir, 'runtime\nebula-hook.exe');
-  RemoveLegacyFile(OldDir, 'nebula-hook.exe');
-  RemoveLegacyFile(OldDir, 'skills\nebula-runtime\agents\openai.yaml');
-  RemoveLegacyFile(OldDir, 'skills\nebula-runtime\SKILL.md');
-  RemoveEmptyLegacyDir(OldDir, 'skills\nebula-runtime\agents');
-  RemoveEmptyLegacyDir(OldDir, 'skills\nebula-runtime');
+  RemoveLegacyFile(OldDir, 'runtime\ceteris-hook.exe');
+  RemoveLegacyFile(OldDir, 'ceteris-hook.exe');
+  RemoveLegacyFile(OldDir, 'skills\ceteris-runtime\agents\openai.yaml');
+  RemoveLegacyFile(OldDir, 'skills\ceteris-runtime\SKILL.md');
+  RemoveEmptyLegacyDir(OldDir, 'skills\ceteris-runtime\agents');
+  RemoveEmptyLegacyDir(OldDir, 'skills\ceteris-runtime');
   if not SameDirectory(OldDir, NewDir) then begin
     RemoveLegacyFile(OldDir, 'runtime\conpty.dll');
     RemoveLegacyFile(OldDir, 'runtime\OpenConsole.exe');
@@ -240,7 +240,7 @@ begin
     RemoveEmptyLegacyDir(OldDir, 'licenses');
     RemoveEmptyLegacyDir(OldDir, 'skills');
   end;
-  RemoveLegacyFile(OldDir, 'nebula.exe');
+  RemoveLegacyFile(OldDir, 'ceteris.exe');
   if not SameDirectory(OldDir, NewDir) then
     RemoveDir(OldDir);
 end;
@@ -390,7 +390,7 @@ begin
   Roots[0] := 'Software\Classes\Directory\shell';
   Roots[1] := 'Software\Classes\Directory\Background\shell';
   for Index := 0 to 1 do
-    RemoveOwnedWslContextMenusAt(Roots[Index], ExpandConstant('{app}\pebrel.exe'));
+    RemoveOwnedWslContextMenusAt(Roots[Index], ExpandConstant('{app}\ceteris.exe'));
 end;
 
 procedure RegisterWslContextMenuAt(Root, Executable, DirectoryArgument: string;
@@ -434,7 +434,7 @@ var
   Executable: string;
 begin
   Distros := WslDistroNames;
-  Executable := ExpandConstant('{app}\pebrel.exe');
+  Executable := ExpandConstant('{app}\ceteris.exe');
   RegisterWslContextMenuAt('Software\Classes\Directory\shell', Executable, '%1', Distros);
   RegisterWslContextMenuAt('Software\Classes\Directory\Background\shell', Executable, '%V', Distros);
 end;
@@ -443,7 +443,7 @@ procedure MigrateLegacyIntegrations;
 var
   Executable, ExistingPath, Key: string;
 begin
-  Executable := AddBackslash(LegacyInstallDir) + 'nebula.exe';
+  Executable := AddBackslash(LegacyInstallDir) + 'ceteris.exe';
   RemoveOwnedShortcut(ExpandConstant('{autodesktop}\Nebula Terminal.lnk'), Executable);
   RemoveOwnedShortcut(ExpandConstant('{autodesktop}\Pebrel.lnk'), Executable);
   RemoveOwnedShortcut(ExpandConstant('{userstartup}\Nebula Terminal.lnk'), Executable);
@@ -455,7 +455,7 @@ begin
     RemoveOwnedShortcut(ExpandConstant('{userprograms}\Nebula Terminal\卸载 Nebula Terminal.lnk'), LegacyUninstaller);
   end;
   RemoveDir(ExpandConstant('{userprograms}\Nebula Terminal'));
-  RemoveOwnedRegistryKey('Software\Microsoft\Windows\CurrentVersion\App Paths\nebula.exe', '', Executable);
+  RemoveOwnedRegistryKey('Software\Microsoft\Windows\CurrentVersion\App Paths\ceteris.exe', '', Executable);
   Key := 'Software\Classes\Directory\Background\shell\NebulaTerminal';
   RemoveOwnedContextMenu(Key, '"' + Executable + '" --gpui --working-directory "%V"');
   Key := 'Software\Classes\Directory\shell\NebulaTerminal';
@@ -496,7 +496,7 @@ begin
   if LegacyInstallDir = '' then
     Exit;
   try
-    Executable := SafePayloadPath(LegacyInstallDir, 'nebula.exe');
+    Executable := SafePayloadPath(LegacyInstallDir, 'ceteris.exe');
     if IsExecutableRunning(Executable) then
       Result := FmtMessage(CustomMessage('CloseLegacyProgram'), [Executable]);
   except

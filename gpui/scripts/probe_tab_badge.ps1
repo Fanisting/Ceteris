@@ -29,7 +29,7 @@ function Get-NebulaPids {
 
 if ($Kind -eq 'list') {
     Get-Process nebula -ErrorAction SilentlyContinue |
-        Select-Object Id, Path, @{n = 'Pipe'; e = { "\\.\pipe\nebula-notify-$($_.Id)" } } |
+        Select-Object Id, Path, @{n = 'Pipe'; e = { "\\.\pipe\ceteris-notify-$($_.Id)" } } |
         Format-Table -AutoSize
     return
 }
@@ -58,8 +58,8 @@ if ($Pid -eq 0) {
     $Pid = $pids[0]
 }
 
-$pipe = "nebula-notify-$Pid"
-$header = if ($Pane -ge 0) { "nebula-hook/1 source=claude pane=$Pane" } else { 'nebula-hook/1 source=claude' }
+$pipe = "ceteris-notify-$Pid"
+$header = if ($Pane -ge 0) { "ceteris-hook/1 source=claude pane=$Pane" } else { 'ceteris-hook/1 source=claude' }
 $payload = '{"hook_event_name":"Notification","message":"Claude needs your permission to run: rm -rf build/"}'
 
 $client = New-Object System.IO.Pipes.NamedPipeClientStream('.', $pipe, [System.IO.Pipes.PipeDirection]::Out)

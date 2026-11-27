@@ -60,10 +60,10 @@ const ALIGN_DELAY: Duration = Duration::from_millis(120);
 /// Resize diagnostics are opt-in because PTY reads are a hot path. The trace
 /// records the local grid state at the exact stream boundaries where bytes are
 /// parsed or a resize is committed, so it can be aligned with
-/// `PEBREL_PTY_RECORD=1` without changing terminal behavior.
+/// `CETERIS_PTY_RECORD=1` without changing terminal behavior.
 fn resize_trace_enabled() -> bool {
     static ENABLED: OnceLock<bool> = OnceLock::new();
-    *ENABLED.get_or_init(|| std::env::var_os("PEBREL_RESIZE_TRACE").is_some())
+    *ENABLED.get_or_init(|| std::env::var_os("CETERIS_RESIZE_TRACE").is_some())
 }
 
 fn trace_terminal_state<U: EventListener>(stage: &str, terminal: &Term<U>) {
@@ -1514,7 +1514,7 @@ mod tests {
             }
         }
         // Base64 for a small envelope; authentication is checked before delivery.
-        let frame = b"\x1b]777;nebula-hook;0123456789abcdef0123456789abcdef;bmVidWxhLWhvb2svMSBzb3VyY2U9Y29kZXgKe30=\x07";
+        let frame = b"\x1b]777;ceteris-hook;0123456789abcdef0123456789abcdef;bmVidWxhLWhvb2svMSBzb3VyY2U9Y29kZXgKe30=\x07";
         for token in [
             None,
             Some("ffffffffffffffffffffffffffffffff"),
@@ -1532,7 +1532,7 @@ mod tests {
                 stream.feed(&mut terminal, &listener, &frame[split..]);
                 let events = listener.0.lock().unwrap();
                 if token == Some("0123456789abcdef0123456789abcdef") {
-                    assert_eq!(events.as_slice(), [b"nebula-hook/1 source=codex\n{}".to_vec()]);
+                    assert_eq!(events.as_slice(), [b"ceteris-hook/1 source=codex\n{}".to_vec()]);
                 } else {
                     assert!(events.is_empty());
                 }

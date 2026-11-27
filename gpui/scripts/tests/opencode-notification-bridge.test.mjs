@@ -17,7 +17,7 @@ async function bridge(enabled = true) {
   const sent = [];
   const handlers = await runInNewContext(`${code}\nplugin.server({ directory: '/project' });`, {
     execFile(_helper, args, _options, done) { sent.push(JSON.parse(args[1])); done(null); },
-    process: { env: enabled ? { PEBREL_HOOK_EXE: "fake-helper" } : {} },
+    process: { env: enabled ? { CETERIS_HOOK_EXE: "fake-helper" } : {} },
     AbortController, setTimeout, clearTimeout,
   });
   const flush = () => new Promise(setImmediate);
@@ -84,7 +84,7 @@ test("the installed ESM has one default definition for V1.18.29+ and V2", async 
   assert.equal(typeof module.default.setup, "function");
 });
 
-async function v2({ env = { PEBREL_HOOK_EXE: "fake helper" }, execute, timer = setTimeout } = {}) {
+async function v2({ env = { CETERIS_HOOK_EXE: "fake helper" }, execute, timer = setTimeout } = {}) {
   const sent = [];
   const calls = [];
   const plugin = runInNewContext(`${code}\nplugin;`, {
@@ -231,7 +231,7 @@ test("V2 is inert outside Pebrel and retains the legacy helper environment alias
   const inert = await v2({ env: {} });
   assert.equal(inert.subscriptions, 0);
   assert.equal(inert.cleanup, undefined);
-  const legacy = await v2({ env: { NEBULA_HOOK_EXE: "legacy helper" } });
+  const legacy = await v2({ env: { CETERIS_HOOK_EXE: "legacy helper" } });
   t.after(legacy.cleanup);
   await legacy.emit("session.execution.started", { sessionID: "main" });
   assert(legacy.calls.every(c => c.helper === "legacy helper"));
@@ -300,7 +300,7 @@ test("the installed module delivers literal arguments through a real helper proc
   const stdout = execFileSync(process.execPath, [join(directory, "worker.mjs"),
     new URL("../../pebrel_app/res/hooks/opencode.js", import.meta.url).href], {
     cwd: directory,
-    env: { ...process.env, PEBREL_HOOK_EXE: process.execPath },
+    env: { ...process.env, CETERIS_HOOK_EXE: process.execPath },
     timeout: 15000,
     encoding: "utf8",
   });

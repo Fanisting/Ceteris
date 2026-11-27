@@ -1,6 +1,6 @@
-const ASKPASS_FLAG: &str = "PEBREL_SSH_ASKPASS";
-const DESTINATION_ENV: &str = "PEBREL_SSH_DESTINATION";
-const ATTEMPT_ENV: &str = "PEBREL_SSH_ASKPASS_ATTEMPT";
+const ASKPASS_FLAG: &str = "CETERIS_SSH_ASKPASS";
+const DESTINATION_ENV: &str = "CETERIS_SSH_DESTINATION";
+const ATTEMPT_ENV: &str = "CETERIS_SSH_ASKPASS_ATTEMPT";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum AskpassAction {
@@ -31,7 +31,7 @@ pub fn classify_prompt(prompt: &str) -> AskpassPromptKind {
 }
 
 pub fn credential_target(destination: &str) -> String {
-    format!("Pebrel/SSH/{destination}")
+    format!("CeterisNext/SSH/{destination}")
 }
 
 #[cfg_attr(not(test), allow(dead_code))]
@@ -50,17 +50,12 @@ pub fn private_key_credential_target(private_key: &[u8]) -> String {
     for byte in digest {
         let _ = write!(fingerprint, "{byte:02x}");
     }
-    format!("Pebrel/SSH/KeyPassphrase/{fingerprint}")
+    format!("CeterisNext/SSH/KeyPassphrase/{fingerprint}")
 }
 
 pub fn is_askpass_env(mut get: impl FnMut(&str) -> Option<String>) -> bool {
-    askpass_env_value(ASKPASS_FLAG, &mut get).as_deref() == Some("1")
-        && askpass_env_value(DESTINATION_ENV, &mut get)
-            .is_some_and(|destination| !destination.trim().is_empty())
-}
-
-fn askpass_env_value(key: &str, mut get: impl FnMut(&str) -> Option<String>) -> Option<String> {
-    get(key).or_else(|| get(&format!("NEBULA_{}", key.strip_prefix("PEBREL_")?)))
+    get(ASKPASS_FLAG).as_deref() == Some("1")
+        && get(DESTINATION_ENV).is_some_and(|destination| !destination.trim().is_empty())
 }
 
 pub fn askpass_action(has_stored_password: bool, attempt_marker_exists: bool) -> AskpassAction {
@@ -295,12 +290,11 @@ pub(crate) mod windows_store {
         if classify_prompt(&prompt) == super::AskpassPromptKind::ConfirmHost {
             return confirm_host(&prompt);
         }
-        let destination =
-            match super::askpass_env_value(super::DESTINATION_ENV, |key| std::env::var(key).ok()) {
-                Some(value) if !value.trim().is_empty() => value,
-                _ => return 1,
-            };
-        let marker = super::askpass_env_value(super::ATTEMPT_ENV, |key| std::env::var(key).ok());
+        let destination = match std::env::var(super::DESTINATION_ENV).ok() {
+            Some(value) if !value.trim().is_empty() => value,
+            _ => return 1,
+        };
+        let marker = std::env::var(super::ATTEMPT_ENV).ok();
         let marker_exists = marker.as_deref().is_some_and(|path| Path::new(path).exists());
         let stored = load_password(&destination).ok().flatten();
         match askpass_action(stored.is_some(), marker_exists) {
@@ -362,7 +356,7 @@ pub(crate) mod windows_store {
             IDYES, MB_ICONWARNING, MB_SETFOREGROUND, MB_YESNO, MessageBoxW,
         };
         let text = wide(prompt);
-        let title = wide("Pebrel SSH");
+        let title = wide("Ceteris SSH");
         let answer = unsafe {
             MessageBoxW(
                 null_mut(),
@@ -466,10 +460,10 @@ mod tests {
 
     #[test]
     fn credential_target_is_stable_and_namespaced() {
-        assert_eq!(credential_target("root@example.com"), "Pebrel/SSH/root@example.com");
+        assert_eq!(credential_target("root@example.com"), "CeterisNext/SSH/root@example.com");
         assert_eq!(
             credential_target("ssh://admin@example.com:2222"),
-            "Pebrel/SSH/ssh://admin@example.com:2222"
+            "CeterisNext/SSH/ssh://admin@example.com:2222"
         );
     }
 
@@ -477,7 +471,7 @@ mod tests {
     fn jumpserver_askpass_hint_preserves_the_full_username_and_credential_identity() {
         let destination = "ssh://jumpserverUser@root@[::1]:2222";
         assert_eq!(username_hint(destination).as_deref(), Some("jumpserverUser@root"));
-        assert_eq!(credential_target(destination), format!("Pebrel/SSH/{destination}"));
+        assert_eq!(credential_target(destination), format!("CeterisNext/SSH/{destination}"));
         assert_eq!(username_hint("host"), None);
         assert_eq!(username_hint("@host"), None);
     }
@@ -485,27 +479,11 @@ mod tests {
     #[test]
     fn askpass_mode_requires_destination_and_flag() {
         let mut env = std::collections::HashMap::new();
-        env.insert("PEBREL_SSH_ASKPASS".to_owned(), "1".to_owned());
+        env.insert("CETERIS_SSH_ASKPASS".to_owned(), "1".to_owned());
         assert!(!is_askpass_env(|key| env.get(key).cloned()));
 
-        env.insert("PEBREL_SSH_DESTINATION".to_owned(), "root@example.com".to_owned());
+        env.insert("CETERIS_SSH_DESTINATION".to_owned(), "root@example.com".to_owned());
         assert!(is_askpass_env(|key| env.get(key).cloned()));
-    }
-
-    #[test]
-    fn old_askpass_launchers_remain_supported_and_explicit_pebrel_values_win() {
-        let mut env = std::collections::HashMap::from([
-            ("NEBULA_SSH_ASKPASS", "1"),
-            ("NEBULA_SSH_DESTINATION", "legacy@example.com"),
-            ("PEBREL_SSH_DESTINATION", "current@example.com"),
-        ]);
-        assert!(is_askpass_env(|key| env.get(key).map(|value| (*value).to_owned())));
-        assert_eq!(
-            askpass_env_value(DESTINATION_ENV, |key| env.get(key).map(|value| (*value).to_owned())),
-            Some("current@example.com".into())
-        );
-        env.insert("PEBREL_SSH_ASKPASS", "0");
-        assert!(!is_askpass_env(|key| env.get(key).map(|value| (*value).to_owned())));
     }
 
     #[test]
@@ -522,7 +500,7 @@ mod tests {
 
         assert_eq!(first, moved);
         assert_ne!(first, changed);
-        assert!(first.starts_with("Pebrel/SSH/KeyPassphrase/"));
+        assert!(first.starts_with("CeterisNext/SSH/KeyPassphrase/"));
         assert!(!first.contains("Users"));
         assert!(!first.contains(".ssh"));
     }

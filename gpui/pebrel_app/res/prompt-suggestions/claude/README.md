@@ -6,8 +6,8 @@ loaded for a new process with `--plugin-dir <absolute-adapter-directory>` and
 `CLAUDE_CODE_ENABLE_FUNCTION_HOOKS=1`. Loading an adapter does not install it into
 the user's global Claude configuration.
 
-The launcher must provide `PEBREL_PREDICTION_ENDPOINT` (an HTTP IPv4 loopback
-address with a port), `PEBREL_PREDICTION_TOKEN`, and
+The launcher must provide `CETERIS_PREDICTION_ENDPOINT` (an HTTP IPv4 loopback
+address with a port), `CETERIS_PREDICTION_TOKEN`, and
 `CLAUDE_CODE_ENABLE_PROMPT_SUGGESTION=false`. The last variable suppresses Claude
 Code's built-in prediction inference for that process. Without it the adapter
 does nothing, avoiding two inference requests for the same completed turn. No

@@ -2,8 +2,8 @@
 
 use std::path::{Path, PathBuf};
 
-const MARKER: &str = "PEBREL_TEST_PROFILE_CHILD";
-const ROOT: &str = "PEBREL_TEST_PROFILE_ROOT";
+const MARKER: &str = "CETERIS_TEST_PROFILE_CHILD";
+const ROOT: &str = "CETERIS_TEST_PROFILE_ROOT";
 
 pub(crate) fn root() -> PathBuf {
     std::env::var_os(ROOT).map(PathBuf::from).expect("isolated child root")
@@ -16,8 +16,6 @@ pub(crate) fn prepare(directory: &Path) -> std::io::Result<()> {
     std::fs::write(directory.join("home/.ssh/config"), "")?;
     let mut updates = pebrel_settings::AgentHook::all_updates(false);
     updates.extend([
-        ("auto_check_updates", "0".into()),
-        ("auto_download_updates", "0".into()),
         ("restore_session", "0".into()),
         ("resume_ai", "0".into()),
         ("refresh_environment", "0".into()),
@@ -38,31 +36,22 @@ pub(crate) fn run_exact_child(filter: &str, artifact: Option<(&str, usize)>) -> 
         .args(["--exact", filter, "--nocapture", "--test-threads=1"])
         .env(MARKER, filter)
         .env(ROOT, directory.path())
-        .env("PEBREL_CONFIG_DIR", &config)
-        .env("NEBULA_CONFIG_DIR", &config)
-        .env("PEBREL_TEST_SSH_HOME", directory.path().join("home"))
-        .env_remove("PEBREL_CONFIG_FILE")
-        .env_remove("NEBULA_CONFIG_FILE")
-        .env_remove("PEBREL_GPUI_CONFIG")
-        .env_remove("NEBULA_GPUI_CONFIG")
-        .env_remove("NEBULA_GPUI_OPEN_DOC")
-        .env_remove("PEBREL_GPUI_OPEN_DOC")
-        .env_remove("PEBREL_PROFILE_ENV_QA")
+        .env("CETERIS_CONFIG_DIR", &config)
+        .env("CETERIS_TEST_SSH_HOME", directory.path().join("home"))
+        .env_remove("CETERIS_CONFIG_FILE")
+        .env_remove("CETERIS_GPUI_CONFIG")
+        .env_remove("CETERIS_GPUI_OPEN_DOC")
+        .env_remove("CETERIS_PROFILE_ENV_QA")
         .env_remove("SSH_AUTH_SOCK")
-        .env_remove("PEBREL_SSH_CONFIG")
-        .env_remove("NEBULA_SSH_CONFIG")
-        .env_remove("NEBULA_PTY_RECORD")
-        .env_remove("PEBREL_PTY_RECORD")
+        .env_remove("CETERIS_SSH_CONFIG")
+        .env_remove("CETERIS_PTY_RECORD")
         .env_remove("CODEX_HOME")
         .env_remove("CLAUDE_CONFIG_DIR")
-        .env_remove("PEBREL_PANE_ID")
-        .env_remove("NEBULA_PANE_ID")
-        .env_remove("PEBREL_RUNTIME_ENDPOINT")
-        .env_remove("PEBREL_NOTIFY_PIPE")
-        .env_remove("NEBULA_NOTIFY_PIPE")
-        .env_remove("PEBREL_HOOK_EXE")
-        .env_remove("NEBULA_HOOK_EXE")
-        .env_remove("PEBREL_REMOTE_HOOK_TOKEN")
+        .env_remove("CETERIS_PANE_ID")
+        .env_remove("CETERIS_RUNTIME_ENDPOINT")
+        .env_remove("CETERIS_NOTIFY_PIPE")
+        .env_remove("CETERIS_HOOK_EXE")
+        .env_remove("CETERIS_REMOTE_HOOK_TOKEN")
         .output()
         .unwrap();
     assert!(
@@ -96,7 +85,6 @@ pub(crate) fn assert_isolated() {
         assert!(!agent.enabled(&raw));
     }
     let settings = pebrel_settings::RuntimeSettings::from_raw(&raw);
-    assert!(!settings.auto_check_updates && !settings.auto_download_updates);
     assert!(!settings.restore_session && !settings.resume_ai && !settings.refresh_environment);
     assert_eq!(super::dirs::ssh_config_home(), Some(directory.join("home")));
     assert_eq!(crate::ssh::ssh_config_path(), Some(directory.join("home/.ssh/config")));
@@ -104,16 +92,12 @@ pub(crate) fn assert_isolated() {
     assert!(crate::ssh::ssh_config_hosts().is_empty());
     for name in [
         "SSH_AUTH_SOCK",
-        "NEBULA_GPUI_OPEN_DOC",
-        "PEBREL_GPUI_OPEN_DOC",
-        "NEBULA_PTY_RECORD",
-        "PEBREL_PTY_RECORD",
-        "PEBREL_RUNTIME_ENDPOINT",
-        "PEBREL_NOTIFY_PIPE",
-        "NEBULA_NOTIFY_PIPE",
-        "PEBREL_HOOK_EXE",
-        "NEBULA_HOOK_EXE",
-        "PEBREL_REMOTE_HOOK_TOKEN",
+        "CETERIS_GPUI_OPEN_DOC",
+        "CETERIS_PTY_RECORD",
+        "CETERIS_RUNTIME_ENDPOINT",
+        "CETERIS_NOTIFY_PIPE",
+        "CETERIS_HOOK_EXE",
+        "CETERIS_REMOTE_HOOK_TOKEN",
     ] {
         assert!(std::env::var_os(name).is_none(), "unexpected test side-effect override: {name}");
     }

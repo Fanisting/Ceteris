@@ -26,8 +26,8 @@ async function fixture(options = {}) {
     { role: "assistant", text: "已实现，待验证。", toolUses: [] },
   ];
   const env = {
-    PEBREL_PREDICTION_ENDPOINT: "http://127.0.0.1:12345",
-    PEBREL_PREDICTION_TOKEN: "fixture-token",
+    CETERIS_PREDICTION_ENDPOINT: "http://127.0.0.1:12345",
+    CETERIS_PREDICTION_TOKEN: "fixture-token",
     CLAUDE_CODE_ENABLE_PROMPT_SUGGESTION: "false",
     ...options.env,
   };
@@ -315,10 +315,10 @@ test("requires process-only native suppression and authenticated loopback bridge
   for (const env of [
     { CLAUDE_CODE_ENABLE_PROMPT_SUGGESTION: undefined },
     { CLAUDE_CODE_ENABLE_PROMPT_SUGGESTION: "true" },
-    { PEBREL_PREDICTION_ENDPOINT: "https://example.com:443" },
-    { PEBREL_PREDICTION_ENDPOINT: "http://127.0.0.1:65536" },
-    { PEBREL_PREDICTION_ENDPOINT: "http://127.0.0.1:12/elsewhere" },
-    { PEBREL_PREDICTION_TOKEN: "" },
+    { CETERIS_PREDICTION_ENDPOINT: "https://example.com:443" },
+    { CETERIS_PREDICTION_ENDPOINT: "http://127.0.0.1:65536" },
+    { CETERIS_PREDICTION_ENDPOINT: "http://127.0.0.1:12/elsewhere" },
+    { CETERIS_PREDICTION_TOKEN: "" },
   ]) {
     const f = await fixture({ env });
     await f.finish();

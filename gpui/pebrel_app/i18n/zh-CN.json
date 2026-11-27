@@ -73,7 +73,7 @@
     "more_options": "更多设置",
     "delete_node": "删除此节点",
     "cancel": "取消",
-    "use_assistant": "用于 Pebrel 助手",
+    "use_assistant": "用于 Ceteris 助手",
     "apply_claude": "应用到 Claude Code",
     "applied_claude": "已应用到 Claude Code",
     "claude_confirmation": "再次点击确认：密钥将写入 Claude settings.json，原文件会备份。",
@@ -142,7 +142,7 @@
     "truncated": "仅显示前 10,000 个匹配，请缩小搜索范围。"
   },
   "tray": {
-    "show": "显示 Pebrel",
+    "show": "显示 Ceteris",
     "quit": "退出"
   },
   "notification": {
@@ -220,15 +220,15 @@
       "title": "窗口背景不透明度",
       "description": "同步调整终端和设置页背景；数值越低越透明，文字不变。"
     },
-    "quick_terminal_unavailable": "全局快捷键注册失败：{error}。请启用桌面的 GlobalShortcuts portal，或从托盘打开 Pebrel。",
+    "quick_terminal_unavailable": "全局快捷键注册失败：{error}。请启用桌面的 GlobalShortcuts portal，或从托盘打开 Ceteris。",
     "completion": {
       "history": {
-        "title": "Pebrel 命令历史",
-        "description": "管理 Pebrel 记录并用于补全的命令。",
+        "title": "Ceteris 命令历史",
+        "description": "管理 Ceteris 记录并用于补全的命令。",
         "clear": "清除历史",
         "clearing": "正在清除…",
-        "confirm": "清除 Pebrel 为本地、WSL 和 SSH 终端记录的全部命令历史？此操作无法撤销。已保存的常用命令和 shell 自身的历史会保留。",
-        "cleared": "已清除 Pebrel 命令历史。",
+        "confirm": "清除 Ceteris 为本地、WSL 和 SSH 终端记录的全部命令历史？此操作无法撤销。已保存的常用命令和 shell 自身的历史会保留。",
+        "cleared": "已清除 Ceteris 命令历史。",
         "failed": "部分历史未能清除：{error}"
       },
       "mode": "补齐模式",
@@ -246,7 +246,7 @@
     },
     "environment": {
       "refresh": "新建终端时刷新系统环境变量",
-      "refresh_description": "打开终端时读取 Windows 当前环境设置。关闭后继承启动 Pebrel 时的环境，包括临时添加的 PATH。已打开的终端不受影响。"
+      "refresh_description": "打开终端时读取 Windows 当前环境设置。关闭后继承启动 Ceteris 时的环境，包括临时添加的 PATH。已打开的终端不受影响。"
     },
     "cursor_motion": {
       "title": "平滑光标",
@@ -519,14 +519,14 @@
     "reset_description": "这将重置你的设置与快捷键。SSH 主机、凭据和历史将保留，当前设置会备份。是否继续？",
     "startup": {
       "launch_at_login": "登录时自启动",
-      "launch_at_login_help": "登录系统后启动 Pebrel，使用当前用户的系统登录启动项。",
+      "launch_at_login_help": "登录系统后启动 Ceteris，使用当前用户的系统登录启动项。",
       "silent_start": "静默启动",
       "silent_start_help": "启动后在后台运行，不显示窗口。开启时会同时启用系统托盘，点击托盘图标可重新打开窗口。托盘启用时生效，显式打开目录时除外。",
       "save_failed": "无法更改启动设置：{error}"
     },
     "agents": {
       "title": "编程智能体",
-      "description": "在 Pebrel 中显示运行状态、完成通知和授权请求。Claude Code 与 Codex 默认开启。",
+      "description": "在 Ceteris 中显示运行状态、完成通知和授权请求。Claude Code 与 Codex 默认开启。",
       "refresh": "刷新",
       "platform_unsupported": "目前仅 Windows 支持自动安装 hooks。",
       "checking": "正在检测工具和 hooks…",
@@ -543,7 +543,7 @@
       "enabled": "Hooks 已安装，请重启 agent 使其生效。",
       "disabled": "Hooks 已移除，请重启 agent 使其生效。",
       "failed": "无法更新 hooks：{error}",
-      "helper_missing": "缺少 hook 辅助程序，请修复 Pebrel 安装后再启用。",
+      "helper_missing": "缺少 hook 辅助程序，请修复 Ceteris 安装后再启用。",
       "needs_repair": "Hook 已安装 · 需修复",
       "initialize": "请先运行一次此工具以创建配置，然后刷新。",
       "config_path": "配置：{path}"
@@ -851,7 +851,7 @@
     "session": "会话",
     "key": "按键",
     "action": "操作",
-    "update_notice": "Pebrel v{latest} 已发布（当前 v{current}）",
+    "update_notice": "Ceteris v{latest} 已发布（当前 v{current}）",
     "copied_lines": "已复制 {lines} 行到剪贴板",
     "copy_working_directory": "复制工作目录",
     "cwd_copied": "工作目录已复制",
@@ -1188,7 +1188,7 @@
     "auth_password": "密码",
     "auth_key": "私钥",
     "auth_interactive": "交互式认证",
-    "list_subtitle": "保存常用主机，一键打开远程终端。密码存在系统凭据管理器里；~/.ssh/config 里的别名也会列出来，Pebrel 只读不改。",
+    "list_subtitle": "保存常用主机，一键打开远程终端。密码存在系统凭据管理器里；~/.ssh/config 里的别名也会列出来，Ceteris 只读不改。",
     "scope_all": "全部",
     "summary": "{total} 台主机，其中 {config} 台来自 ~/.ssh/config",
     "hidden_count": "已隐藏 {count} 台",
@@ -1292,7 +1292,7 @@
     "edit": "编辑",
     "delete": "删除",
     "default_saved": "已将 {shell} 设为默认 Shell。",
-    "admin_started": "已请求在新的管理员 Pebrel 窗口中打开 {shell}。",
+    "admin_started": "已请求在新的管理员 Ceteris 窗口中打开 {shell}。",
     "admin_cancelled": "已取消管理员启动。",
     "admin_failed": "无法打开管理员终端：{error}"
   },
@@ -1488,7 +1488,7 @@
     "downloading_hint": "正在后台下载并校验适用于此设备的更新安装包。",
     "no_verified_package": "此版本没有适用于此设备的可验证安装包，请打开发布页手动下载。",
     "download_zip": "下载 ZIP",
-    "portable_hint": "便携版需手动更新。下载 ZIP 后退出 Pebrel，再将新版完整解压到新目录。",
+    "portable_hint": "便携版需手动更新。下载 ZIP 后退出 Ceteris，再将新版完整解压到新目录。",
     "portable_missing_zip": "便携版需手动更新。请到发布页查找与此设备架构匹配的 ZIP。",
     "check_fallback_failed": "GitHub API 访问受限（HTTP {status}），备用发布页查询也失败了：{error}。请稍后重试或打开发布页。",
     "check_unrecognized_release": "官方发布页未返回可识别的稳定版本，请稍后重试或打开发布页。",
@@ -1513,9 +1513,9 @@
     "install_next_launch": "下次启动时安装",
     "ready_hint": "更新已就绪，将保存工作区、安装更新并重启。",
     "later": "稍后",
-    "prepare_failed": "更新准备失败：{error}。Pebrel 将保持打开。",
+    "prepare_failed": "更新准备失败：{error}。Ceteris 将保持打开。",
     "draft_changed": "准备退出期间文档发生了变化。请保存或放弃最新修改后重试。",
-    "in_progress": "当前安装正在更新，请等待更新完成，Pebrel 随后会自动重新打开。"
+    "in_progress": "当前安装正在更新，请等待更新完成，Ceteris 随后会自动重新打开。"
   },
   "files.filter_placeholder": "过滤文件...",
   "files.match_case": "区分大小写",
@@ -1633,7 +1633,7 @@
     "tab_color": "标签颜色"
   },
   "chrome": {
-    "local_administrator": "本机 Pebrel 进程正以 Windows 管理员身份运行",
+    "local_administrator": "本机 Ceteris 进程正以 Windows 管理员身份运行",
     "new_terminal_ctrl_shift_t": "新建终端 (Ctrl+Shift+T)",
     "more": "更多",
     "scroll_tabs_left": "向左翻标签",
@@ -1702,7 +1702,7 @@
     "clear_selection": "清空选择（Esc）"
   },
   "backup_flow": {
-    "password_notice": "Pebrel 不把这个密码写到磁盘，只在本次运行期间留在内存里，下次启动后第一次备份时再问。忘了它，已有的备份就解不开了。",
+    "password_notice": "Ceteris 不把这个密码写到磁盘，只在本次运行期间留在内存里，下次启动后第一次备份时再问。忘了它，已有的备份就解不开了。",
     "connect_provider": "连接{provider}",
     "address_label": "地址",
     "folder_label": "目录",
@@ -1720,7 +1720,7 @@
     "bucket_placeholder": "pebrel-backup",
     "access_key_placeholder": "AKIA…",
     "secret_key_placeholder": "只在这里输入一次",
-    "folder_placeholder": "D:\\OneDrive\\Pebrel",
+    "folder_placeholder": "D:\\OneDrive\\Ceteris",
     "remote_path_placeholder": "~/pebrel-backup",
     "new_password_placeholder": "至少 8 位",
     "webdav_address_hint": "以 https:// 开头。自建 NAS 的 http 地址需在备份配置文件中单独允许。",
@@ -1806,13 +1806,13 @@
     "title": "手机远程",
     "subtitle": "在手机上看终端里正在跑的任务，结束或卡住时收到提醒，需要时回一句指令。电脑是唯一的执行者，手机只发请求。",
     "off_title": "手机远程已关闭",
-    "off_description": "开启后，Pebrel 会为这台电脑准备一个配对二维码。只有你扫码并在这里批准的手机才能连上。",
+    "off_description": "开启后，Ceteris 会为这台电脑准备一个配对二维码。只有你扫码并在这里批准的手机才能连上。",
     "enable": "开启并配对手机",
     "pair_title": "用手机扫码配对",
     "pair_description": "二维码只能用一次，10 分钟后失效。",
     "lan": "局域网 / Tailscale",
     "relay": "自建中转",
-    "step_open": "在手机上打开 Pebrel",
+    "step_open": "在手机上打开 Ceteris",
     "step_scan": "点「连接电脑」，扫右边的二维码",
     "step_approve": "核对两端的校验码，回到这里批准这台手机",
     "step_relay": "手机和电脑使用同一台中转服务器",
@@ -1942,7 +1942,7 @@
       "author": "作者 {author}",
       "download_size": "下载 {size}",
       "no_preview": "暂无预览图",
-      "notice": "来自 pebrel-community/themes 社区目录。下载内容会按目录登记的 SHA-256 校验，只加入主题库，不会自动应用。",
+      "notice": "Ceteris 暂不提供社区主题。",
       "added": "{name} 已加入主题库。可以在这里预览，满意后点「使用此主题」。",
       "install_failed": "无法安装 {name}：{error}",
       "error": {
@@ -1954,7 +1954,8 @@
         "http": "服务器返回 HTTP {status}。",
         "integrity": "下载内容与目录登记的大小和 SHA-256 不一致，没有安装。",
         "catalog": "无法读取社区目录：{detail}",
-        "package": "主题包未通过校验：{detail}"
+        "package": "主题包未通过校验：{detail}",
+        "unavailable": "Ceteris 暂未发布社区主题目录。"
       }
     }
   },
@@ -2053,7 +2054,7 @@
     "serial_write_failed": "串口写入失败：{error}",
     "serial_start_failed": "串口打开失败：{error}",
     "pty_start_failed": "PTY 启动失败: {error}",
-    "zmodem_cancelled": "Pebrel 暂不支持 ZMODEM（rz/sz）传输，已自动取消以免终端卡住。请改用 scp 或 SFTP 传输文件。"
+    "zmodem_cancelled": "Ceteris 暂不支持 ZMODEM（rz/sz）传输，已自动取消以免终端卡住。请改用 scp 或 SFTP 传输文件。"
   },
   "confirmation": {
     "cover_title": "让背景图覆盖窗口控件区域？",
@@ -2061,10 +2062,10 @@
     "resize_title": "开启侧栏拖拽调节？",
     "resize_body": "拖动左侧栏或右侧抽屉的宽度时，终端内容会跟随实时重排；在低性能设备或超大回滚缓冲下可能出现掉帧。拖动已按帧率与列宽双重节流，把左侧栏一路拖到最左即可收起。宽度会保存，此功能可随时关闭。",
     "font_title": "建议安装终端字体",
-    "font_body": "未检测到 Maple Mono Nerd Font；缺少图标时可安装后重启 Pebrel。",
+    "font_body": "未检测到 Maple Mono Nerd Font；缺少图标时可安装后重启 Ceteris。",
     "paste_body": "多行粘贴会被 shell 逐行执行，请确认来源可信。",
     "ssh_hide_title": "隐藏 SSH 主机 {host}？",
-    "ssh_hide_body": "只从 Pebrel 隐藏；~/.ssh/config 不会修改，保存的密码将在撤销期后清除。",
+    "ssh_hide_body": "只从 Ceteris 隐藏；~/.ssh/config 不会修改，保存的密码将在撤销期后清除。",
     "ssh_delete_title": "删除 SSH 主机 {host}？",
     "ssh_delete_body": "会从主机列表移除，保存的 Windows 密码将在撤销期后清除。",
     "remote_delete_title": "删除远端项目 {name}？",
@@ -2073,7 +2074,7 @@
     "restore_passphrase_title": "输入恢复口令",
     "restore_passphrase_body": "输入导出时使用的口令；认证通过后才会写入任何文件。",
     "backup_passphrase_title": "设置备份口令",
-    "backup_passphrase_body": "口令至少 8 个字符。Pebrel 不会保存口令，丢失后无法恢复此备份。"
+    "backup_passphrase_body": "口令至少 8 个字符。Ceteris 不会保存口令，丢失后无法恢复此备份。"
   },
   "terminal.ssh_disconnected": "连接已断开，按 R 重新连接。",
   "terminal.ssh_reconnect": "重新连接 (R)",
@@ -2085,7 +2086,13 @@
   "terminal.ssh_session_keys": "按 R 重新连接，按 Enter 关闭此终端。",
   "terminal.ssh_reconnecting": "正在重新连接…",
   "startup": {
-    "handover_unconfirmed": "运行中的 Pebrel 未确认打开请求，标签页或窗口可能已经创建。请先检查已有窗口，再决定是否重试；本次启动不会重复发送请求。"
+    "handover_unconfirmed": "运行中的 Ceteris 未确认打开请求，标签页或窗口可能已经创建。请先检查已有窗口，再决定是否重试；本次启动不会重复发送请求。"
+  },
+  "ceteris": {
+    "settings": {
+      "title": "Ceteris",
+      "search_terms": "Ceteris 功能 设置"
+    }
   },
   "ceteris_tabs": {
     "coordinator": "Coordinator"

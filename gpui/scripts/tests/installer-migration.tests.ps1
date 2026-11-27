@@ -23,7 +23,7 @@ try {
     $env:TMP = $root
     $target = Join-Path $root 'link-target'
     New-Item -ItemType Directory -Path $target | Out-Null
-    [System.IO.File]::WriteAllText((Join-Path $target 'nebula.exe'), 'fixture data')
+    [System.IO.File]::WriteAllText((Join-Path $target 'ceteris.exe'), 'fixture data')
     New-Item -ItemType Junction -Path (Join-Path $root 'linked-install') -Target $target | Out-Null
     & $InnoCompiler '/Q' "/DFixtureRoot=$root" "/O$root" $fixture
     if ($LASTEXITCODE -ne 0) { throw 'Migration fixture compilation failed.' }
@@ -42,7 +42,7 @@ try {
     $payload = Join-Path $root 'syntax-payload'
     $syntaxOutput = Join-Path $root 'syntax-only-do-not-install'
     New-Item -ItemType Directory -Path $payload, $syntaxOutput | Out-Null
-    foreach ($name in @('pebrel.exe', 'pebrel-cli.exe', 'ceteris-mcp.exe', 'pebrel-hook.exe', 'conpty.dll', 'OpenConsole.exe')) {
+    foreach ($name in @('ceteris.exe', 'ceteris-cli.exe', 'ceteris-mcp.exe', 'ceteris-hook.exe', 'conpty.dll', 'OpenConsole.exe')) {
         [System.IO.File]::WriteAllText((Join-Path $payload $name), 'Syntax fixture, not a runtime executable.')
     }
     & $InnoCompiler '/Q' '/DAppVersion=0.0.0' '/DNumericVersion=0.0.0.0' `

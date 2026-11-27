@@ -2,7 +2,7 @@
 //! own agent through the updater's proxy resolution and runs on a caller-owned
 //! background thread; there is no shared client, cache or resident service.
 
-use super::{CATALOG_URL, Entry, Listing, MAX_CATALOG_BYTES, MAX_PREVIEW_BYTES};
+use super::{Entry, Listing, MAX_CATALOG_BYTES, MAX_PREVIEW_BYTES};
 use crate::i18n::{Message, UiLanguage};
 use crate::theme_library::package::CheckedPackage;
 use crate::theme_library::{ThemeDocument, ThemeLibraryStore};
@@ -14,7 +14,7 @@ use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
-const USER_AGENT: &str = "pebrel-community";
+const USER_AGENT: &str = "ceteris-community";
 const PREVIEW_WIDTH: u32 = 480;
 
 #[derive(Debug)]
@@ -26,6 +26,8 @@ pub(crate) enum Error {
     Catalog(String),
     Package(String),
     Cancelled,
+    /// Ceteris publishes no community catalog yet; nothing is fetched.
+    Unavailable,
 }
 
 impl fmt::Display for Error {
@@ -37,6 +39,7 @@ impl fmt::Display for Error {
             Self::Integrity => f.write_str("download does not match the catalog size and SHA-256"),
             Self::Catalog(detail) | Self::Package(detail) => f.write_str(detail),
             Self::Cancelled => f.write_str("cancelled"),
+            Self::Unavailable => f.write_str("no community theme catalog is published for Ceteris"),
         }
     }
 }
@@ -63,6 +66,7 @@ impl Error {
                 return language.format(Message::ThemeCommunityErrorPackage, &[("detail", detail)]);
             },
             Self::Cancelled => Message::ThemeCommunityErrorNetwork,
+            Self::Unavailable => Message::ThemeCommunityErrorUnavailable,
         };
         language.text(message).to_owned()
     }
@@ -84,8 +88,10 @@ fn agent(url: &str, timeout: Duration) -> Result<ureq::Agent, Error> {
     Ok(crate::update_proxy::agent(url, timeout)?)
 }
 
+/// Pebrel's catalog lives on its author's infrastructure, so Ceteris does not
+/// contact it. Return to a real fetch only once Ceteris hosts its own catalog.
 pub(crate) fn fetch_catalog() -> Result<Listing, Error> {
-    catalog_with(&agent(CATALOG_URL, Duration::from_secs(30))?, CATALOG_URL)
+    Err(Error::Unavailable)
 }
 
 /// Download a preview and reduce it to a card-sized RGBA thumbnail, so the
@@ -105,6 +111,7 @@ pub(crate) fn install(
     install_with(&agent, &entry.archive.url, entry, store, cancel)
 }
 
+#[cfg(test)]
 pub(super) fn catalog_with(agent: &ureq::Agent, url: &str) -> Result<Listing, Error> {
     Listing::parse(&get_small(agent, url, "application/json", MAX_CATALOG_BYTES)?)
         .map_err(Error::Catalog)

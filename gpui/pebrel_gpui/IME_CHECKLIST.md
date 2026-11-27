@@ -1,7 +1,7 @@
 # G2 闸门：IME 中文输入人工验收清单
 
-环境：启用 `gpui-shell` feature 构建的 `nebula.exe --gpui` 产品主窗形态，
-微软拼音输入法。实验场 `pebrel-gpui.exe` 和 `NEBULA_GPUI_SHELL=1` 双运行时
+环境：启用 `gpui-shell` feature 构建的 `ceteris.exe --gpui` 产品主窗形态，
+微软拼音输入法。实验场 `pebrel-gpui.exe` 和 `CETERIS_GPUI_SHELL=1` 双运行时
 spike 的结果不能替代本清单。任一项失败即 G2 否决：记录复现步骤、输入法、
 Windows 版本、显示器缩放和截图，修复后整单重验。
 

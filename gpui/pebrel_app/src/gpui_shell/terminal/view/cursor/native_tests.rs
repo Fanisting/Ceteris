@@ -24,12 +24,12 @@ impl Render for Grid {
 }
 
 #[test]
-#[ignore = "requires native desktop and fresh isolated PEBREL_CURSOR_QA_DIR/config"]
+#[ignore = "requires native desktop and fresh isolated CETERIS_CURSOR_QA_DIR/config"]
 fn native_cursor_frames_interpolate_and_settle_in_one_and_four_panes() {
-    let output = PathBuf::from(std::env::var_os("PEBREL_CURSOR_QA_DIR").expect("QA output"));
+    let output = PathBuf::from(std::env::var_os("CETERIS_CURSOR_QA_DIR").expect("QA output"));
     assert!(output.is_absolute());
     assert_eq!(
-        std::env::var_os("PEBREL_CONFIG_DIR").map(PathBuf::from),
+        std::env::var_os("CETERIS_CONFIG_DIR").map(PathBuf::from),
         Some(output.join("config"))
     );
     assert!(!output.join("frames.json").exists(), "use a fresh fixture");

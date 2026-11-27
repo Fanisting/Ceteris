@@ -98,15 +98,15 @@ fn cursor_motion_options_have_localized_labels_and_stable_persisted_values() {
 /// This test writes settings, so it is opt-in and refuses a nonempty fixture.
 /// Run it alone with both QA/config variables pointing to the same fresh directory.
 #[gpui::test]
-#[ignore = "requires a fresh, isolated PEBREL_CURSOR_QA_DIR and matching PEBREL_CONFIG_DIR"]
+#[ignore = "requires a fresh, isolated CETERIS_CURSOR_QA_DIR and matching CETERIS_CONFIG_DIR"]
 fn choosing_cursor_motion_persists_it_and_a_failed_save_restores_the_visible_selection(
     cx: &mut TestAppContext,
 ) {
     let directory = std::path::PathBuf::from(
-        std::env::var_os("PEBREL_CURSOR_QA_DIR").expect("isolated QA directory"),
+        std::env::var_os("CETERIS_CURSOR_QA_DIR").expect("isolated QA directory"),
     );
     assert!(directory.is_absolute());
-    assert_eq!(Some(directory.as_os_str()), std::env::var_os("PEBREL_CONFIG_DIR").as_deref());
+    assert_eq!(Some(directory.as_os_str()), std::env::var_os("CETERIS_CONFIG_DIR").as_deref());
     std::fs::create_dir_all(&directory).unwrap();
     let path = directory.join("pebrel_settings.txt");
     assert!(!path.exists(), "never overwrite an existing configuration");

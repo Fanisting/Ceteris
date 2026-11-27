@@ -69,11 +69,10 @@ fn package(path: &Path, inputs: &[(&str, &Path)]) {
 }
 
 fn cli(config: &Path, verb: &str, path: &Path) -> (bool, Value) {
-    let output = Command::new(env!("CARGO_BIN_EXE_pebrel"))
+    let output = Command::new(env!("CARGO_BIN_EXE_ceteris"))
         .args(["theme", verb])
         .arg(path)
-        .env("PEBREL_CONFIG_DIR", config)
-        .env("NEBULA_CONFIG_DIR", config)
+        .env("CETERIS_CONFIG_DIR", config)
         .output()
         .expect("run native CLI");
     let json = serde_json::from_slice(&output.stdout).unwrap_or_else(|error| {

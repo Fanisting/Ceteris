@@ -46,12 +46,12 @@ class PowerShellSession(ShellSession):
 @unittest.skipUnless(os.name == "posix", "requires Unix PTYs")
 class PowerShellPointerTests(unittest.TestCase):
     def start(self, mode: str = "Emacs", before: str = "", *, legacy: bool = False) -> PowerShellSession:
-        program = os.environ.get("NEBULA_TEST_PWSH") or shutil.which("pwsh")
+        program = os.environ.get("CETERIS_TEST_PWSH") or shutil.which("pwsh")
         if not program:
             self.skipTest("pwsh is not installed")
-        module = os.environ.get("NEBULA_TEST_PSREADLINE_LEGACY") if legacy else None
+        module = os.environ.get("CETERIS_TEST_PSREADLINE_LEGACY") if legacy else None
         if legacy and not module:
-            self.skipTest("NEBULA_TEST_PSREADLINE_LEGACY is not configured")
+            self.skipTest("CETERIS_TEST_PSREADLINE_LEGACY is not configured")
         import_module = "Import-Module " + ("'" + module.replace("'", "''") + "'" if module else "PSReadLine")
         if legacy:
             import_module += "\nif ((Get-Module PSReadLine).Version -ge [Version]'2.1.0') { throw 'Fixture requires a legacy editor' }"

@@ -203,7 +203,7 @@ fn hook(session: &str, name: &str, sequence: u64) -> crate::ai_hook::AiHookEvent
         "session_id": session,
         "bridge_sequence": sequence,
     });
-    let envelope = format!("nebula-hook/1 source=claude pane=42\n{payload}");
+    let envelope = format!("ceteris-hook/1 source=claude pane=42\n{payload}");
     crate::ai_hook::parse_remote_envelope(envelope.as_bytes(), Some(42)).unwrap()
 }
 

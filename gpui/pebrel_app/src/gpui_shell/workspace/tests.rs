@@ -986,7 +986,9 @@ mod boot_breaker_tests {
         session.boot_attempts = 2;
         window.update(|window, cx| {
             workspace.update(cx, |workspace, cx| {
-                assert!(workspace.restore_update_session(&session, true, window, cx));
+                assert!(
+                    session.tabs.iter().any(|tab| workspace.restore_tab(tab, true, window, cx))
+                );
                 let pane = workspace.tabs.last().and_then(|tab| tab.focused_view()).unwrap();
                 assert!(pane.read(cx).recovery_pending(), "codex 目标尚未被 hook / 探针确认");
 

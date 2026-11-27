@@ -10,7 +10,7 @@ use pebrel_completions::{SemanticSuggestion, SuggestionKind};
 
 use super::state::{CompletionStyle, NebulaCompletionItem, NebulaCompletionKind, NebulaPaneState};
 use super::{
-    NEBULA_GHOST_MAX, nebula_command_hint, nebula_command_hints, nebula_debug_log,
+    CETERIS_GHOST_MAX, nebula_command_hint, nebula_command_hints, nebula_debug_log,
     nebula_is_command_position,
 };
 
@@ -455,7 +455,7 @@ pub(crate) fn suggestion_key(
 
 /// Cap ghost length so a long path/command can't spill into the chrome.
 fn clamp_ghost(rem: &str) -> String {
-    rem.chars().take(NEBULA_GHOST_MAX).collect()
+    rem.chars().take(CETERIS_GHOST_MAX).collect()
 }
 
 /// Elide long popup labels from the LEFT (paths keep their informative

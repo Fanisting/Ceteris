@@ -24,7 +24,7 @@ param(
     # repo's own `target/`.
     #
     # Windows refuses to overwrite a running exe, so packaging while a Pebrel
-    # instance is live out of `target/release/pebrel.exe` dies with a bare
+    # instance is live out of `target/release/ceteris.exe` dies with a bare
     # "拒绝访问 (os error 5)" that names the linker, not the real cause. Point
     # this at a separate directory to build a package without touching — let
     # alone killing — the instance the user is working in.
@@ -53,15 +53,15 @@ $zipPath = Join-Path $outputRoot "$PackageBrand-v$Version-windows-$Architecture.
 $temporaryZip = Join-Path $outputRoot ".$PackageBrand-v$Version-windows-$Architecture-$PID.tmp.zip"
 
 $manifest = [ordered]@{
-    'pebrel.exe'                                     = Join-Path $targetRoot 'pebrel.exe'
-    'pebrel.com'                                     = Join-Path $targetRoot 'pebrel-cli.exe'
+    'ceteris.exe'                                     = Join-Path $targetRoot 'ceteris.exe'
+    'pebrel.com'                                     = Join-Path $targetRoot 'ceteris-cli.exe'
     'README.md'                                      = Join-Path $repo 'README.md'
     'README.zh-CN.md'                                = Join-Path $repo 'README.zh-CN.md'
-    'runtime/pebrel-hook.exe'                        = Join-Path $targetRoot 'pebrel-hook.exe'
+    'runtime/ceteris-hook.exe'                        = Join-Path $targetRoot 'ceteris-hook.exe'
     'ceteris-mcp.exe'                                = Join-Path $targetRoot 'ceteris-mcp.exe'
     'runtime/conpty.dll'                             = Join-Path $targetRoot 'conpty.dll'
     'runtime/OpenConsole.exe'                        = Join-Path $targetRoot 'OpenConsole.exe'
-    # 1.1.0 起 zip 不再附带 20MB 字体副本：pebrel.exe 内嵌同一份字节，
+    # 1.1.0 起 zip 不再附带 20MB 字体副本：ceteris.exe 内嵌同一份字节，
     # 「安装字体」提示会把它落盘（font_install::ensure_bundled_font_on_disk）。
     # 安装包仍带 ttf——Inno 的 FontInstall 任务需要真实文件。
     'docs/CHANGELOG.md'                              = Join-Path $repo 'CHANGELOG.md'
@@ -69,14 +69,14 @@ $manifest = [ordered]@{
     'docs/lua-configuration.md'                      = Join-Path $repo 'docs\lua-configuration.md'
     'docs/runtime-control-api.md'                    = Join-Path $repo 'docs\runtime-control-api.md'
     'docs/runtime-api-v1.schema.json'                = Join-Path $repo 'docs\runtime-api-v1.schema.json'
-    'skills/pebrel-runtime/SKILL.md'                 = Join-Path $repo 'docs\skills\pebrel-runtime\SKILL.md'
-    'skills/pebrel-runtime/agents/openai.yaml'       = Join-Path $repo 'docs\skills\pebrel-runtime\agents\openai.yaml'
+    'skills/ceteris-runtime/SKILL.md'                 = Join-Path $repo 'docs\skills\ceteris-runtime\SKILL.md'
+    'skills/ceteris-runtime/agents/openai.yaml'       = Join-Path $repo 'docs\skills\ceteris-runtime\agents\openai.yaml'
     'extensions/.claude-plugin/marketplace.json' = Join-Path $repo 'extensions\.claude-plugin\marketplace.json'
-    'extensions/ceteris-tabs/.claude-plugin/plugin.json' = Join-Path $repo 'extensions\ceteris-tabs\.claude-plugin\plugin.json'
-    'extensions/ceteris-tabs/.mcp.json' = Join-Path $repo 'extensions\ceteris-tabs\.mcp.json'
-    'extensions/ceteris-tabs/hooks/hooks.json' = Join-Path $repo 'extensions\ceteris-tabs\hooks\hooks.json'
-    'extensions/ceteris-tabs/codex-config.toml' = Join-Path $repo 'extensions\ceteris-tabs\codex-config.toml'
-    'extensions/ceteris-tabs/README.md' = Join-Path $repo 'extensions\ceteris-tabs\README.md'
+    'extensions/ceteris-next-tabs/.claude-plugin/plugin.json' = Join-Path $repo 'extensions\ceteris-next-tabs\.claude-plugin\plugin.json'
+    'extensions/ceteris-next-tabs/.mcp.json' = Join-Path $repo 'extensions\ceteris-next-tabs\.mcp.json'
+    'extensions/ceteris-next-tabs/hooks/hooks.json' = Join-Path $repo 'extensions\ceteris-next-tabs\hooks\hooks.json'
+    'extensions/ceteris-next-tabs/codex-config.toml' = Join-Path $repo 'extensions\ceteris-next-tabs\codex-config.toml'
+    'extensions/ceteris-next-tabs/README.md' = Join-Path $repo 'extensions\ceteris-next-tabs\README.md'
     'licenses/LICENSE'                               = Join-Path $repo 'LICENSE'
     'licenses/LICENSE-LUA'                           = Join-Path $repo 'licenses\LICENSE-LUA'
     'licenses/LICENSE-MLUA'                          = Join-Path $repo 'licenses\LICENSE-MLUA'
@@ -143,9 +143,9 @@ function Assert-FreshBinaries {
         (Join-Path $repo '..\gpui-component-fork\crates')
     )
     $checks = @(
-        @{ Binary = $manifest['pebrel.exe']; Newest = Get-NewestSourceTime $appSources },
+        @{ Binary = $manifest['ceteris.exe']; Newest = Get-NewestSourceTime $appSources },
         @{ Binary = $manifest['pebrel.com']; Newest = Get-NewestSourceTime $appSources },
-        @{ Binary = $manifest['runtime/pebrel-hook.exe']; Newest = Get-NewestSourceTime @(
+        @{ Binary = $manifest['runtime/ceteris-hook.exe']; Newest = Get-NewestSourceTime @(
             (Join-Path $repo 'pebrel_hook'), (Join-Path $repo 'Cargo.toml')) },
         @{ Binary = $manifest['ceteris-mcp.exe']; Newest = Get-NewestSourceTime @(
             (Join-Path $repo 'ceteris_mcp'), (Join-Path $repo 'Cargo.toml')) }
@@ -169,7 +169,7 @@ if ($missing.Count -ne 0) {
     throw "Required package files are missing:`n$($missing -join "`n")"
 }
 
-$packagedExe = $manifest['pebrel.exe']
+$packagedExe = $manifest['ceteris.exe']
 . (Join-Path $PSScriptRoot 'windows-package-architecture.ps1')
 Assert-WindowsPackageArchitecture -Root $targetRoot -Architecture $Architecture
 Assert-FreshBinaries
@@ -178,12 +178,12 @@ if ($PackageBrand -eq 'Pebrel' -and (Get-Item -LiteralPath $packagedExe).Version
 }
 $helpText = & $packagedExe --help 2>&1 | Out-String
 if ($helpText -notmatch '--gpui') {
-    throw "pebrel.exe at $packagedExe is the legacy shell (no --gpui in --help). Rebuild with --features gpui-shell; do not package a workspace-default binary."
+    throw "ceteris.exe at $packagedExe is the legacy shell (no --gpui in --help). Rebuild with --features gpui-shell; do not package a workspace-default binary."
 }
 if ($Version -ne 'unreleased') {
     $versionText = & $packagedExe --version 2>&1 | Out-String
     if ($versionText -notmatch [regex]::Escape($Version)) {
-        throw "pebrel.exe reports `"$($versionText.Trim())`" but the package version is $Version. The staged exe does not match this release."
+        throw "ceteris.exe reports `"$($versionText.Trim())`" but the package version is $Version. The staged exe does not match this release."
     }
 }
 

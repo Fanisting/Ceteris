@@ -1,5 +1,5 @@
 //! The Coordinator tick in a terminal tab's menu: the user's consent for the agent in that
-//! tab to control the other tabs of its folder through the ceteris-tabs tools (Ceteris
+//! tab to control the other tabs of its folder through the ceteris-next-tabs tools (Ceteris
 //! ADR-024). The role itself lives in `crate::tab_control`.
 //!
 //! This is the minimal switch the agent tools need. The full Role submenu (Worker,

@@ -146,7 +146,7 @@ class GovernanceTests(unittest.TestCase):
             "pebrel_app/i18n/fr-FR.json", "third_party/winit-0.30.13/Cargo.toml",
             "third_party/winit-0.30.13/src/lib.rs", "docs/screenshots/SHOTLIST.md",
             "docs/screenshots/hero.png", "docs/release-notes/v1.5.0.md",
-            "docs/skills/pebrel-runtime/SKILL.md",
+            "docs/skills/ceteris-runtime/SKILL.md",
             "architecture/notes/pebrel_terminal/input/2026-09-19-example.md",
         )
         self.assertEqual(self.ignored_paths(paths), set())

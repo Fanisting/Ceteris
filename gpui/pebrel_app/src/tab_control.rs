@@ -1,4 +1,4 @@
-//! Ceteris tab roles and folders per pane, the app side of the ceteris-tabs tools.
+//! Ceteris tab roles and folders per pane, the app side of the ceteris-next-tabs tools.
 //!
 //! A pane marked Coordinator may control the other panes of its folder through the
 //! `tabctl.*` runtime methods (`runtime_api/tab_control.rs`): list, open, close, rename,

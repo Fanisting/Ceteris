@@ -100,13 +100,11 @@ use tab_presentation::TabMeta;
 use tab_presentation::TabPresentation;
 mod tab_scroll;
 mod top_tabs;
-mod update_dialog;
 mod vcs_panel;
 mod window_titlebar;
 pub(crate) mod windowing;
 
 // 调用点分散在设置页与窗口层，原样再导出以免拆分波及它们。
-pub(crate) use update_dialog::{open_update_dialog, show_update_notification};
 
 use tab_drag::{DockTarget, TabDrag, TabDragAxis};
 
@@ -190,7 +188,7 @@ pub fn init(cx: &mut App) {
 }
 
 /// 一个终端 pane：视图实体 + 宿主订阅。id 即 `TerminalView::pane_id`
-/// （AI hook 的 `NEBULA_PANE_ID` 同源），全工作区唯一、终生不复用。
+/// （AI hook 的 `CETERIS_PANE_ID` 同源），全工作区唯一、终生不复用。
 struct TerminalPane {
     id: u64,
     custom_name: Option<String>,
@@ -1025,11 +1023,6 @@ impl NebulaWorkspace {
             );
         }
         match startup {
-            windowing::WorkspaceStartup::RestoreUpdate(session) => {
-                if !this.restore_update_session(&session, runtime.resume_ai, window, cx) {
-                    this.add_terminal_at(Self::cold_start_cwd(), None, window, cx);
-                }
-            },
             windowing::WorkspaceStartup::RestoreOrDefault => {
                 // 只有首窗恢复全局 session，避免每个新窗口重复回放同一批 PTY。
                 if !runtime.restore_session

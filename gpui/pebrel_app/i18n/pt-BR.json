@@ -191,7 +191,7 @@
     "session": "Sessão",
     "key": "Tecla",
     "action": "Ação",
-    "update_notice": "Pebrel v{latest} está disponível (atual: v{current})",
+    "update_notice": "Ceteris v{latest} está disponível (atual: v{current})",
     "copied_lines": "{lines} linhas copiadas para a área de transferência",
     "paste_lines": "Colar {lines} linhas?",
     "sent_to": "Enviado para {target}"
@@ -207,6 +207,6 @@
     "tab_color": "Cor da aba"
   },
   "startup": {
-    "handover_unconfirmed": "A instância do Pebrel em execução não confirmou a solicitação de abertura. A aba ou janela pode já ter sido aberta. Verifique a janela existente antes de tentar novamente; esta inicialização não repetirá a solicitação."
+    "handover_unconfirmed": "A instância do Ceteris em execução não confirmou a solicitação de abertura. A aba ou janela pode já ter sido aberta. Verifique a janela existente antes de tentar novamente; esta inicialização não repetirá a solicitação."
   }
 }

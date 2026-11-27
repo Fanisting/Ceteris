@@ -114,7 +114,7 @@ pub(crate) use chrome::chrome_settings_button_rect;
 pub use chrome::{ChromeHit, TabDropAction, in_chrome_bar, resize_edge};
 use chrome::{ChromeTabLayout, TabDrag, chrome_hit_with_tabs, chrome_tab_layout, contains_rect};
 pub(crate) use command_completion::{
-    NEBULA_GHOST_MAX, extract_program, nebula_command_hint, nebula_command_hints,
+    CETERIS_GHOST_MAX, extract_program, nebula_command_hint, nebula_command_hints,
     nebula_commands_handle, nebula_is_command_position, nebula_path_wants_directory,
 };
 pub use context_menu_model::{ContextMenuAction, ContextMenuHit, ContextMenuTarget};
@@ -241,21 +241,21 @@ const SHORTENER: char = '…';
 /// Private-use placeholders emitted by Nebula's injected prompt. They are
 /// replaced with spaces before text rendering; the real icons are vector UI
 /// quads, so no Nerd Font or bundled font is required.
-const NEBULA_FOLDER_ICON_MARKER: char = '\u{E100}';
-const NEBULA_GIT_BRANCH_ICON_MARKER: char = '\u{E101}';
+const CETERIS_FOLDER_ICON_MARKER: char = '\u{E100}';
+const CETERIS_GIT_BRANCH_ICON_MARKER: char = '\u{E101}';
 
 /// Color which is used to highlight damaged rects when debugging.
 const DAMAGE_RECT_COLOR: Rgb = Rgb::new(255, 0, 255);
 
 /// Visible split divider gap. The drag hit target is intentionally wider.
-pub(crate) const NEBULA_SPLIT_DIVIDER_GAP: f32 = 2.0;
-pub(crate) const NEBULA_SPLIT_HIT_SLOP: f32 = 8.0;
+pub(crate) const CETERIS_SPLIT_DIVIDER_GAP: f32 = 2.0;
+pub(crate) const CETERIS_SPLIT_HIT_SLOP: f32 = 8.0;
 
 /// How far the unfocused split is dimmed. Focus is conveyed by brightness, not
 /// a border: the inactive pane is pushed back under a translucent veil so the
 /// focused pane visually "lifts" without any outline.
 /// `unfocused-split-opacity = 0.7` (i.e. a 0.3 dim veil).
-pub(crate) const NEBULA_UNFOCUSED_SPLIT_DIM: f32 = 0.30;
+pub(crate) const CETERIS_UNFOCUSED_SPLIT_DIM: f32 = 0.30;
 
 /// Max remembered commands for the history hint.
 
@@ -571,7 +571,7 @@ pub(crate) fn nebula_debug_log(message: impl AsRef<str>) {
 
 /// Unconditional variant of [`nebula_debug_log`] for the link-click diagnosis:
 /// clicks are rare (no perf concern), and requiring a relaunch with
-/// NEBULA_DEBUG_LOG=1 would double every remote-debug round-trip. Remove or
+/// CETERIS_DEBUG_LOG=1 would double every remote-debug round-trip. Remove or
 /// downgrade to the gated logger once the link path is verified.
 pub(crate) fn nebula_link_log(message: impl AsRef<str>) {
     use std::io::Write as _;
@@ -6497,7 +6497,7 @@ impl Display {
         let ratio = self.ui_text_scale();
         // Unconditional breadcrumb (tiny, a handful of lines per session):
         // diagnosing "the sidebar zooms with the terminal" reports needs this
-        // from USER instances, which never run with NEBULA_DEBUG_LOG set.
+        // from USER instances, which never run with CETERIS_DEBUG_LOG set.
         let line = format!(
             "[{}] ui_anchor ratio={ratio:.3} ui_font_px={:.1} font_px={:.1} scale={:.2} term_cell={}x{} ui_cell={:?}\n",
             std::time::SystemTime::now()
@@ -7792,14 +7792,14 @@ impl Display {
                     pane_state.terminal_math.project_cell(source_point, size_info.columns())?
                 };
                 match cell.character {
-                    NEBULA_FOLDER_ICON_MARKER => {
+                    CETERIS_FOLDER_ICON_MARKER => {
                         powerline_icons.push(NebulaPowerlineIcon {
                             kind: NebulaPowerlineIconKind::Folder,
                             point: cell.point,
                         });
                         cell.character = ' ';
                     },
-                    NEBULA_GIT_BRANCH_ICON_MARKER => {
+                    CETERIS_GIT_BRANCH_ICON_MARKER => {
                         powerline_icons.push(NebulaPowerlineIcon {
                             kind: NebulaPowerlineIconKind::GitBranch,
                             point: cell.point,
@@ -8224,7 +8224,7 @@ impl Display {
         divider_rects: &[(f32, f32, f32, f32)],
     ) {
         let palette = self.nebula_theme.palette();
-        let veil = Rgba::new(0, 0, 0, 0).with_alpha(NEBULA_UNFOCUSED_SPLIT_DIM);
+        let veil = Rgba::new(0, 0, 0, 0).with_alpha(CETERIS_UNFOCUSED_SPLIT_DIM);
         let line_color = palette.edge_l.with_alpha(0.35);
 
         let mut quads: Vec<UiQuad> = Vec::with_capacity(dim_rects.len() + divider_rects.len() + 1);

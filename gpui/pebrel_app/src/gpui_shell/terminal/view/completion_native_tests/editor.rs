@@ -260,15 +260,15 @@ pub(super) async fn run(
         reports.push(serde_json::json!({"scenario":format!("cancel-{cancel}"), "stale_result_rejected":true, "native_buffer_verified":true}));
     }
 
-    if std::env::var("PEBREL_COMPLETION_QA_PREDICTION").as_deref() == Ok("1") {
-        let output = PathBuf::from(std::env::var_os("PEBREL_COMPLETION_QA_DIR").unwrap());
+    if std::env::var("CETERIS_COMPLETION_QA_PREDICTION").as_deref() == Ok("1") {
+        let output = PathBuf::from(std::env::var_os("CETERIS_COMPLETION_QA_DIR").unwrap());
         assert_eq!(
             std::fs::read_to_string(output.join("prediction-source.txt")).unwrap().trim(),
             "History"
         );
         // AddToHistory requires ReadLine to have initialized the native editor.
         // Seed through the real prompt, so startup cannot silently omit history.
-        let seed = "foreach ($mode in 'inline','popup','hybrid') { [Microsoft.PowerShell.PSConsoleReadLine]::AddToHistory(\"git switch qa/prediction-$mode\") }; 'ready' | Set-Content -LiteralPath (Join-Path $env:PEBREL_COMPLETION_QA_DIR 'prediction-history-ready.txt')";
+        let seed = "foreach ($mode in 'inline','popup','hybrid') { [Microsoft.PowerShell.PSConsoleReadLine]::AddToHistory(\"git switch qa/prediction-$mode\") }; 'ready' | Set-Content -LiteralPath (Join-Path $env:CETERIS_COMPLETION_QA_DIR 'prediction-history-ready.txt')";
         cx.update_window(window, |_, window, cx| {
             view.update(cx, |view, cx| {
                 view.replace_text_in_range(None, seed, window, cx);
@@ -330,7 +330,7 @@ pub(super) async fn run(
             execute(cx, window, view, repository, &format!("qa/prediction-{name}")).await?;
             reports.push(serde_json::json!({"scenario":"native-history-prediction", "mode":format!("{style:?}"), "accepted":expected, "prediction_text_excluded":true}));
         }
-        let command = "(Get-PSReadLineOption).PredictionSource.ToString() | Set-Content -LiteralPath (Join-Path $env:PEBREL_COMPLETION_QA_DIR 'prediction-after.txt')";
+        let command = "(Get-PSReadLineOption).PredictionSource.ToString() | Set-Content -LiteralPath (Join-Path $env:CETERIS_COMPLETION_QA_DIR 'prediction-after.txt')";
         cx.update_window(window, |_, window, cx| {
             view.update(cx, |view, cx| {
                 view.replace_text_in_range(None, command, window, cx);

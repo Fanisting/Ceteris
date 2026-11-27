@@ -151,9 +151,9 @@ mod tests {
             ..Default::default()
         });
         let header = if program == "codex" {
-            "nebula-hook/1 source=codex codex_hooks=full"
+            "ceteris-hook/1 source=codex codex_hooks=full"
         } else {
-            "nebula-hook/1 source=claude"
+            "ceteris-hook/1 source=claude"
         };
         let wire = format!(
             "{header}\n{}",

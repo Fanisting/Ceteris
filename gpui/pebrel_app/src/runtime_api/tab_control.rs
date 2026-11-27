@@ -1,4 +1,4 @@
-//! `tabctl.*`: the runtime methods behind the ceteris-tabs agent tools (Ceteris ADR-024,
+//! `tabctl.*`: the runtime methods behind the ceteris-next-tabs agent tools (Ceteris ADR-024,
 //! ADR-033, ADR-059, ADR-060), called by the `ceteris-mcp` binary as the pane it runs in.
 //!
 //! Key design:
@@ -324,7 +324,7 @@ pub(super) fn handle(
         return Err(bad_request("params must be an object"));
     };
     let caller_id = args.get("caller_pane_id").and_then(Value::as_u64).ok_or_else(|| {
-        bad_request("caller_pane_id is required: the pane the agent runs in (PEBREL_PANE_ID)")
+        bad_request("caller_pane_id is required: the pane the agent runs in (CETERIS_PANE_ID)")
     })?;
     let view = View::load(backend)?;
     let caller = view.find(caller_id).ok_or_else(|| {

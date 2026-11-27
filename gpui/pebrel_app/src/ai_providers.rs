@@ -342,7 +342,7 @@ fn save_to_path(store: &ProviderStore, path: &Path) -> io::Result<()> {
 }
 
 pub fn credential_target(id: &str) -> String {
-    format!("Pebrel/AI/{id}")
+    format!("CeterisNext/AI/{id}")
 }
 
 pub fn api_key_hint(key: &str) -> String {

@@ -44,7 +44,7 @@ impl ThemeFormat {
 impl fmt::Display for ThemeFormat {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(match self {
-            Self::Pebrel => "Pebrel",
+            Self::Pebrel => "Ceteris",
             Self::WindowsTerminal => "Windows Terminal",
             Self::Kitty => "Kitty",
             Self::Ghostty => "Ghostty",
@@ -148,7 +148,7 @@ pub fn inspect(text: &str, filename: impl Into<String>) -> Inspection {
             diagnostics: vec![ImportDiagnostic {
                 filename,
                 format: None,
-                message: "YAML theme files are not supported; use Pebrel JSON or a static terminal color format".to_owned(),
+                message: "YAML theme files are not supported; use Ceteris JSON or a static terminal color format".to_owned(),
             }],
             ..Inspection::default()
         };
@@ -168,7 +168,7 @@ pub fn inspect(text: &str, filename: impl Into<String>) -> Inspection {
             diagnostics: vec![ImportDiagnostic {
                 filename,
                 format: None,
-                message: "unsupported theme format; use Pebrel JSON or a supported static terminal color format".to_owned(),
+                message: "unsupported theme format; use Ceteris JSON or a supported static terminal color format".to_owned(),
             }],
             ..Inspection::default()
         },
@@ -213,7 +213,7 @@ pub fn export(
             Ok(ExportArtifact {
                 text,
                 extension: format.extension(),
-                summary: format!("{} will be exported as a complete Pebrel theme", name),
+                summary: format!("{} will be exported as a complete Ceteris theme", name),
                 losses: Vec::new(),
             })
         },
@@ -305,7 +305,7 @@ fn inspect_json(
     if format == ThemeFormat::Pebrel
         && output.iter().any(|candidate| candidate.format != ThemeFormat::Pebrel)
     {
-        return Err(FormatError::Invalid("JSON is not a Pebrel theme document".to_owned()));
+        return Err(FormatError::Invalid("JSON is not a Ceteris theme document".to_owned()));
     }
     Ok(output)
 }
@@ -833,7 +833,7 @@ fn finish_source(
     value["metadata"]["source_format"] = Value::String(format.to_string());
     document = ThemeDocument::from_value(value)?;
     source.warnings.push(
-        "source contains terminal colors only; interface colors are derived by Pebrel".to_owned(),
+        "source contains terminal colors only; interface colors are derived by Ceteris".to_owned(),
     );
     Ok(ImportCandidate {
         document,
@@ -1243,6 +1243,6 @@ fn external_losses(format: &str) -> Vec<String> {
         format!(
             "{format} stores terminal colors only; UI colors, typography, layout and effects are omitted"
         ),
-        format!("Pebrel metadata and extension fields are omitted from the {format} file"),
+        format!("Ceteris metadata and extension fields are omitted from the {format} file"),
     ]
 }

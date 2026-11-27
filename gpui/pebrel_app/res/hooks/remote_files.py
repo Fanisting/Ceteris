@@ -90,7 +90,7 @@ def locations():
         "manifest": root / "manifest.json",
         "disabled": root / "disabled",
     }
-    for name in ("pebrel-hook", "bridge.py", "remote_tmux.py", "shell.py", "bashrc", ".zshenv", ".zprofile", ".zshrc"):
+    for name in ("ceteris-hook", "bridge.py", "remote_tmux.py", "shell.py", "bashrc", ".zshenv", ".zprofile", ".zshrc"):
         paths[name] = root / name
     return root, paths
 
@@ -172,12 +172,12 @@ def apply(plan):
                     raise ValueError("integration file exceeds size limit")
                 if content == originals[name]:
                     continue
-                replace(paths[name], content, name == "pebrel-hook")
+                replace(paths[name], content, name == "ceteris-hook")
                 written.append((name, digest(content)))
         except Exception:
             for name, expected in reversed(written):
                 if digest(read_file(paths[name])) == expected:
-                    replace(paths[name], originals[name], name == "pebrel-hook")
+                    replace(paths[name], originals[name], name == "ceteris-hook")
             raise
     return {"version": 1, "applied": True}
 
@@ -194,4 +194,4 @@ def run(request):
     except Exception as error:
         # Do not put config contents, command arguments or secrets in diagnostics.
         result = {"version": 1, "error": type(error).__name__}
-    print("PEBREL_INTEGRATION=" + json.dumps(result, separators=(",", ":")))
+    print("CETERIS_INTEGRATION=" + json.dumps(result, separators=(",", ":")))

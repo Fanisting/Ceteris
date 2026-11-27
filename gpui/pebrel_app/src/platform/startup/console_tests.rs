@@ -43,13 +43,13 @@ fn wait(child: &mut TestChild) -> std::process::ExitStatus {
 
 #[test]
 fn gui_startup_restores_child_ctrl_c() {
-    let Ok(role) = env::var("PEBREL_CONSOLE_TEST_ROLE") else {
+    let Ok(role) = env::var("CETERIS_CONSOLE_TEST_ROLE") else {
         for scenario in ["unchanged", "normalized", "detached"] {
             let mut child = TestChild(
                 Command::new(env::current_exe().unwrap())
                     .args(["--exact", TEST, "--nocapture"])
-                    .env("PEBREL_CONSOLE_TEST_ROLE", "host")
-                    .env("PEBREL_CONSOLE_TEST_SCENARIO", scenario)
+                    .env("CETERIS_CONSOLE_TEST_ROLE", "host")
+                    .env("CETERIS_CONSOLE_TEST_SCENARIO", scenario)
                     .spawn()
                     .unwrap(),
             );
@@ -60,7 +60,7 @@ fn gui_startup_restores_child_ctrl_c() {
     if role == "target" {
         // This integration-test executable uses the console subsystem. Never
         // attach or allocate here: either operation resets the inherited flag.
-        let ready = env::var_os("PEBREL_CONSOLE_TEST_READY").unwrap();
+        let ready = env::var_os("CETERIS_CONSOLE_TEST_READY").unwrap();
         std::fs::write(ready, b"ready").unwrap();
         thread::sleep(Duration::from_secs(5));
         return;
@@ -70,7 +70,7 @@ fn gui_startup_restores_child_ctrl_c() {
     unsafe { FreeConsole() };
     assert_ne!(unsafe { AllocConsole() }, 0);
     assert_ne!(unsafe { SetConsoleCtrlHandler(None, 1) }, 0);
-    let scenario = env::var("PEBREL_CONSOLE_TEST_SCENARIO").unwrap();
+    let scenario = env::var("CETERIS_CONSOLE_TEST_SCENARIO").unwrap();
     let detached = scenario == "detached";
     if detached {
         assert_ne!(unsafe { FreeConsole() }, 0);
@@ -90,8 +90,8 @@ fn gui_startup_restores_child_ctrl_c() {
     let mut target = TestChild(
         Command::new(env::current_exe().unwrap())
             .args(["--exact", TEST, "--nocapture"])
-            .env("PEBREL_CONSOLE_TEST_ROLE", "target")
-            .env("PEBREL_CONSOLE_TEST_READY", &ready)
+            .env("CETERIS_CONSOLE_TEST_ROLE", "target")
+            .env("CETERIS_CONSOLE_TEST_READY", &ready)
             .spawn()
             .unwrap(),
     );

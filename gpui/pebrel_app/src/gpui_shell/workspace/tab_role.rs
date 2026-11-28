@@ -63,6 +63,14 @@ impl NebulaWorkspace {
         cx.notify();
     }
 
+    /// Sets the role of the tab holding `pane_id` (the Fintuner shortcut, ADR-024).
+    pub(crate) fn set_pane_tab_role(&mut self, pane_id: u64, role: Role, cx: &mut Context<Self>) {
+        match self.tab_of_pane(pane_id) {
+            Some(ix) => self.set_tab_role(ix, role, cx),
+            None => log::warn!("tab role: pane {pane_id} has no tab; role {role:?} not set"),
+        }
+    }
+
     /// The Role submenu for the tab menu; `None` for tabs without a terminal.
     pub(super) fn role_menu_item(
         &self,

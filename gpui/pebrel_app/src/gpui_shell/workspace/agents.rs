@@ -210,6 +210,7 @@ impl NebulaWorkspace {
                             let _ = view.update(cx, |view, cx| {
                                 view.refresh_agent_screen_state(cx);
                                 view.refresh_ceteris_phase(cx);
+                                view.ceteris_tick(cx);
                                 view.sync_activity_badges(cx);
                             });
                         }

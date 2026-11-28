@@ -228,9 +228,42 @@ pub(crate) fn add_in(path: &Path, text: &str, name: Option<&str>) -> Result<Adde
     Ok(added)
 }
 
+/// Removes the prompt `id` from the store at `path` (the card's delete).
+/// Returns whether it was there. Saving the list, even when it becomes
+/// empty, keeps deleted samples from coming back.
+///
+/// # Errors
+/// The store cannot be read or written; the message names the file.
+pub(crate) fn remove_in(path: &Path, id: &str) -> Result<bool, String> {
+    let _guard = STORE_LOCK.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+    let mut items = load_from(path).map_err(|error| format!("Cannot read the prompts: {error}"))?;
+    let before = items.len();
+    items.retain(|item| item.id != id);
+    if items.len() == before {
+        return Ok(false);
+    }
+    let store = Store { version: STORE_VERSION, items };
+    let bytes = serde_json::to_vec_pretty(&store).expect("prompt list serializes");
+    crate::atomic_file::write(path, &bytes).map_err(|error| {
+        format!("Cannot save the prompts to {} ({error}); check the disk", path.display())
+    })?;
+    log::info!("preset prompt removed id={id}");
+    Ok(true)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn remove_keeps_samples_from_returning() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("prompts.json");
+        let first = load_from(&path).unwrap()[0].id.clone();
+        assert!(remove_in(&path, &first).unwrap());
+        assert!(!remove_in(&path, &first).unwrap());
+        assert!(load_from(&path).unwrap().iter().all(|p| p.id != first));
+    }
 
     #[test]
     fn add_derives_names_dedupes_and_refuses_bad_input() {

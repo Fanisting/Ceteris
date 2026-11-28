@@ -2089,6 +2089,57 @@
     "handover_unconfirmed": "The running Ceteris instance did not confirm the open request. It may already have opened the tab or window. Check the existing window before trying again; this launch will not retry."
   },
   "ceteris": {
+    "prompts": {
+      "title": "Prompts",
+      "hint": "Click a prompt to type it into the selected tab. It is not sent.",
+      "add_placeholder": "New prompt",
+      "add": "Save prompt",
+      "delete": "Delete prompt",
+      "no_terminal": "Select a terminal tab first."
+    },
+    "update": {
+      "available": "Ceteris {version} is available. Download it from {url}",
+      "rows_title": "Updates",
+      "check_label": "Check for new Ceteris versions",
+      "check_description": "Reads the latest GitHub release shortly after start and every 6 hours and shows a notice in the app. Ceteris never downloads or installs anything itself."
+    },
+    "name_commands": {
+      "rows_title": "name: commands",
+      "enabled_label": "Turn name: into a command in agent tabs",
+      "enabled_description": "In Claude Code and Codex tabs, a saved name at the start of a word followed by a colon is replaced by its command, for example compact: becomes /compact. Enter is never pressed.",
+      "list_label": "Names and commands",
+      "list_description": "Entries name=command separated by semicolons. Names use letters, digits, _ . and -.",
+      "save": "Save",
+      "saved": "Saved",
+      "save_failed": "Not saved: {error}"
+    },
+    "agent_titles": {
+      "new_tab": "New Tab",
+      "rows_title": "Agent tab titles",
+      "ai_label": "Let a model write agent tab titles",
+      "ai_description": "After each turn the prediction provider reads your last prompt and the screen and writes a short title. It keeps the title while the task stays the same. Tabs you renamed are never changed.",
+      "guide_label": "Title guide",
+      "guide_description": "Your rules for titles, sent with each request; empty uses the built-in guide. The number is the longest title, 8 to 60 characters.",
+      "guide_placeholder": "Two to four words naming the task",
+      "save": "Save",
+      "saved": "Saved",
+      "save_failed": "Could not save: {error}"
+    },
+    "next_prompt": {
+      "accept_tip": "Click to type it in. It is not sent.",
+      "dismiss": "Dismiss",
+      "rows_title": "Next prompt suggestions",
+      "chip_label": "Suggest the next prompt as a chip",
+      "chip_description": "When Claude Code or Codex finishes, the prediction provider in Providers reads the end of the screen and suggests a short next message. Click the chip to type it; it is never sent. Turn predictions on in Providers first.",
+      "native_label": "Use the agent's own suggestion slot instead",
+      "native_description": "The built-in adapters show the guess inside Claude Code, Pi and OpenCode input boxes. Starts agents through a wrapper. Off by default; the chip is off while this is on.",
+      "cost_title": "Cost of suggestions and titles",
+      "cost_total": "{calls} calls, {cost} in total ({unpriced} without a price)",
+      "cost_reset": "Reset total",
+      "cost_error": "Could not read the cost total: {error}",
+      "habits_title": "Messages you often send",
+      "habits_none": "None yet. Messages you send three or more times appear here and are offered to the model."
+    },
     "notices": {
       "done_body": "{agent} finished in {folder}",
       "settings_notify_label": "Notify when a belled tab finishes",

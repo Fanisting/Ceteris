@@ -57,6 +57,9 @@ pub(super) fn from_payload(
     if question {
         return question_kind(payload);
     }
+    if claude_style(source) && event == Some("Elicitation") {
+        return AttentionKind::Input;
+    }
     if claude_style(source) && event == Some("PermissionRequest") && tool == Some("ExitPlanMode") {
         return AttentionKind::Confirmation;
     }

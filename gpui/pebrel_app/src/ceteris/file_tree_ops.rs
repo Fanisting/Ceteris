@@ -74,6 +74,31 @@ pub fn create_empty_file(folder: &Path, name: &str) -> Result<PathBuf, CreateFil
     }
 }
 
+/// Rename `path` to `new_name` in the same folder. A name taken by another
+/// entry is refused; a change of letter case only is allowed.
+///
+/// # Errors
+/// As [`create_empty_file`]: invalid name, taken name, or the OS refusal.
+pub fn rename_entry(path: &Path, new_name: &str) -> Result<PathBuf, CreateFileError> {
+    let new_name = new_name.trim_end();
+    if !is_valid_entry_name(new_name) {
+        return Err(CreateFileError::InvalidName);
+    }
+    let folder = path.parent().ok_or(CreateFileError::InvalidName)?;
+    let target = folder.join(new_name);
+    if target == path {
+        return Ok(target);
+    }
+    let case_only = target.to_string_lossy().eq_ignore_ascii_case(&path.to_string_lossy());
+    if !case_only && std::fs::symlink_metadata(&target).is_ok() {
+        return Err(CreateFileError::Exists);
+    }
+    std::fs::rename(path, &target).map_err(|error| {
+        CreateFileError::Io(format!("rename {} to {new_name}: {error}", path.display()))
+    })?;
+    Ok(target)
+}
+
 /// New text files open at once so the user can start typing (Electron opens
 /// .txt, .json and .md).
 pub fn opens_after_create(path: &Path) -> bool {
@@ -135,6 +160,19 @@ mod tests {
         assert_eq!(create_empty_file(dir.path(), "a.md"), Err(CreateFileError::Exists));
         assert_eq!(std::fs::read_to_string(&made).unwrap(), "keep");
         assert_eq!(create_empty_file(dir.path(), "../x"), Err(CreateFileError::InvalidName));
+    }
+
+    #[test]
+    fn rename_refuses_taken_names_and_allows_case_changes() {
+        let dir = tempfile::tempdir().unwrap();
+        let a = create_empty_file(dir.path(), "a.md").unwrap();
+        create_empty_file(dir.path(), "b.md").unwrap();
+        assert_eq!(rename_entry(&a, "b.md"), Err(CreateFileError::Exists));
+        assert_eq!(rename_entry(&a, "x/y"), Err(CreateFileError::InvalidName));
+        let upper = rename_entry(&a, "A.md").unwrap();
+        let moved = rename_entry(&upper, "c.md").unwrap();
+        assert!(moved.is_file());
+        assert_eq!(rename_entry(&moved, "c.md").unwrap(), moved);
     }
 
     #[test]

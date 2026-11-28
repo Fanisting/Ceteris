@@ -102,6 +102,24 @@ pub(crate) fn open_beside(pane_id: u64, paths: Vec<PathBuf>, window: &mut Window
     cx.default_global::<Viewers>().0.insert(pane_id, viewer);
 }
 
+/// Follow a rename made in the file tree in every viewer. A renamed file on
+/// screen reopens under its new name, unless it has unsaved edits: then its
+/// editor keeps the old path and the pill shows the new name.
+pub(crate) fn follow_rename(from: &Path, to: &Path, window: &mut Window, cx: &mut App) {
+    let Some(viewers) = cx.try_global::<Viewers>() else { return };
+    let viewers: Vec<_> = viewers.0.values().cloned().collect();
+    for viewer in viewers {
+        viewer.update(cx, |viewer, cx| {
+            let before = viewer.list.shown().to_path_buf();
+            viewer.list.rename(from, to);
+            if before != viewer.list.shown() && !viewer.body.has_unsaved_edits(cx) {
+                viewer.show_current(window, cx);
+            }
+            cx.notify();
+        });
+    }
+}
+
 /// Close the viewer of `pane_id`. Drafts of unsaved edits stay with the
 /// editor views' own guards; closing never asks.
 pub(crate) fn close(pane_id: u64, cx: &mut App) {

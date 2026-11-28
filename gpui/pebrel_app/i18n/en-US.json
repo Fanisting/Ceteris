@@ -2114,7 +2114,9 @@
       "lint_missing": "{tool} is not installed. To check this file after saving, install it: {command}",
       "lint_failed": "{tool} could not check this file: {error}",
       "lint_hide": "Hide",
-      "lint_show": "Show"
+      "lint_show": "Show",
+      "rename": "Rename",
+      "rename_entry": "Rename {name}"
     },
     "settings": {
       "title": "Ceteris",

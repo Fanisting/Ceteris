@@ -2114,7 +2114,9 @@
       "lint_missing": "未安装 {tool}。如需保存后检查此文件，请安装：{command}",
       "lint_failed": "{tool} 无法检查此文件：{error}",
       "lint_hide": "收起",
-      "lint_show": "展开"
+      "lint_show": "展开",
+      "rename": "重命名",
+      "rename_entry": "重命名 {name}"
     },
     "settings": {
       "title": "Ceteris",

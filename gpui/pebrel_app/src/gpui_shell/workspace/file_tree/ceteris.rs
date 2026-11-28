@@ -41,6 +41,8 @@ pub(in crate::gpui_shell::workspace) struct TreeState {
 
 struct NewFile {
     folder: PathBuf,
+    /// Set when the row renames this entry instead of creating a file.
+    rename_from: Option<PathBuf>,
     input: Entity<InputState>,
     /// Why the last Enter did not create the file, already localized.
     error: Option<String>,
@@ -136,9 +138,34 @@ impl NebulaWorkspace {
                 _ => {},
             });
         input.update(cx, |input, cx| input.focus(window, cx));
-        self.ceteris_tree.new_file =
-            Some(NewFile { folder, input, error: None, _subscription: subscription });
+        self.ceteris_tree.new_file = Some(NewFile {
+            folder,
+            rename_from: None,
+            input,
+            error: None,
+            _subscription: subscription,
+        });
         cx.notify();
+    }
+
+    /// Show the name row to rename `path`, the stem selected.
+    pub(super) fn ceteris_start_rename(
+        &mut self,
+        path: PathBuf,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(folder) = path.parent().map(Path::to_path_buf) else { return };
+        self.ceteris_start_new_file(folder, window, cx);
+        let name = folder_name(&path);
+        let stem = name.rfind('.').filter(|at| *at > 0).unwrap_or(name.len());
+        if let Some(row) = self.ceteris_tree.new_file.as_mut() {
+            row.input.update(cx, |input, cx| {
+                input.set_value(name.clone(), window, cx);
+                input.set_selected_range(0..stem, cx);
+            });
+            row.rename_from = Some(path);
+        }
     }
 
     fn ceteris_commit_new_file(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -150,7 +177,28 @@ impl NebulaWorkspace {
             cx.notify();
             return;
         }
-        match file_tree_ops::create_empty_file(&new_file.folder, &name) {
+        let result = match &new_file.rename_from {
+            Some(from) => file_tree_ops::rename_entry(from, &name),
+            None => file_tree_ops::create_empty_file(&new_file.folder, &name),
+        };
+        let renamed = new_file.rename_from.clone();
+        match result {
+            Ok(path) if renamed.is_some() => {
+                let from = renamed.expect("checked by the guard");
+                log::info!(
+                    "ceteris file tree renamed from={} to={}",
+                    from.display(),
+                    path.display()
+                );
+                self.ceteris_tree.new_file = None;
+                crate::gpui_shell::ceteris::viewer::follow_rename(&from, &path, window, cx);
+                if pins(cx).pins.rename(&from, &path) {
+                    save_pins(cx);
+                }
+                self.side_panel.request_refresh();
+                self.sync_side_panel_to_active(false, cx);
+                self.side_panel.selected = Some(path);
+            },
             Ok(path) => {
                 log::info!("ceteris file tree created path={}", path.display());
                 self.ceteris_tree.new_file = None;
@@ -201,10 +249,16 @@ impl NebulaWorkspace {
                         .overflow_hidden()
                         .whitespace_nowrap()
                         .text_ellipsis()
-                        .child(language.format(
-                            Message::CeterisFilesNewFileIn,
-                            &[("folder", &folder_name(&new_file.folder))],
-                        )),
+                        .child(match &new_file.rename_from {
+                            Some(from) => language.format(
+                                Message::CeterisFilesRenameEntry,
+                                &[("name", &folder_name(from))],
+                            ),
+                            None => language.format(
+                                Message::CeterisFilesNewFileIn,
+                                &[("folder", &folder_name(&new_file.folder))],
+                            ),
+                        }),
                 )
                 .child(Input::new(&new_file.input).small())
                 .when_some(new_file.error.clone(), |row, error| {
@@ -366,6 +420,15 @@ pub(super) fn menu_items(
                 });
             }),
     );
+    let rename_in = workspace.clone();
+    let rename_path = path.clone();
+    let menu = menu.item(PopupMenuItem::new(language.text(Message::CeterisFilesRename)).on_click(
+        move |_, window, cx| {
+            let _ = rename_in.update(cx, |this, cx| {
+                this.ceteris_start_rename(rename_path.clone(), window, cx);
+            });
+        },
+    ));
     if !is_dir {
         return menu;
     }

@@ -102,6 +102,21 @@ impl StickerCount {
     }
 }
 
+/// Adds the user's name at the end of the first sentence (ADR-052):
+/// "Claude Code finished in docs" becomes "Claude Code finished in docs, Ana".
+/// An empty or unusable name leaves the text unchanged.
+pub(crate) fn with_user_name(text: &str, name: &str, chinese: bool) -> String {
+    let Some(name) = pebrel_settings::ceteris::profile::clean_user_name(name) else {
+        return text.to_owned();
+    };
+    let (body, end) = match text.char_indices().last() {
+        Some((at, last @ ('.' | '。' | '!' | '！'))) => (&text[..at], Some(last)),
+        _ => (text, None),
+    };
+    let comma = if chinese { "，" } else { ", " };
+    format!("{body}{comma}{name}{}", end.map(String::from).unwrap_or_default())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -169,5 +184,16 @@ mod tests {
         let day = chrono::NaiveDate::from_ymd_opt(2026, 11, 27).unwrap();
         assert_eq!((count.next(day), count.next(day)), (1, 2));
         assert_eq!(count.next(day.succ_opt().unwrap()), 1);
+    }
+
+    #[test]
+    fn user_name_goes_before_the_final_mark() {
+        assert_eq!(
+            with_user_name("Claude Code finished in docs", "Ana", false),
+            "Claude Code finished in docs, Ana"
+        );
+        assert_eq!(with_user_name("Done!", "Ana", false), "Done, Ana!");
+        assert_eq!(with_user_name("完成了。", "小明", true), "完成了，小明。");
+        assert_eq!(with_user_name("Done", "  ", false), "Done");
     }
 }

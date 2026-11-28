@@ -137,7 +137,8 @@ impl NebulaWorkspace {
         if finished.is_empty() {
             return;
         }
-        let settings = pebrel_settings::RuntimeSettings::load().ceteris.agent_notices;
+        let ceteris = pebrel_settings::RuntimeSettings::load().ceteris;
+        let (settings, settings_profile) = (ceteris.agent_notices, ceteris.profile);
         let window_in_front = self.spinner_window_active && !self.window_hidden;
         let language = crate::gpui_shell::config::ui_language(cx);
         for (ix, pane_id, view, turn) in finished {
@@ -162,9 +163,14 @@ impl NebulaWorkspace {
             let folder = std::path::Path::new(&cwd)
                 .file_name()
                 .map_or_else(|| cwd.clone(), |name| name.to_string_lossy().into_owned());
-            let body = language.format(
-                crate::i18n::Message::CeterisNoticesDoneBody,
-                &[("agent", agent), ("folder", &folder)],
+            let chinese = language == crate::i18n::UiLanguage::ZhCn;
+            let body = crate::ceteris::done_notify::with_user_name(
+                &language.format(
+                    crate::i18n::Message::CeterisNoticesDoneBody,
+                    &[("agent", agent), ("folder", &folder)],
+                ),
+                &settings_profile.user_name,
+                chinese,
             );
             let title = self.tab_title(ix, cx).to_string();
             log::info!(
@@ -190,13 +196,13 @@ impl NebulaWorkspace {
                 .next(chrono::Local::now().date_naive());
             let request = crate::ceteris::push_voice_client::VoiceRequest {
                 voice: settings.voice,
-                chinese: language == crate::i18n::UiLanguage::ZhCn,
+                chinese,
                 model: settings.voice_model.clone(),
                 turn: crate::ceteris::push_voice::PushTurn {
                     agent: agent.to_owned(),
                     tab: title.clone(),
                     folder,
-                    user_name: String::new(),
+                    user_name: settings_profile.user_name.clone(),
                     minutes: turn.turn.as_secs_f32() / 60.0,
                     sticker,
                     answer,
@@ -246,9 +252,18 @@ impl NebulaWorkspace {
 
     /// "<tab> is waiting for your decision" (ADR-035).
     pub(super) fn ceteris_choice_text(&self, ix: usize, cx: &App) -> String {
-        crate::gpui_shell::config::ui_language(cx).format(
+        let language = crate::gpui_shell::config::ui_language(cx);
+        let text = language.format(
             crate::i18n::Message::CeterisNoticesChoiceWaiting,
             &[("tab", &self.tab_title(ix, cx))],
+        );
+        let name = crate::gpui_shell::config::ceteris(cx)
+            .map(|ceteris| ceteris.profile.user_name.as_str())
+            .unwrap_or_default();
+        crate::ceteris::done_notify::with_user_name(
+            &text,
+            name,
+            language == crate::i18n::UiLanguage::ZhCn,
         )
     }
 }

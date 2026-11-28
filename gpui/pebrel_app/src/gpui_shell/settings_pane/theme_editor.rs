@@ -418,7 +418,7 @@ impl SettingsPane {
         let mut baseline = selected_source
             .as_ref()
             .and_then(|document| document.definition().ok())
-            .or(ceteris_source)
+            .or_else(|| ceteris_source.clone())
             .unwrap_or_else(|| ThemeDefinition::from_builtin(template));
         let original_name = baseline.name.clone();
         baseline.name = language.format(Message::ThemeEditorNewName, &[("name", &original_name)]);
@@ -456,6 +456,16 @@ impl SettingsPane {
                 }
             }
         }
+        // The Ceteris theme being edited is its own template, so per colour reset returns to
+        // its colours rather than to the Pebrel base.
+        let ceteris_template = ceteris_source.map(|definition| {
+            templates.push(ThemeTemplate {
+                label: SharedString::from(definition.name.clone()),
+                definition,
+                document: None,
+            });
+            templates.len() - 1
+        });
         let labels = templates.iter().map(|template| template.label.clone()).collect::<Vec<_>>();
         let selected = selected_source
             .as_ref()
@@ -465,6 +475,7 @@ impl SettingsPane {
                     template.document.as_ref().and_then(ThemeDocument::id) == Some(id)
                 })
             })
+            .or(ceteris_template)
             .or_else(|| {
                 templates.iter().position(|candidate| candidate.definition.base == template)
             })

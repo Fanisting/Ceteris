@@ -73,8 +73,8 @@ fn translucent_selection_is_composited_over_the_terminal() {
     let mut look = look;
     look.terminal.selection = parse_hex("#ffffff4d").unwrap();
     let definition = look.definition("x").unwrap();
-    // 0x0e + (255 - 0x0e) * 0x4d / 255 = 89.0
-    assert_eq!(definition.terminal.selection_background.unwrap()[0], 89);
+    // 255 * 0x4d / 255 + 0x0e * (1 - 0x4d / 255) = 86.8
+    assert_eq!(definition.terminal.selection_background.unwrap()[0], 87);
 }
 
 #[test]

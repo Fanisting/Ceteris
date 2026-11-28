@@ -23,8 +23,9 @@ mod package_tests;
 #[path = "terminal_effect_tests.rs"]
 mod terminal_effect_tests;
 
-const TEST_SETTINGS: &str =
-    "theme=Nord\nfollow_system_theme=0\napp_icon=graphite-violet\nfont_size=15\n";
+// The empty custom_theme keeps these Pebrel picker tests on the built-in Nord theme; an
+// absent key now means the Ceteris default theme.
+const TEST_SETTINGS: &str = "theme=Nord\ncustom_theme=\nfollow_system_theme=0\napp_icon=graphite-violet\nfont_size=15\n";
 
 #[derive(Clone, Debug, PartialEq)]
 struct RuntimeSnapshot {
@@ -1710,7 +1711,7 @@ fn theme_editor_save_only_forks_a_non_active_custom_template_without_publishing_
     let before_runtime = runtime_snapshot();
     let before_palette = palette_snapshot(&mut window);
     let before_settings_file = settings_file_snapshot();
-    assert_eq!(before_runtime.custom_theme, None);
+    assert_eq!(before_runtime.custom_theme.as_deref(), Some(""));
 
     // Open from the built-in draft, then use the real template Select to pick
     // the saved custom document. This deliberately leaves the source inactive.

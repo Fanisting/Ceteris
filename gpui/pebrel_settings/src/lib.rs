@@ -1311,7 +1311,7 @@ impl RuntimeSettings {
             blur_explicit,
             background: raw.value("background").and_then(parse_hex_rgb),
             theme_foreground: raw.value("theme_foreground").and_then(parse_hex_rgb),
-            custom_theme: Some(raw.value("custom_theme").unwrap_or(CETERIS_DEFAULT_THEME).to_owned()),
+            custom_theme: Some(themes::custom_theme(raw)),
             background_image: raw
                 .value("background_image")
                 .map(str::trim)

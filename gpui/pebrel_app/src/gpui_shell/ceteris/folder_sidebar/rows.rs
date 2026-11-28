@@ -31,7 +31,38 @@ const STATUS_DOTS_MAX: usize = 5;
 pub(crate) type FolderExtraFn =
     fn(&NebulaWorkspace, &str, &mut Context<NebulaWorkspace>) -> Option<AnyElement>;
 
-static FOLDER_EXTRAS: &[FolderExtraFn] = &[];
+static FOLDER_EXTRAS: &[FolderExtraFn] = &[model_effort_row];
+
+/// The model-effort feature's folder row (`CC [Opus] [high]`) for the Claude
+/// Code and Codex agents that have tabs in this folder in this window.
+fn model_effort_row(
+    workspace: &NebulaWorkspace,
+    folder: &str,
+    cx: &mut Context<NebulaWorkspace>,
+) -> Option<AnyElement> {
+    let tabs: Vec<usize> = workspace
+        .ceteris_terminal_keys()
+        .into_iter()
+        .filter(|(_, key)| crate::ceteris::tab_folders::folder(*key).as_deref() == Some(folder))
+        .map(|(ix, _)| ix)
+        .collect();
+    let mut agents = Vec::new();
+    for (ix, view) in workspace.ceteris_terminal_views() {
+        if !tabs.contains(&ix) {
+            continue;
+        }
+        if let Some(agent) = view.read(cx).ceteris_model_agent()
+            && !agents.contains(&agent)
+        {
+            agents.push(agent);
+        }
+    }
+    if agents.is_empty() {
+        return None;
+    }
+    agents.sort_by_key(|agent| *agent != crate::ceteris::agent_model::ModelAgent::Claude);
+    Some(crate::gpui_shell::ceteris::model_effort::folder_row(folder, &agents, cx))
+}
 const TAB_INDENT: f32 = 26.0;
 
 /// Drag payload of a folder row, for reordering the list.

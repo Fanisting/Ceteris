@@ -2,7 +2,7 @@
 
 Branch `gpui/agents-b`, worktree `D:/cgpui/agents-b`. Area C (agent helpers) and area I (updates).
 
-Verification so far: `cargo check -p pebrel --bin ceteris --features gpui-shell --tests` clean for these files; `cargo test -p pebrel --bin ceteris --features gpui-test-support -- ceteris preset_prompts` 57 passed; `cargo test -p pebrel-settings ceteris` 7 passed; `cargo test -p pebrel --test i18n_contract` passed. All test runs with `CETERIS_CONFIG_DIR`, `CLAUDE_CONFIG_DIR`, `CODEX_HOME` and the other agent dirs in a temp folder. No interactive screenshots yet (no way to click inside my own window without moving the user's mouse).
+Verification so far: `cargo check -p pebrel --bin ceteris --features gpui-shell --tests` clean for these files; `cargo test -p pebrel --bin ceteris --features gpui-test-support -- ceteris preset_prompts` 57 passed; `cargo test -p pebrel-settings ceteris` 7 passed; `cargo test -p pebrel --test i18n_contract` passed. All test runs with `CETERIS_CONFIG_DIR`, `CLAUDE_CONFIG_DIR`, `CODEX_HOME` and the other agent dirs in a temp folder. Sandbox run (`--new-instance`, all config dirs in a temp folder, `ai_hooks=0`) starts and draws; screenshot `D:/cgpui/shots/agents-b-start.png` (a shell tab keeps its directory label, as intended for non agent tabs). The chip, the drawer prompts panel and the Ceteris settings rows were not exercised live: that needs clicks inside the window or a fake agent with hooks.
 
 | Feature id | Status | Where | How verified |
 |---|---|---|---|

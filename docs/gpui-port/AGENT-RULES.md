@@ -18,8 +18,10 @@ The Electron source of truth for behaviour is the dev-build checkout at `D:/cete
   incremental). Toolchain comes from `gpui/rust-toolchain.toml` (1.97.1).
 * App build: `cargo build -p pebrel --bin pebrel --features pebrel/gpui-shell` (after the
   rebrand the binary may be `ceteris`; check `pebrel_app/Cargo.toml`). Tests:
-  `cargo test -p <crate>` for crates you touched (set `CARGO_BUILD_JOBS=6`: many agents build at
-  once and the machine runs out of memory); run the whole `cargo test --workspace`
+  `cargo test -p <crate>` for crates you touched. Run every cargo build, check or test through
+  `bash D:/cgpui/cargo-slot.sh <cargo args>` (same args as cargo): it allows 4 builds machine wide
+  and sets `CARGO_BUILD_JOBS=6`, because many agents at once ran the machine out of memory and
+  builds were killed. Run long builds in the foreground or wait for them; do not start two; run the whole `cargo test --workspace`
   once before your final commit if time allows, and report failures you did not cause.
 
 ## Safety (hard rules)

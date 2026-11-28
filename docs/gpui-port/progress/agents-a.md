@@ -8,7 +8,7 @@ Branch `gpui/agents-a`, worktree `D:/cgpui/agents-a`. Area: agent state, roles, 
 | agent-wave | done | unit tests `ceteris::agent_wave`; sandbox screenshot pending |
 | choice-notice | partial: Ceteris wording, Go to tab, card leaves when the agent continues or the tab is shown; the full prompt mirror (Options, styled runs) not ported | unit test `gpui_shell::ceteris::choice_notice` |
 | celebrations | burst done (style table ready for Ceteris themes); title pebble not built (setting key kept, no row) | unit tests `ceteris::celebration` |
-| roles | waiting for `gpui/tabsmcp` (`set_role`) in rewrite/gpui | |
+| roles | done except the coordinator row: Role submenu (Worker, Coordinator, Fintuner) on `tab_control::set_role`, Fintuner added to `Role` (controls tabs), tab renamed after the role and named back as Worker, roles and bells restored through `TabSession.ceteris` (cold restore and shelf), Fintuner shortcut sets the role. The row above the tab bar waits for sidebar folders | unit tests `workspace::tab_role`, `ceteris::tab_state` |
 | coordinator-tour | not started | |
 | show-last-answer | adapted: tab menu "Show last answer" opens Pebrel's answer reader (answer from the Stop hook); no transcript lookup yet | build only |
 | toasts | covered by Pebrel's toast layer (`gpui_shell/toast.rs`) | |
@@ -47,6 +47,12 @@ Settings in `pebrel_settings/src/ceteris/agent_notices.rs`, rows on the Ceteris 
   (with choice buttons). Ceteris notifies only belled tabs. Kept behind
   `ceteris_notify_all_agents`, off.
 
+### Hooks
+Claude Code hook list gains `Elicitation` (NeedsAttention, input) and `ElicitationResult`
+(ends the wait), so MCP questions block the tab and raise the decision notice.
+
 ## Open questions
-- User name suffix on notices (ADR-052) waits for the user-name feature (not in this area).
-- Tab bell is not restored at launch yet (session restore lives with the sessions agent).
+- Coordinator row above the tab bar: Electron shows role tabs in their folder's row; the
+  GPUI build has no sidebar folders on this branch yet.
+- `settings_pane::tests::settings_nav_*` fail on rewrite/gpui itself since the Ceteris page
+  has rows (expected section 13 hidden); not caused by this branch.

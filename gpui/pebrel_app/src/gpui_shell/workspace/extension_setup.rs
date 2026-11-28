@@ -38,7 +38,9 @@ impl NebulaWorkspace {
             _ => None,
         });
         let Some(view) = view else {
-            return Err(format!("The new terminal pane {pane_id} closed before the line was typed"));
+            return Err(format!(
+                "The new terminal pane {pane_id} closed before the line was typed"
+            ));
         };
         view.update(cx, |view, cx| view.type_command(line, cx));
         Ok(pane_id)

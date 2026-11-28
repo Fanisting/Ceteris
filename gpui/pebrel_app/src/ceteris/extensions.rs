@@ -252,7 +252,10 @@ pub(crate) fn codex_status(codex_home: &Path) -> Result<CodexStatus, String> {
 ///
 /// # Errors
 /// The executable path cannot be written as TOML, or the file cannot be read or written.
-pub(crate) fn install_codex_block(codex_home: &Path, mcp_exe: &Path) -> Result<CodexStatus, String> {
+pub(crate) fn install_codex_block(
+    codex_home: &Path,
+    mcp_exe: &Path,
+) -> Result<CodexStatus, String> {
     let block = codex_block(mcp_exe)?;
     let config_path = codex_home.join("config.toml");
     let current = match std::fs::read_to_string(&config_path) {
@@ -266,7 +269,10 @@ pub(crate) fn install_codex_block(codex_home: &Path, mcp_exe: &Path) -> Result<C
         .map_err(|error| {
             format!("Cannot write {} ({error}); is it open elsewhere?", config_path.display())
         })?;
-    log::info!("ceteris extensions: wrote [mcp_servers.{CODEX_SERVER}] to {}", config_path.display());
+    log::info!(
+        "ceteris extensions: wrote [mcp_servers.{CODEX_SERVER}] to {}",
+        config_path.display()
+    );
     codex_status(codex_home)
 }
 
@@ -303,7 +309,10 @@ mod tests {
         assert!(out.ends_with(&block));
         assert_eq!(out.matches("[mcp_servers.ceteris-next-tabs]").count(), 1);
         assert_eq!(upsert_codex_block("", &block), block);
-        assert!(has_codex_block(&out) && !has_codex_block(toml.split("[mcp_servers.\"").next().unwrap()));
+        assert!(
+            has_codex_block(&out)
+                && !has_codex_block(toml.split("[mcp_servers.\"").next().unwrap())
+        );
     }
 
     #[test]
@@ -316,13 +325,19 @@ mod tests {
         std::fs::write(&status.config_path, "approval_policy = \"never\"\n").unwrap();
         install_codex_block(&codex, &exe()).unwrap();
         let written = std::fs::read_to_string(&status.config_path).unwrap();
-        assert!(written.starts_with("approval_policy = \"never\"\n\n[mcp_servers.ceteris-next-tabs]"));
+        assert!(
+            written.starts_with("approval_policy = \"never\"\n\n[mcp_servers.ceteris-next-tabs]")
+        );
     }
 
     #[test]
     fn plugin_registry_versions_and_garbage() {
-        assert!(plugin_listed(r#"{"version":2,"plugins":{"ceteris-next-tabs@ceteris-next":[{"scope":"user"}]}}"#));
-        assert!(plugin_listed(r#"{"plugins":{"ceteris-next-tabs@ceteris-next":{"version":"0.5.0"}}}"#));
+        assert!(plugin_listed(
+            r#"{"version":2,"plugins":{"ceteris-next-tabs@ceteris-next":[{"scope":"user"}]}}"#
+        ));
+        assert!(plugin_listed(
+            r#"{"plugins":{"ceteris-next-tabs@ceteris-next":{"version":"0.5.0"}}}"#
+        ));
         assert!(!plugin_listed(r#"{"plugins":{"ceteris-tabs@ceteris":[{}]}}"#));
         assert!(!plugin_listed(r#"{"plugins":{"ceteris-next-tabs@ceteris-next":[]}}"#));
         assert!(!plugin_listed("not json"));
@@ -336,7 +351,9 @@ mod tests {
             "claude plugin marketplace add 'C:\\Bob''s apps\\Ceteris\\extensions'; \
              claude plugin install ceteris-next-tabs@ceteris-next"
         );
-        assert!(claude_update_line().ends_with("claude plugin update ceteris-next-tabs@ceteris-next"));
+        assert!(
+            claude_update_line().ends_with("claude plugin update ceteris-next-tabs@ceteris-next")
+        );
     }
 
     #[test]
@@ -344,7 +361,11 @@ mod tests {
         let root = tempfile::tempdir().unwrap();
         let installed = root.path().join("install").join("extensions");
         let source = root.path().join("src").join("extensions");
-        assert!(marketplace_dir_from(Some(installed.as_path()), &source).unwrap_err().contains("Reinstall"));
+        assert!(
+            marketplace_dir_from(Some(installed.as_path()), &source)
+                .unwrap_err()
+                .contains("Reinstall")
+        );
         std::fs::create_dir_all(source.join(".claude-plugin")).unwrap();
         std::fs::write(source.join(MARKETPLACE_MANIFEST), "{}").unwrap();
         assert_eq!(marketplace_dir_from(Some(installed.as_path()), &source).unwrap(), source);

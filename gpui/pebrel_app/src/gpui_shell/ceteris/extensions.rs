@@ -22,7 +22,7 @@ use gpui::{
 };
 
 use crate::ceteris::extensions::{self as rules, SetupItem};
-use crate::display::ui::toast_kind::ToastKind;
+use crate::display::ToastKind;
 use crate::gpui_shell::prelude::*;
 use crate::gpui_shell::settings_pane::SettingsPane;
 use crate::gpui_shell::workspace::NebulaWorkspace;
@@ -42,7 +42,9 @@ pub(crate) fn first_start(workspace: &Entity<NebulaWorkspace>, cx: &mut App) {
     let handle = workspace.read(cx).ceteris_window_handle();
     cx.defer(move |cx| {
         if let Err(error) = handle.update(cx, |_, window, cx| open_setup_card(window, cx)) {
-            log::warn!("ceteris extensions: the first window closed before the setup card ({error})");
+            log::warn!(
+                "ceteris extensions: the first window closed before the setup card ({error})"
+            );
         }
     });
 }
@@ -131,16 +133,18 @@ pub(crate) fn open_setup_card(window: &mut Window, cx: &mut App) {
                             })
                             .label(language.text(title))
                             .checked(chosen.contains(&item))
-                            .on_click(move |checked: &bool, window, cx| {
-                                toggle.update(cx, |state, _| {
-                                    if *checked {
-                                        state.selected.insert(item);
-                                    } else {
-                                        state.selected.remove(&item);
-                                    }
-                                });
-                                window.refresh();
-                            }),
+                            .on_click(
+                                move |checked: &bool, window, cx| {
+                                    toggle.update(cx, |state, _| {
+                                        if *checked {
+                                            state.selected.insert(item);
+                                        } else {
+                                            state.selected.remove(&item);
+                                        }
+                                    });
+                                    window.refresh();
+                                },
+                            ),
                         )
                         .child(
                             div()

@@ -8,6 +8,8 @@
 //! Do not put Pebrel settings here, and do not read Pebrel or Nebula key
 //! aliases: every key is new, so there is nothing to migrate.
 
+pub mod sidebar;
+
 use crate::{RawSettings, UiValueKind};
 
 pub mod agent_titles;
@@ -26,6 +28,7 @@ use updates::UpdateSettings;
 /// Add one field per feature, typed with the feature's own struct.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct CeterisSettings {
+    pub sidebar: sidebar::SidebarSettings,
     pub next_prompt: NextPromptSettings,
     pub agent_titles: AgentTitleSettings,
     pub name_commands: NameCommandSettings,
@@ -38,6 +41,7 @@ impl CeterisSettings {
     /// per feature.
     pub(crate) fn from_raw(raw: &RawSettings) -> Self {
         Self {
+            sidebar: sidebar::SidebarSettings::from_raw(raw),
             next_prompt: NextPromptSettings::from_raw(raw),
             agent_titles: AgentTitleSettings::from_raw(raw),
             name_commands: NameCommandSettings::from_raw(raw),
@@ -60,6 +64,9 @@ pub(crate) const RESET_KEYS: &[&str] = &[
     UpdateSettings::CHECK_CETERIS_KEY,
     UpdateSettings::CHECK_AGENTS_KEY,
     UpdateSettings::AUTO_UPDATE_AGENTS_KEY,
+    sidebar::RESET_KEYS[0],
+    sidebar::RESET_KEYS[1],
+    sidebar::RESET_KEYS[2],
 ];
 
 /// Value kinds that Luau `ui` defaults accept for Ceteris keys. Add one match
@@ -70,6 +77,7 @@ pub(crate) fn ui_value_kind(key: &str) -> Option<UiValueKind> {
         .or_else(|| NameCommandSettings::kind(key))
         .or_else(|| ProfileSettings::kind(key))
         .or_else(|| UpdateSettings::kind(key))
+        .or_else(|| sidebar::ui_value_kind(key))
 }
 
 #[cfg(test)]

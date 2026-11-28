@@ -105,6 +105,8 @@ mod top_tabs;
 mod vcs_panel;
 mod window_titlebar;
 pub(crate) mod windowing;
+mod ceteris_bridge;
+pub(crate) use ceteris_bridge::{CeterisTab, SidebarMetrics};
 
 // 调用点分散在设置页与窗口层，原样再导出以免拆分波及它们。
 
@@ -791,6 +793,8 @@ pub struct NebulaWorkspace {
     runtime_hub: crate::runtime_api::RuntimeHub,
     /// runtime API 里必须等窗口的命令（目前是 `tab.new`）。
     runtime_pending: Vec<std::sync::Arc<crate::runtime_api::RuntimeDispatch>>,
+    /// Ceteris folder sidebar state of this window (`gpui_shell/ceteris/folder_sidebar.rs`).
+    ceteris_sidebar: crate::gpui_shell::ceteris::folder_sidebar::SidebarState,
 }
 
 impl NebulaWorkspace {
@@ -1013,6 +1017,7 @@ impl NebulaWorkspace {
             window_role,
             runtime_hub,
             runtime_pending: Vec::new(),
+            ceteris_sidebar: Default::default(),
         };
         // 配置装载错误的驻留横幅（消息栏层：用户要去修文件，必须看见）。
         // 只在开窗时呈现一次；设置页 persist 的重载不重复弹。

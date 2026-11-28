@@ -32,6 +32,7 @@ impl Render for NebulaWorkspace {
         self.sync_document_activity(window, cx);
         self.sync_terminal_activity(cx);
         self.sync_document_details(cx);
+        crate::gpui_shell::ceteris::folder_sidebar::sync(self, window, cx);
         if !self.sidebar_collapsed {
             self.sidebar_closing_width = None;
         }
@@ -58,6 +59,12 @@ impl Render for NebulaWorkspace {
                 },
                 None => None,
             }
+        };
+        // Ceteris: a folder's new tab page replaces the tab content.
+        let content = if self.settings_open {
+            content
+        } else {
+            crate::gpui_shell::ceteris::new_tab_page::content_override(self, window, cx).or(content)
         };
         let settings_active = self.settings_open;
         let settings_content = settings_active

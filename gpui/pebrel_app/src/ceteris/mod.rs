@@ -10,6 +10,13 @@
 //! Do not edit Pebrel modules from here to add behaviour; hook into the
 //! registries in `gpui_shell/ceteris/` instead.
 
+pub(crate) mod folder_tags;
+pub(crate) mod folders;
+pub(crate) mod recent_sessions;
+pub(crate) mod tab_folders;
+pub(crate) mod template_usage;
+pub(crate) mod templates;
+
 /// Stable identity of a Ceteris side panel in the right drawer
 /// (`display::side_panel::PanelView::Ceteris`). Each feature defines one
 /// `pub(crate) const` id next to its panel and registers it in

@@ -78,6 +78,10 @@ pub(crate) struct SidebarState {
     pub(crate) menu: Option<SidebarMenu>,
     pub(crate) edit: Option<InlineEdit>,
     pub(crate) section_collapsed: bool,
+    /// The panel open as a card at the sidebar bottom (`sidebar_bottom.rs`).
+    pub(crate) bottom_panel: Option<crate::ceteris::PanelId>,
+    /// That card, rendered in [`sync`] and taken by the sidebar render.
+    pub(crate) bottom_card: std::cell::RefCell<Option<AnyElement>>,
 }
 
 impl SidebarState {
@@ -218,6 +222,7 @@ pub(crate) fn sync(
             state.launch_page = None;
         }
     }
+    super::sidebar_bottom::prepare(workspace, window, cx);
 }
 
 /// The folder this window has selected: the new tab page's, else the active

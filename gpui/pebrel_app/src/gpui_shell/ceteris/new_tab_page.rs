@@ -4,9 +4,9 @@
 //! buttons. Frequently used buttons hop in turn and the favourite wears a
 //! star; the order never changes, so muscle memory holds.
 //!
-//! Not here yet: the greeting line (needs the user-name feature), the main
-//! agent card (main-agent feature) and the yellow update dots (agent-updates
-//! feature). Each is a self-contained addition to [`render`].
+//! The greeting (user name, ADR-052) and the main agent card (ADR-042) read
+//! the profile settings those features save. Not here yet: the main agent
+//! Change button and the yellow update dots (agent-updates feature).
 //!
 //! Do not launch anything without a click, and never install an agent (red
 //! line); a missing agent is simply not listed.
@@ -155,6 +155,9 @@ fn render(
         .child(div().min_w_0().truncate().child(folder.to_owned()));
 
     let mut column = v_flex().w_full().max_w(px(600.0)).gap_4().p_6();
+    if let Some(line) = greeting(language, cx) {
+        column = column.child(div().text_size(px(20.0)).child(line));
+    }
     if remote {
         column = column
             .child(div().text_color(muted).child(language.text(Message::CeterisNewTabPageRemote)));
@@ -235,7 +238,17 @@ fn render(
         );
     } else {
         let mut grid = h_flex().flex_wrap().gap_2();
+        let main_agent = crate::gpui_shell::config::ceteris(cx)
+            .map(|settings| settings.profile.main_agent.clone())
+            .unwrap_or_default();
+        let mut agents = agents;
+        // The main agent (ADR-042) leads as a full width card.
+        if let Some(at) = agents.iter().position(|t| t.id == main_agent) {
+            let main = agents.remove(at);
+            agents.insert(0, main);
+        }
         for template in agents {
+            let is_main = template.id == main_agent;
             let (tier, hop) = tier_of(&template.id);
             let icon = template_icon(workspace, &template, 18.0, cx);
             let (folder_id, id) = (folder.to_owned(), template.id.clone());
@@ -248,6 +261,14 @@ fn render(
                 cx,
             )
             .debug_selector(move || selector.clone())
+            .when(is_main, |button| {
+                button.w_full().child(
+                    div()
+                        .text_size(px(12.0))
+                        .text_color(muted)
+                        .child(language.text(Message::CeterisNewTabPageMainAgentNote)),
+                )
+            })
             .on_click(cx.listener(move |this, _, window, cx| {
                 launch_template(this, &folder_id, &id, window, cx);
             }));
@@ -270,4 +291,21 @@ fn render(
 /// so a plain default shell is always one click away.
 fn shell_grid_is_empty_hint() -> bool {
     crate::shell_detect::detect_shells().is_empty()
+}
+
+/// "Hi Ada · good morning" (ADR-052), only when the user gave a name.
+/// Morning 5 to 11, afternoon 12 to 17, evening otherwise.
+fn greeting(language: crate::display::UiLanguage, cx: &Context<NebulaWorkspace>) -> Option<String> {
+    use chrono::Timelike as _;
+    let name = crate::gpui_shell::config::ceteris(cx)?.profile.user_name.clone();
+    if name.is_empty() {
+        return None;
+    }
+    let hour = chrono::Local::now().hour();
+    let message = match hour {
+        5..=11 => Message::CeterisNewTabPageGreetingMorning,
+        12..=17 => Message::CeterisNewTabPageGreetingAfternoon,
+        _ => Message::CeterisNewTabPageGreetingEvening,
+    };
+    Some(language.format(message, &[("name", &name)]))
 }

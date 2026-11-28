@@ -12,40 +12,74 @@ pub mod sidebar;
 
 use crate::{RawSettings, UiValueKind};
 
+pub mod agent_titles;
+pub mod name_commands;
+pub mod next_prompt;
+pub mod profile;
+pub mod updates;
+
+use agent_titles::AgentTitleSettings;
+use name_commands::NameCommandSettings;
+use next_prompt::NextPromptSettings;
+use profile::ProfileSettings;
+use updates::UpdateSettings;
+
 /// Settings of every Ceteris feature, reachable as `RuntimeSettings::ceteris`.
 /// Add one field per feature, typed with the feature's own struct.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct CeterisSettings {
     pub sidebar: sidebar::SidebarSettings,
+    pub next_prompt: NextPromptSettings,
+    pub agent_titles: AgentTitleSettings,
+    pub name_commands: NameCommandSettings,
+    pub profile: ProfileSettings,
+    pub updates: UpdateSettings,
 }
 
 impl CeterisSettings {
     /// Parse every feature's keys. Add one `field: Feature::from_raw(raw)` line
     /// per feature.
     pub(crate) fn from_raw(raw: &RawSettings) -> Self {
-        Self { sidebar: sidebar::SidebarSettings::from_raw(raw) }
+        Self {
+            sidebar: sidebar::SidebarSettings::from_raw(raw),
+            next_prompt: NextPromptSettings::from_raw(raw),
+            agent_titles: AgentTitleSettings::from_raw(raw),
+            name_commands: NameCommandSettings::from_raw(raw),
+            profile: ProfileSettings::from_raw(raw),
+            updates: UpdateSettings::from_raw(raw),
+        }
     }
 }
 
 /// Keys that "Restore defaults" removes. Append each feature's keys.
-pub(crate) const RESET_KEYS: &[&str] =
-    &[sidebar::RESET_KEYS[0], sidebar::RESET_KEYS[1], sidebar::RESET_KEYS[2]];
+/// Profile answers (user name, main agent) are not reset: they are asked
+/// once and are not preferences.
+pub(crate) const RESET_KEYS: &[&str] = &[
+    NextPromptSettings::NATIVE_KEY,
+    AgentTitleSettings::AI_KEY,
+    AgentTitleSettings::GUIDE_KEY,
+    AgentTitleSettings::MAX_CHARS_KEY,
+    NameCommandSettings::ENABLED_KEY,
+    NameCommandSettings::COMMANDS_KEY,
+    UpdateSettings::CHECK_CETERIS_KEY,
+    UpdateSettings::CHECK_AGENTS_KEY,
+    UpdateSettings::AUTO_UPDATE_AGENTS_KEY,
+    sidebar::RESET_KEYS[0],
+    sidebar::RESET_KEYS[1],
+    sidebar::RESET_KEYS[2],
+];
 
 /// Value kinds that Luau `ui` defaults accept for Ceteris keys. Add one match
 /// arm per key; unknown keys stay `None` so the caller reports them.
 pub(crate) fn ui_value_kind(key: &str) -> Option<UiValueKind> {
-    sidebar::ui_value_kind(key)
+    NextPromptSettings::kind(key)
+        .or_else(|| AgentTitleSettings::kind(key))
+        .or_else(|| NameCommandSettings::kind(key))
+        .or_else(|| ProfileSettings::kind(key))
+        .or_else(|| UpdateSettings::kind(key))
+        .or_else(|| sidebar::ui_value_kind(key))
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn empty_settings_parse_to_defaults_and_own_no_keys() {
-        let parsed = CeterisSettings::from_raw(&RawSettings::from_text("theme=Nord\n"));
-        assert_eq!(parsed, CeterisSettings::default());
-        assert!(RESET_KEYS.iter().all(|key| ui_value_kind(key).is_some()));
-        assert_eq!(ui_value_kind("theme"), None);
-    }
-}
+#[path = "tests.rs"]
+mod tests;

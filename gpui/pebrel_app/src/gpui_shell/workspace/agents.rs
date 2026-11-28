@@ -209,6 +209,7 @@ impl NebulaWorkspace {
                         for view in batch {
                             let _ = view.update(cx, |view, cx| {
                                 view.refresh_agent_screen_state(cx);
+                                view.ceteris_tick(cx);
                                 view.sync_activity_badges(cx);
                             });
                         }

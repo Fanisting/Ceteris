@@ -17,3 +17,9 @@ pub(crate) mod panels;
 pub(crate) mod settings;
 pub(crate) mod sidebar_bottom;
 pub(crate) mod status_filter;
+
+pub(crate) mod agent_titles;
+pub(crate) mod name_commands;
+pub(crate) mod next_prompt;
+pub(crate) mod prompts;
+pub(crate) mod update_notice;

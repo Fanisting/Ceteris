@@ -20,10 +20,18 @@ pub(crate) type RenderFn =
 pub(crate) struct PanelSpec {
     pub id: PanelId,
     pub render: RenderFn,
+    /// Header button of the drawer (`workspace/ceteris_access.rs`).
+    pub icon: gpui_component::IconName,
+    pub title: crate::i18n::Message,
 }
 
 /// Registered panels. Append one entry per feature.
-static PANELS: &[PanelSpec] = &[];
+static PANELS: &[PanelSpec] = &[super::prompts::PANEL];
+
+/// Every registered panel, in header order.
+pub(crate) fn specs() -> &'static [PanelSpec] {
+    PANELS
+}
 
 /// Render the drawer body for `id`.
 ///

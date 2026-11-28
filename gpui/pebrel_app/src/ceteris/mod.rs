@@ -23,3 +23,12 @@ pub(crate) mod templates;
 /// `gpui_shell/ceteris/panels.rs`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct PanelId(pub &'static str);
+
+pub(crate) mod next_prompt;
+
+pub(crate) mod name_commands;
+
+pub(crate) mod agent_model;
+pub(crate) mod agent_skills;
+pub(crate) mod agent_titles;
+pub(crate) mod update_check;

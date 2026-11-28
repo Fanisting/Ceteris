@@ -31,6 +31,18 @@ priority = 400
 region = "bottom_non_empty_lines(8)"
 contains = ["esc to interrupt"]
 
+# Ceteris (ADR-021), recorded from Claude Code 2.1.3xx on 2026-11-08: the
+# spinner line no longer carries "esc to interrupt", only a star glyph, a verb
+# and an ellipsis ("✻ Cogitating… (5s · ↓ 24 tokens)"). The end-of-turn
+# summary ("✳ Baked for 14m 41s") uses the same glyphs without the ellipsis,
+# so it does not match. Without this rule a working frame read as idle.
+[[rules]]
+id = "spinner_ellipsis_working"
+state = "working"
+priority = 400
+region = "bottom_non_empty_lines(10)"
+line_regex = ['^\s*[✶✻✽✢✳·*] \S+…']
+
 [[rules]]
 id = "prompt_idle"
 state = "idle"

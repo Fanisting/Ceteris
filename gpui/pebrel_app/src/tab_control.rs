@@ -30,13 +30,26 @@ pub(crate) enum Role {
     #[default]
     Worker,
     Coordinator,
+    /// Ceteris ADR-024: the tab that tunes the user's setup; it may control tabs too.
+    Fintuner,
 }
 
 impl Role {
-    /// Whether the agent in the pane may control the tabs of its folder. In the Electron
-    /// build the Fintuner role may too (`session-role.ts`); add it here with the Role menu.
+    pub(crate) const ALL: [Self; 3] = [Self::Worker, Self::Coordinator, Self::Fintuner];
+
+    /// Whether the agent in the pane may control the tabs of its folder. Coordinator and
+    /// Fintuner may (Electron `session-role.ts`); a Worker may not.
     pub(crate) fn controls_tabs(self) -> bool {
-        matches!(self, Self::Coordinator)
+        matches!(self, Self::Coordinator | Self::Fintuner)
+    }
+
+    /// The tab name a role gives (`SESSION_ROLE_NAMES`); Worker keeps the tab's own name.
+    pub(crate) fn tab_name(self) -> Option<&'static str> {
+        match self {
+            Self::Worker => None,
+            Self::Coordinator => Some("Coordinator"),
+            Self::Fintuner => Some("Fintuner"),
+        }
     }
 }
 

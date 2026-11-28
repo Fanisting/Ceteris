@@ -15,6 +15,7 @@ mod cwd_report;
 mod editor;
 mod image_paste;
 mod layout;
+mod liveness;
 mod native_clipboard;
 #[cfg(all(test, feature = "gpui-test-support"))]
 mod native_clipboard_tests;
@@ -1322,7 +1323,9 @@ impl TerminalView {
         if !self.term_mode().contains(TermMode::ALT_SCREEN) {
             crate::display::nebula_input_text(&mut self.suggest, &normalized);
         }
-        let bytes = if self.term_mode().contains(TermMode::BRACKETED_PASTE) {
+        let bytes = if self.term_mode().contains(TermMode::BRACKETED_PASTE)
+            && crate::gpui_shell::ceteris::behavior::bracketed_paste(cx)
+        {
             let mut b = b"\x1b[200~".to_vec();
             // 过滤粘贴内容里的收尾哨兵，防止注入截断。
             b.extend_from_slice(normalized.replace("\x1b[201~", "").as_bytes());

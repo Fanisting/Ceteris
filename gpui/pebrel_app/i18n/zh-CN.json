@@ -2091,7 +2091,56 @@
   "ceteris": {
     "settings": {
       "title": "Ceteris",
-      "search_terms": "Ceteris 功能 设置"
+      "search_terms": "Ceteris 右键 粘贴 括号粘贴 shell 退出 日志 级别",
+      "right_click": {
+        "label": "终端里右键",
+        "description": "菜单：弹出复制粘贴菜单。复制或粘贴：有选中内容就复制，没有就粘贴。Ctrl+右键总是弹出菜单。",
+        "menu": "菜单",
+        "paste": "复制或粘贴"
+      },
+      "bracketed_paste": {
+        "label": "括号粘贴",
+        "description": "给粘贴的文字加上标记，shell 和 agent 会把它当作一次粘贴，而不是逐键输入。只有程序把标记原样打印出来时才关掉。"
+      },
+      "new_terminal_shell": {
+        "label": "新终端使用的 shell",
+        "description": "默认：使用默认 shell。上次使用：打开你最近一次从新建标签菜单选的 shell。",
+        "default": "默认",
+        "last_used": "上次使用"
+      },
+      "confirm_on_quit": {
+        "label": "退出前确认",
+        "description": "还有终端在运行时退出 Ceteris，先问一下。关闭窗口从不询问。"
+      },
+      "log_level": {
+        "label": "日志级别",
+        "description": "调试级别还会记录终端的输入输出，其中可能有密码等敏感内容。只在反馈问题时打开。",
+        "info": "信息",
+        "debug": "调试"
+      }
+    },
+    "quit": {
+      "title": "退出 Ceteris？",
+      "body": "还有 {count} 个终端在运行，退出会把它们全部停止。",
+      "cancel": "取消",
+      "confirm": "退出"
+    },
+    "import": {
+      "label": "从 Ceteris（Electron 版）导入",
+      "description": "从 Electron 版的数据文件夹复制文件夹和标签、模板、预设提示词、收纳与待恢复的标签，以及对应的设置。文件夹由你自己选，选之前不读取任何内容。",
+      "button": "导入",
+      "pick": "选择 Electron 版 Ceteris 的数据文件夹",
+      "confirm_title": "从 Ceteris（Electron 版）导入？",
+      "summary": "将导入 {folders} 个文件夹、{tags} 个标签、{templates} 个自定义模板、{prompts} 条提示词、{shelved} 个收纳的标签、{tabs} 个待恢复的标签和 {settings} 项设置。已导入过的数据会被替换。",
+      "skipped": "未导入：",
+      "done": "导入完成。",
+      "skipped_items": {
+        "ssh_folders": "{count} 个服务器已删除的 SSH 文件夹",
+        "shell": "默认 shell \"{shell}\"（请在设置里重新选择）",
+        "auto_start": "登录时启动（请在设置里重新打开）",
+        "open_router": "OpenRouter 密钥（请重新登录 OpenRouter）",
+        "ssh": "SSH 服务器及其保存的密码"
+      }
     }
   },
   "ceteris_tabs": {

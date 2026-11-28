@@ -105,12 +105,23 @@ pub struct Settings {
     /// 终端卡几何（圆角 / 卡缝 / 投影 / 竖线）。主题默认叠用户覆盖后的结果，
     /// 放在全局里是因为每帧都要用——`RuntimeSettings::load()` 每次都读磁盘。
     pub card: crate::gpui_shell::theme::PaneCardStyle,
+    /// Ceteris-only preferences (`pebrel_settings::ceteris`); read with
+    /// [`ceteris`].
+    pub ceteris: pebrel_settings::ceteris::CeterisSettings,
 }
 
 impl Global for Settings {}
 
 /// GPUI 壳唯一的界面语言入口。应用初始化会先注册 [`Settings`]；测试或极早期
 /// 回调若尚未注册则回退英文，不能为取语言把磁盘 I/O 带进渲染路径。
+/// Ceteris-only preferences of the current settings snapshot.
+///
+/// # Panics
+/// Before `gpui_shell::init` installs the global `Settings`.
+pub(crate) fn ceteris(cx: &App) -> &pebrel_settings::ceteris::CeterisSettings {
+    &cx.global::<Settings>().ceteris
+}
+
 pub(crate) fn ui_language(cx: &App) -> UiLanguage {
     cx.try_global::<Settings>().map(|settings| settings.ui_language).unwrap_or(UiLanguage::EnUs)
 }
@@ -336,6 +347,7 @@ impl Settings {
             // `theme` 已是 follow_system 折算后的**生效**主题，runtime 是同一次
             // 装载读到的设置。别处再读一遍就会在跟随系统时和 chrome 分家。
             card,
+            ceteris: runtime.ceteris.clone(),
         }
     }
 

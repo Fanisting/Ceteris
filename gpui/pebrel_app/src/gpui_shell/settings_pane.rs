@@ -44,6 +44,7 @@ mod appearance_picker;
 #[path = "background_color.rs"]
 mod background_color;
 mod background_shader;
+mod ceteris_rows;
 mod backup;
 mod command_history;
 mod cursor_motion;

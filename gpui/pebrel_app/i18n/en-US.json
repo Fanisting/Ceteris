@@ -2091,7 +2091,56 @@
   "ceteris": {
     "settings": {
       "title": "Ceteris",
-      "search_terms": "Ceteris features settings"
+      "search_terms": "Ceteris right click paste bracketed shell quit log level",
+      "right_click": {
+        "label": "Right click in a terminal",
+        "description": "Menu opens the copy and paste menu. Copy or paste copies the selection, or pastes when nothing is selected. Ctrl+right click always opens the menu.",
+        "menu": "Menu",
+        "paste": "Copy or paste"
+      },
+      "bracketed_paste": {
+        "label": "Bracketed paste",
+        "description": "Marks pasted text so shells and agents treat it as one paste instead of typed keys. Turn off only for programs that print the markers."
+      },
+      "new_terminal_shell": {
+        "label": "Shell for new terminals",
+        "description": "Default uses the default shell. Last used opens the shell you last picked from the new tab menu.",
+        "default": "Default",
+        "last_used": "Last used"
+      },
+      "confirm_on_quit": {
+        "label": "Ask before quitting",
+        "description": "When you quit Ceteris while terminals are running, ask first. Closing a window never asks."
+      },
+      "log_level": {
+        "label": "Log level",
+        "description": "Debug also records terminal input and output, which can include secrets. Use it only while reporting a problem.",
+        "info": "Info",
+        "debug": "Debug"
+      }
+    },
+    "quit": {
+      "title": "Quit Ceteris?",
+      "body": "{count} terminals are still running. Quitting stops them.",
+      "cancel": "Cancel",
+      "confirm": "Quit"
+    },
+    "import": {
+      "label": "Import from Ceteris (Electron)",
+      "description": "Copies folders and tags, templates, prompts, shelved and reopened tabs, and matching settings from the Electron app's data folder. Pick that folder yourself; nothing is read until you do.",
+      "button": "Import",
+      "pick": "Choose the Electron Ceteris data folder",
+      "confirm_title": "Import from Ceteris (Electron)?",
+      "summary": "{folders} folders, {tags} tags, {templates} custom templates, {prompts} prompts, {shelved} shelved tabs, {tabs} tabs to reopen and {settings} settings will be imported. Existing imported data is replaced.",
+      "skipped": "Not imported:",
+      "done": "Import finished.",
+      "skipped_items": {
+        "ssh_folders": "{count} SSH folders whose server was deleted",
+        "shell": "the default shell \"{shell}\" (choose it again in Settings)",
+        "auto_start": "start at sign in (turn it on again in Settings)",
+        "open_router": "the OpenRouter key (sign in to OpenRouter again)",
+        "ssh": "SSH servers and their saved passwords"
+      }
     }
   },
   "ceteris_tabs": {

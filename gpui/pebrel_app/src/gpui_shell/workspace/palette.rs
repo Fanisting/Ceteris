@@ -83,9 +83,13 @@ impl NebulaWorkspace {
                 self.add_ssh_terminal(host, window, cx);
             },
             WorkspacePaletteAction::LaunchShell(detected) => {
+                remember_shell(&detected.id, cx);
                 self.launch_palette_shell(detected, window, cx);
             },
             WorkspacePaletteAction::LaunchProfile(profile) => {
+                if let Some(id) = profile.settings_id() {
+                    remember_shell(&id, cx);
+                }
                 self.launch_palette_profile(profile, window, cx);
             },
         }
@@ -707,5 +711,11 @@ impl NebulaWorkspace {
                     .child(results),
             )
             .into_any_element()
+    }
+}
+
+fn remember_shell(shell_id: &str, cx: &App) {
+    if let Err(error) = crate::gpui_shell::ceteris::behavior::remember_shell(shell_id, cx) {
+        log::warn!("Could not remember the last used shell {shell_id:?}: {error}");
     }
 }

@@ -2,9 +2,10 @@
 //! (route `ceteris`, `navigation::CETERIS_SECTION`).
 //!
 //! To add rows: write `fn rows(pane, window, cx) -> Vec<AnyElement>` in the
-//! feature's own file (use the pane's row builders such as `switch_row`) and
-//! append it to [`ROWS`]. Add reset markers for its keys to
-//! [`setting_override`]. The page stays hidden while [`ROWS`] is empty.
+//! feature's own file (use the `ceteris_*_row` builders in
+//! `settings_pane/ceteris_rows.rs`) and append it to [`ROWS`]. Add reset
+//! markers for its keys to [`setting_override`]. The page stays hidden while
+//! [`ROWS`] is empty.
 //!
 //! Do not edit `settings_pane.rs` or `settings_pane/overrides.rs` for Ceteris
 //! keys; both delegate here.
@@ -12,15 +13,20 @@
 use gpui::{AnyElement, Context, ParentElement as _, Styled as _, Window};
 use gpui_component::v_flex;
 use pebrel_settings::RuntimeSettings;
+use pebrel_settings::ceteris::behavior::{
+    BRACKETED_PASTE_KEY, CONFIRM_ON_QUIT_KEY, NEW_TERMINAL_SHELL_KEY, RIGHT_CLICK_KEY,
+};
+use pebrel_settings::ceteris::logs::LOG_LEVEL_KEY;
 
 use crate::gpui_shell::settings_pane::SettingsPane;
+use crate::i18n::Message;
 
 /// Renders one feature's rows on the Ceteris settings page.
 pub(crate) type RowsFn =
     fn(&mut SettingsPane, &mut Window, &mut Context<SettingsPane>) -> Vec<AnyElement>;
 
 /// Registered features, in page order. Append one entry per feature.
-static ROWS: &[RowsFn] = &[];
+static ROWS: &[RowsFn] = &[behavior_rows, super::electron_import::rows];
 
 /// The page is only listed when at least one feature has rows.
 pub(crate) fn has_rows() -> bool {
@@ -35,6 +41,66 @@ pub(crate) fn section(
     v_flex().w_full().gap_4().children(ROWS.iter().flat_map(|rows| rows(pane, window, cx)))
 }
 
+/// Terminal and app behaviour carried over from the Electron build.
+fn behavior_rows(
+    pane: &mut SettingsPane,
+    _window: &mut Window,
+    cx: &mut Context<SettingsPane>,
+) -> Vec<AnyElement> {
+    let language = crate::gpui_shell::config::ui_language(cx);
+    let settings = pane.ceteris_settings().clone();
+    let text = |message| language.text(message);
+    vec![
+        pane.ceteris_choice_row(
+            RIGHT_CLICK_KEY,
+            text(Message::CeterisSettingsRightClickLabel),
+            text(Message::CeterisSettingsRightClickDescription),
+            &[
+                ("menu", text(Message::CeterisSettingsRightClickMenu)),
+                ("paste", text(Message::CeterisSettingsRightClickPaste)),
+            ],
+            settings.behavior.right_click.settings_value(),
+            cx,
+        ),
+        pane.ceteris_switch_row(
+            BRACKETED_PASTE_KEY,
+            text(Message::CeterisSettingsBracketedPasteLabel),
+            text(Message::CeterisSettingsBracketedPasteDescription),
+            settings.behavior.bracketed_paste,
+            cx,
+        ),
+        pane.ceteris_choice_row(
+            NEW_TERMINAL_SHELL_KEY,
+            text(Message::CeterisSettingsNewTerminalShellLabel),
+            text(Message::CeterisSettingsNewTerminalShellDescription),
+            &[
+                ("default", text(Message::CeterisSettingsNewTerminalShellDefault)),
+                ("last-used", text(Message::CeterisSettingsNewTerminalShellLastUsed)),
+            ],
+            settings.behavior.new_terminal_shell.settings_value(),
+            cx,
+        ),
+        pane.ceteris_switch_row(
+            CONFIRM_ON_QUIT_KEY,
+            text(Message::CeterisSettingsConfirmOnQuitLabel),
+            text(Message::CeterisSettingsConfirmOnQuitDescription),
+            settings.behavior.confirm_on_quit,
+            cx,
+        ),
+        pane.ceteris_choice_row(
+            LOG_LEVEL_KEY,
+            text(Message::CeterisSettingsLogLevelLabel),
+            text(Message::CeterisSettingsLogLevelDescription),
+            &[
+                ("info", text(Message::CeterisSettingsLogLevelInfo)),
+                ("debug", text(Message::CeterisSettingsLogLevelDebug)),
+            ],
+            settings.log_level.settings_value(),
+            cx,
+        ),
+    ]
+}
+
 /// Reset marker for a Ceteris key: whether `current` differs from `defaults`
 /// and the value the reset button writes back. `None` means the key has no
 /// marker. Add one arm per key, reading `current.ceteris` and
@@ -44,16 +110,49 @@ pub(crate) fn setting_override(
     current: &RuntimeSettings,
     defaults: &RuntimeSettings,
 ) -> Option<(bool, String)> {
-    let _ = (key, current, defaults);
-    None
+    let (cur, def) = (&current.ceteris, &defaults.ceteris);
+    let flag = |cur: bool, def: bool| Some((cur != def, String::from(if def { "1" } else { "0" })));
+    match key {
+        RIGHT_CLICK_KEY => Some((
+            cur.behavior.right_click != def.behavior.right_click,
+            def.behavior.right_click.settings_value().to_owned(),
+        )),
+        BRACKETED_PASTE_KEY => flag(cur.behavior.bracketed_paste, def.behavior.bracketed_paste),
+        CONFIRM_ON_QUIT_KEY => flag(cur.behavior.confirm_on_quit, def.behavior.confirm_on_quit),
+        NEW_TERMINAL_SHELL_KEY => Some((
+            cur.behavior.new_terminal_shell != def.behavior.new_terminal_shell,
+            def.behavior.new_terminal_shell.settings_value().to_owned(),
+        )),
+        LOG_LEVEL_KEY => {
+            Some((cur.log_level != def.log_level, def.log_level.settings_value().to_owned()))
+        },
+        _ => None,
+    }
 }
 
 #[cfg(test)]
 mod tests {
+    use pebrel_settings::{RawSettings, RuntimeSettings};
+
     #[test]
-    fn page_stays_hidden_until_a_feature_registers_rows() {
-        assert!(!super::has_rows());
-        let defaults = pebrel_settings::RuntimeSettings::from_raw(&Default::default());
+    fn reset_markers_follow_changed_ceteris_keys() {
+        let defaults = RuntimeSettings::from_raw(&RawSettings::default());
+        let changed = RuntimeSettings::from_raw(&RawSettings::from_text(
+            "ceteris_terminal_right_click=paste\nceteris_confirm_on_quit=0\n",
+        ));
+        assert!(super::has_rows());
         assert_eq!(super::setting_override("theme", &defaults, &defaults), None);
+        assert_eq!(
+            super::setting_override("ceteris_terminal_right_click", &changed, &defaults),
+            Some((true, "menu".to_owned()))
+        );
+        assert_eq!(
+            super::setting_override("ceteris_confirm_on_quit", &changed, &defaults),
+            Some((true, "1".to_owned()))
+        );
+        assert_eq!(
+            super::setting_override("ceteris_bracketed_paste", &changed, &defaults),
+            Some((false, "1".to_owned()))
+        );
     }
 }

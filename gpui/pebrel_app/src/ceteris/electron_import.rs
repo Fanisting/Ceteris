@@ -1,0 +1,343 @@
+//! One-time, user-started import of an Electron Ceteris data folder
+//! ("Import from Ceteris (Electron)" on the Ceteris settings page).
+//!
+//! `plan` reads a folder the user picked and builds everything the import
+//! would write, without writing; the UI shows the summary and asks. `apply`
+//! then writes the Ceteris stores (`crate::ceteris::stores`) into the GPUI
+//! data dir; the caller persists `ImportPlan::settings` through the settings
+//! pane so every window refreshes.
+//!
+//! Do not read any folder the user did not pick: no default to
+//! `%APPDATA%\Ceteris`, no scanning. Do not write into the source folder.
+//! Secrets (OpenRouter key, SSH passwords) and SSH profiles are not imported
+//! here; they are reported in `skipped`.
+
+use std::fmt;
+use std::io;
+use std::path::{Path, PathBuf};
+
+use serde_json::{Value, json};
+
+use super::stores;
+
+/// Electron store files the import reads, by their Electron file name.
+const SETTINGS: &str = "settings.json";
+const BOOKMARKS: &str = "bookmarks.json";
+const TEMPLATES: &str = "templates.json";
+const SHELF: &str = "shelf.json";
+const RESTORE: &str = "restore.json";
+const TEMPLATE_USAGE: &str = "template-usage.json";
+
+#[derive(Debug)]
+pub(crate) enum ImportError {
+    /// None of settings.json, bookmarks.json or templates.json is present.
+    NotCeterisFolder(PathBuf),
+    Read {
+        file: PathBuf,
+        error: io::Error,
+    },
+    Parse {
+        file: PathBuf,
+        error: serde_json::Error,
+    },
+    Version {
+        file: PathBuf,
+        found: Value,
+    },
+}
+
+impl fmt::Display for ImportError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::NotCeterisFolder(path) => write!(
+                f,
+                "import from Ceteris (Electron): {} has no settings.json, bookmarks.json or \
+                 templates.json. Pick the data folder itself (for example the Ceteris folder \
+                 under %APPDATA%), not a parent or a backup archive.",
+                path.display()
+            ),
+            Self::Read { file, error } => write!(
+                f,
+                "import from Ceteris (Electron): cannot read {}: {error}. The file may be \
+                 locked by a running Ceteris or not readable by this user; quit the Electron \
+                 app and try again.",
+                file.display()
+            ),
+            Self::Parse { file, error } => write!(
+                f,
+                "import from Ceteris (Electron): {} is not valid JSON ({error}) and its .bak \
+                 copy is missing or broken too. Start the Electron app once so it repairs the \
+                 file, or remove the file to import the rest.",
+                file.display()
+            ),
+            Self::Version { file, found } => write!(
+                f,
+                "import from Ceteris (Electron): {} has version {found}, only version 1 is \
+                 known. It was written by a newer or older app; update this build or export \
+                 a settings archive from the Electron app instead.",
+                file.display()
+            ),
+        }
+    }
+}
+
+impl std::error::Error for ImportError {}
+
+/// Counts shown to the user before the import runs.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub(crate) struct Summary {
+    pub folders: usize,
+    pub tags: usize,
+    pub custom_templates: usize,
+    pub prompts: usize,
+    pub shelved_tabs: usize,
+    pub restore_tabs: usize,
+    pub settings: usize,
+}
+
+/// Something found in the source folder that the import leaves out.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) enum Skipped {
+    /// SSH folders whose server profile no longer exists.
+    OrphanSshFolders(usize),
+    /// Electron shell ids do not match this build's detected shells.
+    DefaultShell(String),
+    /// Start at sign in is a Startup shortcut, not a stored setting.
+    AutoStart,
+    /// `secrets.json`: encrypted for the Electron app only.
+    OpenRouterKey,
+    /// `ssh-profiles.json`: SSH servers and their saved passwords.
+    SshProfiles,
+}
+
+#[derive(Clone, Debug)]
+pub(crate) struct ImportPlan {
+    pub source: PathBuf,
+    /// Store file name in `crate::ceteris::stores` and its JSON content.
+    pub stores: Vec<(&'static str, Value)>,
+    /// `pebrel_settings` keys and values to persist.
+    pub settings: Vec<(&'static str, String)>,
+    pub summary: Summary,
+    /// Things found but not imported, shown to the user.
+    pub skipped: Vec<Skipped>,
+}
+
+/// Read the Electron data folder at `source` and build the import.
+///
+/// # Errors
+/// See [`ImportError`]; a missing optional store is not an error.
+pub(crate) fn plan(source: &Path) -> Result<ImportPlan, ImportError> {
+    let settings = read_store(source, SETTINGS)?;
+    let bookmarks = read_store(source, BOOKMARKS)?;
+    let templates = read_store(source, TEMPLATES)?;
+    if settings.is_none() && bookmarks.is_none() && templates.is_none() {
+        return Err(ImportError::NotCeterisFolder(source.to_owned()));
+    }
+    let mut plan = ImportPlan {
+        source: source.to_owned(),
+        stores: Vec::new(),
+        settings: Vec::new(),
+        summary: Summary::default(),
+        skipped: Vec::new(),
+    };
+
+    if let Some(mut bookmarks) = bookmarks {
+        let dropped = drop_orphan_ssh_folders(&mut bookmarks);
+        if dropped > 0 {
+            plan.skipped.push(Skipped::OrphanSshFolders(dropped));
+        }
+        let paths = bookmarks["paths"].as_array().map(Vec::as_slice).unwrap_or_default();
+        plan.summary.folders = paths.len();
+        let mut tags: Vec<&str> = paths
+            .iter()
+            .filter_map(|path| path["tags"].as_array())
+            .flatten()
+            .filter_map(Value::as_str)
+            .collect();
+        tags.sort_unstable();
+        tags.dedup();
+        plan.summary.tags = tags.len();
+        plan.stores.push((stores::BOOKMARKS, bookmarks));
+    }
+    if let Some(templates) = templates {
+        plan.summary.custom_templates = templates["templates"]
+            .as_array()
+            .map(|all| all.iter().filter(|t| t["isBuiltin"] != Value::Bool(true)).count())
+            .unwrap_or_default();
+        plan.stores.push((stores::TEMPLATES, templates));
+    }
+    if let Some(shelf) = read_store(source, SHELF)? {
+        plan.summary.shelved_tabs = array_len(&shelf["entries"]);
+        plan.stores.push((stores::SHELF, shelf));
+    }
+    if let Some(restore) = read_store(source, RESTORE)? {
+        plan.summary.restore_tabs = array_len(&restore["tabs"]);
+        plan.stores.push((stores::RESTORE, restore));
+    }
+    if let Some(usage) = read_store(source, TEMPLATE_USAGE)? {
+        plan.stores.push((stores::TEMPLATE_USAGE, usage));
+    }
+    if let Some(settings) = settings {
+        if let Some(items) = settings["prompts"]["items"].as_array() {
+            plan.summary.prompts = items.len();
+            plan.stores.push((stores::PROMPTS, json!({ "version": 1, "items": items })));
+        }
+        plan.settings = settings_updates(&settings, &mut plan.skipped);
+        plan.summary.settings = plan.settings.len();
+        plan.stores.push((stores::ELECTRON_SETTINGS, settings));
+    }
+    for (file, skipped) in
+        [("secrets.json", Skipped::OpenRouterKey), ("ssh-profiles.json", Skipped::SshProfiles)]
+    {
+        if source.join(file).is_file() {
+            plan.skipped.push(skipped);
+        }
+    }
+    Ok(plan)
+}
+
+/// Write the planned stores into `<data_dir>/ceteris/`, each atomically.
+/// Existing stores are replaced; the UI asked before calling this.
+///
+/// # Errors
+/// The first store that cannot be written; earlier stores stay written, so a
+/// retry after fixing the cause completes the import.
+pub(crate) fn apply(plan: &ImportPlan, data_dir: &Path) -> io::Result<()> {
+    std::fs::create_dir_all(stores::dir(data_dir))?;
+    for (name, value) in &plan.stores {
+        let mut bytes = serde_json::to_vec_pretty(value).map_err(io::Error::other)?;
+        bytes.push(b'\n');
+        let path = stores::path(data_dir, name);
+        crate::atomic_file::write(&path, &bytes).map_err(|error| {
+            io::Error::new(
+                error.kind(),
+                format!("import from Ceteris (Electron): writing {}: {error}", path.display()),
+            )
+        })?;
+    }
+    Ok(())
+}
+
+/// Electron JsonStore semantics: a broken file falls back to its `.bak`;
+/// only version 1 is accepted.
+fn read_store(source: &Path, name: &str) -> Result<Option<Value>, ImportError> {
+    let file = source.join(name);
+    let value = match parse_file(&file)? {
+        Some(Ok(value)) => value,
+        None => return Ok(None),
+        Some(Err(error)) => {
+            let backup = source.join(format!("{name}.bak"));
+            match parse_file(&backup)? {
+                Some(Ok(value)) => value,
+                _ => return Err(ImportError::Parse { file, error }),
+            }
+        },
+    };
+    if value["version"] != json!(1) {
+        return Err(ImportError::Version { file, found: value["version"].clone() });
+    }
+    Ok(Some(value))
+}
+
+fn parse_file(file: &Path) -> Result<Option<Result<Value, serde_json::Error>>, ImportError> {
+    match std::fs::read(file) {
+        Ok(bytes) => Ok(Some(serde_json::from_slice(&bytes))),
+        Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(None),
+        Err(error) => Err(ImportError::Read { file: file.to_owned(), error }),
+    }
+}
+
+/// The Electron app drops SSH folders whose server profile is gone when it
+/// loads `bookmarks.json`; the import does the same so they do not reappear.
+fn drop_orphan_ssh_folders(bookmarks: &mut Value) -> usize {
+    let Some(paths) = bookmarks["paths"].as_array_mut() else { return 0 };
+    let before = paths.len();
+    paths.retain(|path| path["kind"] != json!("ssh") || path["sshProfileId"].is_string());
+    before - paths.len()
+}
+
+fn array_len(value: &Value) -> usize {
+    value.as_array().map_or(0, Vec::len)
+}
+
+/// Electron settings that have a GPUI setting with the same meaning (see
+/// the mapping table in `docs/gpui-port/progress/settings.md`).
+fn settings_updates(settings: &Value, skipped: &mut Vec<Skipped>) -> Vec<(&'static str, String)> {
+    use pebrel_settings::ceteris::behavior as behavior_keys;
+    let mut updates = Vec::new();
+    let appearance = &settings["appearance"];
+    let behavior = &settings["behavior"];
+    let flag = |value: &Value| value.as_bool().map(|on| String::from(if on { "1" } else { "0" }));
+
+    if let Some(language @ ("system" | "zh-CN" | "en-US")) = appearance["language"].as_str() {
+        updates.push(("language", language.to_owned()));
+    }
+    if let Some(family) = appearance["terminalFontFamily"].as_str().and_then(first_font_family) {
+        updates.push(("font_family", family));
+    }
+    if let Some(size) = appearance["terminalFontSize"].as_f64().filter(|size| *size > 0.0) {
+        updates.push(("font_size", size.to_string()));
+    }
+    if let Some(family) = appearance["uiFontFamily"].as_str().and_then(first_font_family) {
+        updates.push(("ui_font_family", family));
+    }
+    if let Some(value) = flag(&behavior["selectOnCopy"]) {
+        updates.push(("copy_on_select", value));
+    }
+    if let Some(value) = flag(&behavior["restoreTabsOnLaunch"]) {
+        updates.push(("restore_session", value));
+    }
+    match behavior["startupBehavior"].as_str() {
+        Some("tray-only") => {
+            updates.push(("silent_start", "1".to_owned()));
+            updates.push(("tray", "1".to_owned()));
+        },
+        Some("open-window") => updates.push(("silent_start", "0".to_owned())),
+        _ => {},
+    }
+    if let Some(value) = flag(&behavior["confirmOnQuit"]) {
+        updates.push((behavior_keys::CONFIRM_ON_QUIT_KEY, value));
+    }
+    if let Some(value) = flag(&behavior["bracketedPaste"]) {
+        updates.push((behavior_keys::BRACKETED_PASTE_KEY, value));
+    }
+    if let Some(value @ ("menu" | "paste")) = behavior["terminalRightClick"].as_str() {
+        updates.push((behavior_keys::RIGHT_CLICK_KEY, value.to_owned()));
+    }
+    if let Some(value @ ("default" | "last-used")) =
+        settings["shell"]["newTerminalShellPolicy"].as_str()
+    {
+        updates.push((behavior_keys::NEW_TERMINAL_SHELL_KEY, value.to_owned()));
+    }
+    if let Some(level @ ("INFO" | "DEBUG")) = settings["advanced"]["logLevel"].as_str() {
+        updates.push((pebrel_settings::ceteris::logs::LOG_LEVEL_KEY, level.to_ascii_lowercase()));
+    }
+    // Electron shell ids name shells it detected itself; this build detects
+    // its own list, so the user picks the default shell again.
+    if let Some(shell) = settings["shell"]["defaultShellId"].as_str().filter(|id| !id.is_empty()) {
+        skipped.push(Skipped::DefaultShell(shell.to_owned()));
+    }
+    if behavior["autoStart"] == json!(true) {
+        skipped.push(Skipped::AutoStart);
+    }
+    updates
+}
+
+/// First concrete family of a CSS font stack: `'Cascadia Mono', monospace`
+/// gives `Cascadia Mono`. Generic families are not font names.
+fn first_font_family(stack: &str) -> Option<String> {
+    stack
+        .split(',')
+        .map(|family| family.trim().trim_matches(['\'', '"']).trim())
+        .find(|family| {
+            !family.is_empty()
+                && !matches!(
+                    family.to_ascii_lowercase().as_str(),
+                    "monospace" | "sans-serif" | "serif" | "system-ui" | "ui-monospace"
+                )
+        })
+        .map(str::to_owned)
+}
+
+#[cfg(test)]
+mod tests;

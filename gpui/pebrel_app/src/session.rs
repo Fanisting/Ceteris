@@ -234,12 +234,16 @@ pub struct TabSession {
     /// v4: focused leaf as a depth-first index into `layout`.
     #[serde(default)]
     pub active_pane: usize,
+    /// Ceteris: pane roles, done bells and the name before a role (optional, older
+    /// files and plain tabs omit it).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ceteris: Option<crate::ceteris::tab_state::CeterisTabState>,
 }
 
 impl TabSession {
     /// A v3-shaped tab: one pane at `cwd`, default shell.
     pub fn single(cwd: String, custom_name: Option<String>, color: Option<Rgb>) -> Self {
-        Self { cwd, custom_name, color, launch: None, layout: None, active_pane: 0 }
+        Self { cwd, custom_name, color, launch: None, layout: None, active_pane: 0, ceteris: None }
     }
 }
 

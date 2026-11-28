@@ -28,6 +28,7 @@ pub fn openable_in_app(path: &Path) -> bool {
     crate::display::image_viewer::viewable_file(path)
         || crate::display::markdown_view::viewable_file(path)
         || crate::gpui_shell::code_tab::viewable_file(path)
+        || crate::gpui_shell::ceteris::pdf::viewable_file(path)
 }
 
 pub struct ImageTabView {

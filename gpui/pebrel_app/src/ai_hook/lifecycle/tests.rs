@@ -195,7 +195,10 @@ fn claude_form_disappearing_into_an_unmatched_running_layout_clears_attention() 
     let form = "Do you want to proceed?\n❯ 1. Yes\n2. No\nEsc to cancel · Tab to amend";
     assert!(activity.observe_screen(crate::ai_agents::detect("claude", form)));
     assert_eq!(activity.status(), AgentStatus::Blocked);
-    let running = "* Ideating… (2m · 123 tokens)\n────────\n❯\n────────\n版本 2.1.301\n上下文 25%\n状态 运行中\n/project";
+    // Ceteris: the spinner line itself ("* Ideating… (2m · 123 tokens)") now reads as
+    // working (`spinner_ellipsis_working`), so this frame keeps only what no rule claims:
+    // a tool row and a custom HUD footer.
+    let running = "● Reading 3 files\n────────\n❯\n────────\n版本 2.1.301\n上下文 25%\n状态 运行中\n/project";
     assert!(crate::ai_agents::detect("claude", running).is_none());
     assert!(!activity.observe_screen(crate::ai_agents::detect("claude", running)));
     assert_eq!(activity.status(), AgentStatus::Blocked, "one redraw is inconclusive");
@@ -208,6 +211,20 @@ fn claude_form_disappearing_into_an_unmatched_running_layout_clears_attention() 
         assert!(!activity.observe_screen(None));
         assert_eq!(activity.status(), AgentStatus::Working, "silence cannot finish a turn");
     }
+}
+
+#[test]
+fn claude_spinner_line_without_interrupt_hint_reads_as_working() {
+    let running = "* Ideating… (2m · 123 tokens)\n────────\n❯\n────────\n版本 2.1.301\n/project";
+    let detected = crate::ai_agents::detect("claude", running).expect("spinner frame is claimed");
+    assert_eq!(detected.status, AgentStatus::Working);
+    assert_eq!(detected.rule_id, "spinner_ellipsis_working");
+    let summary = "✳ Baked for 14m 41s\n────────\n❯\n────────";
+    assert_ne!(
+        crate::ai_agents::detect("claude", summary).map(|detection| detection.status),
+        Some(AgentStatus::Working),
+        "the end-of-turn summary uses the same glyphs without an ellipsis"
+    );
 }
 
 #[test]

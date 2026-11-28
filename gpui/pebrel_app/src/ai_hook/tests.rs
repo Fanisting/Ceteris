@@ -126,6 +126,23 @@ fn permission_mode_is_reported_separately_from_attention() {
 }
 
 #[test]
+fn claude_elicitation_waits_for_input_and_its_result_ends_the_wait() {
+    let asking = b"ceteris-hook/1 source=claude pane=3
+{\"hook_event_name\":\"Elicitation\",\"mcp_server_name\":\"db\",\"message\":\"Which table?\"}";
+    let event = parse_remote_envelope(asking, Some(3)).unwrap();
+    assert_eq!(event.kind, AiHookKind::NeedsAttention);
+    assert_eq!(
+        event.attention.as_ref().map(|context| context.kind),
+        Some(super::AttentionKind::Input)
+    );
+    let answered = b"ceteris-hook/1 source=claude pane=3
+{\"hook_event_name\":\"ElicitationResult\",\"action\":\"accept\"}";
+    assert_eq!(parse_remote_envelope(answered, Some(3)).unwrap().kind, AiHookKind::ToolComplete);
+    assert!(super::CLAUDE_EVENTS.contains(&"Elicitation"));
+    assert!(super::CLAUDE_EVENTS.contains(&"ElicitationResult"));
+}
+
+#[test]
 fn codex_thread_id_is_the_session_identity() {
     // codex notify 的 `thread-id` 就是 rollout uuid，`codex resume` 认它。
     let raw = b"ceteris-hook/1 source=codex pane=3\n{\"type\":\"agent-turn-complete\",\"thread-id\":\"b5f6c1c2-1111-2222-3333-444455556666\"}";

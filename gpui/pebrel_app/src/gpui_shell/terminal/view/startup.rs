@@ -427,6 +427,8 @@ impl TerminalView {
             active_run: None,
             last_run: None,
             agent_activity: Default::default(),
+            ceteris_phase: Default::default(),
+            ceteris_done: Default::default(),
             remote_activity: Default::default(),
             program_status: None,
             program_status_seen: false,

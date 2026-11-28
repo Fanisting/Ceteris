@@ -5,6 +5,7 @@ mod activity_tests;
 mod agent_activity;
 mod application_mouse;
 mod broadcast;
+mod ceteris_phase;
 mod ceteris_model;
 mod ceteris_prompting;
 mod ceteris_titles;
@@ -379,6 +380,10 @@ pub struct TerminalView {
     last_run: Option<crate::runtime_api::RuntimeRunOutcome>,
     /// Shared lifecycle owns hook authority, session scope and fallback evidence.
     agent_activity: crate::ai_hook::lifecycle::AgentActivity,
+    /// Ceteris work kind, pace and unseen finish (`view/ceteris_phase.rs`).
+    ceteris_phase: crate::ceteris::agent_phase::PhaseTracker,
+    /// Ceteris done notification: the tab bell and a finish waiting to settle.
+    ceteris_done: crate::ceteris::done_notify::DoneWatch,
     remote_activity: remote_activity::RemoteActivity,
     program_status: Option<program_status::ProgramStatus>,
     program_status_seen: bool,

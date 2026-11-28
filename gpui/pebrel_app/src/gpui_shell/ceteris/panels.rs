@@ -26,8 +26,11 @@ pub(crate) struct PanelSpec {
 }
 
 /// Registered panels. Append one entry per feature.
-static PANELS: &[PanelSpec] =
-    &[super::prompts::PANEL, crate::gpui_shell::workspace::ceteris_shelf::PANEL];
+static PANELS: &[PanelSpec] = &[
+    super::prompts::PANEL,
+    super::skills::PANEL,
+    crate::gpui_shell::workspace::ceteris_shelf::PANEL,
+];
 
 /// Every registered panel, in header order.
 pub(crate) fn specs() -> &'static [PanelSpec] {

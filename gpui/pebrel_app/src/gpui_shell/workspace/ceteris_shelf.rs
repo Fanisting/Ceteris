@@ -211,6 +211,8 @@ impl NebulaWorkspace {
             for pane in panes {
                 let view = pane.view.read(cx);
                 idle_ms = idle_ms.min(view.ceteris_idle_for().as_millis() as u64);
+                // Coordinator and Fintuner tabs steer other tabs; never shelve them.
+                agent_busy |= crate::tab_control::role(pane.id).controls_tabs();
                 agent_busy |= matches!(
                     view.sidebar_activity(),
                     SidebarActivity::Running

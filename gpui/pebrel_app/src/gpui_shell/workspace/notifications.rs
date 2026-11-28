@@ -105,6 +105,11 @@ impl NebulaWorkspace {
             visible,
             crate::gpui_shell::config::ai_toasts_enabled(cx),
         );
+        let delivery = DeliveryChannels {
+            system: delivery.system
+                && super::ceteris_agents::pebrel_system_notice_allowed(&notification),
+            ..delivery
+        };
         let source_view =
             panes.iter().find(|pane| pane.id == pane_id).map(|pane| pane.view.clone());
         let runtime = matches!(notification, Notification::Runtime { .. });
@@ -143,6 +148,7 @@ impl NebulaWorkspace {
                 crate::display::ToastKind::Info
             };
             let text = format!("{title} \u{b7} {body}");
+            let text = if attention { self.ceteris_choice_text(tab_index, cx) } else { text };
             if let Some(confirmation) = confirmation.clone() {
                 crate::gpui_shell::toast::confirmation_for_pane(
                     window,

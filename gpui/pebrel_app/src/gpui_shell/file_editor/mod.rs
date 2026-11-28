@@ -3,6 +3,7 @@
 mod activity;
 mod block_inline;
 mod block_structure;
+mod ceteris;
 mod chrome;
 mod code_actions;
 #[cfg(all(test, feature = "gpui-test-support"))]

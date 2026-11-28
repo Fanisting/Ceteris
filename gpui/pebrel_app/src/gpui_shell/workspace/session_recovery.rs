@@ -195,8 +195,10 @@ impl NebulaWorkspace {
                 shell_tag: Self::launch_shell_tag(&saved_launch),
                 launch: Some(saved_launch),
                 has_bell: false,
+                role_prior_name: None,
             },
         );
+        self.apply_ceteris_tab_state(at, tab.ceteris.as_ref(), cx);
         true
     }
 
@@ -264,6 +266,7 @@ impl NebulaWorkspace {
                 launch: Some(launch),
                 layout: Some(layout),
                 active_pane,
+                ceteris: self.ceteris_tab_state(ix, cx),
             });
         }
         Session::new(active_out, tabs)

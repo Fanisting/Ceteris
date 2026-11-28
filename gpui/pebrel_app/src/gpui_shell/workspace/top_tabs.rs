@@ -135,6 +135,13 @@ impl NebulaWorkspace {
         };
         let language = crate::gpui_shell::config::ui_language(cx);
         let port_forward_button = self.render_port_forward_button(cx);
+        // Ceteris wave and burst need `cx` mutably, so they are built before the theme borrows.
+        let mut ceteris_decor: Vec<_> = (0..self.top_tab_count())
+            .map(|ix| {
+                let active = !self.settings_open && ix == self.active;
+                self.ceteris_tab_decor(ix, active, window, cx)
+            })
+            .collect();
         let theme = cx.theme();
         let muted = theme.muted_foreground;
         let active_bg = theme.sidebar_accent;
@@ -274,8 +281,10 @@ impl NebulaWorkspace {
                     _ => (false, 0.0),
                 };
 
+                let ceteris_decor = std::mem::take(&mut ceteris_decor[ix]);
                 let row = h_flex()
                     .id(("top-tab", ix))
+                    .children(ceteris_decor)
                     .when_some(tooltip, |row, text| row.tooltip(move |window, cx| {
                         super::tab_presentation::tooltip(text.clone(), window, cx)
                     }))

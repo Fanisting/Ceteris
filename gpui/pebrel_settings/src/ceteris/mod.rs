@@ -8,6 +8,9 @@
 //! Do not put Pebrel settings here, and do not read Pebrel or Nebula key
 //! aliases: every key is new, so there is nothing to migrate.
 
+pub mod agent_notices;
+pub mod sidebar;
+
 use crate::{RawSettings, UiValueKind};
 
 pub mod agent_titles;
@@ -27,11 +30,13 @@ use updates::UpdateSettings;
 /// Add one field per feature, typed with the feature's own struct.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct CeterisSettings {
+    pub sidebar: sidebar::SidebarSettings,
     pub next_prompt: NextPromptSettings,
     pub agent_titles: AgentTitleSettings,
     pub name_commands: NameCommandSettings,
     pub profile: ProfileSettings,
     pub updates: UpdateSettings,
+    pub agent_notices: agent_notices::AgentNoticeSettings,
     pub sessions: sessions::SessionsSettings,
 }
 
@@ -40,11 +45,13 @@ impl CeterisSettings {
     /// per feature.
     pub(crate) fn from_raw(raw: &RawSettings) -> Self {
         Self {
+            sidebar: sidebar::SidebarSettings::from_raw(raw),
             next_prompt: NextPromptSettings::from_raw(raw),
             agent_titles: AgentTitleSettings::from_raw(raw),
             name_commands: NameCommandSettings::from_raw(raw),
             profile: ProfileSettings::from_raw(raw),
             updates: UpdateSettings::from_raw(raw),
+            agent_notices: agent_notices::AgentNoticeSettings::from_raw(raw),
             sessions: sessions::SessionsSettings::from_raw(raw),
         }
     }
@@ -63,6 +70,17 @@ pub(crate) const RESET_KEYS: &[&str] = &[
     UpdateSettings::CHECK_CETERIS_KEY,
     UpdateSettings::CHECK_AGENTS_KEY,
     UpdateSettings::AUTO_UPDATE_AGENTS_KEY,
+    sidebar::RESET_KEYS[0],
+    sidebar::RESET_KEYS[1],
+    sidebar::RESET_KEYS[2],
+    agent_notices::NOTIFY_ENABLED,
+    agent_notices::NOTIFY_ALL_AGENTS,
+    agent_notices::VOICE_ENABLED,
+    agent_notices::VOICE,
+    agent_notices::VOICE_MODEL,
+    agent_notices::VOICE_INCLUDE_ANSWER,
+    agent_notices::CELEBRATIONS,
+    agent_notices::PEBBLE,
     sessions::APP_SHORTCUTS_KEY,
     sessions::SHELVE_IDLE_HOURS_KEY,
     sessions::SSH_DROP_UPLOAD_KEY,
@@ -76,6 +94,8 @@ pub(crate) fn ui_value_kind(key: &str) -> Option<UiValueKind> {
         .or_else(|| NameCommandSettings::kind(key))
         .or_else(|| ProfileSettings::kind(key))
         .or_else(|| UpdateSettings::kind(key))
+        .or_else(|| sidebar::ui_value_kind(key))
+        .or_else(|| agent_notices::AgentNoticeSettings::ui_value_kind(key))
         .or_else(|| sessions::ui_value_kind(key))
 }
 

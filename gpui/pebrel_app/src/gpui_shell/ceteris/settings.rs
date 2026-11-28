@@ -25,6 +25,9 @@ static ROWS: &[RowsFn] = &[
     super::agent_titles::rows,
     super::name_commands::rows,
     super::update_notice::rows,
+    super::agent_updates::rows,
+    super::profile::rows,
+    super::agent_notices_settings::rows,
     super::sessions_settings::rows,
 ];
 
@@ -65,7 +68,14 @@ pub(crate) fn setting_override(
         UpdateSettings::CHECK_CETERIS_KEY => {
             flag(now.updates.check_ceteris, base.updates.check_ceteris)
         },
-        _ => super::sessions_settings::setting_override(key, current, defaults),
+        UpdateSettings::CHECK_AGENTS_KEY => {
+            flag(now.updates.check_agents, base.updates.check_agents)
+        },
+        UpdateSettings::AUTO_UPDATE_AGENTS_KEY => {
+            flag(now.updates.auto_update_agents, base.updates.auto_update_agents)
+        },
+        _ => super::agent_notices_settings::setting_override(key, current, defaults)
+            .or_else(|| super::sessions_settings::setting_override(key, current, defaults)),
     }
 }
 

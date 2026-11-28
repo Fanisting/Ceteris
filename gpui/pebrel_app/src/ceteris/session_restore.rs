@@ -111,6 +111,7 @@ mod tests {
             launch: None,
             layout: Some(layout),
             active_pane: 0,
+            ceteris: None,
         }
     }
 

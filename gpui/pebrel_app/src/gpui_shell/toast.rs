@@ -286,16 +286,32 @@ pub(crate) fn confirmation_for_pane(
     let language = super::config::ui_language(cx);
     let allow_label = language.text(crate::i18n::Message::CommonYes).to_owned();
     let deny_label = language.text(crate::i18n::Message::CommonNo).to_owned();
+    let go_label = language.text(crate::i18n::Message::CeterisNoticesGoToTab).to_owned();
     let request_id = confirmation.id;
+    super::ceteris::choice_notice::shown(pane_id, request_id);
     let notification = note(ToastKind::Warning, text)
         .id1::<AiToast>(format!("pane-{pane_id}-request-{request_id}"))
         .on_click(move |_, _, cx| {
             cx.defer(move |cx| super::workspace::windowing::focus_notification(Some(pane_id), cx));
         })
         .content(move |_, _, cx| {
+            // Ceteris (ADR-035): an explicit way to the tab besides the card click.
+            let go_to_tab = Button::new(("ceteris-choice-go", request_id))
+                .debug_selector(|| "ceteris-choice-go".to_owned())
+                .label(go_label.clone())
+                .ghost()
+                .xsmall()
+                .on_click(cx.listener(move |note, _, window, cx| {
+                    cx.stop_propagation();
+                    note.dismiss(window, cx);
+                    cx.defer(move |cx| {
+                        super::workspace::windowing::focus_notification(Some(pane_id), cx)
+                    });
+                }));
             if !confirmation.choices.is_empty() {
                 return v_flex()
                     .gap_2()
+                    .child(h_flex().justify_end().child(go_to_tab))
                     .child(div().text_sm().child(confirmation.question.clone()))
                     .children(confirmation.choices.iter().enumerate().map(|(choice, label)| {
                         Button::new(("confirmation-choice", choice))
@@ -324,6 +340,7 @@ pub(crate) fn confirmation_for_pane(
                     h_flex()
                         .gap_2()
                         .justify_end()
+                        .child(go_to_tab)
                         .child(
                             Button::new(("confirmation-deny", request_id))
                                 .icon(IconName::Close)
@@ -362,6 +379,18 @@ pub(crate) fn confirmation_for_pane(
                 .into_any_element()
         });
     push_banner(window, cx, notification, true);
+}
+
+/// Ceteris (ADR-035): removes one decision card; see `ceteris::choice_notice`.
+pub(crate) fn remove_pane_confirmation(
+    window: &mut Window,
+    cx: &mut App,
+    pane_id: u64,
+    request_id: u64,
+) {
+    if window.root::<Root>().flatten().is_some() {
+        window.remove_notification1::<AiToast>(format!("pane-{pane_id}-request-{request_id}"), cx);
+    }
 }
 
 fn reply_to_confirmation(

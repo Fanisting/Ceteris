@@ -127,7 +127,7 @@ pub(crate) fn now_ms() -> u64 {
 pub(crate) struct IdleFacts {
     /// Milliseconds since the last output or key in any pane of the tab.
     pub idle_ms: u64,
-    /// Some agent pane is working (or waiting for the user).
+    /// Some agent pane is working, waiting for the user, or steers other tabs.
     pub agent_busy: bool,
     /// A window currently shows this tab.
     pub visible: bool,

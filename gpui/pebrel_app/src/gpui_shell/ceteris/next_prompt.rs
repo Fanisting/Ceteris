@@ -33,7 +33,9 @@ pub(crate) fn rows(
             cx,
         )
         .into_any_element();
-    let cost = match usage::load(&usage::store_path()) {
+    let loaded = usage::load(&usage::store_path());
+    let chart = loaded.as_ref().ok().map(|data| super::cost_chart::chart(data, cx));
+    let cost = match loaded {
         Ok(total) => language.format(
             Message::CeterisNextPromptCostTotal,
             &[
@@ -63,7 +65,29 @@ pub(crate) fn rows(
         .row(
             language.text(Message::CeterisNextPromptCostTitle),
             "",
-            gpui_component::h_flex().gap_2().child(div().text_sm().child(cost)).child(reset),
+            gpui_component::v_flex()
+                .gap_2()
+                .child(
+                    gpui_component::h_flex()
+                        .gap_2()
+                        .child(div().text_sm().child(cost))
+                        .child(reset),
+                )
+                .children(chart),
+            cx,
+        )
+        .into_any_element();
+    let connect = Button::new("ceteris-openrouter-connect")
+        .label(language.text(Message::CeterisNextPromptOpenrouterConnect))
+        .small()
+        .outline()
+        .loading(super::openrouter::running(cx))
+        .on_click(|_, _, cx| super::openrouter::connect(cx));
+    let connect_row = pane
+        .row(
+            language.text(Message::CeterisNextPromptOpenrouterLabel),
+            language.text(Message::CeterisNextPromptOpenrouterDescription),
+            connect,
             cx,
         )
         .into_any_element();
@@ -84,6 +108,7 @@ pub(crate) fn rows(
     vec![
         pane.group(language.text(Message::CeterisNextPromptRowsTitle), cx)
             .child(native)
+            .child(connect_row)
             .child(cost_row)
             .child(habits_row)
             .into_any_element(),

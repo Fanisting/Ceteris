@@ -14,6 +14,7 @@ mod linux_native_tests;
 pub(super) mod startup_geometry;
 pub(super) use startup_geometry::prepare_initial_grid;
 
+pub(crate) mod ceteris_windows;
 mod elevated_launch;
 mod shell_events;
 pub(crate) use shell_events::dispatch_shell_events;

@@ -8,7 +8,7 @@ Branch `gpui/tabsmcp`, worktree `D:/cgpui/tabsmcp`, cargo target `D:/ceteris-gpu
 - `tabctl.*` runtime methods (`pebrel_app/src/runtime_api/tab_control.rs`), role and folder registry (`tab_control.rs`), preset prompt store (`preset_prompts.rs`), Coordinator tick in the tab menu.
 - Plugin `ceteris-next-tabs@ceteris-next` in `gpui/extensions`, Codex block `[mcp_servers.ceteris-next-tabs]`, packaging of `ceteris-mcp.exe` and the extensions folder.
 
-## Package 2: rest of area J
+## Package 2: rest of area J (head dddc321)
 
 | Feature | Status |
 | --- | --- |
@@ -22,3 +22,10 @@ Branch `gpui/tabsmcp`, worktree `D:/cgpui/tabsmcp`, cargo target `D:/ceteris-gpu
 - Formula items of the card (Claude formula images, Codex formula rendering) belong to formula-claude and formula-codex; add them as more `SetupItem`s.
 - The card should wait for the main agent card (ADR-042) and other first-run hints should wait for this card (`ExtensionSettings::setup_seen`).
 - Elicitation and ElicitationResult hook events (agent state owner).
+
+## Verification (package 2)
+
+- `cargo test -p pebrel --bin ceteris -- ceteris tab_control preset_prompts`: 43 passed, with CETERIS_CONFIG_DIR, CLAUDE_CONFIG_DIR and CODEX_HOME on temp folders. The Codex writer tests write only into `tempfile` folders.
+- `cargo test -p pebrel-settings`: 104 passed. `i18n_contract`: 24 passed. `test_ceteris_branding.py`: OK. `check_platform_cfg.py`: OK.
+- `check_architecture.py` fails on rewrite/gpui itself (dev-dependency edge pebrel_app to pebrel_settings from a7d8e67), not on this work.
+- Not run: the card and the settings rows in a live window (no screenshot taken), and a real `claude plugin install` from the typed line.

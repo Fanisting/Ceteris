@@ -126,7 +126,10 @@ impl NebulaWorkspace {
                     activity: presentation.activity,
                     logo: presentation.logo_image,
                     glyph: presentation.program_glyph,
-                    active: ix == self.active && !self.settings_open,
+                    // The new tab page covers the active tab, so no row is selected.
+                    active: ix == self.active
+                        && !self.settings_open
+                        && self.ceteris_sidebar.launch_page.is_none(),
                     renaming: presentation.renaming,
                 }
             })

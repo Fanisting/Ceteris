@@ -243,8 +243,7 @@ pub(crate) fn resolves_in(command: &str, dirs: &[PathBuf]) -> bool {
     if command.is_empty() {
         return true;
     }
-    let extensions: &[&str] =
-        if cfg!(windows) { &["", ".exe", ".cmd", ".bat", ".ps1", ".com"] } else { &[""] };
+    let extensions: &[&str] = &["", ".exe", ".cmd", ".bat", ".ps1", ".com"];
     let as_path = Path::new(command);
     if as_path.is_absolute() {
         return extensions.iter().any(|ext| PathBuf::from(format!("{command}{ext}")).is_file());
@@ -315,7 +314,7 @@ mod tests {
     #[test]
     fn resolves_commands_with_windows_extensions() {
         let dir = tempfile::tempdir().unwrap();
-        let name = if cfg!(windows) { "fakeagent.cmd" } else { "fakeagent" };
+        let name = "fakeagent.cmd";
         std::fs::write(dir.path().join(name), "").unwrap();
         let dirs = vec![dir.path().to_path_buf()];
         assert!(resolves_in("fakeagent", &dirs));

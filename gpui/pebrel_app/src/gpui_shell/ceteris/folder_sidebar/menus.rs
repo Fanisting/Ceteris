@@ -430,6 +430,14 @@ fn begin_edit(
     });
     workspace.ceteris_sidebar_mut().edit =
         Some(InlineEdit { target, input, _subscription: subscription });
+    // Select the prefill so typing replaces it, as Pebrel's tab rename does
+    // (`InputState::select_all` is private; the action is public).
+    cx.on_next_frame(window, |this, window, cx| {
+        let Some(edit) = this.ceteris_sidebar().edit.as_ref() else { return };
+        if edit.input.read(cx).focus_handle(cx).is_focused(window) {
+            window.dispatch_action(Box::new(gpui_component::input::SelectAll), cx);
+        }
+    });
     cx.notify();
 }
 

@@ -131,33 +131,28 @@ pub(crate) fn normalize_local(input: &str) -> Result<FolderId, FolderError> {
             "cannot resolve folder path {trimmed:?}: {error}; pick the folder again"
         ))
     })?;
-    let mut text = absolute.to_string_lossy().into_owned();
-    if cfg!(windows) {
-        text = text.replace('/', "\\");
-        if let Some(stripped) = text.strip_prefix(r"\\?\")
-            && !stripped.starts_with("UNC\\")
-        {
-            text = stripped.to_owned();
-        }
-        let bytes = text.as_bytes();
-        if bytes.len() >= 2 && bytes[1] == b':' && bytes[0].is_ascii_lowercase() {
-            text = format!("{}{}", (bytes[0] as char).to_ascii_uppercase(), &text[1..]);
-        }
+    // This build is Windows only: folder ids are Windows paths, as in the
+    // Electron bookmarks.json written on Windows.
+    let mut text = absolute.to_string_lossy().replace('/', "\\");
+    if let Some(stripped) = text.strip_prefix(r"\\?\")
+        && !stripped.starts_with("UNC\\")
+    {
+        text = stripped.to_owned();
     }
-    let sep = std::path::MAIN_SEPARATOR;
-    while text.ends_with(sep) && !is_root(&text) {
+    let bytes = text.as_bytes();
+    if bytes.len() >= 2 && bytes[1] == b':' && bytes[0].is_ascii_lowercase() {
+        text = format!("{}{}", (bytes[0] as char).to_ascii_uppercase(), &text[1..]);
+    }
+    while text.ends_with('\\') && !is_root(&text) {
         text.pop();
     }
     Ok(text)
 }
 
+/// A drive root such as `C:\`, which keeps its separator.
 fn is_root(path: &str) -> bool {
-    if cfg!(windows) {
-        let b = path.as_bytes();
-        b.len() == 3 && b[0].is_ascii_alphabetic() && b[1] == b':' && b[2] == b'\\'
-    } else {
-        path == "/"
-    }
+    let b = path.as_bytes();
+    b.len() == 3 && b[0].is_ascii_alphabetic() && b[1] == b':' && b[2] == b'\\'
 }
 
 fn encode_component(text: &str) -> String {

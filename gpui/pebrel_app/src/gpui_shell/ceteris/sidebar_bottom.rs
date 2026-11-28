@@ -70,15 +70,19 @@ pub(crate) fn render(workspace: &NebulaWorkspace, cx: &mut Context<NebulaWorkspa
         let id = spec.id;
         let tip = language.text(spec.title);
         row = row.child(
-            square(gpui::SharedString::from(format!("ceteris-bottom-{}", id.0)), open == Some(id), cx)
-                .debug_selector(move || format!("ceteris-bottom-{}", id.0))
-                .tooltip(move |window, cx| gpui_component::tooltip::Tooltip::new(tip).build(window, cx))
-                .on_click(cx.listener(move |this, _, _, cx| {
-                    let state = this.ceteris_sidebar_mut();
-                    state.bottom_panel = (state.bottom_panel != Some(id)).then_some(id);
-                    cx.notify();
-                }))
-                .child(Icon::new(spec.icon.clone()).small()),
+            square(
+                gpui::SharedString::from(format!("ceteris-bottom-{}", id.0)),
+                open == Some(id),
+                cx,
+            )
+            .debug_selector(move || format!("ceteris-bottom-{}", id.0))
+            .tooltip(move |window, cx| gpui_component::tooltip::Tooltip::new(tip).build(window, cx))
+            .on_click(cx.listener(move |this, _, _, cx| {
+                let state = this.ceteris_sidebar_mut();
+                state.bottom_panel = (state.bottom_panel != Some(id)).then_some(id);
+                cx.notify();
+            }))
+            .child(Icon::new(spec.icon.clone()).small()),
         );
     }
     let files_open = workspace.ceteris_files_panel_open();

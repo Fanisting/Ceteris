@@ -5,24 +5,15 @@ fn temp_dir() -> tempfile::TempDir {
 }
 
 fn local(path: &str) -> PathBuf {
-    if cfg!(windows) {
-        PathBuf::from(format!("C:\\{path}"))
-    } else {
-        PathBuf::from(format!("/{path}"))
-    }
+    PathBuf::from(format!("C:\\{path}"))
 }
 
 #[test]
 fn normalize_matches_the_electron_rules() {
-    if cfg!(windows) {
-        assert_eq!(normalize_local(r"c:\Work\proj\").unwrap(), r"C:\Work\proj");
-        assert_eq!(normalize_local("c:/Work/proj").unwrap(), r"C:\Work\proj");
-        assert_eq!(normalize_local(r"C:\").unwrap(), r"C:\");
-        assert_eq!(normalize_local(r"C:\a\..\b").unwrap(), r"C:\b");
-    } else {
-        assert_eq!(normalize_local("/work/proj/").unwrap(), "/work/proj");
-        assert_eq!(normalize_local("/").unwrap(), "/");
-    }
+    assert_eq!(normalize_local(r"c:\Work\proj\").unwrap(), r"C:\Work\proj");
+    assert_eq!(normalize_local("c:/Work/proj").unwrap(), r"C:\Work\proj");
+    assert_eq!(normalize_local(r"C:\").unwrap(), r"C:\");
+    assert_eq!(normalize_local(r"C:\a\..\b").unwrap(), r"C:\b");
     assert!(normalize_local("  ").is_err());
 }
 

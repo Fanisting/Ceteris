@@ -1,0 +1,97 @@
+//! Workspace side of the Ceteris file viewer (`gpui_shell/ceteris/viewer.rs`):
+//! which terminal pane a file opens beside, and the entry point for agents
+//! (`open_file`, the open-written hook).
+//!
+//! Routing (Electron `MainPane` + `pdf-view-store`): a file the viewer can
+//! show opens beside the focused pane of the active terminal tab. With no
+//! terminal tab active it falls back to Pebrel's document tab ("full"
+//! placement). Files the viewer cannot show keep Pebrel's route (system
+//! handler), which is also where PDFs go until a PDF view is registered.
+//!
+//! Do not keep viewer state here; it lives in the viewer's global.
+
+use std::path::PathBuf;
+
+use gpui::{AnyElement, App, Context, Window};
+
+use super::{NebulaWorkspace, WorkspaceTab};
+use crate::ceteris::file_viewer::Placement;
+use crate::gpui_shell::ceteris::viewer;
+
+/// Lay out a pane with its viewer. Kept here so `workspace.rs` only gains a
+/// call per render path.
+pub(super) fn place(
+    pane_id: u64,
+    placement: Placement,
+    terminal: AnyElement,
+    cx: &App,
+) -> AnyElement {
+    viewer::place(pane_id, placement, terminal, cx)
+}
+
+impl NebulaWorkspace {
+    /// The pane a file clicked now opens beside: the focused pane of the
+    /// active terminal tab.
+    fn ceteris_viewer_pane(&self) -> Option<u64> {
+        if self.settings_open {
+            return None;
+        }
+        match self.tabs.get(self.active) {
+            Some(WorkspaceTab::Terminal { focused, .. }) => Some(*focused),
+            _ => None,
+        }
+    }
+
+    /// Open `path` beside the active terminal pane when the viewer can show
+    /// it. Returns false when the caller should use Pebrel's route.
+    pub(super) fn ceteris_open_beside(
+        &mut self,
+        path: &std::path::Path,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> bool {
+        if !viewer::shows_in_app(path) {
+            return false;
+        }
+        let Some(pane_id) = self.ceteris_viewer_pane() else { return false };
+        viewer::open_beside(pane_id, vec![path.to_path_buf()], window, cx);
+        cx.notify();
+        true
+    }
+
+    /// Show `paths` beside terminal pane `pane_id` of this window, the first
+    /// on screen and the rest as pills. For agent tools (`open_file`) and the
+    /// open-written hook.
+    ///
+    /// # Errors
+    /// When the pane is not in this window, or a path is not a file the viewer
+    /// shows; nothing is opened then. The message names the path and says
+    /// what to do.
+    pub(crate) fn ceteris_show_files_beside(
+        &mut self,
+        pane_id: u64,
+        paths: Vec<PathBuf>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Result<(), String> {
+        if paths.is_empty() {
+            return Err("open beside a pane needs at least one file".to_owned());
+        }
+        if self.tab_of_pane(pane_id).is_none() {
+            return Err(format!(
+                "pane {pane_id} is not in this window; it may have closed or moved. \
+                 List the panes again and retry."
+            ));
+        }
+        if let Some(path) = paths.iter().find(|path| !viewer::shows_in_app(path)) {
+            return Err(format!(
+                "Ceteris cannot show {} beside a terminal. It shows Markdown, text, code and \
+                 data files and images; PDFs open in the system viewer for now.",
+                path.display()
+            ));
+        }
+        viewer::open_beside(pane_id, paths, window, cx);
+        cx.notify();
+        Ok(())
+    }
+}

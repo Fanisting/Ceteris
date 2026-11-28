@@ -17,4 +17,24 @@
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct PanelId(pub &'static str);
 
+pub mod code_lint;
+pub mod file_tree_ops;
+pub mod file_tree_pins;
+pub mod file_viewer;
+pub mod large_text;
+pub(crate) mod next_prompt;
+pub(crate) mod openrouter_connect;
+
+pub(crate) mod name_commands;
+
+pub(crate) mod agent_model;
+pub(crate) mod agent_model_options;
+pub(crate) mod agent_model_switch;
+pub(crate) mod agent_reload;
+pub(crate) mod agent_skills;
+pub(crate) mod agent_titles;
+pub(crate) mod agent_usage;
+pub(crate) mod agent_versions;
 pub(crate) mod extensions;
+pub(crate) mod folder_models;
+pub(crate) mod update_check;

@@ -76,7 +76,14 @@ impl NebulaWorkspace {
                 self.activate_tab(index, window, cx);
                 self.runtime_result(json!({"window_id": window_id, "tab_id": tab_id}), window, cx)
             },
-            Request::Open { path } => {
+            Request::Open { path, beside_pane: Some(pane_id), also } => {
+                let mut paths = vec![path.clone()];
+                paths.extend(also.iter().cloned());
+                self.ceteris_show_files_beside(*pane_id, paths, window, cx)
+                    .map_err(|message| ApiError::new("unsupported_file", message))?;
+                self.runtime_result(json!({"window_id": window_id, "pane_id": pane_id}), window, cx)
+            },
+            Request::Open { path, beside_pane: None, .. } => {
                 // 此入口只打开应用内阅读器，未知扩展名绝不交给系统关联程序执行。
                 if !crate::gpui_shell::doc_tabs::openable_in_app(path) {
                     return Err(ApiError::new(

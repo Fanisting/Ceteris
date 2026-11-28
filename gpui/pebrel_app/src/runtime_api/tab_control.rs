@@ -92,6 +92,9 @@ pub(super) trait Backend {
     /// How the viewer shows this file (`markdown`, `pdf`, `image`, `text`), `None` if it cannot.
     fn file_kind(&self, path: &Path) -> Option<&'static str>;
     fn is_file(&self, path: &Path) -> bool;
+    /// Whether the file viewer shows this file beside the caller's terminal
+    /// pane (Ceteris); the others open as document tabs (PDFs for now).
+    fn shows_beside(&self, path: &Path) -> bool;
     /// Adds a preset prompt; `Err` carries the reason it was refused.
     fn add_prompt(
         &self,
@@ -793,14 +796,31 @@ fn open_file(
             ),
         ));
     }
+    // Files the viewer shows open beside the target pane in one call: the first
+    // on screen, the rest as header pills. The others (PDFs until the PDF view
+    // lands) open as document tabs.
+    let (beside, tabs): (Vec<&PathBuf>, Vec<&PathBuf>) =
+        files.iter().map(|(path, ..)| path).partition(|path| backend.shows_beside(path));
+    if let Some((first, rest)) = beside.split_first() {
+        backend.run(
+            "tab.open",
+            json!({
+                "window_id": target.window_id,
+                "path": first,
+                "beside_pane": target.pane.id,
+                "also": rest,
+            }),
+        )?;
+    }
     let mut first_tab = None;
-    for (path, ..) in &files {
+    for path in &tabs {
         let opened =
             backend.run("tab.open", json!({ "window_id": target.window_id, "path": path }))?;
         first_tab.get_or_insert_with(|| opened.pointer("/action/tab_id").cloned());
     }
-    // Every file opened as its own tab; bring the first one forward like the first pill.
-    if files.len() > 1
+    // Several files only as tabs: bring the first one forward like the first pill.
+    if beside.is_empty()
+        && tabs.len() > 1
         && let Some(Some(tab_id)) = first_tab
     {
         backend.run("tab.focus", json!({ "window_id": target.window_id, "tab_id": tab_id }))?;
@@ -881,6 +901,9 @@ impl Backend for LiveBackend<'_> {
     }
 
     fn file_kind(&self, path: &Path) -> Option<&'static str> {
+        if crate::gpui_shell::ceteris::viewer::shows_in_app(path) {
+            return crate::ceteris::file_viewer::file_kind(path).map(|kind| kind.as_str());
+        }
         if !crate::gpui_shell::doc_tabs::openable_in_app(path) {
             return None;
         }
@@ -898,6 +921,10 @@ impl Backend for LiveBackend<'_> {
 
     fn is_file(&self, path: &Path) -> bool {
         path.is_file()
+    }
+
+    fn shows_beside(&self, path: &Path) -> bool {
+        crate::gpui_shell::ceteris::viewer::shows_in_app(path)
     }
 
     fn add_prompt(

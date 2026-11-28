@@ -11,5 +11,20 @@
 //! Put each feature's view code in its own submodule here, declared below.
 
 pub(crate) mod extensions;
+pub(crate) mod large_text;
 pub(crate) mod panels;
 pub(crate) mod settings;
+pub(crate) mod viewer;
+
+pub(crate) mod agent_reload;
+pub(crate) mod agent_titles;
+pub(crate) mod agent_updates;
+pub(crate) mod cost_chart;
+pub(crate) mod model_effort;
+pub(crate) mod name_commands;
+pub(crate) mod next_prompt;
+pub(crate) mod openrouter;
+pub(crate) mod profile;
+pub(crate) mod prompts;
+pub(crate) mod skills;
+pub(crate) mod update_notice;

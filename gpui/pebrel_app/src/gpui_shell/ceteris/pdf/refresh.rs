@@ -66,7 +66,10 @@ impl PdfView {
         self.open_task = None;
         let OpenOutcome { stamp, changed, result } = outcome;
         if changed && self.doc.is_some() {
-            log::info!("pdf view: file changed while reading, waiting path={}", self.path.display());
+            log::info!(
+                "pdf view: file changed while reading, waiting path={}",
+                self.path.display()
+            );
             self.watch.abandoned();
             return;
         }
@@ -167,19 +170,20 @@ impl PdfView {
                     cx.background_executor().timer(POLL_INTERVAL).await;
                 }
                 first = false;
-                let Ok((path, active)) = this.read_with(cx, |view, _| (view.path.clone(), view.active))
+                let Ok((path, active)) =
+                    this.read_with(cx, |view, _| (view.path.clone(), view.active))
                 else {
                     return;
                 };
                 if !active {
                     return;
                 }
-                let stamp = cx
-                    .background_executor()
-                    .spawn(async move {
-                        std::fs::metadata(&path).ok().map(|meta| FileStamp::of(&meta))
-                    })
-                    .await;
+                let stamp =
+                    cx.background_executor()
+                        .spawn(async move {
+                            std::fs::metadata(&path).ok().map(|meta| FileStamp::of(&meta))
+                        })
+                        .await;
                 if this.update(cx, |view, cx| view.on_poll(stamp, cx)).is_err() {
                     return;
                 }

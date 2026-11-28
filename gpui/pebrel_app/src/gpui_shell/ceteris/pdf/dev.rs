@@ -23,7 +23,12 @@ pub(super) fn steps() -> Option<String> {
 
 impl PdfView {
     /// Applies the steps; called from render once the document and its size are known.
-    pub(super) fn apply_dev_steps(&mut self, steps: &str, window: &mut Window, cx: &mut Context<Self>) {
+    pub(super) fn apply_dev_steps(
+        &mut self,
+        steps: &str,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         for step in steps.split(',').map(str::trim) {
             let (name, value) = step.split_once('=').unwrap_or((step, ""));
             match name {
@@ -37,7 +42,8 @@ impl PdfView {
                         PdfViewMode::Scroll => {
                             let (_, height) = self.body_size();
                             if let Some(layout) = self.scroll_layout() {
-                                self.scroll_y = layout.scroll_to_page(page.saturating_sub(1), height);
+                                self.scroll_y =
+                                    layout.scroll_to_page(page.saturating_sub(1), height);
                             }
                         },
                     }

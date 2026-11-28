@@ -11,10 +11,18 @@ use super::selection::{Selection, TextPos, drag_focus};
 fn page_text() -> ceteris_mupdf::PageText {
     let mut chars = Vec::new();
     for (i, ch) in "Hello".chars().enumerate() {
-        chars.push(Char { ch, rect: Rect::new(50.0 + 10.0 * i as f64, 100.0, 10.0, 12.0), dir: Direction::Right });
+        chars.push(Char {
+            ch,
+            rect: Rect::new(50.0 + 10.0 * i as f64, 100.0, 10.0, 12.0),
+            dir: Direction::Right,
+        });
     }
     for (i, ch) in "world".chars().enumerate() {
-        chars.push(Char { ch, rect: Rect::new(120.0 + 10.0 * i as f64, 100.0, 10.0, 12.0), dir: Direction::Right });
+        chars.push(Char {
+            ch,
+            rect: Rect::new(120.0 + 10.0 * i as f64, 100.0, 10.0, 12.0),
+            dir: Direction::Right,
+        });
     }
     text_layout(&chars)
 }

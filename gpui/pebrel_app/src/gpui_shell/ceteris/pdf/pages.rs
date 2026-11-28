@@ -199,7 +199,14 @@ impl PdfView {
             self.texts.insert(page, TextSlot::Loading(None));
         }
         let job = cx.background_executor().spawn(async move {
-            document::render_page(&shared, Some((&*generation, wanted)), page, size.0, size.1, want_text)
+            document::render_page(
+                &shared,
+                Some((&*generation, wanted)),
+                page,
+                size.0,
+                size.1,
+                want_text,
+            )
         });
         let slot = &mut self.pages[page];
         slot.requested = Some(size);

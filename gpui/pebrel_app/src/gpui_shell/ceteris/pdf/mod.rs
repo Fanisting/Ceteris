@@ -45,8 +45,8 @@ use std::sync::atomic::AtomicU64;
 use std::time::{Duration, Instant};
 
 use gpui::{
-    App, AppContext as _, Bounds, Context, EventEmitter, FocusHandle, Focusable, KeyBinding,
-    Pixels, RenderImage, Task, Window, actions,
+    App, Bounds, Context, EventEmitter, FocusHandle, Focusable, KeyBinding, Pixels, RenderImage,
+    Task, Window, actions,
 };
 
 use crate::ceteris::pdf::layout::ScrollLayout;

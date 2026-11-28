@@ -15,7 +15,7 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use gpui::{
-    App, Bounds, BorderStyle, ContentMask, Corners, DispatchPhase, Hsla, MouseMoveEvent,
+    App, BorderStyle, Bounds, ContentMask, Corners, DispatchPhase, Hsla, MouseMoveEvent,
     MouseUpEvent, Pixels, RenderImage, WeakEntity, Window, fill, outline, point, px, size,
 };
 

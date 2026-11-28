@@ -232,8 +232,7 @@ impl NebulaWorkspace {
             self.activate_tab(ix, window, cx);
             return;
         }
-        let view =
-            cx.new(|cx| crate::gpui_shell::ceteris::pdf::PdfView::new(path, window, cx));
+        let view = cx.new(|cx| crate::gpui_shell::ceteris::pdf::PdfView::new(path, window, cx));
         self.insert_new_tab(WorkspaceTab::Pdf { view });
         self.focus_active(window, cx);
         cx.notify();

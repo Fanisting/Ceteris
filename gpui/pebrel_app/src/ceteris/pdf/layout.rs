@@ -249,7 +249,14 @@ pub(crate) fn fit_page(page: PageSize, width: f32, height: f32, pad: f32) -> (Ar
 
 /// The page point under a stage point for a page drawn at `area` with `scale`, clamped
 /// into the page.
-pub(crate) fn point_in_area(page: usize, size: PageSize, area: Area, scale: f32, x: f32, y: f32) -> PagePoint {
+pub(crate) fn point_in_area(
+    page: usize,
+    size: PageSize,
+    area: Area,
+    scale: f32,
+    x: f32,
+    y: f32,
+) -> PagePoint {
     PagePoint {
         page,
         x: f64::from(((x - area.x) / scale).clamp(0.0, size.width)),
@@ -259,7 +266,12 @@ pub(crate) fn point_in_area(page: usize, size: PageSize, area: Area, scale: f32,
 
 /// The scroll offset that keeps the horizontal middle of the view in place when the
 /// content width changes from `old_width` to `new_width`.
-pub(crate) fn rescale_scroll_x(scroll_x: f32, view_width: f32, old_width: f32, new_width: f32) -> f32 {
+pub(crate) fn rescale_scroll_x(
+    scroll_x: f32,
+    view_width: f32,
+    old_width: f32,
+    new_width: f32,
+) -> f32 {
     let middle = (scroll_x + view_width / 2.0) / old_width.max(1.0);
     (middle * new_width - view_width / 2.0).clamp(0.0, (new_width - view_width).max(0.0))
 }

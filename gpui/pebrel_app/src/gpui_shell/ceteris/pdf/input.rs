@@ -59,7 +59,13 @@ impl PdfView {
     }
 
     /// The character under a body point within `tolerance` screen pixels.
-    fn char_at(&mut self, x: f32, y: f32, tolerance: f32, cx: &mut Context<Self>) -> Option<TextPos> {
+    fn char_at(
+        &mut self,
+        x: f32,
+        y: f32,
+        tolerance: f32,
+        cx: &mut Context<Self>,
+    ) -> Option<TextPos> {
         let (point, scale) = self.page_point(x, y)?;
         let Some(text) = self.page_text(point.page) else {
             self.ensure_text(point.page, cx);
@@ -92,7 +98,8 @@ impl PdfView {
             (Some(pos), 1) => self.selection.set(pos, pos),
             (Some(pos), clicks) => {
                 let text = self.page_text(pos.page).expect("char_at found text on this page");
-                let range = if clicks == 2 { text.word_at(pos.index) } else { text.line_at(pos.index) };
+                let range =
+                    if clicks == 2 { text.word_at(pos.index) } else { text.line_at(pos.index) };
                 self.selection
                     .set(TextPos::new(pos.page, range.start), TextPos::new(pos.page, range.end));
                 // A multi click selected something: releasing it must not turn the slide.
@@ -147,7 +154,8 @@ impl PdfView {
             },
             Drag::ScrollbarX { grab } => {
                 if let Some(layout) = self.scroll_layout() {
-                    self.scroll_x = layout::offset_for_thumb(width, layout.content_width(), x - grab);
+                    self.scroll_x =
+                        layout::offset_for_thumb(width, layout.content_width(), x - grab);
                 }
             },
             Drag::Select { turn, .. } => {
@@ -304,7 +312,8 @@ impl PdfView {
 
     fn keep_thumb_visible(&mut self) {
         if let Some(strip) = self.thumb_strip() {
-            self.strip_scroll = strip.keep_visible(self.strip_scroll, self.strip_width(), self.slide);
+            self.strip_scroll =
+                strip.keep_visible(self.strip_scroll, self.strip_width(), self.slide);
         }
     }
 
@@ -358,9 +367,8 @@ impl PdfView {
         let Some((start, end)) = self.selection.ordered().filter(|(s, e)| s != e) else { return };
         let Some(doc) = self.doc.as_ref() else { return };
         let shared = doc.doc.clone();
-        let job = cx
-            .background_executor()
-            .spawn(async move { document::copy_text(&shared, start, end) });
+        let job =
+            cx.background_executor().spawn(async move { document::copy_text(&shared, start, end) });
         cx.spawn(async move |_, cx| match job.await {
             Ok(text) => cx.update(|cx| cx.write_to_clipboard(ClipboardItem::new_string(text))),
             Err(error) => log::warn!("pdf view: copy failed: {error}"),

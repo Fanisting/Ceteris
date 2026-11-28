@@ -19,8 +19,9 @@ use std::time::Duration;
 use ceteris_mupdf::Rect;
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    Animation, AnimationExt as _, AnyElement, Context, Entity, Focusable as _, InteractiveElement as _,
-    IntoElement as _, ParentElement as _, Styled as _, Subscription, Task, Window, div, px,
+    Animation, AnimationExt as _, AnyElement, AppContext as _, Context, Entity, Focusable as _,
+    InteractiveElement as _, IntoElement as _, ParentElement as _, Styled as _, Subscription, Task,
+    Window, div, px,
 };
 
 use super::document::{self, Hit};
@@ -57,16 +58,18 @@ impl FindState {
     pub(super) fn new(window: &mut Window, cx: &mut Context<PdfView>) -> Self {
         let language = crate::gpui_shell::config::ui_language(cx);
         let input = cx.new(|cx| {
-            InputState::new(window, cx).placeholder(language.text(Message::CeterisPdfFindPlaceholder))
+            InputState::new(window, cx)
+                .placeholder(language.text(Message::CeterisPdfFindPlaceholder))
         });
-        let events = cx.subscribe_in(&input, window, |view, _, event: &InputEvent, _, cx| match event {
-            InputEvent::Change => view.schedule_find(cx),
-            InputEvent::PressEnter { shift, .. } => view.find_enter(*shift, cx),
-            InputEvent::Focus | InputEvent::Blur => {
-                view.find.focus_line.set_focused(matches!(event, InputEvent::Focus));
-                cx.notify();
-            },
-        });
+        let events =
+            cx.subscribe_in(&input, window, |view, _, event: &InputEvent, _, cx| match event {
+                InputEvent::Change => view.schedule_find(cx),
+                InputEvent::PressEnter { shift, .. } => view.find_enter(*shift, cx),
+                InputEvent::Focus | InputEvent::Blur => {
+                    view.find.focus_line.set_focused(matches!(event, InputEvent::Focus));
+                    cx.notify();
+                },
+            });
         Self {
             open: false,
             input,

@@ -48,8 +48,7 @@ impl WheelPager {
             self.sum = 0.0;
         }
         self.last_event = Some(now);
-        if self.last_turn.is_some_and(|turn| now.saturating_duration_since(turn) < WHEEL_COOLDOWN)
-        {
+        if self.last_turn.is_some_and(|turn| now.saturating_duration_since(turn) < WHEEL_COOLDOWN) {
             if delta.abs() < WHEEL_PAGE_DELTA {
                 self.last_turn = Some(now);
             }

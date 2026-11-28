@@ -211,7 +211,11 @@ pub(super) fn search(
 }
 
 /// The text of the selection `start..end`, one page per lock.
-pub(super) fn copy_text(doc: &Mutex<PdfDoc>, start: TextPos, end: TextPos) -> Result<String, String> {
+pub(super) fn copy_text(
+    doc: &Mutex<PdfDoc>,
+    start: TextPos,
+    end: TextPos,
+) -> Result<String, String> {
     selected_text(start, end, |page, from, to| {
         let mut guard = lock(doc)?;
         let text = guard.text(page).map_err(|error| error.to_string())?;

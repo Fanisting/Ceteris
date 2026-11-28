@@ -12,8 +12,8 @@
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
     Animation, AnimationExt as _, AnyElement, Context, CursorStyle, Hsla, InteractiveElement as _,
-    IntoElement, MouseButton, ParentElement as _, Render, Styled as _, Window, canvas, div, hsla,
-    px,
+    IntoElement, MouseButton, ParentElement as _, Render, StatefulInteractiveElement as _,
+    Styled as _, Window, canvas, div, hsla, px,
 };
 
 use super::input::SCROLLBAR_HIT;
@@ -38,7 +38,13 @@ const BAR_INSET: f32 = 3.0;
 
 impl PdfView {
     /// Selection and find rectangles of `page` drawn at `area` with `scale`.
-    fn highlights(&mut self, page: usize, area: Area, scale: f32, cx: &Context<Self>) -> Vec<(Area, Hsla)> {
+    fn highlights(
+        &mut self,
+        page: usize,
+        area: Area,
+        scale: f32,
+        cx: &Context<Self>,
+    ) -> Vec<(Area, Hsla)> {
         let theme = cx.theme();
         let (hit, current, selected) = (
             theme.warning.opacity(0.35),
@@ -190,8 +196,16 @@ impl PdfView {
                 "ceteris-pdf-mode",
                 usize::from(slides),
                 h_flex().h(px(22.0)).children([
-                    mode_button("ceteris-pdf-scroll", PdfViewMode::Scroll, Message::CeterisPdfModeScroll),
-                    mode_button("ceteris-pdf-slides", PdfViewMode::Slides, Message::CeterisPdfModeSlides),
+                    mode_button(
+                        "ceteris-pdf-scroll",
+                        PdfViewMode::Scroll,
+                        Message::CeterisPdfModeScroll,
+                    ),
+                    mode_button(
+                        "ceteris-pdf-slides",
+                        PdfViewMode::Slides,
+                        Message::CeterisPdfModeSlides,
+                    ),
                 ]),
                 div().rounded(px(4.0)).bg(theme.background),
             ),
@@ -224,9 +238,13 @@ impl PdfView {
             .child(div().flex_1())
             .when(slides, |bar| {
                 bar.child(
-                    icon("ceteris-pdf-previous", IconName::ChevronLeft, Message::CeterisPdfPreviousPage)
-                        .disabled(page == 0)
-                        .on_click(cx.listener(|view, _, _, cx| view.step_page(-1, cx))),
+                    icon(
+                        "ceteris-pdf-previous",
+                        IconName::ChevronLeft,
+                        Message::CeterisPdfPreviousPage,
+                    )
+                    .disabled(page == 0)
+                    .on_click(cx.listener(|view, _, _, cx| view.step_page(-1, cx))),
                 )
             })
             .children(counter.map(|text| div().min_w(px(56.0)).text_center().child(text)))
@@ -239,19 +257,17 @@ impl PdfView {
             })
             .when(!slides, |bar| {
                 bar.child(
-                    icon("ceteris-pdf-zoom-out", IconName::Minus, Message::CeterisPdfZoomOut).on_click(
-                        cx.listener(|view, _, _, cx| {
+                    icon("ceteris-pdf-zoom-out", IconName::Minus, Message::CeterisPdfZoomOut)
+                        .on_click(cx.listener(|view, _, _, cx| {
                             view.set_zoom(view.zoom / layout::BUTTON_ZOOM_STEP, cx)
-                        }),
-                    ),
+                        })),
                 )
                 .child(div().min_w(px(40.0)).text_center().child(zoom_label))
                 .child(
-                    icon("ceteris-pdf-zoom-in", IconName::Plus, Message::CeterisPdfZoomIn).on_click(
-                        cx.listener(|view, _, _, cx| {
+                    icon("ceteris-pdf-zoom-in", IconName::Plus, Message::CeterisPdfZoomIn)
+                        .on_click(cx.listener(|view, _, _, cx| {
                             view.set_zoom(view.zoom * layout::BUTTON_ZOOM_STEP, cx)
-                        }),
-                    ),
+                        })),
                 )
                 .child(
                     icon("ceteris-pdf-fit", IconName::Maximize, Message::CeterisPdfFitWidth)

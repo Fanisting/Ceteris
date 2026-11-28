@@ -37,7 +37,18 @@ pub(crate) fn render_section(
     cx: &mut Context<NebulaWorkspace>,
 ) -> AnyElement {
     folder_store::ensure(cx);
-    let tabs = workspace.ceteris_tabs(cx);
+    let mut tabs = workspace.ceteris_tabs(cx);
+    // Tabs of the other windows, so a folder lists all its tabs (ADR-005).
+    let me = cx.entity().entity_id();
+    for other in crate::gpui_shell::workspace::windowing::ceteris_windows::other_workspaces(cx, me)
+    {
+        tabs.extend(other.read(cx).ceteris_tabs(cx).into_iter().map(|mut tab| {
+            tab.foreign = true;
+            tab.active = false;
+            tab.renaming = None;
+            tab
+        }));
+    }
     let extra: Vec<String> = tabs.iter().filter_map(|t| t.folder.clone()).collect();
     let names = folder_names(cx, &extra);
     let frame = Frame {

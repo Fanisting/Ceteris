@@ -28,6 +28,8 @@ pub(crate) struct CeterisTab {
     pub glyph: Option<&'static str>,
     pub active: bool,
     pub renaming: Option<Entity<gpui_component::input::InputState>>,
+    /// Held by another window: drawn faded, a click focuses that window.
+    pub foreign: bool,
 }
 
 /// Sizes shared with Pebrel's TABS rows so both sections line up.
@@ -131,6 +133,7 @@ impl NebulaWorkspace {
                         && !self.settings_open
                         && self.ceteris_sidebar.launch_page.is_none(),
                     renaming: presentation.renaming,
+                    foreign: false,
                 }
             })
             .collect()

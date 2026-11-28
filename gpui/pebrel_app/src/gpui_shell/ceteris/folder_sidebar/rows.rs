@@ -406,30 +406,40 @@ pub(super) fn tab_row(
         .cursor_pointer()
         .when(tab.active, |row| row.bg(active_bg).text_color(active_fg))
         .when(!tab.active, move |row| row.text_color(muted).hover(move |s| s.bg(hover)))
-        .on_click(cx.listener(move |this, event: &gpui::ClickEvent, window, cx| {
-            if event.click_count() >= 2 {
-                this.ceteris_rename_tab(ix, window, cx);
-            } else {
-                this.ceteris_activate_tab(ix, window, cx);
+        .map(|row| {
+            if tab.foreign {
+                // Held by another window: one owner per tab, so a click
+                // brings that window and pane forward instead of moving it.
+                return row.opacity(0.55).on_click(move |_, _, cx| {
+                    crate::gpui_shell::workspace::windowing::focus_notification(Some(key), cx);
+                });
             }
-        }))
-        .on_mouse_down(
-            MouseButton::Right,
-            cx.listener(move |this, event: &MouseDownEvent, window, cx| {
-                cx.stop_propagation();
-                this.ceteris_tab_menu(ix, event.position, window, cx);
-            }),
-        )
-        .on_mouse_down(
-            MouseButton::Middle,
-            cx.listener(move |this, _, window, cx| {
-                cx.stop_propagation();
-                this.ceteris_close_tab(ix, window, cx);
-            }),
-        )
+            row.on_click(cx.listener(move |this, event: &gpui::ClickEvent, window, cx| {
+                if event.click_count() >= 2 {
+                    this.ceteris_rename_tab(ix, window, cx);
+                } else {
+                    this.ceteris_activate_tab(ix, window, cx);
+                }
+            }))
+            .on_mouse_down(
+                MouseButton::Right,
+                cx.listener(move |this, event: &MouseDownEvent, window, cx| {
+                    cx.stop_propagation();
+                    this.ceteris_tab_menu(ix, event.position, window, cx);
+                }),
+            )
+            .on_mouse_down(
+                MouseButton::Middle,
+                cx.listener(move |this, _, window, cx| {
+                    cx.stop_propagation();
+                    this.ceteris_close_tab(ix, window, cx);
+                }),
+            )
+        })
         .child(h_flex().w(px(14.0)).flex_shrink_0().justify_center().children(status))
         .child(icon)
         .child(title)
+        .when(tab.foreign, |row| row.child(Icon::new(IconName::ExternalLink).xsmall()))
         .into_any_element()
 }
 

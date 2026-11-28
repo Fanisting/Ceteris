@@ -9,37 +9,26 @@
 //!   way (Pebrel's new tab, restore, runtime API) are assigned lazily from the
 //!   cwd they report first, then frozen.
 //!
-//! Hook point: branch gpui/tabsmcp adds the same map as `crate::tab_control`
-//! (`set_folder`, `folder`) for the agent tab tools. When it merges, make
-//! [`set_folder`] and [`folder`] delegate to `crate::tab_control` and delete
-//! the map here, so both features read one authority.
+//! The map itself is `crate::tab_control` (shared with the agent tab tools,
+//! whose `tabctl.create` registers the folder of the tabs it opens); this
+//! module adds the first-folder-for-life rule and the folder id form.
 //!
 //! Do not decide folder membership of the list here; that is `folders.rs`.
 
-use std::collections::HashMap;
-use std::sync::{Mutex, MutexGuard};
-
 use super::folders::FolderId;
-
-static FOLDERS: Mutex<Option<HashMap<u64, FolderId>>> = Mutex::new(None);
-
-fn map() -> MutexGuard<'static, Option<HashMap<u64, FolderId>>> {
-    FOLDERS.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
-}
 
 /// Records the folder a pane was opened in. A second call for the same pane
 /// is ignored: the first folder is the pane's folder for life.
 pub(crate) fn set_folder(pane_id: u64, folder: FolderId) {
-    let mut guard = map();
-    let map = guard.get_or_insert_with(HashMap::new);
-    if let std::collections::hash_map::Entry::Vacant(slot) = map.entry(pane_id) {
-        log::info!("ceteris tab folder pane_id={pane_id} folder={folder}");
-        slot.insert(folder);
+    if crate::tab_control::folder(pane_id).is_some() {
+        return;
     }
+    log::info!("ceteris tab folder pane_id={pane_id} folder={folder}");
+    crate::tab_control::set_folder(pane_id, std::path::PathBuf::from(folder));
 }
 
 pub(crate) fn folder(pane_id: u64) -> Option<FolderId> {
-    map().as_ref().and_then(|map| map.get(&pane_id).cloned())
+    crate::tab_control::folder(pane_id).map(|path| path.to_string_lossy().into_owned())
 }
 
 #[cfg(test)]

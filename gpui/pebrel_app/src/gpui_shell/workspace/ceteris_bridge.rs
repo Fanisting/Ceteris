@@ -80,6 +80,19 @@ impl NebulaWorkspace {
             .collect()
     }
 
+    /// Every pane id of each terminal tab, first pane first.
+    pub(crate) fn ceteris_tab_panes(&self) -> Vec<Vec<u64>> {
+        self.tabs
+            .iter()
+            .filter_map(|tab| match tab {
+                WorkspaceTab::Terminal { panes, .. } => {
+                    Some(panes.iter().map(|pane| pane.id).collect())
+                },
+                _ => None,
+            })
+            .collect()
+    }
+
     /// The cwd a terminal tab's first pane reports, used once to assign the
     /// folder of a tab the sidebar did not open itself.
     pub(crate) fn ceteris_first_pane_cwd(&self, ix: usize, cx: &App) -> Option<std::path::PathBuf> {

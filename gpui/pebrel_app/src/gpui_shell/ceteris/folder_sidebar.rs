@@ -192,6 +192,18 @@ pub(crate) fn sync(
             Ok(())
         });
     }
+    // Panes split off later share their tab's folder, so the agent tab tools
+    // (`tab_control::folder_key`) group them with the tab.
+    for panes in workspace.ceteris_tab_panes() {
+        let Some(folder) =
+            panes.first().and_then(|first| crate::ceteris::tab_folders::folder(*first))
+        else {
+            continue;
+        };
+        for pane in &panes[1..] {
+            crate::ceteris::tab_folders::set_folder(*pane, folder.clone());
+        }
+    }
     let active = workspace.ceteris_active_key();
     let state = workspace.ceteris_sidebar_mut();
     if active != state.last_active {
@@ -276,7 +288,8 @@ pub(crate) fn launch_template(
     let now = crate::ceteris::folders::now_ms();
     let path = std::path::PathBuf::from(folder);
     folder_store::mutate(window, cx, move |folders| folders.ensure_local(&path, now).map(|_| ()));
-    workspace.ceteris_open_tab(folder, template.command_line(), window, cx);
+    let pane_id = workspace.ceteris_open_tab(folder, template.command_line(), window, cx);
+    crate::tab_control::set_template(pane_id, template_id);
 }
 
 /// The display name of every folder the sidebar can show.

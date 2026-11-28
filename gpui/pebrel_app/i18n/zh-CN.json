@@ -2140,7 +2140,30 @@
         "auto_start": "登录时启动（请在设置里重新打开）",
         "open_router": "OpenRouter 密钥（请重新登录 OpenRouter）",
         "ssh": "SSH 服务器及其保存的密码"
-      }
+      },
+      "openrouter_key": "OpenRouter 密钥会存入 Windows 凭据管理器。"
+    },
+    "archive": {
+      "export_label": "导出设置归档",
+      "export_description": "把设置、文件夹、模板和预设提示词保存为一个 JSON 文件，Electron 版和这个版本都能导入。远程访问的令牌永远不会导出。",
+      "export_button": "导出",
+      "import_label": "导入设置归档",
+      "import_description": "用归档里的设置、文件夹、模板和预设提示词替换当前的。正在运行的终端不受影响。",
+      "import_pick": "选择 Ceteris 设置归档",
+      "import_confirm_title": "导入这个设置归档？",
+      "secrets_title": "包含敏感信息吗？",
+      "secrets_body": "模板或网络设置里有 API 密钥、代理密码之类的值。仅公开内容会去掉它们，适合分享；包含敏感信息会保留，只在你自己的设备之间使用。",
+      "secrets_public": "仅公开内容",
+      "secrets_include": "包含敏感信息",
+      "exported": "设置归档已保存到 {path}。"
+    },
+    "about": {
+      "built": "构建于 {date}",
+      "data_title": "关于与数据",
+      "license": "许可证：AGPL-3.0-or-later。基于 Pebrel（GPL-3.0）和 MuPDF。",
+      "acknowledgments": "感谢 Pebrel 和 Marina，这个版本由它们的工作发展而来。",
+      "open_data": "打开数据文件夹",
+      "open_logs": "打开日志文件夹"
     }
   },
   "ceteris_tabs": {

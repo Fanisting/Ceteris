@@ -22,6 +22,11 @@ fn main() {
         version = format!("{version} ({commit_hash})");
     }
     println!("cargo:rustc-env=VERSION={version}");
+    // Build date for the About page; seconds so the build script needs no date crate.
+    let built = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |elapsed| elapsed.as_secs());
+    println!("cargo:rustc-env=CETERIS_BUILD_UNIX={built}");
 
     #[cfg(feature = "legacy-shell")]
     generate_legacy_gl_bindings();

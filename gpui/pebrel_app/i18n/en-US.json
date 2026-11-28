@@ -2140,7 +2140,30 @@
         "auto_start": "start at sign in (turn it on again in Settings)",
         "open_router": "the OpenRouter key (sign in to OpenRouter again)",
         "ssh": "SSH servers and their saved passwords"
-      }
+      },
+      "openrouter_key": "The OpenRouter key is moved into Windows Credential Manager."
+    },
+    "archive": {
+      "export_label": "Export settings archive",
+      "export_description": "Saves settings, folders, templates and prompts to one JSON file that both the Electron and this build can import. Link tokens are never included.",
+      "export_button": "Export",
+      "import_label": "Import settings archive",
+      "import_description": "Replaces settings, folders, templates and prompts with the ones in an archive. Running terminals are not touched.",
+      "import_pick": "Choose a Ceteris settings archive",
+      "import_confirm_title": "Import this settings archive?",
+      "secrets_title": "Include secrets?",
+      "secrets_body": "Templates or network settings hold values such as API keys or proxy passwords. Public only removes them, which is safe for sharing. Include secrets keeps them; use it only between your own devices.",
+      "secrets_public": "Public only",
+      "secrets_include": "Include secrets",
+      "exported": "Settings archive saved to {path}."
+    },
+    "about": {
+      "built": "built {date}",
+      "data_title": "About and data",
+      "license": "License: AGPL-3.0-or-later. Built on Pebrel (GPL-3.0) and MuPDF.",
+      "acknowledgments": "Thanks to Pebrel and Marina, whose work this build grew from.",
+      "open_data": "Open data folder",
+      "open_logs": "Open logs folder"
     }
   },
   "ceteris_tabs": {

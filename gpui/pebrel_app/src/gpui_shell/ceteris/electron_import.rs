@@ -42,7 +42,7 @@ fn start(_pane: &mut SettingsPane, window: &mut Window, cx: &mut Context<Setting
         let planned =
             cx.background_executor().spawn(async move { electron_import::plan(&source) }).await;
         let _ = pane.update_in(cx, |pane, window, cx| match planned {
-            Ok(plan) => confirm(plan, pane, window, cx),
+            Ok(plan) => confirm(plan, Message::CeterisImportConfirmTitle, pane, window, cx),
             Err(error) => {
                 log::warn!("{error}");
                 toast(window, cx, ToastKind::Warning, error.to_string());
@@ -52,8 +52,9 @@ fn start(_pane: &mut SettingsPane, window: &mut Window, cx: &mut Context<Setting
     .detach();
 }
 
-fn confirm(
+pub(super) fn confirm(
     plan: ImportPlan,
+    title: Message,
     _pane: &mut SettingsPane,
     window: &mut Window,
     cx: &mut Context<SettingsPane>,
@@ -72,6 +73,14 @@ fn confirm(
             ("settings", &summary.settings.to_string()),
         ],
     );
+    if plan.openrouter_key.is_some() {
+        body.push_str(
+            "
+
+",
+        );
+        body.push_str(language.text(Message::CeterisImportOpenrouterKey));
+    }
     if !plan.skipped.is_empty() {
         body.push_str("\n\n");
         body.push_str(language.text(Message::CeterisImportSkipped));
@@ -99,7 +108,7 @@ fn confirm(
     }
     let answer = window.prompt(
         gpui::PromptLevel::Info,
-        language.text(Message::CeterisImportConfirmTitle),
+        language.text(title),
         Some(&body),
         &[language.text(Message::CeterisQuitCancel), language.text(Message::CeterisImportButton)],
         cx,
@@ -118,7 +127,22 @@ fn confirm(
             let language = crate::gpui_shell::config::ui_language(cx);
             match written {
                 Ok(()) => {
-                    pane.ceteris_persist(&plan.settings, cx);
+                    let updates: Vec<(&str, String)> = plan
+                        .settings
+                        .iter()
+                        .map(|(key, value)| (key.as_str(), value.clone()))
+                        .collect();
+                    pane.ceteris_persist(&updates, cx);
+                    let stored = plan.openrouter_key.as_ref().map(|key| {
+                        crate::platform::credentials::store(
+                            crate::ceteris::electron_secrets::OPENROUTER_TARGET,
+                            key.0.as_bytes(),
+                        )
+                    });
+                    if let Some(Err(error)) = stored {
+                        log::warn!("import: storing the OpenRouter key failed: {error}");
+                        toast(window, cx, ToastKind::Warning, error.to_string());
+                    }
                     toast(window, cx, ToastKind::Info, language.text(Message::CeterisImportDone));
                 },
                 Err(error) => {

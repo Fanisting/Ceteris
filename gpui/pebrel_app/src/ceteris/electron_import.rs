@@ -116,10 +116,23 @@ pub(crate) struct ImportPlan {
     /// Store file name in `crate::ceteris::stores` and its JSON content.
     pub stores: Vec<(&'static str, Value)>,
     /// `pebrel_settings` keys and values to persist.
-    pub settings: Vec<(&'static str, String)>,
+    pub settings: Vec<(String, String)>,
     pub summary: Summary,
     /// Things found but not imported, shown to the user.
     pub skipped: Vec<Skipped>,
+    /// The decrypted OpenRouter key, stored in the credential store by the
+    /// caller after the import is confirmed.
+    pub openrouter_key: Option<SecretText>,
+}
+
+/// A secret held in memory only; `Debug` never prints it.
+#[derive(Clone)]
+pub(crate) struct SecretText(pub String);
+
+impl fmt::Debug for SecretText {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("SecretText(..)")
+    }
 }
 
 /// Read the Electron data folder at `source` and build the import.
@@ -139,32 +152,14 @@ pub(crate) fn plan(source: &Path) -> Result<ImportPlan, ImportError> {
         settings: Vec::new(),
         summary: Summary::default(),
         skipped: Vec::new(),
+        openrouter_key: None,
     };
 
-    if let Some(mut bookmarks) = bookmarks {
-        let dropped = drop_orphan_ssh_folders(&mut bookmarks);
-        if dropped > 0 {
-            plan.skipped.push(Skipped::OrphanSshFolders(dropped));
-        }
-        let paths = bookmarks["paths"].as_array().map(Vec::as_slice).unwrap_or_default();
-        plan.summary.folders = paths.len();
-        let mut tags: Vec<&str> = paths
-            .iter()
-            .filter_map(|path| path["tags"].as_array())
-            .flatten()
-            .filter_map(Value::as_str)
-            .collect();
-        tags.sort_unstable();
-        tags.dedup();
-        plan.summary.tags = tags.len();
-        plan.stores.push((stores::BOOKMARKS, bookmarks));
+    if let Some(bookmarks) = bookmarks {
+        add_bookmarks(&mut plan, bookmarks);
     }
     if let Some(templates) = templates {
-        plan.summary.custom_templates = templates["templates"]
-            .as_array()
-            .map(|all| all.iter().filter(|t| t["isBuiltin"] != Value::Bool(true)).count())
-            .unwrap_or_default();
-        plan.stores.push((stores::TEMPLATES, templates));
+        add_templates(&mut plan, templates);
     }
     if let Some(shelf) = read_store(source, SHELF)? {
         plan.summary.shelved_tabs = array_len(&shelf["entries"]);
@@ -178,22 +173,63 @@ pub(crate) fn plan(source: &Path) -> Result<ImportPlan, ImportError> {
         plan.stores.push((stores::TEMPLATE_USAGE, usage));
     }
     if let Some(settings) = settings {
-        if let Some(items) = settings["prompts"]["items"].as_array() {
-            plan.summary.prompts = items.len();
-            plan.stores.push((stores::PROMPTS, json!({ "version": 1, "items": items })));
-        }
-        plan.settings = settings_updates(&settings, &mut plan.skipped);
-        plan.summary.settings = plan.settings.len();
-        plan.stores.push((stores::ELECTRON_SETTINGS, settings));
+        add_settings(&mut plan, settings);
     }
-    for (file, skipped) in
-        [("secrets.json", Skipped::OpenRouterKey), ("ssh-profiles.json", Skipped::SshProfiles)]
-    {
-        if source.join(file).is_file() {
-            plan.skipped.push(skipped);
-        }
+    match super::electron_secrets::openrouter_key(source) {
+        Ok(key) => plan.openrouter_key = key.map(SecretText),
+        Err(error) => {
+            log::warn!("{error}");
+            plan.skipped.push(Skipped::OpenRouterKey);
+        },
+    }
+    if source.join("ssh-profiles.json").is_file() {
+        plan.skipped.push(Skipped::SshProfiles);
     }
     Ok(plan)
+}
+
+/// Add a v1 `bookmarks.json` value (folders and tag colours) to `plan`.
+pub(crate) fn add_bookmarks(plan: &mut ImportPlan, mut bookmarks: Value) {
+    let dropped = drop_orphan_ssh_folders(&mut bookmarks);
+    if dropped > 0 {
+        plan.skipped.push(Skipped::OrphanSshFolders(dropped));
+    }
+    let paths = bookmarks["paths"].as_array().map(Vec::as_slice).unwrap_or_default();
+    plan.summary.folders = paths.len();
+    let mut tags: Vec<&str> = paths
+        .iter()
+        .filter_map(|path| path["tags"].as_array())
+        .flatten()
+        .filter_map(Value::as_str)
+        .collect();
+    tags.sort_unstable();
+    tags.dedup();
+    plan.summary.tags = tags.len();
+    plan.stores.push((stores::BOOKMARKS, bookmarks));
+}
+
+/// Add a v1 `templates.json` value to `plan`.
+pub(crate) fn add_templates(plan: &mut ImportPlan, templates: Value) {
+    plan.summary.custom_templates = templates["templates"]
+        .as_array()
+        .map(|all| all.iter().filter(|t| t["isBuiltin"] != Value::Bool(true)).count())
+        .unwrap_or_default();
+    plan.stores.push((stores::TEMPLATES, templates));
+}
+
+/// Add an Electron v1 `settings.json` value: prompts store, mapped settings
+/// and the full copy for packages that own the rest.
+pub(crate) fn add_settings(plan: &mut ImportPlan, settings: Value) {
+    if let Some(items) = settings["prompts"]["items"].as_array() {
+        plan.summary.prompts = items.len();
+        plan.stores.push((stores::PROMPTS, json!({ "version": 1, "items": items })));
+    }
+    plan.settings = settings_updates(&settings, &mut plan.skipped)
+        .into_iter()
+        .map(|(key, value)| (key.to_owned(), value))
+        .collect();
+    plan.summary.settings = plan.settings.len();
+    plan.stores.push((stores::ELECTRON_SETTINGS, settings));
 }
 
 /// Write the planned stores into `<data_dir>/ceteris/`, each atomically.

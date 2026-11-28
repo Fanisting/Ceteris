@@ -58,9 +58,10 @@ pub fn settings_dir() -> PathBuf {
     })
 }
 
-/// Where a product build keeps its data when no override is set.
+/// Where a product build keeps its data when no override is set; one folder
+/// per release channel (`crate::channel`).
 pub fn default_settings_dir() -> PathBuf {
-    default_dir("CeterisNext")
+    default_dir(crate::channel::CHANNEL.data_dir_name())
 }
 
 pub fn settings_path() -> PathBuf {
@@ -88,7 +89,8 @@ mod tests {
     fn default_directory_is_ceteris_next_not_the_electron_ceteris() {
         let leaf = default_settings_dir();
         let name = leaf.file_name().and_then(|name| name.to_str()).unwrap();
-        assert!(name.eq_ignore_ascii_case("ceterisnext"), "{leaf:?}");
+        assert!(name.eq_ignore_ascii_case(crate::channel::CHANNEL.data_dir_name()), "{leaf:?}");
+        assert!(!name.eq_ignore_ascii_case("ceteris"), "{leaf:?}");
     }
 
     #[test]

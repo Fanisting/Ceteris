@@ -26,7 +26,7 @@ pub(crate) type RowsFn =
     fn(&mut SettingsPane, &mut Window, &mut Context<SettingsPane>) -> Vec<AnyElement>;
 
 /// Registered features, in page order. Append one entry per feature.
-static ROWS: &[RowsFn] = &[behavior_rows, super::electron_import::rows];
+static ROWS: &[RowsFn] = &[behavior_rows, super::electron_import::rows, super::archive::rows];
 
 /// The page is only listed when at least one feature has rows.
 pub(crate) fn has_rows() -> bool {

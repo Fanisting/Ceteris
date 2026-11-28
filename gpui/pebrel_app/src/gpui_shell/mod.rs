@@ -298,6 +298,7 @@ fn init(cx: &mut App, startup_window: config::StartupWindow) {
     terminal::init(cx);
     workspace::init(cx);
     toast::init(cx);
+    ceteris::init(cx);
 }
 
 fn register_bundled_fonts(cx: &App) {

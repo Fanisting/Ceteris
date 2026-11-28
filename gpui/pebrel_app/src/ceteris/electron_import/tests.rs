@@ -92,7 +92,8 @@ fn plan_counts_everything_and_maps_settings() {
             settings: plan.settings.len(),
         }
     );
-    let settings: std::collections::HashMap<_, _> = plan.settings.iter().cloned().collect();
+    let settings: std::collections::HashMap<_, _> =
+        plan.settings.iter().map(|(key, value)| (key.as_str(), value.clone())).collect();
     assert_eq!(settings["language"], "zh-CN");
     assert_eq!(settings["font_family"], "Cascadia Mono");
     assert_eq!(settings["font_size"], "15");

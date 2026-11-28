@@ -7,12 +7,12 @@ section H plus release-channels and i18n.
 |---|---|
 | settings-model | Ceteris rows done (right click, bracketed paste, new terminal shell, ask before quitting, log level); mapping below |
 | electron-import | done: Ceteris page row, folder picker, summary dialog, writes `<data>/ceteris/` stores and maps settings |
-| settings-archive | not started |
+| settings-archive | done: export and import rows, Electron `ceteris-archive` v1 both ways |
 | data-bundle | not started |
-| secrets | not started |
-| logs | log level setting only; daily files not started |
-| data-folder-info | not started |
-| release-channels | not started |
+| secrets | done: Pebrel credential store holds secrets; Electron OpenRouter key imported (DPAPI + AES-GCM) |
+| logs | done: `<data>/logs/<channel>-YYYY-MM-DD.log`, 7 days, Info or Debug (live) |
+| data-folder-info | done: About shows version, commit, build date, license, acknowledgments, data folder, open data and logs buttons |
+| release-channels | done: `CETERIS_CHANNEL` stable / beta / dev picks data dir, name and app id |
 | i18n | Ceteris strings added in en-US and zh-CN with each feature |
 
 ## Electron settings mapping
@@ -80,3 +80,60 @@ folder; nothing is read before that and the source is never written.
   shell id, start at sign in, the OpenRouter key (`secrets.json`), SSH servers.
 - Feature packages (sidebar folders, templates, prompts, shelf, session restore) must read
   these stores; until they do, imported data waits there.
+
+## Settings archive
+
+`crate::ceteris::archive` and `gpui_shell/ceteris/archive.rs`. Export writes an Electron
+`ceteris-archive` v1 file: `settings` is the imported Electron settings overlaid with this
+build's mapped values, plus `bookmarks`, `templates`, empty `recent`, and `gpuiSettings`
+(this build's own keys; the Electron app ignores the field). Link tokens are always removed;
+template environment values and proxy keys only stay when the user picks "Include secrets"
+(asked only when there are any). Import accepts `ceteris-archive` and `easyterm-archive`
+v1, reuses the Electron import dialog and write path, and only takes `gpuiSettings` keys of
+the form `[a-z0-9_]+` with one-line values.
+
+## Logs
+
+`crate::ceteris::logs` names, rolls and prunes `<data>/logs/<channel>-YYYY-MM-DD.log`
+(only this channel's files older than 7 days are removed). `crate::logging` writes there
+instead of `%TEMP%\Ceteris-<pid>.log`; `CETERIS_LOG` points at today's file. The level is the
+Ceteris setting (Info or Debug) or the command line level when that is higher; changing the
+setting applies at once. The app's own target `ceteris` is now in the logged targets (the
+Pebrel list still said `nebula`).
+
+## About and data
+
+`gpui_shell/ceteris/about.rs`: the version line carries the commit (`VERSION` from build.rs)
+and the build date (`CETERIS_BUILD_UNIX`), and a card shows license, acknowledgments, the data
+folder path and Open data folder / Open logs folder.
+
+## Release channels
+
+`pebrel_settings::channel` holds the only table, chosen at build time with
+`CETERIS_CHANNEL` (unset = stable; anything but stable, beta, dev fails the build):
+
+| | stable | beta | dev |
+|---|---|---|---|
+| data dir | `%APPDATA%\CeterisNext` | `%APPDATA%\CeterisNext Beta` | `%APPDATA%\CeterisNext (dev)` |
+| name (title, tray, toasts) | Ceteris | Ceteris Beta | Ceteris (dev) |
+| Windows app id | com.fanisting.ceteris.next | ...next.beta | ...next.dev |
+| logs | stable-*.log | beta-*.log | dev-*.log |
+
+Single instance follows from the data dir (`runtime.port` lives there). `pebrel_terminal`
+mirrors the data dir name (it cannot depend on pebrel_settings) and rewrites the shell
+scripts' stable name. Not done here: Link default port and remote tmux socket per channel
+(owner: remote), installer and exe names per channel (packaging), and hooks: two channels
+installed at once both claim `ceteris-hook` entries in agent configs.
+
+## Secrets
+
+This build keeps secrets in Windows Credential Manager through Pebrel's
+`platform::credentials` (service and target prefix `CeterisNext`); the UI never shows them.
+The Electron build used `safeStorage`; `crate::ceteris::electron_secrets` reads it during the
+Electron import: `Local State` `os_crypt.encrypted_key` (`DPAPI` + DPAPI blob, unwrapped with
+`platform::dpapi`) gives the AES-256 key, and `secrets.json` `nextPromptKey` is `v10` + nonce
++ AES-GCM. The decrypted OpenRouter key is stored as `CeterisNext/Ceteris/OpenRouter` after
+the user confirms; the agents package (next prompt) reads that target. A folder from another
+user or PC cannot be unwrapped; the dialog lists the key as not imported. SSH passwords are not
+imported because SSH servers are not (owner: remote). `ImportPlan` holds the key in
+`SecretText`, whose `Debug` never prints it.

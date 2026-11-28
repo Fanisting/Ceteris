@@ -10,7 +10,11 @@
 //! Do not edit Pebrel modules from here to add behaviour; hook into the
 //! registries in `gpui_shell/ceteris/` instead.
 
+pub(crate) mod archive;
+pub(crate) mod channel;
 pub(crate) mod electron_import;
+pub(crate) mod electron_secrets;
+pub(crate) mod logs;
 pub(crate) mod stores;
 
 /// Stable identity of a Ceteris side panel in the right drawer

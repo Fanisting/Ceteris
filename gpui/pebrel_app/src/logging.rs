@@ -4,11 +4,10 @@
 //! startup. All logging messages are written to stdout, given that their
 //! log-level is sufficient for the level configured in `cli::Options`.
 
-use std::fs::{File, OpenOptions};
+use std::fs::OpenOptions;
 use std::io::{self, LineWriter, Stdout, Write};
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex, OnceLock};
+use std::sync::{Mutex, OnceLock};
 use std::time::Instant;
 use std::{env, process};
 
@@ -80,9 +79,24 @@ const ALLOWED_TARGETS: &[&str] = &[
     LOG_TARGET_WINIT,
     "pebrel_config_derive",
     "pebrel_terminal",
-    "nebula",
+    "ceteris",
+    "pebrel_settings",
     "crossfont",
 ];
+
+/// Level asked for on the command line (`-v`, `-q`), kept so the Ceteris log
+/// level setting can be changed live without lowering it.
+static CLI_LEVEL: OnceLock<LevelFilter> = OnceLock::new();
+
+/// Apply the Ceteris log level setting: Info or Debug, or the command line
+/// level when that is more verbose.
+pub(crate) fn set_ceteris_level(level: pebrel_settings::ceteris::logs::LogLevel) {
+    let setting = match level {
+        pebrel_settings::ceteris::logs::LogLevel::Info => LevelFilter::Info,
+        pebrel_settings::ceteris::logs::LogLevel::Debug => LevelFilter::Debug,
+    };
+    log::set_max_level(setting.max(CLI_LEVEL.get().copied().unwrap_or(LevelFilter::Warn)));
+}
 
 /// Initialize the logger to its defaults.
 pub fn initialize(options: &Options) -> Result<Option<PathBuf>, log::SetLoggerError> {
@@ -102,7 +116,8 @@ fn initialize_logger(
     options: &Options,
     logger: Logger,
 ) -> Result<Option<PathBuf>, log::SetLoggerError> {
-    log::set_max_level(options.log_level());
+    let _ = CLI_LEVEL.set(options.log_level());
+    set_ceteris_level(pebrel_settings::RuntimeSettings::load().ceteris.log_level);
 
     let path = logger.file_path();
     log::set_boxed_logger(Box::new(logger))?;
@@ -141,7 +156,7 @@ impl Logger {
 
     fn file_path(&self) -> Option<PathBuf> {
         let logfile_lock = self.logfile.lock().ok()?;
-        Some(logfile_lock.path().clone())
+        Some(logfile_lock.path())
     }
 
     /// Log a record to the message bar.
@@ -206,7 +221,7 @@ impl log::Log for Logger {
 
             // Log relevant entries to message bar.
             #[cfg(feature = "legacy-shell")]
-            self.message_bar_log(record, &logfile.path.to_string_lossy());
+            self.message_bar_log(record, &logfile.path().to_string_lossy());
         }
 
         // Write to stdout.
@@ -248,64 +263,39 @@ fn is_allowed_target(level: Level, target: &str) -> bool {
     }
 }
 
+/// Daily log in `<data dir>/logs` (see `crate::ceteris::logs`), pruned to
+/// seven days at start.
 struct OnDemandLogFile {
-    file: Option<LineWriter<File>>,
-    created: Arc<AtomicBool>,
-    path: PathBuf,
+    log: crate::ceteris::logs::DailyLog,
 }
 
 impl OnDemandLogFile {
     fn new() -> Self {
-        let mut path = env::temp_dir();
-        path.push(format!("Ceteris-{}.log", process::id()));
-
-        // Set log path as an environment variable.
-        unsafe {
-            env::set_var(LOG_PATH_ENV, path.as_os_str());
-            env::set_var("CETERIS_LOG", path.as_os_str());
+        let dir = crate::ceteris::logs::dir(crate::platform::dirs::data_dir());
+        let channel = crate::ceteris::channel::current().id();
+        if let Err(error) =
+            crate::ceteris::logs::prune(&dir, channel, chrono::Local::now().date_naive())
+        {
+            let _ =
+                writeln!(io::stdout(), "Could not prune old logs in {}: {error}", dir.display());
         }
-
-        OnDemandLogFile { path, file: None, created: Arc::new(AtomicBool::new(false)) }
+        let log = crate::ceteris::logs::DailyLog::new(dir, channel);
+        // SAFETY: called once while the logger is installed, before worker threads.
+        unsafe { env::set_var(LOG_PATH_ENV, log.path().as_os_str()) };
+        OnDemandLogFile { log }
     }
 
-    fn file(&mut self) -> Result<&mut LineWriter<File>, io::Error> {
-        // Allow to recreate the file if it has been deleted at runtime.
-        if self.file.is_some() && !self.path.as_path().exists() {
-            self.file = None;
-        }
-
-        // Create the file if it doesn't exist yet.
-        if self.file.is_none() {
-            let file = OpenOptions::new().append(true).create_new(true).open(&self.path);
-
-            match file {
-                Ok(file) => {
-                    self.file = Some(io::LineWriter::new(file));
-                    self.created.store(true, Ordering::Relaxed);
-                    let _ =
-                        writeln!(io::stdout(), "Created log file at \"{}\"", self.path.display());
-                },
-                Err(e) => {
-                    let _ = writeln!(io::stdout(), "Unable to create log file: {e}");
-                    return Err(e);
-                },
-            }
-        }
-
-        Ok(self.file.as_mut().unwrap())
-    }
-
-    fn path(&self) -> &PathBuf {
-        &self.path
+    fn path(&self) -> PathBuf {
+        self.log.path()
     }
 }
 
 impl Write for OnDemandLogFile {
     fn write(&mut self, buf: &[u8]) -> Result<usize, io::Error> {
-        self.file()?.write(buf)
+        self.log.write(buf)
     }
 
     fn flush(&mut self) -> Result<(), io::Error> {
-        self.file()?.flush()
+        self.log.flush()
     }
 }

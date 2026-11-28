@@ -326,6 +326,7 @@ impl NebulaWorkspace {
                 );
             header = header.child(button);
         }
+        header = header.children(self.ceteris_panel_buttons(cx));
         header.child(div().flex_1()).into_any_element()
     }
 

@@ -2118,6 +2118,57 @@
       "rename": "重命名",
       "rename_entry": "重命名 {name}"
     },
+    "prompts": {
+      "title": "提示词",
+      "hint": "点击提示词填入当前标签,不会自动发送。",
+      "add_placeholder": "新提示词",
+      "add": "保存提示词",
+      "delete": "删除提示词",
+      "no_terminal": "请先选中一个终端标签。"
+    },
+    "update": {
+      "available": "Ceteris {version} 已发布,可从 {url} 下载",
+      "rows_title": "更新",
+      "check_label": "检查 Ceteris 新版本",
+      "check_description": "启动后不久及每 6 小时读取 GitHub 最新发布,在应用内提示。Ceteris 永远不会自己下载或安装。"
+    },
+    "name_commands": {
+      "rows_title": "name: 命令",
+      "enabled_label": "在 agent 标签里把 name: 换成命令",
+      "enabled_description": "在 Claude Code 和 Codex 标签里,词首输入已保存的名字再加冒号,会换成对应命令,例如 compact: 变成 /compact。永远不会按回车。",
+      "list_label": "名字和命令",
+      "list_description": "每项写成 name=command,用分号分隔。名字只能用字母、数字和 _ . -。",
+      "save": "保存",
+      "saved": "已保存",
+      "save_failed": "未保存:{error}"
+    },
+    "agent_titles": {
+      "new_tab": "新标签",
+      "rows_title": "Agent 标签标题",
+      "ai_label": "让模型为 agent 标签起标题",
+      "ai_description": "每轮结束后,预测供应商读取你的上一条提示和屏幕,写一个简短标题。任务不变时保留原标题。你手动改过名的标签永远不会被改。",
+      "guide_label": "标题规则",
+      "guide_description": "你对标题的要求,随每次请求发送;留空使用内置规则。数字是标题最长字符数,8 到 60。",
+      "guide_placeholder": "两到四个词,说明在做什么",
+      "save": "保存",
+      "saved": "已保存",
+      "save_failed": "保存失败:{error}"
+    },
+    "next_prompt": {
+      "accept_tip": "点击填入,不会自动发送",
+      "dismiss": "忽略",
+      "rows_title": "下一句提示",
+      "chip_label": "用提示块建议下一句",
+      "chip_description": "Claude Code 或 Codex 完成后,供应商页里的预测供应商读取屏幕末尾,建议一句简短的下一条消息。点击提示块填入,永不自动发送。请先在供应商页打开预测。",
+      "native_label": "改用 agent 自带的提示位置",
+      "native_description": "内置适配器把建议显示在 Claude Code、Pi 和 OpenCode 的输入框里,需要通过包装命令启动 agent。默认关闭;开启时不再显示提示块。",
+      "cost_title": "提示和标题的费用",
+      "cost_total": "共 {calls} 次调用,合计 {cost}(其中 {unpriced} 次没有价格)",
+      "cost_reset": "清零",
+      "cost_error": "读取费用失败:{error}",
+      "habits_title": "你常发的消息",
+      "habits_none": "暂无。发送三次及以上的消息会出现在这里,并作为示例交给模型。"
+    },
     "settings": {
       "title": "Ceteris",
       "search_terms": "Ceteris 功能 设置"

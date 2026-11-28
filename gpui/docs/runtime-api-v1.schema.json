@@ -3135,6 +3135,21 @@
           "minLength": 1,
           "maxLength": 4096,
           "description": "Absolute path on the computer; only in-app readable files are accepted."
+        },
+        "beside_pane": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Ceteris: show the file in the viewer beside this terminal pane instead of opening a document tab."
+        },
+        "also": {
+          "type": "array",
+          "maxItems": 32,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4096
+          },
+          "description": "Ceteris: more absolute paths listed as pills beside the pane; requires beside_pane."
         }
       },
       "additionalProperties": false

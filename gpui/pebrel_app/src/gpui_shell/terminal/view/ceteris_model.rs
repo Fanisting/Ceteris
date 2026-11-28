@@ -1,0 +1,314 @@
+//! Model and effort of one Claude Code or Codex pane (`model-effort`,
+//! ADR-038): the bracket buttons at the top right of the pane, the veil
+//! while the agent is relaunched, and the folder's flags on a new agent tab.
+//!
+//! The switch sequence itself is `crate::ceteris::agent_model_switch`; this
+//! file only adapts the pane to its `SwitchPane` trait and drives it on a
+//! window task. The veil covers the pane from the first key until the
+//! relaunched agent shows its input box, so `/exit` and the relaunch line
+//! never flash on screen.
+//!
+//! Hooks into `TerminalView` (each one line in a Pebrel file):
+//! - state in `ceteris_prompting::State::model`;
+//! - `ceteris_prompting::ceteris_overlay` adds the buttons and the veil;
+//! - `startup_command::flush_pending_shell_command` passes a new agent's
+//!   start line through [`TerminalView::ceteris_launch_line`].
+//!
+//! Never type `/model`. Do not read agent files here (that is
+//! `gpui_shell/ceteris/model_effort.rs`, on the background executor).
+
+use std::rc::Rc;
+use std::time::Duration;
+
+use gpui::{
+    AnyElement, AsyncWindowContext, Context, InteractiveElement as _, IntoElement as _,
+    ParentElement as _, Styled as _, Task, WeakEntity, Window, div, px,
+};
+use gpui_component::spinner::Spinner;
+use gpui_component::{ActiveTheme as _, Sizable as _};
+
+use crate::ai_agents::AgentStatus;
+use crate::ceteris::agent_model::ModelAgent;
+use crate::ceteris::agent_model_options::{ModelEffort, model_label};
+use crate::ceteris::agent_model_switch::{self, Outcome, Plan, SwitchPane};
+use crate::gpui_shell::ceteris::model_effort::{self, Field};
+use crate::gpui_shell::toast::{self, ToastKind};
+use crate::i18n::Message;
+
+use super::TerminalView;
+
+#[derive(Default)]
+pub(crate) struct PaneModel {
+    /// What Ceteris started the agent with; empty values follow the agent.
+    pick: ModelEffort,
+    /// Veil text while a switch runs.
+    switching: Option<String>,
+    task: Option<Task<()>>,
+}
+
+struct LivePane<'a> {
+    view: WeakEntity<TerminalView>,
+    cx: &'a mut AsyncWindowContext,
+}
+
+impl LivePane<'_> {
+    fn with<R>(
+        &mut self,
+        f: impl FnOnce(&mut TerminalView, &mut Context<TerminalView>) -> R,
+    ) -> Option<R> {
+        self.view.update(self.cx, f).ok()
+    }
+}
+
+impl SwitchPane for LivePane<'_> {
+    fn write(&mut self, text: &str) -> bool {
+        let bytes = text.as_bytes().to_vec();
+        self.with(|view, cx| {
+            let alive = view.exited.is_none();
+            if alive {
+                view.write_input(bytes, cx);
+            }
+            alive
+        })
+        .unwrap_or(false)
+    }
+
+    fn enter(&mut self) -> bool {
+        self.with(|view, cx| {
+            view.runtime_send_key(
+                crate::runtime_api::RuntimeKey::Enter,
+                crate::runtime_api::RuntimeKeyModifiers::default(),
+                1,
+                cx,
+            )
+            .is_ok()
+        })
+        .unwrap_or(false)
+    }
+
+    fn screen(&mut self) -> Option<String> {
+        self.with(|view, _| {
+            view.exited
+                .is_none()
+                .then(|| view.runtime_screen_state().map(|(screen, _)| screen))
+                .flatten()
+        })
+        .flatten()
+    }
+
+    fn shell_prompt(&mut self) -> bool {
+        self.with(|view, _| {
+            view.session.as_ref().is_some_and(|session| session.term.lock().nebula_prompt_active())
+        })
+        .unwrap_or(false)
+    }
+
+    fn blocked(&mut self) -> bool {
+        self.with(|view, _| view.agent_activity.status() == AgentStatus::Blocked).unwrap_or(false)
+    }
+
+    fn run(&mut self, line: &str) -> bool {
+        let line = line.to_owned();
+        self.with(|view, cx| {
+            let alive = view.exited.is_none();
+            if alive {
+                view.run_command(line, cx);
+            }
+            alive
+        })
+        .unwrap_or(false)
+    }
+
+    fn sleep(&mut self, ms: u64) -> impl std::future::Future<Output = ()> {
+        self.cx.background_executor().timer(Duration::from_millis(ms))
+    }
+}
+
+impl TerminalView {
+    /// The pane's agent state, for Ceteris features outside this module.
+    pub(crate) fn agent_activity_status(&self) -> AgentStatus {
+        self.agent_activity.status()
+    }
+
+    /// Claude Code or Codex running in this local pane.
+    pub(crate) fn ceteris_model_agent(&self) -> Option<ModelAgent> {
+        if self.ssh_destination.is_some() || self.exited.is_some() {
+            return None;
+        }
+        ModelAgent::parse(&self.session_agent()?.source)
+    }
+
+    /// A new agent tab's start line with the folder's flags (bare `claude`
+    /// or `codex` only); remembers the pick for the tab's buttons.
+    pub(super) fn ceteris_launch_line(&mut self, line: String, cx: &mut Context<Self>) -> String {
+        let Some(agent) = ModelAgent::parse(line.trim()) else { return line };
+        let Some(folder) = self.local_cwd() else { return line };
+        let folder = folder.to_string_lossy().into_owned();
+        self.ceteris_prompting.model.pick = model_effort::folder_pick(&folder, agent, cx);
+        match model_effort::folder_launch_line(&line, &folder, cx) {
+            Some(with_flags) => {
+                log::info!("model_effort: pane={} starts {with_flags:?}", self.pane_id);
+                with_flags
+            },
+            None => line,
+        }
+    }
+
+    /// Relaunches the agent with a new model or effort for `field` (the
+    /// other field keeps the tab's value, `""` follows the agent). Refused while the agent
+    /// works or waits on a question, or while a switch runs.
+    pub(crate) fn switch_agent_model(
+        &mut self,
+        field: Field,
+        value: String,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let language = crate::gpui_shell::config::ui_language(cx);
+        let Some(agent) = self.ceteris_model_agent() else { return };
+        let busy =
+            matches!(self.agent_activity.status(), AgentStatus::Working | AgentStatus::Blocked);
+        if busy || self.ceteris_prompting.model.switching.is_some() {
+            toast::toast(window, cx, ToastKind::Info, language.text(Message::CeterisModelBusy));
+            return;
+        }
+        let mut pick = self.ceteris_prompting.model.pick.clone();
+        match field {
+            Field::Model => pick.model = value,
+            Field::Effort => pick.effort = value,
+        }
+        let new_id = match agent_model_switch::new_session_id() {
+            Ok(id) => id,
+            Err(error) => {
+                toast::toast(window, cx, ToastKind::Warning, error);
+                return;
+            },
+        };
+        let known_id = self
+            .ai_session
+            .as_ref()
+            .filter(|identity| ModelAgent::parse(&identity.source) == Some(agent))
+            .map(|identity| identity.session_id.clone());
+        let plan = Plan {
+            agent,
+            model: pick.model.clone(),
+            effort: pick.effort.clone(),
+            known_id,
+            new_id,
+        };
+        let target = target_label(agent, &pick, cx);
+        self.ceteris_prompting.model.switching =
+            Some(language.format(Message::CeterisModelSwitching, &[("target", &target)]));
+        cx.notify();
+        let pane = self.pane_id;
+        self.ceteris_prompting.model.task = Some(cx.spawn_in(window, async move |this, cx| {
+            let outcome = {
+                let mut live = LivePane { view: this.clone(), cx };
+                agent_model_switch::relaunch(&mut live, &plan).await
+            };
+            log::info!("model_effort: pane={pane} {} switch: {outcome:?}", agent.command());
+            let _ = this.update_in(cx, |view, window, cx| {
+                let state = &mut view.ceteris_prompting.model;
+                state.switching = None;
+                state.task = None;
+                let (kind, text) = match &outcome {
+                    Outcome::Relaunched { resumed, .. } => {
+                        state.pick = pick.clone();
+                        let message = if *resumed {
+                            Message::CeterisModelSwitched
+                        } else {
+                            Message::CeterisModelSwitchedNew
+                        };
+                        (ToastKind::Success, language.format(message, &[("target", &target)]))
+                    },
+                    Outcome::CannotRestart(error) => (
+                        ToastKind::Warning,
+                        language.format(Message::CeterisModelCannotRestart, &[("error", error)]),
+                    ),
+                    Outcome::InputNotClear => (
+                        ToastKind::Warning,
+                        language.text(Message::CeterisModelInputNotClear).to_owned(),
+                    ),
+                    Outcome::ExitTimeout => (
+                        ToastKind::Warning,
+                        language.text(Message::CeterisModelExitTimeout).to_owned(),
+                    ),
+                    Outcome::Exited => return cx.notify(),
+                };
+                toast::toast(window, cx, kind, text);
+                cx.notify();
+            });
+        }));
+    }
+
+    /// Once the agent started by `line` shows its input box on a quiet
+    /// screen, types `text`, and presses Enter when `submit` (full reload
+    /// `continue`; the Fintuner brief is typed only). Nothing is typed when
+    /// the agent stops at a question or does not start.
+    pub(crate) fn type_when_agent_ready(
+        &mut self,
+        line: String,
+        text: String,
+        submit: bool,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let pane = self.pane_id;
+        cx.spawn_in(window, async move |this, cx| {
+            let mut live = LivePane { view: this, cx };
+            let ready = agent_model_switch::wait_for_agent(&mut live, &line).await;
+            log::info!("agent_reload: pane={pane} agent after reopen: {ready:?}");
+            if ready == agent_model_switch::Ready::Ready && live.write(&text) && submit {
+                live.sleep(agent_model_switch::SUBMIT_DELAY_MS).await;
+                live.enter();
+            }
+        })
+        .detach();
+    }
+
+    /// The bracket buttons (top right) and, during a switch, the veil.
+    pub(super) fn ceteris_model_overlay(&self, cx: &mut Context<Self>) -> Vec<AnyElement> {
+        let Some(agent) = self.ceteris_model_agent() else { return Vec::new() };
+        let state = &self.ceteris_prompting.model;
+        if let Some(text) = state.switching.clone() {
+            let theme = cx.theme();
+            let veil = div()
+                .id("ceteris-model-veil")
+                .absolute()
+                .inset_0()
+                .flex()
+                .flex_col()
+                .items_center()
+                .justify_center()
+                .gap_3()
+                .bg(theme.background)
+                .text_color(theme.muted_foreground)
+                // The veil takes the clicks: nothing may reach the agent mid switch.
+                .occlude()
+                .child(Spinner::new().large())
+                .child(div().text_sm().child(text));
+            return vec![veil.into_any_element()];
+        }
+        let options = model_effort::options(agent, cx);
+        let enabled =
+            !matches!(self.agent_activity.status(), AgentStatus::Working | AgentStatus::Blocked);
+        let weak = cx.entity().downgrade();
+        let on_pick: model_effort::OnPick = Rc::new(move |field, value, window, cx| {
+            let _ = weak.update(cx, |view, cx| view.switch_agent_model(field, value, window, cx));
+        });
+        let id = format!("ceteris-tab-model-{}", self.pane_id).into();
+        let buttons =
+            model_effort::pick_buttons(id, agent, &state.pick, &options, enabled, on_pick, cx);
+        vec![div().absolute().top(px(6.0)).right(px(14.0)).child(buttons).into_any_element()]
+    }
+}
+
+fn target_label(agent: ModelAgent, pick: &ModelEffort, cx: &gpui::App) -> String {
+    let language = crate::gpui_shell::config::ui_language(cx);
+    let model = if pick.model.is_empty() {
+        language.text(Message::CeterisModelDefault).to_owned()
+    } else {
+        model_label(agent, &pick.model)
+    };
+    if pick.effort.is_empty() { model } else { format!("{model} · {}", pick.effort) }
+}

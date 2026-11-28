@@ -6,6 +6,7 @@ mod agent_activity;
 mod application_mouse;
 mod broadcast;
 mod ceteris_phase;
+mod ceteris_model;
 mod ceteris_prompting;
 mod ceteris_titles;
 mod completion;

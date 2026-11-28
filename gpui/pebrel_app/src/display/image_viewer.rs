@@ -96,6 +96,24 @@ impl ImageView {
         self.pan != before
     }
 
+    /// Back to the whole picture fitted in the pane (the viewer's fit button).
+    pub fn fit(&mut self) -> bool {
+        let changed = self.zoom != 1.0 || self.pan != (0.0, 0.0);
+        self.zoom = 1.0;
+        self.pan = (0.0, 0.0);
+        self.drag_last = None;
+        changed
+    }
+
+    /// Move a zoomed picture by a wheel delta; a fitted picture does not move.
+    pub fn pan_by(&mut self, delta: (f32, f32), area: (f32, f32, f32, f32)) -> bool {
+        let before = self.pan;
+        self.pan.0 += delta.0;
+        self.pan.1 += delta.1;
+        self.clamp_pan(area);
+        self.pan != before
+    }
+
     pub fn dragging(&self) -> bool {
         self.drag_last.is_some()
     }
@@ -151,7 +169,10 @@ impl ImageView {
     /// that stable baseline so resizing never accumulates rounding drift.
     fn draw_size(&self, area: (f32, f32, f32, f32)) -> (f32, f32) {
         let Some((width, height)) = self.dimensions else { return (area.2, area.3) };
-        let base = area.2.max(1.0) / width.max(1) as f32;
+        // Zoom 1 fits the whole picture in the pane (Ceteris image viewer:
+        // fit on open), so a tall picture is not cut at the bottom.
+        let base =
+            (area.2.max(1.0) / width.max(1) as f32).min(area.3.max(1.0) / height.max(1) as f32);
         (width as f32 * base * self.zoom, height as f32 * base * self.zoom)
     }
 
@@ -251,10 +272,12 @@ mod tests {
 
     #[test]
     fn zoom_keeps_the_pointer_anchor_stable() {
-        // A square image overflows vertically when fitted to this landscape
-        // viewport, so both anchor coordinates can move without edge clamps.
+        // Zoom 1 fits the whole square in this landscape viewport; zoom in
+        // first so it overflows both ways and the anchor moves without edge
+        // clamps.
         let mut image = view((1600, 1600));
         let area = (20.0, 30.0, 800.0, 400.0);
+        assert!(image.zoom_by(6.0, (420.0, 230.0), area));
         let anchor = (320.0, 180.0);
         let before = image.target_rect(area);
         let before_u = (anchor.0 - before.0) / before.2;
@@ -266,6 +289,20 @@ mod tests {
         let after_v = (anchor.1 - after.1) / after.3;
         assert!((before_u - after_u).abs() < 0.001);
         assert!((before_v - after_v).abs() < 0.001);
+    }
+
+    #[test]
+    fn zoom_one_fits_a_tall_picture_and_fit_returns_there() {
+        let mut image = view((900, 1600));
+        let area = (0.0, 0.0, 800.0, 400.0);
+        let fitted = image.target_rect(area);
+        assert!(fitted.3 <= 400.0 + 0.01 && fitted.2 <= 800.0 + 0.01);
+        assert!(!image.pan_by((0.0, 50.0), area), "a fitted picture does not scroll");
+        assert!(image.zoom_by(4.0, (400.0, 200.0), area));
+        assert!(image.pan_by((0.0, 50.0), area));
+        assert!(image.fit());
+        assert_eq!(image.target_rect(area), fitted);
+        assert!(!image.fit());
     }
 
     #[test]

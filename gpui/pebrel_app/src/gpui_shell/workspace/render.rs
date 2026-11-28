@@ -51,6 +51,9 @@ impl Render for NebulaWorkspace {
                 Some(WorkspaceTab::Image { view }) => {
                     Some(gpui::IntoElement::into_any_element(view.clone()))
                 },
+                Some(WorkspaceTab::Pdf { view }) => {
+                    Some(gpui::IntoElement::into_any_element(view.clone()))
+                },
                 Some(WorkspaceTab::Document { view, .. }) => {
                     Some(gpui::IntoElement::into_any_element(view.clone()))
                 },

@@ -2116,7 +2116,9 @@
       "lint_hide": "收起",
       "lint_show": "展开",
       "rename": "重命名",
-      "rename_entry": "重命名 {name}"
+      "rename_entry": "重命名 {name}",
+      "draft_restored": "上次未保存的修改已恢复。保存即可保留，撤销可回到文件内容。",
+      "changed_on_disk": "编辑期间此文件在磁盘上已被修改。保存不会覆盖它；请先复制你的修改，再重新打开文件。"
     },
     "prompts": {
       "title": "提示词",

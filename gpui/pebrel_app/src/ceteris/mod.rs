@@ -16,6 +16,7 @@ pub(crate) mod celebration;
 pub(crate) mod done_notify;
 pub(crate) mod push_voice;
 pub(crate) mod push_voice_client;
+pub(crate) mod tab_state;
 
 /// Stable identity of a Ceteris side panel in the right drawer
 /// (`display::side_panel::PanelView::Ceteris`). Each feature defines one

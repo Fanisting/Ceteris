@@ -24,6 +24,8 @@ pub(super) struct TabMeta {
     pub(super) launch: Option<crate::session::LaunchSession>,
     /// 后台 tab 响过 BEL（旧壳 `has_bell`）。激活即清。
     pub(super) has_bell: bool,
+    /// Ceteris roles: the name the tab had before its first role (`tab_role.rs`).
+    pub(super) role_prior_name: Option<Option<String>>,
 }
 
 /// 两种 tab 布局共用的只读展示数据。状态与动作仍由 `NebulaWorkspace`

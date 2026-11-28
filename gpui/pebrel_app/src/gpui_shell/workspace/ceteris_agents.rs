@@ -104,7 +104,8 @@ impl NebulaWorkspace {
         let resting = super::sidebar::resting_activity(activity, active, false);
         let celebrate = resting == SidebarActivity::Completed
             && !cx.reduce_motion()
-            && crate::gpui_shell::config::ceteris(cx).agent_notices.celebrations;
+            && crate::gpui_shell::config::ceteris(cx)
+                .is_some_and(|ceteris| ceteris.agent_notices.celebrations);
         let mut decor = Vec::new();
         decor.extend(crate::gpui_shell::ceteris::agent_wave::tab_wave(wave, window, cx));
         if celebrate {

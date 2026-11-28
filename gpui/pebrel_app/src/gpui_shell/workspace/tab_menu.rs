@@ -117,7 +117,7 @@ impl NebulaWorkspace {
         let copy_cwd =
             self.tabs[ix].focused_view().map(|view| copy_working_directory_item(view, cx));
         let ceteris_menu = self.ceteris_tab_menu(ix, cx);
-        let coordinator = self.coordinator_menu_item(ix, language, cx);
+        let role = self.role_menu_item(ix, language, window, cx);
         let workspace = cx.entity().downgrade();
         let menu = PopupMenu::build(window, cx, move |mut menu, _window, _cx| {
             menu = ceteris_menu.clone().append(menu, language);
@@ -140,8 +140,8 @@ impl NebulaWorkspace {
             if let Some(copy_cwd) = copy_cwd {
                 menu = menu.item(copy_cwd).separator();
             }
-            if let Some(coordinator) = coordinator {
-                menu = menu.item(coordinator).separator();
+            if let Some(role) = role {
+                menu = menu.item(role).separator();
             }
             Self::tab_popup_menu(
                 menu.external_link_icon(false),

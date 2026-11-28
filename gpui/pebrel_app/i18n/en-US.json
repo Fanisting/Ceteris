@@ -2119,6 +2119,9 @@
     }
   },
   "ceteris_tabs": {
-    "coordinator": "Coordinator"
+    "coordinator": "Coordinator",
+    "worker": "Worker",
+    "fintuner": "Fintuner",
+    "role": "Role"
   }
 }

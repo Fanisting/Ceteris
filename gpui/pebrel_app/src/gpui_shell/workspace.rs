@@ -54,6 +54,7 @@ mod render;
 use keyboard_bindings::{
     STATIC_DEFAULT_COMBOS, custom_workspace_binding, default_workspace_bindings, gpui_binding_combo,
 };
+mod ceteris_viewer;
 mod details_panel;
 mod documents;
 mod export;
@@ -743,6 +744,8 @@ pub struct NebulaWorkspace {
     /// 文件树右键：画在 workspace 根上，不进抽屉子孙树。见 `file_tree.rs`。
     file_tree_menu: Option<file_tree::FileTreeContextMenu>,
     file_tree_path: Option<file_tree::PathEditor>,
+    /// Ceteris additions to the file tree (new file row). See `file_tree/ceteris.rs`.
+    ceteris_tree: file_tree::CeterisTreeState,
     /// 抽屉在 SSH pane 上的远端形态。与 `side_panel` 并存而不是替换它：
     /// 用户在远端 tab 和本地 tab 之间来回切时，两边的浏览位置都该留着。
     remote_browser: remote_files::RemoteBrowser,
@@ -991,6 +994,7 @@ impl NebulaWorkspace {
             file_tree_scroll: gpui::UniformListScrollHandle::new(),
             file_tree_menu: None,
             file_tree_path: None,
+            ceteris_tree: Default::default(),
             remote_browser: remote_files::RemoteBrowser::default(),
             remote_files_scroll: gpui::UniformListScrollHandle::new(),
             tab_menu: None,
@@ -1359,6 +1363,7 @@ impl NebulaWorkspace {
         };
         if !matches!(outcome, RemoveOutcome::NotFound) {
             self.runtime_hub.record_pane_closed(self.runtime_window_id, pane_id);
+            crate::gpui_shell::ceteris::viewer::close(pane_id, cx);
         }
         match outcome {
             RemoveOutcome::NotFound => {},
@@ -1508,6 +1513,7 @@ impl NebulaWorkspace {
             let mut bounds = self.pane_bounds.borrow_mut();
             for pane in panes {
                 self.runtime_hub.record_pane_closed(self.runtime_window_id, pane.id);
+                crate::gpui_shell::ceteris::viewer::close(pane.id, cx);
                 pane.view.read(cx).shutdown();
                 self.remote_browser.forget(pane.id);
                 bounds.remove(&pane.id);
@@ -2068,7 +2074,8 @@ impl NebulaWorkspace {
                 .iter()
                 .position(|id| *id == pane.id)
                 .map_or(1, |at| at + 1);
-            return self.render_terminal_pane(
+            let pane_id = pane.id;
+            let terminal = self.render_terminal_pane(
                 tab_ix,
                 pane,
                 ordinal,
@@ -2077,6 +2084,12 @@ impl NebulaWorkspace {
                 *zoomed,
                 *broadcast,
                 pane_header::HeaderCorners { top_left: true, top_right: true },
+                cx,
+            );
+            return ceteris_viewer::place(
+                pane_id,
+                crate::ceteris::file_viewer::Placement::Half,
+                terminal,
                 cx,
             );
         }
@@ -2126,7 +2139,7 @@ impl NebulaWorkspace {
                     return div().into_any_element();
                 };
                 let ordinal = order.iter().position(|other| other == id).map_or(1, |at| at + 1);
-                self.render_terminal_pane(
+                let terminal = self.render_terminal_pane(
                     tab_ix,
                     pane,
                     ordinal,
@@ -2135,6 +2148,12 @@ impl NebulaWorkspace {
                     false,
                     broadcast,
                     corners,
+                    cx,
+                );
+                ceteris_viewer::place(
+                    *id,
+                    crate::ceteris::file_viewer::Placement::Card,
+                    terminal,
                     cx,
                 )
             },

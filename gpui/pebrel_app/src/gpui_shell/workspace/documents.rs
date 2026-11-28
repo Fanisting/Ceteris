@@ -158,13 +158,17 @@ impl NebulaWorkspace {
 
     /// 调试/验收后门：`CETERIS_GPUI_OPEN_DOC=路径` 时启动即打开该文档，
     /// 与文件树双击同一条路由（公式渲染等文档 UI 的免点击验收）。
+    /// Several paths separated like `PATH` open in order (Ceteris: they join
+    /// the viewer's pills).
     pub fn open_document_at_startup(
         &mut self,
         path: std::path::PathBuf,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        self.open_document_path(path, window, cx);
+        for path in std::env::split_paths(&path) {
+            self.open_document_path(path, window, cx);
+        }
     }
 
     /// 文件路由（旧壳 `input/chrome.rs` 双击合同）：图片 → 图片 tab；
@@ -177,6 +181,9 @@ impl NebulaWorkspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        if self.ceteris_open_beside(&path, window, cx) {
+            return;
+        }
         let is_markdown =
             path.extension().and_then(|extension| extension.to_str()).is_some_and(|extension| {
                 matches!(extension.to_ascii_lowercase().as_str(), "md" | "markdown")

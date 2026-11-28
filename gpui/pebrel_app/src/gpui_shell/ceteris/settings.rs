@@ -25,6 +25,8 @@ static ROWS: &[RowsFn] = &[
     super::agent_titles::rows,
     super::name_commands::rows,
     super::update_notice::rows,
+    super::agent_updates::rows,
+    super::profile::rows,
 ];
 
 /// The page is only listed when at least one feature has rows.
@@ -63,6 +65,12 @@ pub(crate) fn setting_override(
         },
         UpdateSettings::CHECK_CETERIS_KEY => {
             flag(now.updates.check_ceteris, base.updates.check_ceteris)
+        },
+        UpdateSettings::CHECK_AGENTS_KEY => {
+            flag(now.updates.check_agents, base.updates.check_agents)
+        },
+        UpdateSettings::AUTO_UPDATE_AGENTS_KEY => {
+            flag(now.updates.auto_update_agents, base.updates.auto_update_agents)
         },
         _ => None,
     }

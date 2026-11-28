@@ -81,6 +81,10 @@ impl Backend for Fake {
         self.files.iter().any(|file| file == path)
     }
 
+    fn shows_beside(&self, path: &Path) -> bool {
+        self.file_kind(path).is_some_and(|kind| kind != "pdf")
+    }
+
     fn add_prompt(&self, text: &str, name: Option<&str>) -> Result<Added, String> {
         if text.is_empty() {
             return Err("The prompt text is empty.".into());
@@ -468,21 +472,43 @@ fn an_exited_caller_is_refused() {
 }
 
 #[test]
-fn open_file_resolves_dedupes_opens_every_file_and_focuses_the_first() {
+fn open_file_resolves_dedupes_shows_beside_the_pane_and_tabs_pdfs() {
     let mut fake = folder(2800).on_run(|method, params, _| match method {
         "tab.open" => Ok(json!({"action": {"window_id": 1, "tab_id": params["path"].clone()}})),
         _ => Ok(json!({})),
     });
-    fake.files = vec![root().join("a.md"), root().join("out").join("b.pdf")];
-    let opened =
-        call(&fake, "open_file", 2801, json!({"paths": ["a.md", "./a.md", "out/../out/b.pdf"]}))
-            .unwrap();
+    fake.files = vec![root().join("a.md"), root().join("c.py"), root().join("out").join("b.pdf")];
+    let opened = call(
+        &fake,
+        "open_file",
+        2801,
+        json!({"paths": ["a.md", "./a.md", "out/../out/b.pdf", "c.py"]}),
+    )
+    .unwrap();
     assert_eq!(opened["path"], json!(root().join("a.md")));
     assert_eq!(opened["kind"], "markdown");
     assert_eq!(opened["tab"]["id"], "2801");
-    assert_eq!(opened["files"].as_array().unwrap().len(), 2);
+    assert_eq!(opened["files"].as_array().unwrap().len(), 3);
+    let opens = fake.params_of("tab.open");
+    assert_eq!(opens.len(), 2);
+    assert_eq!(opens[0]["beside_pane"], 2801);
+    assert_eq!(opens[0]["path"], json!(root().join("a.md")));
+    assert_eq!(opens[0]["also"], json!([root().join("c.py")]));
+    assert_eq!(opens[1]["path"], json!(root().join("out").join("b.pdf")));
+    assert!(opens[1].get("beside_pane").is_none());
+    assert!(fake.params_of("tab.focus").is_empty());
+}
+
+#[test]
+fn open_file_with_only_pdfs_focuses_the_first_tab() {
+    let mut fake = folder(2850).on_run(|method, params, _| match method {
+        "tab.open" => Ok(json!({"action": {"window_id": 1, "tab_id": params["path"].clone()}})),
+        _ => Ok(json!({})),
+    });
+    fake.files = vec![root().join("a.pdf"), root().join("b.pdf")];
+    call(&fake, "open_file", 2851, json!({"paths": ["a.pdf", "b.pdf"]})).unwrap();
     assert_eq!(fake.params_of("tab.open").len(), 2);
-    assert_eq!(fake.params_of("tab.focus")[0]["tab_id"], json!(root().join("a.md")));
+    assert_eq!(fake.params_of("tab.focus")[0]["tab_id"], json!(root().join("a.pdf")));
 }
 
 #[test]

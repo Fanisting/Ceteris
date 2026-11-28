@@ -2095,7 +2095,9 @@
       "add_placeholder": "New prompt",
       "add": "Save prompt",
       "delete": "Delete prompt",
-      "no_terminal": "Select a terminal tab first."
+      "no_terminal": "Select a terminal tab first.",
+      "edit": "Edit prompt",
+      "save": "Save"
     },
     "update": {
       "available": "Ceteris {version} is available. Download it from {url}",
@@ -2138,11 +2140,77 @@
       "cost_reset": "Reset total",
       "cost_error": "Could not read the cost total: {error}",
       "habits_title": "Messages you often send",
-      "habits_none": "None yet. Messages you send three or more times appear here and are offered to the model."
+      "habits_none": "None yet. Messages you send three or more times appear here and are offered to the model.",
+      "openrouter_label": "OpenRouter",
+      "openrouter_description": "Signs in to OpenRouter in your browser and saves the key in Windows Credential Manager. The key is only sent to OpenRouter.",
+      "openrouter_connect": "Connect OpenRouter",
+      "openrouter_done": "OpenRouter is connected and used for next prompt suggestions."
     },
     "settings": {
       "title": "Ceteris",
       "search_terms": "Ceteris features settings"
+    },
+    "model": {
+      "default": "Default",
+      "follow": "Agent setting ({value})",
+      "busy": "The agent is busy. Switch the model when it is done.",
+      "switching": "Switching to {target}",
+      "switched": "Switched to {target}; the conversation continues.",
+      "switched_new": "Switched to {target}; no conversation id was found, so a new conversation started.",
+      "cannot_restart": "This tab cannot be restarted with a new model: {error}",
+      "input_not_clear": "The input box could not be cleared, so nothing was sent. Clear it and try again.",
+      "exit_timeout": "The agent did not exit within 20 seconds, so nothing was typed. Check the tab."
+    },
+    "skills": {
+      "title": "Skills",
+      "project": "Project",
+      "personal": "Personal",
+      "plugin": "Plugin",
+      "built_in": "Built in",
+      "no_agent": "Select a Claude Code or Codex tab to see its skills.",
+      "loading": "Reading skills…",
+      "none": "This agent has no skills here."
+    },
+    "agent_update": {
+      "available": "{agent} {to} is available (installed: {from}).",
+      "update": "Update",
+      "skip": "Skip this version",
+      "full_reload": "Full reload",
+      "scheduled": "{agent} updates to {to} in 30 seconds, once its tabs are closed. Turn off automatic updates in Settings to stop it.",
+      "no_command": "Ceteris does not know how {agent} was installed, so it cannot update it. Update it the way you installed it.",
+      "busy": "Another agent update is running. Try again when it is done.",
+      "done": "{agent} is updated.",
+      "failed": "The {agent} update failed. Its terminal tab stays open with the output.",
+      "rows_title": "Agent updates",
+      "check_label": "Check agents for new versions",
+      "check_description": "Checks the installed agent CLIs 30 seconds after start and every 6 hours, and shows a notice when one is outdated.",
+      "auto_label": "Update agents automatically",
+      "auto_description": "After a 30 second notice, runs the update in a terminal tab. Waits until the agent has no open tabs, since Windows locks a running program.",
+      "check_now_label": "Check agents now",
+      "check_now_description": "Reads the installed versions and asks npm or PyPI for the newest ones.",
+      "check_now": "Check now"
+    },
+    "agent_reload": {
+      "ask": "Full reload closes the {tabs} {agent} tabs, updates {agent} and reopens them in their folders with their conversations.",
+      "fresh": "This agent has no resume flag, so its tabs reopen with a new conversation.",
+      "update_only": "Update only",
+      "done": "{agent} {version} is ready; {tabs} tabs reopened."
+    },
+    "profile": {
+      "main_agent_title": "Which agent do you use most?",
+      "main_agent_hint": "It goes first in quick launch and is used by the guides. You can change it later.",
+      "continue": "Continue",
+      "later": "Later",
+      "skip": "Skip",
+      "name_title": "Hi! What should I call you?",
+      "rows_title": "You",
+      "name_label": "Your name",
+      "name_description": "Shown at the end of notices. Never sent to agents or terminals.",
+      "fintuner_label": "Fintuner",
+      "fintuner_description": "Opens your main agent in this folder as a Fintuner and types its brief. Nothing is sent until you press Enter.",
+      "fintuner_button": "Set it up for me",
+      "fintuner_name": "Fintuner",
+      "fintuner_brief": "You are this project's Fintuner. Read the recent agent chat history for this folder (Claude Code keeps it under ~/.claude/projects, Codex under ~/.codex/sessions, other agents in their own history folder) and look for three things: where time or tokens went to waste; which steps could be merged or handed to the Coordinator; and which questions keep coming back to me and could become rules. Give me a list of improvements ranked by payoff, each saying exactly what to change."
     }
   },
   "ceteris_tabs": {

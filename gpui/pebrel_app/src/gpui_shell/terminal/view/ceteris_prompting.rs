@@ -42,6 +42,8 @@ pub(crate) struct State {
     /// Screen when the current turn started, for the title model.
     pub(super) prompt_screen: Option<String>,
     pub(super) title_task: Option<Task<()>>,
+    /// Model and effort of the pane (`ceteris_model.rs`).
+    pub(super) model: super::ceteris_model::PaneModel,
 }
 
 impl TerminalView {
@@ -174,7 +176,14 @@ impl TerminalView {
 
     /// The chip floating over the terminal (bottom right). Floating, not in
     /// layout: taking space would resize the PTY and make the agent redraw.
-    pub(super) fn ceteris_overlay(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
+    pub(super) fn ceteris_overlay(&self, cx: &mut Context<Self>) -> Vec<AnyElement> {
+        // The model veil goes last so it covers the chip during a switch.
+        let mut out: Vec<AnyElement> = self.next_prompt_chip(cx).into_iter().collect();
+        out.extend(self.ceteris_model_overlay(cx));
+        out
+    }
+
+    fn next_prompt_chip(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
         let text = self.ceteris_prompting.suggestion.clone()?;
         let language = crate::gpui_shell::config::ui_language(cx);
         let theme = cx.theme();

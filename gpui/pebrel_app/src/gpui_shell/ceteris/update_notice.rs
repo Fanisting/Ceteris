@@ -46,6 +46,11 @@ fn notify_windows(release: &update_check::Release, cx: &mut App) {
 
 /// Starts the check loop once per process. Safe to call from every window.
 pub(crate) fn start(cx: &mut App) {
+    // Agent CLI checks share this once per process start point.
+    super::agent_updates::start(cx);
+    if !cx.has_global::<Started>() {
+        super::profile::start(cx);
+    }
     if cx.has_global::<Started>() {
         return;
     }

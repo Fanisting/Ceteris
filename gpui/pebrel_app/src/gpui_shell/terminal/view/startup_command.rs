@@ -378,6 +378,7 @@ impl TerminalView {
         let submission = self
             .prediction_startup_command(&pending.text, cx)
             .unwrap_or_else(|| pending.text.clone());
+        let submission = self.ceteris_launch_line(submission, cx);
         if let Err(error) = self.runtime_prompt(submission, true, cx) {
             log::warn!("Could not submit startup command: {error:?}");
             self.pending_shell_command = Some(pending);

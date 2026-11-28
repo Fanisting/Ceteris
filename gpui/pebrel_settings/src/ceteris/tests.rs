@@ -23,6 +23,7 @@ fn every_reset_key_has_a_value_kind_and_profile_answers_survive_reset() {
         NameCommandSettings::KEYS,
         UpdateSettings::KEYS,
         &sidebar::RESET_KEYS,
+        agent_notices::KEYS,
     ]
     .concat();
     assert_eq!(all, RESET_KEYS);

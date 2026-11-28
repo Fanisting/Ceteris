@@ -2175,6 +2175,30 @@
       "openrouter_connect": "Connect OpenRouter",
       "openrouter_done": "OpenRouter is connected and used for next prompt suggestions."
     },
+    "notices": {
+      "done_body": "{agent} finished in {folder}",
+      "settings_notify_label": "Notify when a belled tab finishes",
+      "settings_notify_description": "Show a system notification when an agent in a tab with its bell on finishes and you are in another window.",
+      "settings_all_agents_label": "System notifications for every agent tab",
+      "settings_all_agents_description": "Also notify every finished turn and every question of any agent tab, bell or not. Off keeps notifications to belled tabs.",
+      "settings_celebrations_label": "Celebrate finished turns",
+      "settings_celebrations_description": "A small burst on the done dot when an agent finishes in a tab you are not watching. Off with reduced motion.",
+      "bell_menu": "Notify when done",
+      "go_to_tab": "Go to tab",
+      "choice_waiting": "{tab} is waiting for your decision",
+      "show_last_answer": "Show last answer",
+      "settings_voice_label": "AI-written notifications",
+      "settings_voice_description": "A model writes each done notification in the voice you pick, using the OpenRouter key from Settings, AI. Without a key, or when it fails, the plain text is sent.",
+      "settings_include_answer_label": "Share the end of the answer",
+      "settings_include_answer_description": "Send the last 600 characters of the agent's screen with the names, so the notification can say what happened. Off sends names only.",
+      "settings_voice_pick_label": "Voice",
+      "settings_voice_pick_description": "A Mascot, B Last bite, C Cat, D Quest, E Sticker book.",
+      "voice_mascot": "Mascot",
+      "voice_nudge": "Last bite",
+      "voice_cat": "Cat",
+      "voice_quest": "Quest",
+      "voice_stickers": "Sticker book"
+    },
     "settings": {
       "title": "Ceteris",
       "search_terms": "Ceteris features settings"
@@ -2299,11 +2323,13 @@
       "fintuner_label": "Fintuner",
       "fintuner_description": "Opens your main agent in this folder as a Fintuner and types its brief. Nothing is sent until you press Enter.",
       "fintuner_button": "Set it up for me",
-      "fintuner_name": "Fintuner",
       "fintuner_brief": "You are this project's Fintuner. Read the recent agent chat history for this folder (Claude Code keeps it under ~/.claude/projects, Codex under ~/.codex/sessions, other agents in their own history folder) and look for three things: where time or tokens went to waste; which steps could be merged or handed to the Coordinator; and which questions keep coming back to me and could become rules. Give me a list of improvements ranked by payoff, each saying exactly what to change."
     }
   },
   "ceteris_tabs": {
-    "coordinator": "Coordinator"
+    "coordinator": "Coordinator",
+    "worker": "Worker",
+    "fintuner": "Fintuner",
+    "role": "Role"
   }
 }

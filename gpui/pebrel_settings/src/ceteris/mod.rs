@@ -8,6 +8,7 @@
 //! Do not put Pebrel settings here, and do not read Pebrel or Nebula key
 //! aliases: every key is new, so there is nothing to migrate.
 
+pub mod agent_notices;
 pub mod sidebar;
 
 use crate::{RawSettings, UiValueKind};
@@ -34,6 +35,7 @@ pub struct CeterisSettings {
     pub name_commands: NameCommandSettings,
     pub profile: ProfileSettings,
     pub updates: UpdateSettings,
+    pub agent_notices: agent_notices::AgentNoticeSettings,
 }
 
 impl CeterisSettings {
@@ -47,6 +49,7 @@ impl CeterisSettings {
             name_commands: NameCommandSettings::from_raw(raw),
             profile: ProfileSettings::from_raw(raw),
             updates: UpdateSettings::from_raw(raw),
+            agent_notices: agent_notices::AgentNoticeSettings::from_raw(raw),
         }
     }
 }
@@ -67,6 +70,14 @@ pub(crate) const RESET_KEYS: &[&str] = &[
     sidebar::RESET_KEYS[0],
     sidebar::RESET_KEYS[1],
     sidebar::RESET_KEYS[2],
+    agent_notices::NOTIFY_ENABLED,
+    agent_notices::NOTIFY_ALL_AGENTS,
+    agent_notices::VOICE_ENABLED,
+    agent_notices::VOICE,
+    agent_notices::VOICE_MODEL,
+    agent_notices::VOICE_INCLUDE_ANSWER,
+    agent_notices::CELEBRATIONS,
+    agent_notices::PEBBLE,
 ];
 
 /// Value kinds that Luau `ui` defaults accept for Ceteris keys. Add one match
@@ -78,6 +89,7 @@ pub(crate) fn ui_value_kind(key: &str) -> Option<UiValueKind> {
         .or_else(|| ProfileSettings::kind(key))
         .or_else(|| UpdateSettings::kind(key))
         .or_else(|| sidebar::ui_value_kind(key))
+        .or_else(|| agent_notices::AgentNoticeSettings::ui_value_kind(key))
 }
 
 #[cfg(test)]

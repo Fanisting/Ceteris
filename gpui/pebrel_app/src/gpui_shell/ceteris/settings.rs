@@ -27,6 +27,7 @@ static ROWS: &[RowsFn] = &[
     super::update_notice::rows,
     super::agent_updates::rows,
     super::profile::rows,
+    super::agent_notices_settings::rows,
 ];
 
 /// The page is only listed when at least one feature has rows.
@@ -72,7 +73,7 @@ pub(crate) fn setting_override(
         UpdateSettings::AUTO_UPDATE_AGENTS_KEY => {
             flag(now.updates.auto_update_agents, base.updates.auto_update_agents)
         },
-        _ => None,
+        _ => super::agent_notices_settings::setting_override(key, current, defaults),
     }
 }
 

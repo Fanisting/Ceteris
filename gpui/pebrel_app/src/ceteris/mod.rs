@@ -10,10 +10,17 @@
 //! Do not edit Pebrel modules from here to add behaviour; hook into the
 //! registries in `gpui_shell/ceteris/` instead.
 
+pub(crate) mod agent_phase;
+pub(crate) mod agent_wave;
+pub(crate) mod celebration;
+pub(crate) mod done_notify;
 pub(crate) mod folder_tags;
 pub(crate) mod folders;
+pub(crate) mod push_voice;
+pub(crate) mod push_voice_client;
 pub(crate) mod recent_sessions;
 pub(crate) mod tab_folders;
+pub(crate) mod tab_state;
 pub(crate) mod template_usage;
 pub(crate) mod templates;
 

@@ -163,6 +163,10 @@ fn parse_envelope_with_transport(bytes: &[u8], local_transport: bool) -> Option<
             Some("Stop") => (AiHookKind::TurnDone, None),
             Some("StopFailure") => (AiHookKind::TurnDone, context_string(&payload, &["error"])),
             Some("SessionEnd") => (AiHookKind::SessionEnd, None),
+            // Ceteris (ADR-063): an MCP elicitation waits for the user like a question;
+            // its result only ends that wait, the turn goes on.
+            Some("Elicitation") => (AiHookKind::NeedsAttention, attention_message(&payload)),
+            Some("ElicitationResult") => (AiHookKind::ToolComplete, None),
             // `Notification` 覆盖「权限询问」和「idle 提醒」两类，将来也可能
             // 用来传别的东西。缺少明确的可操作类型就不能作为等待信号。
             Some("Notification") if !attention_is_actionable(&payload) => return None,

@@ -269,8 +269,10 @@ pub(crate) fn set_up_fintuner(cx: &mut App) {
                 match opened {
                     Ok(view) => {
                         let pane_id = view.read(cx).pane_id;
-                        let name = language.text(Message::CeterisProfileFintunerName).to_owned();
-                        workspace.update(cx, |w, cx| w.ceteris_name_pane_tab(pane_id, name, cx));
+                        // The role names the tab "Fintuner" and lets its agent use the tab tools.
+                        workspace.update(cx, |w, cx| {
+                            w.set_pane_tab_role(pane_id, crate::tab_control::Role::Fintuner, cx)
+                        });
                         let brief = fintuner_brief(language).to_owned();
                         view.update(cx, |view, cx| {
                             view.type_when_agent_ready(command.to_owned(), brief, false, window, cx)

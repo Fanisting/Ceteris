@@ -24,6 +24,8 @@ pub(super) struct TabMeta {
     pub(super) launch: Option<crate::session::LaunchSession>,
     /// 后台 tab 响过 BEL（旧壳 `has_bell`）。激活即清。
     pub(super) has_bell: bool,
+    /// Ceteris roles: the name the tab had before its first role (`tab_role.rs`).
+    pub(super) role_prior_name: Option<Option<String>>,
 }
 
 /// 两种 tab 布局共用的只读展示数据。状态与动作仍由 `NebulaWorkspace`
@@ -103,6 +105,7 @@ impl NebulaWorkspace {
         // 事件 vs 状态的唯一裁定处（侧栏与顶栏共用这份 presentation），规则与
         // 理由见 [`sidebar::resting_activity`]。
         let activity = sidebar::resting_activity(activity, active, self.meta(ix).has_bell);
+        let activity = self.ceteris_resting_activity(ix, activity, cx);
         let brand_logo = program.as_deref().and_then(crate::display::ai_logo_for_program);
         let logo_image =
             brand_logo.and_then(|logo| self.sidebar_logo_images.get(&(logo, dark)).cloned());

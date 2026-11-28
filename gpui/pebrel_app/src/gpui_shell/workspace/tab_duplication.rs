@@ -224,6 +224,8 @@ impl NebulaWorkspace {
             launch: meta.launch,
             active_pane: tree.leaves().iter().position(|id| id == focused).unwrap_or(0),
             layout: Some(layout),
+            // A duplicate starts as a plain tab: roles and bells belong to the original.
+            ceteris: None,
         };
         if self.settings_open {
             self.leave_settings(window, cx);

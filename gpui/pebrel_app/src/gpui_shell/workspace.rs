@@ -46,6 +46,7 @@ use gpui_component::notification::Notification;
 use pebrel_split::{DIVIDER_GAP, HIT_SLOP, RemoveOutcome, SplitDirection, SplitNav, SplitTree};
 
 mod agents;
+mod ceteris_agents;
 mod closing;
 mod command_manager;
 mod keyboard_bindings;

@@ -1391,7 +1391,10 @@ mod tests {
             "* Ideating… (2m · 123 tokens)\n────────\n❯\n────────\n版本 2.1.301\n上下文 25%\n状态 运行中\n/project",
             "* Ideating… (1m 20s · 2.3k tokens)\n\n❯ \n\n状态 运行中\n模型 Claude Sonnet\n目录 /project\n上下文 12%",
         ] {
-            assert!(detect("claude", screen).is_none(), "custom footer must not invent idle");
+            // Ceteris: the spinner line ("* Ideating…") is working evidence of its own
+            // (`spinner_ellipsis_working`), so these frames read Working, never idle.
+            let detection = detect("claude", screen).expect("the spinner line is claimed");
+            assert_eq!(detection.status, AgentStatus::Working, "custom footer must not invent idle");
         }
     }
 

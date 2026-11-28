@@ -57,6 +57,8 @@ pub(crate) struct AgentActivity {
     last_remote_sequence: Option<u64>,
     /// Reject title snapshots captured before a newer submission or Hook.
     last_activity_at: Option<std::time::Instant>,
+    /// Ceteris: screen corrections a hook-owned Claude Code turn needs.
+    hook_screen: hook_screen::HookScreenCheck,
 }
 
 impl Default for AgentActivity {
@@ -80,6 +82,7 @@ impl Default for AgentActivity {
             turn_id: None,
             last_remote_sequence: None,
             last_activity_at: None,
+            hook_screen: Default::default(),
         }
     }
 }
@@ -527,6 +530,8 @@ pub(crate) fn screen_notification(
         _ => None,
     }
 }
+
+mod hook_screen;
 
 #[cfg(test)]
 mod tests;

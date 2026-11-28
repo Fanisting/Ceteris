@@ -1,0 +1,761 @@
+//! Rows of the FOLDERS section: folder rows (list), pebbles (blocks), the
+//! tab rows under an open folder, and the dashed quick launch ghost row.
+//! Row height, radius, colours and status glyphs match Pebrel's TABS rows.
+//!
+//! Do not mutate folder data here except through `folder_store` and the
+//! workspace bridge; do not add shortcuts (mouse first).
+
+use std::sync::Arc;
+
+use gpui::prelude::FluentBuilder as _;
+use gpui::{
+    AnyElement, AppContext as _, Context, FontWeight, InteractiveElement as _, IntoElement,
+    MouseButton, MouseDownEvent, ParentElement as _, Render, RenderImage, SharedString,
+    StatefulInteractiveElement as _, Styled as _, Window, div, img, px,
+};
+use gpui_component::{ActiveTheme as _, Icon, IconName, Sizable as _, h_flex, v_flex};
+
+use super::super::folder_store;
+use super::super::status_filter::{StatusFilter, status_of};
+use super::render::Frame;
+use super::{EditTarget, VisibleFolder, launch_template, menus, open_new_tab_page};
+use crate::ceteris::folder_tags;
+use crate::gpui_shell::workspace::{CeterisTab, NebulaWorkspace};
+use crate::i18n::Message;
+
+const STATUS_DOTS_MAX: usize = 5;
+
+/// A row another feature draws under the selected folder's tabs, above the
+/// ghost row; for example the model-effort feature's per folder agent
+/// defaults row (`CC [Opus] [high]`). Append one entry per feature.
+pub(crate) type FolderExtraFn =
+    fn(&NebulaWorkspace, &str, &mut Context<NebulaWorkspace>) -> Option<AnyElement>;
+
+static FOLDER_EXTRAS: &[FolderExtraFn] = &[model_effort_row];
+
+/// The model-effort feature's folder row (`CC [Opus] [high]`) for the Claude
+/// Code and Codex agents that have tabs in this folder in this window.
+fn model_effort_row(
+    workspace: &NebulaWorkspace,
+    folder: &str,
+    cx: &mut Context<NebulaWorkspace>,
+) -> Option<AnyElement> {
+    let tabs: Vec<usize> = workspace
+        .ceteris_terminal_keys()
+        .into_iter()
+        .filter(|(_, key)| crate::ceteris::tab_folders::folder(*key).as_deref() == Some(folder))
+        .map(|(ix, _)| ix)
+        .collect();
+    let mut agents = Vec::new();
+    for (ix, view) in workspace.ceteris_terminal_views() {
+        if !tabs.contains(&ix) {
+            continue;
+        }
+        if let Some(agent) = view.read(cx).ceteris_model_agent()
+            && !agents.contains(&agent)
+        {
+            agents.push(agent);
+        }
+    }
+    if agents.is_empty() {
+        return None;
+    }
+    agents.sort_by_key(|agent| *agent != crate::ceteris::agent_model::ModelAgent::Claude);
+    Some(crate::gpui_shell::ceteris::model_effort::folder_row(folder, &agents, cx))
+}
+const TAB_INDENT: f32 = 26.0;
+
+/// Drag payload of a folder row, for reordering the list.
+#[derive(Clone)]
+pub(crate) struct FolderDrag {
+    pub id: String,
+    pub name: SharedString,
+}
+
+struct FolderDragPreview(SharedString);
+
+impl Render for FolderDragPreview {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        div()
+            .px_3()
+            .py_1()
+            .rounded(px(crate::display::UI_CORNER_RADIUS_LOGICAL))
+            .bg(cx.theme().popover)
+            .text_color(cx.theme().popover_foreground)
+            .shadow_md()
+            .child(self.0.clone())
+    }
+}
+
+fn tooltip(text: impl Into<SharedString>) -> impl Fn(&mut Window, &mut gpui::App) -> gpui::AnyView {
+    let text = text.into();
+    move |window, cx| gpui_component::tooltip::Tooltip::new(text.clone()).build(window, cx)
+}
+
+pub(super) fn list(
+    workspace: &NebulaWorkspace,
+    frame: &Frame,
+    shown: &[VisibleFolder],
+    window: &mut Window,
+    cx: &mut Context<NebulaWorkspace>,
+) -> AnyElement {
+    let mut rows: Vec<AnyElement> = Vec::new();
+    let status_on = workspace.ceteris_sidebar().status_filter.is_some();
+    for (position, folder) in shown.iter().enumerate() {
+        let expanded =
+            folder.forced_open || workspace.ceteris_sidebar().expanded.contains(&folder.id);
+        rows.push(folder_row(workspace, frame, folder, position, expanded, cx));
+        if expanded {
+            for key in &folder.tabs {
+                if let Some(tab) = frame.tabs.iter().find(|t| t.key == *key) {
+                    rows.push(tab_row(workspace, frame, tab, TAB_INDENT, window, cx));
+                }
+            }
+            if !status_on && frame.selected.as_ref() == Some(&folder.id) {
+                for extra in FOLDER_EXTRAS {
+                    rows.extend(extra(workspace, &folder.id, cx));
+                }
+                rows.push(ghost_row(workspace, frame, &folder.id, cx));
+            }
+        }
+    }
+    if shown.is_empty() && status_on {
+        rows.push(
+            div()
+                .px_3()
+                .py_1()
+                .text_size(px(12.0))
+                .text_color(cx.theme().muted_foreground)
+                .child(frame.language.text(Message::CeterisSidebarNoMatch))
+                .into_any_element(),
+        );
+    }
+    v_flex()
+        .id("ceteris-folder-list")
+        .w_full()
+        .min_h_0()
+        .overflow_y_scroll()
+        .gap(px(frame.metrics.row_gap))
+        .children(rows)
+        .into_any_element()
+}
+
+fn status_color(status: Option<StatusFilter>, cx: &Context<NebulaWorkspace>) -> gpui::Hsla {
+    match status {
+        Some(StatusFilter::Running) => cx.theme().success,
+        Some(StatusFilter::NeedsYou) => cx.theme().warning,
+        None => cx.theme().muted_foreground.opacity(0.45),
+    }
+}
+
+/// One dot per tab of the folder in this window, up to five, then +N.
+fn status_dots(frame: &Frame, folder: &str, cx: &Context<NebulaWorkspace>) -> Option<AnyElement> {
+    let tabs: Vec<&CeterisTab> =
+        frame.tabs.iter().filter(|t| t.folder.as_deref() == Some(folder)).collect();
+    if tabs.is_empty() {
+        return None;
+    }
+    let extra = tabs.len().saturating_sub(STATUS_DOTS_MAX);
+    Some(
+        h_flex()
+            .gap(px(3.0))
+            .flex_shrink_0()
+            .items_center()
+            .children(tabs.iter().take(STATUS_DOTS_MAX).map(|tab| {
+                div()
+                    .size(px(5.0))
+                    .rounded_full()
+                    .bg(status_color(status_of(tab.activity, tab.active), cx))
+            }))
+            .when(extra > 0, |dots| {
+                dots.child(
+                    div()
+                        .text_size(px(10.0))
+                        .text_color(cx.theme().muted_foreground)
+                        .child(format!("+{extra}")),
+                )
+            })
+            .into_any_element(),
+    )
+}
+
+fn tag_dots(tags: &[String], colors: &folder_tags::TagColors) -> AnyElement {
+    h_flex()
+        .gap(px(2.0))
+        .flex_shrink_0()
+        .children(tags.iter().take(4).map(|tag| {
+            div()
+                .size(px(6.0))
+                .rounded_full()
+                .bg(gpui::rgb(folder_tags::tag_color_rgb(tag, colors)))
+        }))
+        .into_any_element()
+}
+
+/// Click on a folder: show its last used tab here, or its new tab page.
+pub(super) fn select_folder(
+    workspace: &mut NebulaWorkspace,
+    folder: &str,
+    window: &mut Window,
+    cx: &mut Context<NebulaWorkspace>,
+) {
+    workspace.ceteris_sidebar_mut().expanded.insert(folder.to_owned());
+    let tabs = workspace.ceteris_tabs(cx);
+    let in_folder: Vec<&CeterisTab> =
+        tabs.iter().filter(|t| t.folder.as_deref() == Some(folder)).collect();
+    let current = workspace.ceteris_active_key();
+    let recent = workspace.ceteris_sidebar().recent.clone();
+    let target = recent
+        .back_target(None, |key| in_folder.iter().any(|t| t.key == key))
+        .or_else(|| in_folder.first().map(|t| t.key));
+    match target.and_then(|key| in_folder.iter().find(|t| t.key == key)) {
+        Some(tab)
+            if Some(tab.key) != current || workspace.ceteris_sidebar().launch_page.is_some() =>
+        {
+            let ix = tab.ix;
+            workspace.ceteris_activate_tab(ix, window, cx);
+        },
+        Some(_) => {},
+        None => open_new_tab_page(workspace, folder.to_owned(), cx),
+    }
+    cx.notify();
+}
+
+/// Double click: launch the folder's template, else the default template.
+pub(super) fn launch_default(
+    workspace: &mut NebulaWorkspace,
+    folder: &str,
+    window: &mut Window,
+    cx: &mut Context<NebulaWorkspace>,
+) {
+    let store = folder_store::get(cx);
+    let template = store
+        .folders
+        .get(folder)
+        .and_then(|b| b.default_template_id.clone())
+        .unwrap_or_else(|| store.templates.default_template_id.clone());
+    launch_template(workspace, &folder.to_owned(), &template, window, cx);
+}
+
+fn folder_row(
+    workspace: &NebulaWorkspace,
+    frame: &Frame,
+    folder: &VisibleFolder,
+    position: usize,
+    expanded: bool,
+    cx: &mut Context<NebulaWorkspace>,
+) -> AnyElement {
+    let store = folder_store::get(cx);
+    let bookmark = store.folders.get(&folder.id);
+    let tags = bookmark.map(|b| b.tags.clone()).unwrap_or_default();
+    let colors = store.folders.tag_colors().clone();
+    let unreachable = store.unreachable.contains(&folder.id);
+    let theme = cx.theme();
+    let (muted, hover, active_bg, active_fg, drop_bg, warning) = (
+        theme.muted_foreground,
+        theme.list_hover,
+        theme.sidebar_accent,
+        theme.sidebar_accent_foreground,
+        theme.drop_target,
+        theme.warning,
+    );
+    let m = frame.metrics;
+    let selected = frame.selected.as_ref() == Some(&folder.id);
+    let name: SharedString =
+        frame.names.get(&folder.id).cloned().unwrap_or_else(|| folder.id.clone()).into();
+    let id = folder.id.clone();
+    let editing = workspace
+        .ceteris_sidebar()
+        .edit
+        .as_ref()
+        .filter(|edit| matches!(&edit.target, EditTarget::RenameFolder(f) | EditTarget::AddTag(f) if *f == folder.id))
+        .map(|edit| edit.input.clone());
+    let path_tip: SharedString = if unreachable {
+        format!("{}\n{}", folder.id, frame.language.text(Message::CeterisSidebarUnreachable)).into()
+    } else if folder.temporary {
+        format!("{}\n{}", folder.id, frame.language.text(Message::CeterisSidebarTemporary)).into()
+    } else {
+        folder.id.clone().into()
+    };
+    let (click_id, dbl_id, menu_id, toggle_id, drop_id) =
+        (id.clone(), id.clone(), id.clone(), id.clone(), id.clone());
+    let row = h_flex()
+        .id(("ceteris-folder", position))
+        .debug_selector(move || format!("ceteris-folder-{position}"))
+        .w_full()
+        .h(px(m.row_height))
+        .px_2()
+        .gap_2()
+        .items_center()
+        .overflow_hidden()
+        .rounded(px(crate::display::UI_CORNER_RADIUS_LOGICAL))
+        .font_weight(FontWeight::NORMAL)
+        .cursor_pointer()
+        .tooltip(tooltip(path_tip))
+        .when(selected, |row| row.bg(active_bg).text_color(active_fg))
+        .when(!selected, move |row| row.text_color(muted).hover(move |s| s.bg(hover)))
+        .when(unreachable || folder.temporary, |row| row.opacity(0.6))
+        .on_click(cx.listener(move |this, event: &gpui::ClickEvent, window, cx| {
+            if event.click_count() >= 2 {
+                launch_default(this, &dbl_id, window, cx);
+            } else {
+                select_folder(this, &click_id, window, cx);
+            }
+        }))
+        .on_mouse_down(
+            MouseButton::Right,
+            cx.listener(move |this, event: &MouseDownEvent, window, cx| {
+                cx.stop_propagation();
+                menus::open_folder_menu(this, menu_id.clone(), event.position, window, cx);
+            }),
+        )
+        .when(!folder.temporary, |row| {
+            row.on_drag(FolderDrag { id: id.clone(), name: name.clone() }, |drag, _, _, cx| {
+                cx.new(|_| FolderDragPreview(drag.name.clone()))
+            })
+            .drag_over::<FolderDrag>(move |style, _, _, _| style.bg(drop_bg))
+            .on_drop(cx.listener(move |_, drag: &FolderDrag, window, cx| {
+                let target = drop_id.clone();
+                let moving = drag.id.clone();
+                folder_store::mutate(window, cx, move |folders| {
+                    let to = folders
+                        .bookmarks()
+                        .iter()
+                        .position(|b| b.folder_id() == target)
+                        .unwrap_or(usize::MAX);
+                    folders.move_to(&moving, to)
+                });
+            }))
+        })
+        .child(
+            h_flex()
+                .id(("ceteris-folder-chevron", position))
+                .w(px(16.0))
+                .h_full()
+                .flex_shrink_0()
+                .items_center()
+                .on_click(cx.listener(move |this, _, _, cx| {
+                    cx.stop_propagation();
+                    let state = this.ceteris_sidebar_mut();
+                    if !state.expanded.remove(&toggle_id) {
+                        state.expanded.insert(toggle_id.clone());
+                    }
+                    cx.notify();
+                }))
+                .child(
+                    Icon::new(if expanded {
+                        IconName::ChevronDown
+                    } else {
+                        IconName::ChevronRight
+                    })
+                    .xsmall(),
+                ),
+        )
+        .child(
+            Icon::new(if selected { IconName::FolderOpen } else { IconName::Folder })
+                .small()
+                .flex_shrink_0(),
+        );
+    let row = match editing {
+        Some(input) => row.child(
+            div().flex_1().min_w_0().child(gpui_component::input::Input::new(&input).xsmall()),
+        ),
+        None => {
+            row.child(div().flex_1().min_w_0().truncate().text_size(px(m.label_px)).child(name))
+        },
+    };
+    row.when(unreachable, |row| {
+        row.child(Icon::new(IconName::TriangleAlert).xsmall().text_color(warning))
+    })
+    .child(tag_dots(&tags, &colors))
+    .children(status_dots(frame, &folder.id, cx))
+    .into_any_element()
+}
+
+fn tab_icon(tab: &CeterisTab, cx: &Context<NebulaWorkspace>) -> AnyElement {
+    if let Some(logo) = &tab.logo {
+        return img(logo.clone()).size(px(16.0)).flex_shrink_0().into_any_element();
+    }
+    match tab.glyph {
+        Some(glyph) => div()
+            .w(px(16.0))
+            .flex_shrink_0()
+            .font_family(SharedString::from(crate::font_install::SYMBOL_FONT_FAMILY))
+            .text_color(cx.theme().muted_foreground)
+            .child(glyph)
+            .into_any_element(),
+        None => Icon::new(IconName::SquareTerminal).small().flex_shrink_0().into_any_element(),
+    }
+}
+
+pub(super) fn tab_row(
+    workspace: &NebulaWorkspace,
+    frame: &Frame,
+    tab: &CeterisTab,
+    indent: f32,
+    _window: &mut Window,
+    cx: &mut Context<NebulaWorkspace>,
+) -> AnyElement {
+    let m = frame.metrics;
+    let theme = cx.theme();
+    let (muted, hover, active_bg, active_fg) = (
+        theme.muted_foreground,
+        theme.list_hover,
+        theme.sidebar_accent,
+        theme.sidebar_accent_foreground,
+    );
+    let ix = tab.ix;
+    let key = tab.key;
+    let status = workspace.ceteris_status_glyph(tab.activity, tab.active, m.label_px, cx);
+    let icon = tab_icon(tab, cx);
+    let title: AnyElement = match &tab.renaming {
+        Some(input) => div()
+            .flex_1()
+            .min_w_0()
+            .child(gpui_component::input::Input::new(input).xsmall())
+            .into_any_element(),
+        None => div()
+            .flex_1()
+            .min_w_0()
+            .truncate()
+            .text_size(px(m.label_px))
+            .child(tab.title.clone())
+            .into_any_element(),
+    };
+    h_flex()
+        .id(("ceteris-tab", key as usize))
+        .debug_selector(move || format!("ceteris-tab-{key}"))
+        .w_full()
+        .h(px(m.row_height))
+        .pl(px(indent))
+        .pr_2()
+        .gap_2()
+        .items_center()
+        .overflow_hidden()
+        .rounded(px(crate::display::UI_CORNER_RADIUS_LOGICAL))
+        .font_weight(FontWeight::NORMAL)
+        .cursor_pointer()
+        .when(tab.active, |row| row.bg(active_bg).text_color(active_fg))
+        .when(!tab.active, move |row| row.text_color(muted).hover(move |s| s.bg(hover)))
+        .map(|row| {
+            if tab.foreign {
+                // Held by another window: one owner per tab, so a click
+                // brings that window and pane forward instead of moving it.
+                return row.opacity(0.55).on_click(move |_, _, cx| {
+                    crate::gpui_shell::workspace::windowing::focus_notification(Some(key), cx);
+                });
+            }
+            row.on_click(cx.listener(move |this, event: &gpui::ClickEvent, window, cx| {
+                if event.click_count() >= 2 {
+                    this.ceteris_rename_tab(ix, window, cx);
+                } else {
+                    this.ceteris_activate_tab(ix, window, cx);
+                }
+            }))
+            .on_mouse_down(
+                MouseButton::Right,
+                cx.listener(move |this, event: &MouseDownEvent, window, cx| {
+                    cx.stop_propagation();
+                    this.ceteris_tab_menu(ix, event.position, window, cx);
+                }),
+            )
+            .on_mouse_down(
+                MouseButton::Middle,
+                cx.listener(move |this, _, window, cx| {
+                    cx.stop_propagation();
+                    this.ceteris_close_tab(ix, window, cx);
+                }),
+            )
+        })
+        .child(h_flex().w(px(14.0)).flex_shrink_0().justify_center().children(status))
+        .child(icon)
+        .child(title)
+        .when(tab.foreign, |row| row.child(Icon::new(IconName::ExternalLink).xsmall()))
+        .into_any_element()
+}
+
+/// Logo image of a template's agent, if Pebrel ships one.
+fn template_logo(
+    workspace: &NebulaWorkspace,
+    command: &str,
+    cx: &Context<NebulaWorkspace>,
+) -> Option<Arc<RenderImage>> {
+    let logo = crate::display::ai_logo_for_program(command)?;
+    workspace.ceteris_logo(logo, cx.theme().is_dark())
+}
+
+/// A template's icon: the agent logo when there is one, else its emoji.
+pub(crate) fn template_icon(
+    workspace: &NebulaWorkspace,
+    template: &crate::ceteris::templates::Template,
+    size: f32,
+    cx: &Context<NebulaWorkspace>,
+) -> AnyElement {
+    match template_logo(workspace, &template.command, cx) {
+        Some(logo) => img(logo).size(px(size)).flex_shrink_0().into_any_element(),
+        None if template.is_shell() => Icon::new(IconName::SquareTerminal)
+            .with_size(px(size))
+            .flex_shrink_0()
+            .into_any_element(),
+        None => div()
+            .flex_shrink_0()
+            .text_size(px(size * 0.85))
+            .child(template.icon.clone())
+            .into_any_element(),
+    }
+}
+
+/// The dashed quick launch row under the selected folder's tabs.
+fn ghost_row(
+    workspace: &NebulaWorkspace,
+    frame: &Frame,
+    folder: &str,
+    cx: &mut Context<NebulaWorkspace>,
+) -> AnyElement {
+    let store = folder_store::get(cx);
+    let installed = store.installed.clone();
+    let tip_seen = store.settings.quick_launch_tip_seen;
+    let templates: Vec<crate::ceteris::templates::Template> = store
+        .settings
+        .quick_launch
+        .iter()
+        .filter_map(|id| store.templates.get(id).cloned())
+        .filter(|t| installed.as_ref().is_none_or(|ids| ids.contains(&t.id)))
+        .collect();
+    let theme = cx.theme();
+    let (border, muted, hover, fg) =
+        (theme.border, theme.muted_foreground, theme.list_hover, theme.foreground);
+    let m = frame.metrics;
+    let language = frame.language;
+    let mut row = h_flex()
+        .id("ceteris-ghost-tab")
+        .debug_selector(|| "ceteris-ghost-tab".into())
+        .ml(px(TAB_INDENT - 4.0))
+        .h(px(m.row_height * 0.82))
+        .px_1()
+        .gap_1()
+        .items_center()
+        .border_1()
+        .border_dashed()
+        .border_color(border)
+        .rounded(px(crate::display::UI_CORNER_RADIUS_LOGICAL))
+        .on_mouse_down(
+            MouseButton::Right,
+            cx.listener(|this, event: &MouseDownEvent, window, cx| {
+                cx.stop_propagation();
+                menus::open_quick_launch_menu(this, event.position, window, cx);
+            }),
+        );
+    for template in &templates {
+        let icon = template_icon(workspace, template, 16.0, cx);
+        let id = template.id.clone();
+        let folder_id = folder.to_owned();
+        row = row.child(
+            h_flex()
+                .id(SharedString::from(format!("ceteris-ghost-{}", template.id)))
+                .size(px(24.0))
+                .items_center()
+                .justify_center()
+                .rounded_md()
+                .cursor_pointer()
+                .hover(move |s| s.bg(hover))
+                .tooltip(tooltip(template.name.clone()))
+                .on_click(cx.listener(move |this, _, window, cx| {
+                    mark_tip_seen(window, cx);
+                    launch_template(this, &folder_id, &id, window, cx);
+                }))
+                .child(icon),
+        );
+    }
+    let new_folder = folder.to_owned();
+    row = row.child(
+        h_flex()
+            .id("ceteris-ghost-new")
+            .size(px(24.0))
+            .items_center()
+            .justify_center()
+            .rounded_md()
+            .cursor_pointer()
+            .text_color(muted)
+            .hover(move |s| s.bg(hover).text_color(fg))
+            .tooltip(tooltip(language.text(Message::CeterisSidebarNewTab)))
+            .on_click(cx.listener(move |this, _, _, cx| {
+                open_new_tab_page(this, new_folder.clone(), cx);
+            }))
+            .child(Icon::new(IconName::Plus).small()),
+    );
+    if tip_seen || templates.is_empty() {
+        return row.into_any_element();
+    }
+    v_flex()
+        .gap_1()
+        .child(row)
+        .child(
+            v_flex()
+                .ml(px(TAB_INDENT - 4.0))
+                .p_2()
+                .gap_1()
+                .rounded(px(crate::display::UI_CORNER_RADIUS_LOGICAL))
+                .bg(cx.theme().popover)
+                .text_color(cx.theme().popover_foreground)
+                .text_size(px(12.0))
+                .child(language.text(Message::CeterisSidebarQuickLaunchTip))
+                .child(
+                    h_flex().justify_end().child(
+                        div()
+                            .id("ceteris-quick-launch-tip-ok")
+                            .px_2()
+                            .rounded_md()
+                            .cursor_pointer()
+                            .hover(move |s| s.bg(hover))
+                            .on_click(cx.listener(|_, _, window, cx| mark_tip_seen(window, cx)))
+                            .child(language.text(Message::CeterisSidebarGotIt)),
+                    ),
+                ),
+        )
+        .into_any_element()
+}
+
+fn mark_tip_seen(window: &mut Window, cx: &mut gpui::App) {
+    if folder_store::get(cx).settings.quick_launch_tip_seen {
+        return;
+    }
+    folder_store::set_setting(
+        window,
+        cx,
+        pebrel_settings::ceteris::sidebar::QUICK_LAUNCH_TIP_SEEN_KEY,
+        "true".into(),
+        |settings| settings.quick_launch_tip_seen = true,
+    );
+}
+
+/// Pebble view: folders as outlined capsules that wrap like words. A click
+/// opens that folder's tabs under a back row.
+pub(super) fn blocks(
+    workspace: &NebulaWorkspace,
+    frame: &Frame,
+    shown: &[VisibleFolder],
+    window: &mut Window,
+    cx: &mut Context<NebulaWorkspace>,
+) -> AnyElement {
+    let open = workspace.ceteris_sidebar().block_open.clone();
+    if let Some(open) = open.filter(|id| shown.iter().any(|f| &f.id == id)) {
+        return open_block(workspace, frame, shown, &open, window, cx);
+    }
+    let theme = cx.theme();
+    let (border, primary, muted, hover) =
+        (theme.border, theme.primary, theme.muted_foreground, theme.list_hover);
+    let colors = folder_store::get(cx).folders.tag_colors().clone();
+    let mut wrap = h_flex()
+        .id("ceteris-folder-blocks")
+        .w_full()
+        .flex_wrap()
+        .gap_1()
+        .px_1()
+        .overflow_y_scroll();
+    for (position, folder) in shown.iter().enumerate() {
+        let selected = frame.selected.as_ref() == Some(&folder.id);
+        let name: SharedString =
+            frame.names.get(&folder.id).cloned().unwrap_or_else(|| folder.id.clone()).into();
+        let tags = folder_store::get(cx)
+            .folders
+            .get(&folder.id)
+            .map(|b| b.tags.clone())
+            .unwrap_or_default();
+        let (open_id, menu_id) = (folder.id.clone(), folder.id.clone());
+        let dots = status_dots(frame, &folder.id, cx);
+        wrap = wrap.child(
+            h_flex()
+                .id(("ceteris-pebble", position))
+                .debug_selector(move || format!("ceteris-pebble-{position}"))
+                .h(px(26.0))
+                .px_3()
+                .gap_1()
+                .items_center()
+                .rounded_full()
+                .border_1()
+                .border_color(if selected { primary } else { border })
+                .text_color(muted)
+                .text_size(px(frame.metrics.label_px * 0.9))
+                .cursor_pointer()
+                .hover(move |s| s.bg(hover))
+                .when(folder.temporary, |p| p.opacity(0.6))
+                .on_click(cx.listener(move |this, _, window, cx| {
+                    this.ceteris_sidebar_mut().block_open = Some(open_id.clone());
+                    select_folder(this, &open_id, window, cx);
+                }))
+                .on_mouse_down(
+                    MouseButton::Right,
+                    cx.listener(move |this, event: &MouseDownEvent, window, cx| {
+                        cx.stop_propagation();
+                        menus::open_folder_menu(this, menu_id.clone(), event.position, window, cx);
+                    }),
+                )
+                .child(tag_dots(&tags, &colors))
+                .child(div().max_w(px(160.0)).truncate().child(name))
+                .children(dots),
+        );
+    }
+    wrap.into_any_element()
+}
+
+fn open_block(
+    workspace: &NebulaWorkspace,
+    frame: &Frame,
+    shown: &[VisibleFolder],
+    open: &str,
+    window: &mut Window,
+    cx: &mut Context<NebulaWorkspace>,
+) -> AnyElement {
+    let folder = shown.iter().find(|f| f.id == open).expect("caller checked the folder is shown");
+    let theme = cx.theme();
+    let (muted, hover) = (theme.muted_foreground, theme.list_hover);
+    let colors = folder_store::get(cx).folders.tag_colors().clone();
+    let tags = folder_store::get(cx).folders.get(open).map(|b| b.tags.clone()).unwrap_or_default();
+    let name: SharedString =
+        frame.names.get(open).cloned().unwrap_or_else(|| open.to_owned()).into();
+    let new_folder = open.to_owned();
+    let mut column = v_flex().w_full().gap(px(frame.metrics.row_gap)).child(
+        h_flex()
+            .id("ceteris-pebble-back")
+            .h(px(frame.metrics.row_height))
+            .px_2()
+            .gap_2()
+            .items_center()
+            .rounded(px(crate::display::UI_CORNER_RADIUS_LOGICAL))
+            .text_color(muted)
+            .cursor_pointer()
+            .hover(move |s| s.bg(hover))
+            .tooltip(tooltip(frame.language.text(Message::CeterisSidebarBackToAll)))
+            .on_click(cx.listener(|this, _, _, cx| {
+                this.ceteris_sidebar_mut().block_open = None;
+                cx.notify();
+            }))
+            .child(Icon::new(IconName::ChevronLeft).xsmall())
+            .child(div().flex_1().min_w_0().truncate().child(name))
+            .child(tag_dots(&tags, &colors))
+            .child(
+                h_flex()
+                    .id("ceteris-pebble-new")
+                    .size(px(22.0))
+                    .items_center()
+                    .justify_center()
+                    .rounded_md()
+                    .hover(move |s| s.bg(hover))
+                    .on_click(cx.listener(move |this, _, _, cx| {
+                        cx.stop_propagation();
+                        open_new_tab_page(this, new_folder.clone(), cx);
+                    }))
+                    .child(Icon::new(IconName::SquareTerminal).small()),
+            ),
+    );
+    for key in &folder.tabs {
+        if let Some(tab) = frame.tabs.iter().find(|t| t.key == *key) {
+            column = column.child(tab_row(workspace, frame, tab, 12.0, window, cx));
+        }
+    }
+    if workspace.ceteris_sidebar().status_filter.is_none() {
+        column = column.child(ghost_row(workspace, frame, open, cx));
+    }
+    column.into_any_element()
+}

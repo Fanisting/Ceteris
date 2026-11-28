@@ -107,9 +107,8 @@ fn a_changed_file_reloads_after_two_equal_polls(cx: &mut TestAppContext) {
 }
 
 #[test]
-fn pdfs_stay_outside_until_a_pdf_view_registers() {
-    assert!(PDF_VIEW.is_none());
-    assert!(!shows_in_app(Path::new("paper.pdf")));
+fn pdfs_show_in_app_exactly_when_a_pdf_view_is_registered() {
+    assert_eq!(shows_in_app(Path::new("paper.pdf")), PDF_VIEW.is_some());
     assert!(shows_in_app(Path::new("paper.tex")));
     assert!(!shows_in_app(Path::new("setup.exe")));
 }

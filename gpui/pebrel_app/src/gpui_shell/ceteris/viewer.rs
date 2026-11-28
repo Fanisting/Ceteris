@@ -58,9 +58,9 @@ pub(crate) struct PdfViewHandle {
 /// Builds the PDF view for one file.
 pub(crate) type PdfViewFactory = fn(PathBuf, &mut Window, &mut App) -> PdfViewHandle;
 
-/// Slot for the PDF view (MuPDF, branch gpui/mupdf). While it is `None`,
-/// PDFs open in the system viewer like in Pebrel and never join the pills.
-pub(crate) static PDF_VIEW: Option<PdfViewFactory> = None;
+/// Slot for the PDF view (MuPDF, `ceteris::pdf`). With `None`, PDFs would open in
+/// the system viewer like in Pebrel and never join the pills.
+pub(crate) static PDF_VIEW: Option<PdfViewFactory> = Some(crate::gpui_shell::ceteris::pdf::pdf_view);
 
 /// Whether the viewer can show `path` in the app. PDFs count only once a PDF
 /// view is registered.

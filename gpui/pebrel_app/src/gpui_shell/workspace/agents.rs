@@ -209,6 +209,7 @@ impl NebulaWorkspace {
                         for view in batch {
                             let _ = view.update(cx, |view, cx| {
                                 view.refresh_agent_screen_state(cx);
+                                view.refresh_ceteris_phase(cx);
                                 view.ceteris_tick(cx);
                                 view.sync_activity_badges(cx);
                             });
@@ -217,6 +218,8 @@ impl NebulaWorkspace {
                 }
                 let Ok(retry_callbacks) = this.update(cx, |workspace, cx| {
                     workspace.publish_tray_agents(cx);
+                    workspace.ceteris_mark_active_seen(cx);
+                    workspace.ceteris_deliver_done_notices(cx);
                     workspace.runtime_hub.has_pending_delegation_callbacks()
                 }) else { return };
                 if retry_callbacks {

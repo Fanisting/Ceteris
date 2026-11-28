@@ -182,7 +182,8 @@ impl Body {
         }
         match kind {
             Some(FileKind::Markdown) => {
-                let view = cx.new(|cx| DocTabView::new(path.to_path_buf(), window, cx));
+                let view =
+                    cx.new(|cx| DocTabView::new(path.to_path_buf(), window, cx).without_outline());
                 let subscription = cx.subscribe(&view, |_, _, event: &DocTabViewEvent, cx| {
                     if matches!(event, DocTabViewEvent::Changed) {
                         cx.notify();

@@ -23,3 +23,12 @@ impl TextFileView {
         &self.input
     }
 }
+
+impl TextFileView {
+    /// Start without the outline panel: beside a terminal the viewer has half
+    /// a pane, and the outline button still opens it on request.
+    pub(in crate::gpui_shell) fn without_outline(mut self) -> Self {
+        self.show_details = false;
+        self
+    }
+}

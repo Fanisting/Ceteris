@@ -21,6 +21,15 @@ use gpui_component::menu::PopupMenuItem;
 /// Drawer panel id of the shelf.
 pub(crate) const PANEL_ID: crate::ceteris::PanelId = crate::ceteris::PanelId("ceteris-shelf");
 
+/// Drawer registration: header button and body of the shelf.
+pub(crate) const PANEL: crate::gpui_shell::ceteris::panels::PanelSpec =
+    crate::gpui_shell::ceteris::panels::PanelSpec {
+        id: PANEL_ID,
+        render,
+        icon: IconName::FolderClosed,
+        title: Message::CeterisSessionsShelfTitle,
+    };
+
 /// How often the idle sweep looks at the tabs.
 const IDLE_SWEEP_INTERVAL: Duration = Duration::from_secs(60);
 

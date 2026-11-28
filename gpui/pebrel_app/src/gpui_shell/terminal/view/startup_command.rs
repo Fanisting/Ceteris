@@ -180,8 +180,11 @@ impl TerminalView {
         use crate::display::side_panel::{PathQuote, drop_text_for_paths};
         use crate::prompt_suggestions::launcher;
 
-        if !cx.try_global::<Settings>().is_some_and(|settings| settings.prompt_suggestions_enabled)
-            || self.ssh_destination.is_some()
+        // Ceteris shows a chip instead (`view/ceteris_prompting.rs`); the
+        // native adapters run only when the user picked them.
+        if !cx.try_global::<Settings>().is_some_and(|settings| {
+            settings.prompt_suggestions_enabled && settings.ceteris.next_prompt.native
+        }) || self.ssh_destination.is_some()
             || !self
                 .exec_context
                 .as_ref()

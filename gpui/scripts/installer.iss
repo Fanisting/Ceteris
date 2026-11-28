@@ -1,9 +1,9 @@
 ﻿#ifndef AppVersion
-  #define AppVersion "2.5.0"
+  #define AppVersion "0.5.0"
 #endif
 
 #ifndef NumericVersion
-  #define NumericVersion "2.5.0.0"
+  #define NumericVersion "0.5.0.0"
 #endif
 
 #ifndef Configuration
@@ -125,6 +125,13 @@ Source: "{#BuildRoot}\ceteris.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#RepoRoot}\README.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#RepoRoot}\README.zh-CN.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#BuildRoot}\ceteris-hook.exe"; DestDir: "{app}\runtime"; Flags: ignoreversion
+Source: "{#BuildRoot}\ceteris-mcp.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#RepoRoot}\extensions\.claude-plugin\marketplace.json"; DestDir: "{app}\extensions\.claude-plugin"; Flags: ignoreversion
+Source: "{#RepoRoot}\extensions\ceteris-next-tabs\.claude-plugin\plugin.json"; DestDir: "{app}\extensions\ceteris-next-tabs\.claude-plugin"; Flags: ignoreversion
+Source: "{#RepoRoot}\extensions\ceteris-next-tabs\.mcp.json"; DestDir: "{app}\extensions\ceteris-next-tabs"; Flags: ignoreversion
+Source: "{#RepoRoot}\extensions\ceteris-next-tabs\hooks\hooks.json"; DestDir: "{app}\extensions\ceteris-next-tabs\hooks"; Flags: ignoreversion
+Source: "{#RepoRoot}\extensions\ceteris-next-tabs\codex-config.toml"; DestDir: "{app}\extensions\ceteris-next-tabs"; Flags: ignoreversion
+Source: "{#RepoRoot}\extensions\ceteris-next-tabs\README.md"; DestDir: "{app}\extensions\ceteris-next-tabs"; Flags: ignoreversion
 Source: "{#BuildRoot}\conpty.dll"; DestDir: "{app}\runtime"; Flags: ignoreversion
 Source: "{#BuildRoot}\OpenConsole.exe"; DestDir: "{app}\runtime"; Flags: ignoreversion
 Source: "{#RepoRoot}\assets\fonts\MapleMonoNormal-NF-CN-Regular.ttf"; DestDir: "{app}\fonts"; Flags: ignoreversion

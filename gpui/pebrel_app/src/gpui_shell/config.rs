@@ -44,8 +44,6 @@ pub struct Settings {
     pub base_font_size_px: f32,
     /// Ctrl+滚轮缩放终端字号。默认开启；关闭时终端消费整个手势而不缩放。
     pub ctrl_wheel_font_zoom: bool,
-    /// Ceteris-only feature settings, copied from `RuntimeSettings::ceteris`.
-    pub ceteris: pebrel_settings::ceteris::CeterisSettings,
     pub automatic_command_views: bool,
     pub ui_font_size_px: f32,
     pub(crate) ui_font_family: Option<String>,
@@ -107,6 +105,8 @@ pub struct Settings {
     /// 终端卡几何（圆角 / 卡缝 / 投影 / 竖线）。主题默认叠用户覆盖后的结果，
     /// 放在全局里是因为每帧都要用——`RuntimeSettings::load()` 每次都读磁盘。
     pub card: crate::gpui_shell::theme::PaneCardStyle,
+    /// Settings of Ceteris-only features, read every frame by their views.
+    pub ceteris: pebrel_settings::ceteris::CeterisSettings,
 }
 
 impl Global for Settings {}
@@ -278,7 +278,6 @@ impl Settings {
                 .enabled(resolved_theme.typography().map(|typography| typography.ligatures)),
             base_font_size_px,
             ctrl_wheel_font_zoom: runtime.ctrl_wheel_font_zoom,
-            ceteris: runtime.ceteris.clone(),
             automatic_command_views: runtime.automatic_command_views,
             ui_font_size_px: runtime.ui_font_size_px.unwrap_or(base_font_size_px),
             ui_font_family: runtime.ui_font_family.clone(),
@@ -339,6 +338,7 @@ impl Settings {
             // `theme` 已是 follow_system 折算后的**生效**主题，runtime 是同一次
             // 装载读到的设置。别处再读一遍就会在跟随系统时和 chrome 分家。
             card,
+            ceteris: runtime.ceteris.clone(),
         }
     }
 
@@ -855,6 +855,12 @@ fn build_palette(raw: &RawColors) -> Palette {
     }
 
     palette
+}
+
+/// Ceteris feature settings from the in-memory snapshot (no disk I/O).
+/// `None` only before the shell registered [`Settings`].
+pub(crate) fn ceteris(cx: &App) -> Option<&pebrel_settings::ceteris::CeterisSettings> {
+    cx.try_global::<Settings>().map(|settings| &settings.ceteris)
 }
 
 #[cfg(test)]

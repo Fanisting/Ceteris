@@ -15,6 +15,10 @@ pub(crate) mod mobile_bridge;
 mod mobile_screen;
 mod orchestrate;
 mod server;
+#[cfg(feature = "gpui-shell")]
+mod tab_control;
+#[cfg(all(test, feature = "gpui-shell"))]
+mod tab_control_tests;
 pub(crate) mod tabs;
 mod terminal_read;
 mod transport;

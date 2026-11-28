@@ -45,7 +45,7 @@ use std::sync::atomic::AtomicU64;
 use std::time::{Duration, Instant};
 
 use gpui::{
-    App, Bounds, Context, EventEmitter, FocusHandle, Focusable, KeyBinding, Pixels, RenderImage,
+    App, AppContext as _, Bounds, Context, EventEmitter, FocusHandle, Focusable, KeyBinding, Pixels, RenderImage,
     Task, Window, actions,
 };
 
@@ -81,6 +81,17 @@ pub(crate) fn init(cx: &mut App) {
         KeyBinding::new("ctrl--", ZoomOut, context),
         KeyBinding::new("ctrl-0", ZoomReset, context),
     ]);
+}
+
+/// The viewer shell's factory (`viewer::PDF_VIEW`). The view watches its file itself,
+/// so the shell's reload is a no-op.
+pub(crate) fn pdf_view(
+    path: PathBuf,
+    window: &mut Window,
+    cx: &mut App,
+) -> super::viewer::PdfViewHandle {
+    let view = cx.new(|cx| PdfView::new(path, window, cx));
+    super::viewer::PdfViewHandle { view: view.into(), reload: Box::new(|_, _| {}) }
 }
 
 /// True for files this viewer opens (by extension; the bytes are checked at open).

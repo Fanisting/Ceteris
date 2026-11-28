@@ -2,6 +2,7 @@
 //! Image zoom/pan continues to use the existing tested ImageView geometry.
 
 mod image_source;
+mod viewer_zoom;
 
 use std::cell::RefCell;
 use std::path::{Path, PathBuf};
@@ -115,10 +116,18 @@ impl ImageTabView {
         )
     }
 
+    /// Ctrl+wheel zooms around the pointer; the plain wheel scrolls a picture
+    /// larger than the pane (Ceteris image viewer).
     fn on_scroll(&mut self, event: &ScrollWheelEvent, _: &mut Window, cx: &mut Context<Self>) {
-        let steps = event.delta.pixel_delta(px(40.0)).y.as_f32() / 40.0;
-        let anchor = (f32::from(event.position.x), f32::from(event.position.y));
-        if self.geometry.zoom_by(steps, anchor, self.area_tuple()) {
+        let delta = event.delta.pixel_delta(px(40.0));
+        let changed = if event.modifiers.control {
+            let steps = delta.y.as_f32() / 40.0;
+            let anchor = (f32::from(event.position.x), f32::from(event.position.y));
+            self.geometry.zoom_by(steps, anchor, self.area_tuple())
+        } else {
+            self.geometry.pan_by((delta.x.as_f32(), delta.y.as_f32()), self.area_tuple())
+        };
+        if changed {
             cx.notify();
         }
     }

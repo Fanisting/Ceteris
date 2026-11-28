@@ -40,12 +40,33 @@ pub struct FileInfo {
     pub revision: Option<u64>,
 }
 
+/// `ClosePane` closes a pane, and its tab when it is the last one, without the busy-process
+/// confirmation: a Ceteris coordinator closing its worker (`runtime_api/tab_control.rs`). It
+/// has no public method name.
 #[derive(Clone, Debug)]
 pub enum Request {
-    Focus { tab_id: String },
-    Close { tab_id: String },
-    Open { path: PathBuf },
-    Read { tab_id: String, offset: usize, limit: usize, revision: Option<String> },
+    Focus {
+        tab_id: String,
+    },
+    Close {
+        tab_id: String,
+    },
+    /// `beside_pane` (Ceteris): show the file in the viewer beside that terminal
+    /// pane instead of a document tab, with `also` listed as header pills.
+    Open {
+        path: PathBuf,
+        beside_pane: Option<u64>,
+        also: Vec<PathBuf>,
+    },
+    Read {
+        tab_id: String,
+        offset: usize,
+        limit: usize,
+        revision: Option<String>,
+    },
+    ClosePane {
+        pane_id: u64,
+    },
 }
 
 #[derive(Deserialize)]
@@ -60,6 +81,10 @@ struct TargetParams {
 struct OpenParams {
     window_id: u64,
     path: PathBuf,
+    #[serde(default)]
+    beside_pane: Option<u64>,
+    #[serde(default)]
+    also: Vec<PathBuf>,
 }
 
 #[derive(Deserialize)]
@@ -102,17 +127,28 @@ pub(super) fn parse(request: &ApiRequest) -> Result<RuntimeCommand, ApiError> {
         },
         "tab.open" => {
             let params: OpenParams = parse_params(&request.params)?;
-            let path = params.path.to_string_lossy();
+            let bad_path = |path: &PathBuf| {
+                let text = path.to_string_lossy();
+                !path.is_absolute() || text.len() > 4096 || text.chars().any(char::is_control)
+            };
             if params.window_id == 0
-                || !params.path.is_absolute()
-                || path.len() > 4096
-                || path.chars().any(char::is_control)
+                || bad_path(&params.path)
+                || params.also.iter().any(bad_path)
+                || params.also.len() > 32
+                || (params.beside_pane.is_none() && !params.also.is_empty())
             {
                 return Err(ApiError::invalid_params(
-                    "window_id and an absolute file path are required",
+                    "window_id and absolute file paths are required; `also` needs `beside_pane`",
                 ));
             }
-            (params.window_id, Request::Open { path: params.path })
+            (
+                params.window_id,
+                Request::Open {
+                    path: params.path,
+                    beside_pane: params.beside_pane,
+                    also: params.also,
+                },
+            )
         },
         "tab.read" => {
             let params: ReadParams = parse_params(&request.params)?;

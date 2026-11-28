@@ -83,7 +83,7 @@ fn typed_ssh_never_uses_local_history_and_only_parent_identity_restores_it() {
 #[test]
 fn reported_nested_shells_restore_their_own_ancestors() {
     let mut state = pane(SuggestEnv::Local, "pwsh:parent");
-    state.completion_submitted("pebrel ssh bastion");
+    state.completion_submitted("ceteris ssh bastion");
     state.completion_shell_report(SHELL_VAR, "bash:bastion");
     let bastion = state.suggest_env.clone();
     assert!(matches!(bastion, SuggestEnv::Shell { .. }));
@@ -244,7 +244,7 @@ fn only_an_actual_ssh_or_wsl_invocation_changes_history_scope() {
     for line in [
         "ssh -p 2200 user@host",
         "SSH.EXE host",
-        "pebrel ssh host",
+        "ceteris ssh host",
         "wsl.exe",
         r#"& 'C:\Program Files\OpenSSH\ssh.exe' host"#,
         r#"& 'C:\Windows\System32\wsl.exe' -d Ubuntu"#,

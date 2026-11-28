@@ -478,3 +478,44 @@ token。无 token 的连接会被静默丢弃。该边界用于阻止其他本�
 
 旧版 `PING/ATTACH` 文本请求仍由同一服务端接受，保证单实例与会话重新挂载不因协议升级
 失效；新功能只通过版本化 JSON 协议开放。
+
+## Ceteris tab control (`tabctl.*`)
+
+These methods back the ceteris-next-tabs agent tools (`gpui/extensions/ceteris-next-tabs`, binary
+`ceteris-mcp`). They exist only in the GPUI shell. Implementation:
+`pebrel_app/src/runtime_api/tab_control.rs`; roles and folders: `pebrel_app/src/tab_control.rs`.
+
+Every request carries `caller_pane_id`, the pane the agent runs in. `ceteris-mcp` takes it
+from `CETERIS_PANE_ID` and finds the runtime through `CETERIS_RUNTIME_ENDPOINT` and
+`CETERIS_RUNTIME_PORT_FILE` (the absolute path of `runtime.port`, exported to every local
+pane of a resident instance). The app checks the caller on every request:
+
+1. The pane is in the current snapshot (`unknown_caller` otherwise) and has not exited.
+2. `tabctl.open_file` and `tabctl.add_prompt` work from any pane. Every other method needs
+   the caller to be marked Coordinator (`not_coordinator`). Only the user sets the role,
+   from the tab menu; no runtime method writes it.
+3. Targets are panes of the caller's folder: the sidebar folder registered for the pane, or
+   its window while the folder model is not ported. A tab is named by its pane id, a unique
+   id prefix of 4 or more characters, or its exact name (`target_not_found`,
+   `ambiguous_target`). A coordinator cannot close or type into itself (`self_target`).
+
+The bearer token already lets any local process call every runtime method, so the role is
+the user's consent for the agent tools, not a security boundary.
+
+| Method | Params besides `caller_pane_id` | Result |
+|---|---|---|
+| `tabctl.list` | none | `{folder, tabs: [TabSummary]}` |
+| `tabctl.get` | `tab` | `TabSummary` |
+| `tabctl.templates` | none | `[{id, name, command, args}]`: `shell` and every agent with a verified start command (`claude-code`, `codex`, ...) |
+| `tabctl.create` | `template?`, `name?` | `TabSummary` of the new tab. Shell via `tab.new`, agents via `agent.start`, in the caller's window and folder; the caller's tab is focused again |
+| `tabctl.close` | `tab` | `{closed}`. Ends the process without the busy confirmation of `tab.close` |
+| `tabctl.input` | `tab`, `text?`, `keys?`, `submit?` | `{tab, typed, keys, submitted}`. Text through `pane.prompt` (one line) or `pane.paste` (several), keys through `pane.send_key` 40 ms apart, Enter 150 ms later |
+| `tabctl.read` | `tab`, `lines?` (default 80, 1 to 2000) | `{tab: TabSummary, screen}` |
+| `tabctl.rename` | `tab`, `name` | `TabSummary` |
+| `tabctl.open_file` | `path` or `paths` (up to 20), `tab?` | `{tab, path, name, kind, files}`. Relative paths count from the target pane's cwd; every file is checked before any opens |
+| `tabctl.add_prompt` | `text`, `name?` | `{added, prompt: {id, name, text}, count}`. Adds to `prompts.json` in the data folder, deduped on the text |
+
+`TabSummary` is `{id, name, templateId, state, agentPhase, coordinator, self, cwd, exitCode?}`
+with `state` one of `active`, `idle`, `exited` and `agentPhase` one of `working`, `blocked`,
+`done`, or `null` for a pane without a recognized agent. Waiting is done by the client,
+which polls `tabctl.get` once a second.

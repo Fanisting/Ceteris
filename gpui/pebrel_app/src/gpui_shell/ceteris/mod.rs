@@ -13,6 +13,7 @@
 pub(crate) mod about;
 mod archive;
 pub(crate) mod behavior;
+mod data_bundle;
 mod electron_import;
 pub(crate) mod panels;
 pub(crate) mod quit;

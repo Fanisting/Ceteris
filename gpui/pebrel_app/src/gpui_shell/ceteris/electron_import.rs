@@ -42,7 +42,7 @@ fn start(_pane: &mut SettingsPane, window: &mut Window, cx: &mut Context<Setting
         let planned =
             cx.background_executor().spawn(async move { electron_import::plan(&source) }).await;
         let _ = pane.update_in(cx, |pane, window, cx| match planned {
-            Ok(plan) => confirm(plan, Message::CeterisImportConfirmTitle, pane, window, cx),
+            Ok(plan) => confirm(plan, Message::CeterisImportConfirmTitle, None, pane, window, cx),
             Err(error) => {
                 log::warn!("{error}");
                 toast(window, cx, ToastKind::Warning, error.to_string());
@@ -52,9 +52,14 @@ fn start(_pane: &mut SettingsPane, window: &mut Window, cx: &mut Context<Setting
     .detach();
 }
 
+/// Work that runs off the UI thread once the user confirmed and the stores
+/// were written (the data bundle copies agent chats here).
+pub(super) type AfterImport = Box<dyn FnOnce() + Send + 'static>;
+
 pub(super) fn confirm(
     plan: ImportPlan,
     title: Message,
+    after: Option<AfterImport>,
     _pane: &mut SettingsPane,
     window: &mut Window,
     cx: &mut Context<SettingsPane>,
@@ -121,7 +126,15 @@ pub(super) fn confirm(
         let stores = plan.clone();
         let written = cx
             .background_executor()
-            .spawn(async move { electron_import::apply(&stores, &data_dir) })
+            .spawn(async move {
+                let written = electron_import::apply(&stores, &data_dir);
+                if written.is_ok()
+                    && let Some(after) = after
+                {
+                    after();
+                }
+                written
+            })
             .await;
         let _ = pane.update_in(cx, |pane, window, cx| {
             let language = crate::gpui_shell::config::ui_language(cx);

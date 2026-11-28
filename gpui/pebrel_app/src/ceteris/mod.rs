@@ -12,6 +12,7 @@
 
 pub(crate) mod archive;
 pub(crate) mod channel;
+pub(crate) mod data_bundle;
 pub(crate) mod electron_import;
 pub(crate) mod electron_secrets;
 pub(crate) mod logs;

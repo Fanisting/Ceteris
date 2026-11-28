@@ -153,6 +153,7 @@ fn start_import(_pane: &mut SettingsPane, window: &mut Window, cx: &mut Context<
             Ok(plan) => super::electron_import::confirm(
                 plan,
                 Message::CeterisArchiveImportConfirmTitle,
+                None,
                 pane,
                 window,
                 cx,

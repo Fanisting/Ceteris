@@ -116,11 +116,6 @@ impl BehaviorSettings {
     }
 }
 
-/// Keys "Restore defaults" removes. The last used shell is history, not a
-/// preference, so it is kept.
-pub(crate) const RESET_KEYS: &[&str] =
-    &[RIGHT_CLICK_KEY, CONFIRM_ON_QUIT_KEY, BRACKETED_PASTE_KEY, NEW_TERMINAL_SHELL_KEY];
-
 #[cfg(test)]
 mod tests {
     use super::*;

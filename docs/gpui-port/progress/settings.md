@@ -8,12 +8,12 @@ section H plus release-channels and i18n.
 | settings-model | Ceteris rows done (right click, bracketed paste, new terminal shell, ask before quitting, log level); mapping below |
 | electron-import | done: Ceteris page row, folder picker, summary dialog, writes `<data>/ceteris/` stores and maps settings |
 | settings-archive | done: export and import rows, Electron `ceteris-archive` v1 both ways |
-| data-bundle | not started |
+| data-bundle | done: export (archive, open tabs, chosen agent chats) and import (archive + chats); reopening bundled tabs left to the sessions package |
 | secrets | done: Pebrel credential store holds secrets; Electron OpenRouter key imported (DPAPI + AES-GCM) |
 | logs | done: `<data>/logs/<channel>-YYYY-MM-DD.log`, 7 days, Info or Debug (live) |
 | data-folder-info | done: About shows version, commit, build date, license, acknowledgments, data folder, open data and logs buttons |
 | release-channels | done: `CETERIS_CHANNEL` stable / beta / dev picks data dir, name and app id |
-| i18n | Ceteris strings added in en-US and zh-CN with each feature |
+| i18n | every Ceteris string of this package is in en-US and zh-CN (`ceteris.*` namespace) |
 
 ## Electron settings mapping
 
@@ -137,3 +137,25 @@ the user confirms; the agents package (next prompt) reads that target. A folder 
 user or PC cannot be unwrapped; the dialog lists the key as not imported. SSH passwords are not
 imported because SSH servers are not (owner: remote). `ImportPlan` holds the key in
 `SecretText`, whose `Debug` never prints it.
+
+## Data bundle
+
+`crate::ceteris::data_bundle` and `gpui_shell/ceteris/data_bundle.rs`, Electron
+`ceteris-export` v1: `manifest.json`, `ceteris.json` (archive without secrets), `tabs.json`
+(open local terminal tabs), `agents/<claude|codex>/` with the allowlisted chat entries only
+(Claude `projects`, `file-history`, `history.jsonl`; Codex `sessions`, `archived_sessions`,
+`session_index.jsonl`, `history.jsonl`, `thread_history_1.sqlite`). Agent folders follow
+`CLAUDE_CONFIG_DIR` and `CODEX_HOME`. Export shows the chat sizes and asks Settings only /
+Include chats. Import confirms through the archive dialog and copies chats only after the
+user confirms: add or update newer, never delete, sqlite index only when absent, Claude
+project folders renamed from the old home to this one. Bundled tabs are read with home paths
+moved and missing folders counted; opening them is for the session restore package (the
+Electron app typed `claude --continue` / `codex resume --last` into new tabs).
+
+## Open items
+
+- Reopen bundled tabs and the imported `restore.json` / `shelf.json`: sessions package.
+- Read the imported stores (`<data>/ceteris/*.json`): sidebar (folders, tags), templates,
+  prompts, agents (OpenRouter key target), remote (SSH, Link).
+- `appearance.terminalLineHeight` and `uiZoom` have no mapping.
+- Two channels installed at once both own `ceteris-hook` entries in agent configs.

@@ -2164,6 +2164,20 @@
       "acknowledgments": "感谢 Pebrel 和 Marina，这个版本由它们的工作发展而来。",
       "open_data": "打开数据文件夹",
       "open_logs": "打开日志文件夹"
+    },
+    "bundle": {
+      "export_label": "导出数据包",
+      "export_description": "生成一个文件夹，包含设置归档、打开的标签，以及你选择的 Claude Code 和 Codex 对话，用来把这套环境搬到另一台电脑。凭据永远不会复制。",
+      "import_label": "导入数据包",
+      "import_description": "导入另一台电脑的数据包：设置、文件夹、模板和其中的 agent 对话。已有的对话保留，不会删除任何文件。",
+      "pick": "选择数据包的保存位置",
+      "import_pick": "选择 Ceteris 数据包文件夹",
+      "import_confirm_title": "导入这个数据包？",
+      "chats_title": "包含 agent 对话吗？",
+      "chats_body": "带上对话，在另一台电脑上可以继续聊。本机的大小：",
+      "chats_none": "只要设置",
+      "chats_all": "包含对话",
+      "exported": "数据包已生成在 {path}。"
     }
   },
   "ceteris_tabs": {

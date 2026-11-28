@@ -176,7 +176,10 @@ pub(crate) fn read_manifest(dir: &Path) -> Result<Value, BundleError> {
     let manifest: Value = serde_json::from_slice(&bytes)
         .map_err(|error| BundleError::Format(format!("(manifest is not JSON: {error})")))?;
     if manifest["format"] != json!(FORMAT) || manifest["version"] != json!(1) {
-        return Err(BundleError::Format(format!("{} v{}", manifest["format"], manifest["version"])));
+        return Err(BundleError::Format(format!(
+            "{} v{}",
+            manifest["format"], manifest["version"]
+        )));
     }
     Ok(manifest)
 }

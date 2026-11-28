@@ -33,7 +33,8 @@ impl CeterisSettings {
     }
 }
 
-/// Keys that "Restore defaults" removes. Append each feature's keys.
+/// Keys that "Restore defaults" removes. Append each feature's keys. The last
+/// used shell is history, not a preference, so it is not listed.
 pub(crate) const RESET_KEYS: &[&str] = &[
     behavior::RIGHT_CLICK_KEY,
     behavior::CONFIRM_ON_QUIT_KEY,
@@ -70,9 +71,6 @@ mod tests {
         for key in RESET_KEYS {
             assert!(key.starts_with("ceteris_"), "{key}");
             assert!(ui_value_kind(key).is_some(), "{key}");
-        }
-        for key in behavior::RESET_KEYS {
-            assert!(RESET_KEYS.contains(key), "{key}");
         }
     }
 }

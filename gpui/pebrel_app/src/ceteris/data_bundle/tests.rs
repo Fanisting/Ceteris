@@ -122,9 +122,6 @@ fn folders_that_are_not_bundles_are_refused() {
 #[test]
 fn claude_project_names_follow_the_home_folder() {
     assert_eq!(encode_claude_project("C:\\Users\\a b"), "C--Users-a-b");
-    assert_eq!(
-        remap_claude_project("C--Users-old-repo", "C:\\Users\\old", "D:\\me"),
-        "D--me-repo"
-    );
+    assert_eq!(remap_claude_project("C--Users-old-repo", "C:\\Users\\old", "D:\\me"), "D--me-repo");
     assert_eq!(remap_claude_project("C--Other-repo", "C:\\Users\\old", "D:\\me"), "C--Other-repo");
 }

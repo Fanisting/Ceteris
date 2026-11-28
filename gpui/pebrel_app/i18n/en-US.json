@@ -2164,6 +2164,20 @@
       "acknowledgments": "Thanks to Pebrel and Marina, whose work this build grew from.",
       "open_data": "Open data folder",
       "open_logs": "Open logs folder"
+    },
+    "bundle": {
+      "export_label": "Export data bundle",
+      "export_description": "Creates a folder with your settings archive, the open tabs and, if you choose, your Claude Code and Codex chats, to move this setup to another PC. Credentials are never copied.",
+      "import_label": "Import data bundle",
+      "import_description": "Adds a data bundle from another PC: settings, folders and templates, and the bundled agent chats. Existing chats are kept; nothing is deleted.",
+      "pick": "Choose where to create the data bundle",
+      "import_pick": "Choose a Ceteris data bundle folder",
+      "import_confirm_title": "Import this data bundle?",
+      "chats_title": "Include agent chats?",
+      "chats_body": "Chats let you continue conversations on the other PC. Sizes on this PC:",
+      "chats_none": "Settings only",
+      "chats_all": "Include chats",
+      "exported": "Data bundle created in {path}."
     }
   },
   "ceteris_tabs": {

@@ -31,4 +31,3 @@ Verification so far: `cargo check -p pebrel --bin ceteris --features gpui-shell 
 ## Open questions
 
 - Version of the GPUI build: `CARGO_PKG_VERSION` is Pebrel's 2.5.0 while Ceteris releases are 0.4.x, so the update check will not report a newer release until the GPUI build carries a Ceteris version number.
-- `check_architecture.py` reports `pebrel_app: forbidden dev-dependencies edge to pebrel_settings`; not from this branch's changes.

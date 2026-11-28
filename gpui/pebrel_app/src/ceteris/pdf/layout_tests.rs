@@ -151,7 +151,8 @@ fn fit_page_centres_the_whole_page_in_the_stage() {
 fn horizontal_scroll_keeps_its_middle_when_the_content_grows() {
     assert_eq!(rescale_scroll_x(0.0, 500.0, 500.0, 1000.0), 250.0);
     assert_eq!(rescale_scroll_x(100.0, 500.0, 1000.0, 500.0), 0.0);
-    assert_eq!(rescale_scroll_x(500.0, 500.0, 1000.0, 2000.0), 1500.0);
+    // Middle at 75% of 1000 is 750; at 75% of 2000 it is 1500, minus half the view.
+    assert_eq!(rescale_scroll_x(500.0, 500.0, 1000.0, 2000.0), 1250.0);
 }
 
 #[test]

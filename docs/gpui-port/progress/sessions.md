@@ -30,3 +30,9 @@ Status: done / partial / todo / already in Pebrel.
 - SSH drag upload: off by default (`ceteris_ssh_drop_upload`).
 - Close window confirm with busy processes: only reachable when the user turns `keep_session` off (default now on, window hides, no dialog).
 - Tab close confirm for a busy process: kept (Pebrel safety, not a listed red line). Open question.
+
+## State at pause (2026-11-27)
+
+- Head is a WIP commit: `cargo build -p pebrel --bin ceteris` compiled with three errors, all fixed since (`gap_1` trait import, `ToastKind::Error` does not exist, digit-leading i18n ids renamed). The rebuild that confirms those fixes had not finished when the pause came. Tests for the app crate not run yet; `cargo test -p pebrel-settings` passes (106).
+- Next: finish the build, run tests with CETERIS_CONFIG_DIR and agent config vars on temp dirs, merge rewrite/gpui, sandbox run with screenshots.
+- After gpui/agents-a merges: add `ceteris: None` to the TabSession literal in `ceteris/session_restore.rs` tests; skip panes with `tab_control::role(pane) != Role::Worker` in `sweep_idle_tabs`.

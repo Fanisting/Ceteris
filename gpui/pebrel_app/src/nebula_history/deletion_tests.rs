@@ -91,7 +91,7 @@ fn disabling_persistence_keeps_scoped_suggestions_until_restart() {
 
 #[test]
 fn memory_only_history_keeps_command_text_out_of_diagnostics() {
-    const CHILD: &str = "PEBREL_TEST_HISTORY_DIAGNOSTICS_CHILD";
+    const CHILD: &str = "CETERIS_TEST_HISTORY_DIAGNOSTICS_CHILD";
     const MARKER: &str = "echo synthetic-history-marker";
     if std::env::var_os(CHILD).is_some() {
         let mut history = NebulaHistory::load();
@@ -111,8 +111,8 @@ fn memory_only_history_keeps_command_text_out_of_diagnostics() {
         let output = std::process::Command::new(std::env::current_exe().unwrap())
             .arg("memory_only_history_keeps_command_text_out_of_diagnostics")
             .env(CHILD, "1")
-            .env("PEBREL_CONFIG_DIR", directory.path())
-            .env("PEBREL_DEBUG_LOG", "1")
+            .env("CETERIS_CONFIG_DIR", directory.path())
+            .env("CETERIS_DEBUG_LOG", "1")
             .output()
             .unwrap();
         assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));

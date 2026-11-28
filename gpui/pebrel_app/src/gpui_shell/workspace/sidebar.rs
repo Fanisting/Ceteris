@@ -170,6 +170,14 @@ impl NebulaWorkspace {
     }
 
     fn render_sidebar(&self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        // Ceteris: built first, before `cx.theme()` borrows the context below.
+        let ceteris_folders =
+            crate::gpui_shell::ceteris::folder_sidebar::render_section(self, window, cx);
+        let ceteris_bottom = crate::gpui_shell::ceteris::sidebar_bottom::render(self, cx);
+        // Ceteris wave and burst need `cx` mutably, so they are built before the theme borrows.
+        let mut ceteris_decor: Vec<_> = (0..self.tabs.len())
+            .map(|ix| self.ceteris_tab_decor(ix, ix == self.active, window, cx))
+            .collect();
         let row_height = tab_scroll::tab_row_height(self.density);
         let row_pitch = self.tab_row_pitch();
         let theme = cx.theme();
@@ -326,8 +334,10 @@ impl NebulaWorkspace {
                     },
                     _ => (false, 0.0),
                 };
+                let ceteris_decor = std::mem::take(&mut ceteris_decor[ix]);
                 let row = h_flex()
                 .id(("sidebar-tab", ix))
+                .children(ceteris_decor)
                 .debug_selector(move || format!("sidebar-tab-{ix}"))
                 .when_some(tooltip, |row, text| row.tooltip(move |window, cx| {
                     tab_presentation::tooltip(text.clone(), window, cx)
@@ -660,6 +670,8 @@ impl NebulaWorkspace {
             .on_mouse_move(cx.listener(|this, event, window, cx| {
                 this.update_tab_drag(event, window, cx);
             }))
+            // Ceteris: the FOLDERS section sits above the window's TABS list.
+            .child(ceteris_folders)
             .child(
                 h_flex()
                     .id("sidebar-tabs-toggle")
@@ -792,7 +804,9 @@ impl NebulaWorkspace {
                             ),
                     ),
             )
-            .child(self.render_tabs_section(items, cx));
+            .child(self.render_tabs_section(items, cx))
+            // Ceteris: bottom buttons (file tree and feature panels).
+            .child(ceteris_bottom);
         sidebar
     }
 

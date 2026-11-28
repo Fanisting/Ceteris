@@ -14,10 +14,10 @@
         }
     },
     "pre_install": "[IO.File]::WriteAllText((Join-Path $dir 'pebrel-distribution'), \"scoop`n\", [Text.UTF8Encoding]::new($false))",
-    "bin": "pebrel.exe",
+    "bin": "ceteris.exe",
     "shortcuts": [
         [
-            "pebrel.exe",
+            "ceteris.exe",
             "Pebrel",
             "--gpui"
         ]

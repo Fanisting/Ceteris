@@ -73,7 +73,7 @@ impl NebulaWorkspace {
             // Fade content toward its own background, including in light themes.
             crate::gpui_shell::theme::card_content_bg(cx).opacity(0.2)
         } else {
-            gpui::black().opacity(crate::display::NEBULA_UNFOCUSED_SPLIT_DIM)
+            gpui::black().opacity(crate::display::CETERIS_UNFOCUSED_SPLIT_DIM)
         };
         let mut body = div()
             .id(("pane-body", id as usize))

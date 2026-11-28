@@ -42,7 +42,7 @@ fn named_pipe_adapter_enumerates_identities_and_bounds_a_busy_pipe() {
 #[cfg(unix)]
 #[test]
 fn environment_adapter_uses_only_the_child_process_socket() {
-    const CHILD: &str = "PEBREL_TEST_SSH_AGENT_CHILD";
+    const CHILD: &str = "CETERIS_TEST_SSH_AGENT_CHILD";
     const TEST: &str =
         "platform::ssh_agent::tests::environment_adapter_uses_only_the_child_process_socket";
 

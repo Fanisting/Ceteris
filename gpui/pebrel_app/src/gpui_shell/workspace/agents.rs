@@ -15,7 +15,7 @@ use super::{
 };
 
 /// 精确 pane id 必须严格路由：已关闭 pane 的迟到事件不能污染当前活跃
-/// pane；只有环境链路确实丢失 `NEBULA_PANE_ID` 的事件才允许回退到活跃
+/// pane；只有环境链路确实丢失 `CETERIS_PANE_ID` 的事件才允许回退到活跃
 /// tab 的聚焦 pane。
 pub(super) fn ai_hook_target_pane(
     pane_ids: &[u64],
@@ -209,6 +209,8 @@ impl NebulaWorkspace {
                         for view in batch {
                             let _ = view.update(cx, |view, cx| {
                                 view.refresh_agent_screen_state(cx);
+                                view.refresh_ceteris_phase(cx);
+                                view.ceteris_tick(cx);
                                 view.sync_activity_badges(cx);
                             });
                         }
@@ -216,6 +218,8 @@ impl NebulaWorkspace {
                 }
                 let Ok(retry_callbacks) = this.update(cx, |workspace, cx| {
                     workspace.publish_tray_agents(cx);
+                    workspace.ceteris_mark_active_seen(cx);
+                    workspace.ceteris_deliver_done_notices(cx);
                     workspace.runtime_hub.has_pending_delegation_callbacks()
                 }) else { return };
                 if retry_callbacks {

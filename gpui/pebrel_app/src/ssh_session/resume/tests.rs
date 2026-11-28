@@ -4,7 +4,7 @@ const TOKEN: &str = "0123456789abcdef0123456789abcdef";
 
 #[test]
 fn marker_survives_every_packet_boundary_without_changing_banners_or_terminal_bytes() {
-    let marker = format!("\x1ePEBREL_PTY_{TOKEN}=/dev/pts/3:42\x1f");
+    let marker = format!("\x1eCETERIS_PTY_{TOKEN}=/dev/pts/3:42\x1f");
     let bytes = format!("banner\r\n{marker}\x1b[?1049h正文\r\n").into_bytes();
     for chunk_size in 1..=bytes.len() {
         let identity = Arc::new(Mutex::new(None));
@@ -23,11 +23,11 @@ fn marker_survives_every_packet_boundary_without_changing_banners_or_terminal_by
 #[test]
 fn foreign_invalid_partial_and_oversized_markers_remain_byte_exact() {
     for bytes in [
-        b"\x1ePEBREL_PTY_other=/dev/pts/3:42\x1f".to_vec(),
-        format!("\x1ePEBREL_PTY_{TOKEN}=/dev/pts/3:0\x1f").into_bytes(),
-        format!("\x1ePEBREL_PTY_{TOKEN}=/dev/pts/3;evil:42\x1f").into_bytes(),
-        format!("\x1ePEBREL_PTY_{TOKEN}=/dev/").into_bytes(),
-        format!("\x1ePEBREL_PTY_{TOKEN}={}", "a".repeat(9000)).into_bytes(),
+        b"\x1eCETERIS_PTY_other=/dev/pts/3:42\x1f".to_vec(),
+        format!("\x1eCETERIS_PTY_{TOKEN}=/dev/pts/3:0\x1f").into_bytes(),
+        format!("\x1eCETERIS_PTY_{TOKEN}=/dev/pts/3;evil:42\x1f").into_bytes(),
+        format!("\x1eCETERIS_PTY_{TOKEN}=/dev/").into_bytes(),
+        format!("\x1eCETERIS_PTY_{TOKEN}={}", "a".repeat(9000)).into_bytes(),
     ] {
         let identity = Arc::new(Mutex::new(None));
         let mut filter = IdentityInput::new(TOKEN, identity.clone());
@@ -45,7 +45,7 @@ fn foreign_invalid_partial_and_oversized_markers_remain_byte_exact() {
 fn only_a_still_owned_pty_can_confirm_intentional_detach() {
     let identity = Arc::new(Mutex::new(None));
     let mut filter = IdentityInput::new(TOKEN, identity.clone());
-    let _ = filter.feed(format!("\x1ePEBREL_PTY_{TOKEN}=/dev/pts/3:42\x1f").as_bytes());
+    let _ = filter.feed(format!("\x1eCETERIS_PTY_{TOKEN}=/dev/pts/3:42\x1f").as_bytes());
     let identity = identity.lock().unwrap().clone().unwrap();
     assert_eq!(identity.has_client("42 pts/3 bash\n43 pts/3 tmux: client\n"), Some(true));
     assert_eq!(identity.has_client("42 pts/3 bash\n"), Some(false));

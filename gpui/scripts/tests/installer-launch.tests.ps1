@@ -40,7 +40,7 @@ class DpiChild {
         string report = "v1=" + (AreDpiAwarenessContextsEqual(context, new IntPtr(-3)) ? "1" : "0") +
             "\nv2=" + (AreDpiAwarenessContextsEqual(context, new IntPtr(-4)) ? "1" : "0") +
             "\nargs=" + String.Join(" ", args);
-        File.WriteAllText(Environment.GetEnvironmentVariable("PEBREL_LAUNCH_FIXTURE_REPORT"), report);
+        File.WriteAllText(Environment.GetEnvironmentVariable("CETERIS_LAUNCH_FIXTURE_REPORT"), report);
         return 0;
     }
 }

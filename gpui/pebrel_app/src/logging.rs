@@ -26,7 +26,7 @@ use crate::message_bar::{Message, MessageType};
 pub const LOG_TARGET_IPC_CONFIG: &str = "nebula_log_window_config";
 
 /// Name for the environment variable containing the log file's path.
-const LOG_PATH_ENV: &str = "PEBREL_LOG";
+const LOG_PATH_ENV: &str = "CETERIS_LOG";
 
 /// Logging target for config error messages.
 pub const LOG_TARGET_CONFIG: &str = "pebrel_config_derive";
@@ -37,14 +37,14 @@ pub const LOG_TARGET_WINIT: &str = "nebula_winit_event";
 /// Name for the environment variable containing extra logging targets.
 ///
 /// The targets are semicolon separated.
-const EXTRA_LOG_TARGETS_ENV: &str = "PEBREL_EXTRA_LOG_TARGETS";
+const EXTRA_LOG_TARGETS_ENV: &str = "CETERIS_EXTRA_LOG_TARGETS";
 
 pub(crate) fn debug_log(message: impl AsRef<str>) {
     use std::io::Write as _;
 
     static ENABLED: OnceLock<bool> = OnceLock::new();
     if !*ENABLED.get_or_init(|| {
-        env::var("PEBREL_DEBUG_LOG").or_else(|_| env::var("NEBULA_DEBUG_LOG")).is_ok_and(|value| {
+        env::var("CETERIS_DEBUG_LOG").is_ok_and(|value| {
             let value = value.trim();
             !value.is_empty() && value != "0" && !value.eq_ignore_ascii_case("false")
         })
@@ -68,7 +68,7 @@ fn extra_log_targets() -> &'static [String] {
 
     EXTRA_LOG_TARGETS.get_or_init(|| {
         env::var(EXTRA_LOG_TARGETS_ENV)
-            .or_else(|_| env::var("NEBULA_EXTRA_LOG_TARGETS"))
+            .or_else(|_| env::var("CETERIS_EXTRA_LOG_TARGETS"))
             .map_or(Vec::new(), |targets| targets.split(';').map(ToString::to_string).collect())
     })
 }
@@ -160,8 +160,8 @@ impl Logger {
         };
 
         // Show the variable in the reader's own shell syntax. On Windows the
-        // default shell is PowerShell, where cmd-style `%PEBREL_LOG%` does not
-        // expand (issue #36); use `$env:PEBREL_LOG` so a copy-paste resolves.
+        // default shell is PowerShell, where cmd-style `%CETERIS_LOG%` does not
+        // expand (issue #36); use `$env:CETERIS_LOG` so a copy-paste resolves.
         #[cfg(not(windows))]
         let env_var = format!("${LOG_PATH_ENV}");
         #[cfg(windows)]
@@ -257,12 +257,12 @@ struct OnDemandLogFile {
 impl OnDemandLogFile {
     fn new() -> Self {
         let mut path = env::temp_dir();
-        path.push(format!("Pebrel-{}.log", process::id()));
+        path.push(format!("Ceteris-{}.log", process::id()));
 
         // Set log path as an environment variable.
         unsafe {
             env::set_var(LOG_PATH_ENV, path.as_os_str());
-            env::set_var("NEBULA_LOG", path.as_os_str());
+            env::set_var("CETERIS_LOG", path.as_os_str());
         }
 
         OnDemandLogFile { path, file: None, created: Arc::new(AtomicBool::new(false)) }

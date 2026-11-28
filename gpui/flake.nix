@@ -54,13 +54,13 @@
           # 运行 `nix build .#pebrel`，用报错里的 got 值更新这里。
           cargoHash = "sha256-sWxONMlesMlyMyI3lN5ebM4m5CZ3Z+eJxQF2cL3zkpQ=";
 
-          # 主程序在自身所在目录查找 pebrel-hook。
+          # 主程序在自身所在目录查找 ceteris-hook。
           cargoBuildFlags = [
             "--locked"
             "--package=pebrel"
             "--bin=pebrel"
             "--package=pebrel_hook"
-            "--bin=pebrel-hook"
+            "--bin=ceteris-hook"
           ];
           buildFeatures = [ "pebrel/gpui-shell" ];
 

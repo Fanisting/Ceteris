@@ -178,7 +178,7 @@ class ResolvedApp:
                 candidates = [
                     path
                     for path in root.rglob("*")
-                    if path.is_file() and path.name.lower() in {"pebrel", "pebrel.exe", "nebula", "nebula.exe"}
+                    if path.is_file() and path.name.lower() in {"pebrel", "ceteris.exe", "nebula", "ceteris.exe"}
                 ]
                 require(
                     len(candidates) == 1,
@@ -192,7 +192,7 @@ class ResolvedApp:
             candidates = [
                 path
                 for path in source.rglob("*")
-                if path.is_file() and path.name.lower() in {"pebrel", "pebrel.exe", "nebula", "nebula.exe"}
+                if path.is_file() and path.name.lower() in {"pebrel", "ceteris.exe", "nebula", "ceteris.exe"}
             ]
             require(len(candidates) == 1, f"directory contains {len(candidates)} product executables")
             return candidates[0]
@@ -498,16 +498,15 @@ class ConformanceContext:
         env = os.environ.copy()
         # 独立配置目录不覆盖显式 Runtime 地址；先移除父实例身份，避免验收操作被转发。
         for name in (
-            "PEBREL_RUNTIME_ENDPOINT", "PEBREL_PROCESS_ID",
-            "PEBREL_PANE_ID", "NEBULA_PANE_ID",
-            "PEBREL_CLI", "NEBULA_CLI", "PEBREL_BIN_DIR", "NEBULA_BIN_DIR",
+            "CETERIS_RUNTIME_ENDPOINT", "CETERIS_PROCESS_ID",
+            "CETERIS_PANE_ID",
+            "CETERIS_CLI", "CETERIS_BIN_DIR",
             "TERM_PROGRAM", "TERM_PROGRAM_VERSION",
-            "PEBREL_CONFIG_FILE", "NEBULA_CONFIG_FILE",
-            "PEBREL_GPUI_CONFIG", "NEBULA_GPUI_CONFIG",
+            "CETERIS_CONFIG_FILE",
+            "CETERIS_GPUI_CONFIG",
         ):
             env.pop(name, None)
-        env["PEBREL_CONFIG_DIR"] = os.fspath(self.config_dir)
-        env["NEBULA_CONFIG_DIR"] = os.fspath(self.config_dir)
+        env["CETERIS_CONFIG_DIR"] = os.fspath(self.config_dir)
         env["RUST_BACKTRACE"] = "1"
         if self.app.executable.suffix.lower() == ".appimage":
             env.setdefault("APPIMAGE_EXTRACT_AND_RUN", "1")
@@ -854,7 +853,7 @@ class ConformanceContext:
 
     def measure_columns(self, pane_id: int) -> int:
         self._marker_sequence += 1
-        marker = f"NEBULA_COLS_{self._marker_sequence}_"
+        marker = f"CETERIS_COLS_{self._marker_sequence}_"
         self.prompt(self.columns_command(marker), pane_id)
         match, _ = self.wait_for_line(re.compile(re.escape(marker) + r"(\d+)"), pane_id)
         return int(match.group(1))
@@ -866,18 +865,18 @@ class ConformanceContext:
         # assemble the complete token that wait_for_line uses as completion.
         completion = self.marker_command(marker[:-1], marker[-1])
         if shell in {"powershell", "pwsh"}:
-            return f"1..{lines} | ForEach-Object {{ 'NEBULA_SCROLL_' + $_ }}; {completion}"
+            return f"1..{lines} | ForEach-Object {{ 'CETERIS_SCROLL_' + $_ }}; {completion}"
         if shell == "cmd":
-            return f"(for /L %i in (1,1,{lines}) do @echo NEBULA_SCROLL_%i) & {completion}"
+            return f"(for /L %i in (1,1,{lines}) do @echo CETERIS_SCROLL_%i) & {completion}"
         if shell == "fish":
-            return f"for i in (seq 1 {lines}); echo NEBULA_SCROLL_$i; end; {completion}"
+            return f"for i in (seq 1 {lines}); echo CETERIS_SCROLL_$i; end; {completion}"
         if shell == "nu":
             return (
-                f"1..{lines} | each {{ |i| print $'NEBULA_SCROLL_($i)' }}; "
+                f"1..{lines} | each {{ |i| print $'CETERIS_SCROLL_($i)' }}; "
                 f"{completion}"
             )
         return (
-            f"i=1; while [ \"$i\" -le {lines} ]; do printf 'NEBULA_SCROLL_%s\\n' \"$i\"; "
+            f"i=1; while [ \"$i\" -le {lines} ]; do printf 'CETERIS_SCROLL_%s\\n' \"$i\"; "
             f"i=$((i + 1)); done; {completion}"
         )
 

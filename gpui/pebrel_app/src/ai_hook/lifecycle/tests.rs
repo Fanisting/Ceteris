@@ -19,7 +19,7 @@ fn event(source: &str, session: &str, name: &str) -> AiHookEvent {
     } else {
         serde_json::json!({"hook_event_name":name, "session_id":session})
     };
-    let wire = format!("nebula-hook/1 source={source}\n{payload}");
+    let wire = format!("ceteris-hook/1 source={source}\n{payload}");
     parse_remote_envelope(wire.as_bytes(), Some(1)).unwrap()
 }
 
@@ -163,7 +163,7 @@ fn codex_capabilities_follow_the_installed_notify_bridge() {
     // installer delivers its starts, approvals and completions as a contract.
     for name in ["SessionStart", "UserPromptSubmit", "PermissionRequest", "Stop"] {
         let wire = format!(
-            "nebula-hook/1 source=codex\n{{\"hook_event_name\":\"{name}\",\"session_id\":\"s\"}}"
+            "ceteris-hook/1 source=codex\n{{\"hook_event_name\":\"{name}\",\"session_id\":\"s\"}}"
         );
         assert!(parse_remote_envelope(wire.as_bytes(), Some(1)).is_none());
     }
@@ -195,7 +195,10 @@ fn claude_form_disappearing_into_an_unmatched_running_layout_clears_attention() 
     let form = "Do you want to proceed?\n❯ 1. Yes\n2. No\nEsc to cancel · Tab to amend";
     assert!(activity.observe_screen(crate::ai_agents::detect("claude", form)));
     assert_eq!(activity.status(), AgentStatus::Blocked);
-    let running = "* Ideating… (2m · 123 tokens)\n────────\n❯\n────────\n版本 2.1.301\n上下文 25%\n状态 运行中\n/project";
+    // Ceteris: the spinner line itself ("* Ideating… (2m · 123 tokens)") now reads as
+    // working (`spinner_ellipsis_working`), so this frame keeps only what no rule claims:
+    // a tool row and a custom HUD footer.
+    let running = "● Reading 3 files\n────────\n❯\n────────\n版本 2.1.301\n上下文 25%\n状态 运行中\n/project";
     assert!(crate::ai_agents::detect("claude", running).is_none());
     assert!(!activity.observe_screen(crate::ai_agents::detect("claude", running)));
     assert_eq!(activity.status(), AgentStatus::Blocked, "one redraw is inconclusive");
@@ -208,6 +211,20 @@ fn claude_form_disappearing_into_an_unmatched_running_layout_clears_attention() 
         assert!(!activity.observe_screen(None));
         assert_eq!(activity.status(), AgentStatus::Working, "silence cannot finish a turn");
     }
+}
+
+#[test]
+fn claude_spinner_line_without_interrupt_hint_reads_as_working() {
+    let running = "* Ideating… (2m · 123 tokens)\n────────\n❯\n────────\n版本 2.1.301\n/project";
+    let detected = crate::ai_agents::detect("claude", running).expect("spinner frame is claimed");
+    assert_eq!(detected.status, AgentStatus::Working);
+    assert_eq!(detected.rule_id, "spinner_ellipsis_working");
+    let summary = "✳ Baked for 14m 41s\n────────\n❯\n────────";
+    assert_ne!(
+        crate::ai_agents::detect("claude", summary).map(|detection| detection.status),
+        Some(AgentStatus::Working),
+        "the end-of-turn summary uses the same glyphs without an ellipsis"
+    );
 }
 
 #[test]
@@ -353,7 +370,7 @@ fn local_mode_command_keeps_activity_and_real_prompts_keep_the_submission_barrie
     for native_hook in [false, true] {
         let mut activity = AgentActivity::default();
         if native_hook {
-            let wire = b"nebula-hook/1 source=codex codex_hooks=full\n{\"hook_event_name\":\"SessionStart\",\"session_id\":\"s\"}";
+            let wire = b"ceteris-hook/1 source=codex codex_hooks=full\n{\"hook_event_name\":\"SessionStart\",\"session_id\":\"s\"}";
             let event = parse_remote_envelope(wire, Some(1)).unwrap();
             activity.apply_hook(&event);
         } else {
@@ -455,18 +472,18 @@ fn ordinary_idle_reminders_are_not_blocking_requests() {
         "approval_complete",
     ] {
         let wire = format!(
-            "nebula-hook/1 source=claude\n{{\"hook_event_name\":\"Notification\",\"notification_type\":\"{kind}\"}}"
+            "ceteris-hook/1 source=claude\n{{\"hook_event_name\":\"Notification\",\"notification_type\":\"{kind}\"}}"
         );
         assert!(parse_remote_envelope(wire.as_bytes(), Some(1)).is_none());
     }
     assert_eq!(event("claude", "s", "PermissionRequest").kind, AiHookKind::NeedsAttention);
-    let question = b"nebula-hook/1 source=claude\n{\"hook_event_name\":\"Notification\",\"notification_type\":\"elicitation_dialog\"}";
+    let question = b"ceteris-hook/1 source=claude\n{\"hook_event_name\":\"Notification\",\"notification_type\":\"elicitation_dialog\"}";
     assert_eq!(parse_remote_envelope(question, Some(1)).unwrap().kind, AiHookKind::NeedsAttention);
 }
 
 #[test]
 fn untyped_legacy_notifications_cannot_override_any_explicit_state() {
-    let wire = b"nebula-hook/1 source=claude\n{\"hook_event_name\":\"Notification\",\"session_id\":\"s\",\"message\":\"waiting for input\"}";
+    let wire = b"ceteris-hook/1 source=claude\n{\"hook_event_name\":\"Notification\",\"session_id\":\"s\",\"message\":\"waiting for input\"}";
     assert!(parse_remote_envelope(wire, Some(1)).is_none());
     let mut notification = event("claude", "s", "PermissionRequest");
     notification.legacy_attention = true;

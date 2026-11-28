@@ -37,7 +37,7 @@ class RemoteHooksTests(unittest.TestCase):
         self.root = Path(self.tmp.name).resolve()
         env = {"HOME": str(self.root), "PATH": os.environ["PATH"], "SHELL": "/bin/bash",
                "XDG_DATA_HOME": str(self.root / "data"), "XDG_CACHE_HOME": str(self.root / "cache"),
-               "PEBREL_REMOTE_HOOK_TOKEN": TOKEN}
+               "CETERIS_REMOTE_HOOK_TOKEN": TOKEN}
         self.environment = patch.dict(os.environ, env, clear=True)
         self.environment.start()
         self.addCleanup(self.environment.stop)
@@ -54,16 +54,16 @@ class RemoteHooksTests(unittest.TestCase):
             response = json.loads(result.stdout)
             self.assertEqual(list(response), ["terminalSequence"])
             frame = response["terminalSequence"]
-            self.assertTrue(frame.startswith("\x1b]777;nebula-hook;" + TOKEN + ";"))
+            self.assertTrue(frame.startswith("\x1b]777;ceteris-hook;" + TOKEN + ";"))
             self.assertTrue(frame.endswith("\x07"))
             header, body = base64.b64decode(frame.split(";", 3)[3][:-1]).split(b"\n", 1)
-            self.assertTrue(header.startswith(b"nebula-hook/1 source=claude"))
+            self.assertTrue(header.startswith(b"ceteris-hook/1 source=claude"))
             body = json.loads(body)
             self.assertEqual(body["hook_event_name"], event)
             self.assertEqual(body["session_id"], "fixture")
             self.assertEqual(body["error"], "unknown")
             self.assertGreater(body["bridge_sequence"], 0)
-        with patch.dict(os.environ, {"PEBREL_REMOTE_HOOK_TOKEN": "invalid"}):
+        with patch.dict(os.environ, {"CETERIS_REMOTE_HOOK_TOKEN": "invalid"}):
             rejected = subprocess.run(
                 [sys.executable, str(ASSETS / "remote_bridge.py"), "claude"],
                 input=json.dumps(payload), capture_output=True, text=True,
@@ -143,7 +143,7 @@ class RemoteHooksTests(unittest.TestCase):
                     except ProcessLookupError:
                         pass
                 frames = re.findall(
-                    rb"\x1b\]777;nebula-hook;" + TOKEN.encode() + rb";([^\x07]+)\x07", output
+                    rb"\x1b\]777;ceteris-hook;" + TOKEN.encode() + rb";([^\x07]+)\x07", output
                 )
                 if mode != "foreground":
                     self.assertEqual(frames, [])
@@ -151,7 +151,7 @@ class RemoteHooksTests(unittest.TestCase):
                     continue
                 self.assertEqual(len(frames), 1, output)
                 header, body = base64.b64decode(frames[0]).split(b"\n", 1)
-                self.assertTrue(header.startswith(f"nebula-hook/1 source=claude process={pid}:".encode()))
+                self.assertTrue(header.startswith(f"ceteris-hook/1 source=claude process={pid}:".encode()))
                 self.assertEqual(json.loads(body)["hook_event_name"], "SessionEnd")
                 self.assertIn(b"response=empty", output)
 
@@ -213,10 +213,10 @@ class RemoteHooksTests(unittest.TestCase):
             if path == paths["bridge.py"]:
                 raise OSError("fixture write failure")
             real_replace(path, content, executable)
-        plan = [{"name": name, "expected": None, "content": "new"} for name in ["pebrel-hook", "bridge.py"]]
+        plan = [{"name": name, "expected": None, "content": "new"} for name in ["ceteris-hook", "bridge.py"]]
         with patch.object(files, "replace", replace), self.assertRaises(OSError):
             files.apply(plan)
-        self.assertFalse(paths["pebrel-hook"].exists())
+        self.assertFalse(paths["ceteris-hook"].exists())
         self.assertFalse(paths["bridge.py"].exists())
 
     def test_unknown_name_and_symlink_cannot_redirect_writes(self):
@@ -292,7 +292,7 @@ class RemoteHooksTests(unittest.TestCase):
             self.assertEqual(status, 0, output.decode(errors="replace"))
         finally:
             os.close(master)
-        envelopes = re.findall(rb"\x1b\]777;nebula-hook;" + TOKEN.encode() + rb";([^\x07]+)\x07", output)
+        envelopes = re.findall(rb"\x1b\]777;ceteris-hook;" + TOKEN.encode() + rb";([^\x07]+)\x07", output)
         self.assertEqual(len(envelopes), 5, output[:2000])
         decoded = [base64.b64decode(value).split(b"\n", 1) for value in envelopes]
         for header, payload in decoded:
@@ -350,7 +350,7 @@ class RemoteHooksTests(unittest.TestCase):
 
     def test_invalid_token_never_writes_and_failed_delivery_keeps_notify_chain(self):
         bridge = module("remote_bridge")
-        with patch.dict(os.environ, {"PEBREL_REMOTE_HOOK_TOKEN": "bad"}), patch.object(bridge, "send") as send:
+        with patch.dict(os.environ, {"CETERIS_REMOTE_HOOK_TOKEN": "bad"}), patch.object(bridge, "send") as send:
             bridge.run(["codex", '{"type":"agent-turn-complete"}'])
             send.assert_not_called()
         for payload in ['{"type":"agent-turn-complete"}', "malformed"]:

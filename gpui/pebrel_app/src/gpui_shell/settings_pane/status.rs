@@ -1,15 +1,5 @@
 use crate::gpui_shell::ssh_settings::SshValidationError;
 
-#[derive(Clone, Debug, Default)]
-pub(super) enum AboutUpdateState {
-    #[default]
-    Idle,
-    Checking,
-    UpToDate(String),
-    Available(String),
-    Failed(String),
-}
-
 #[derive(Clone, Debug)]
 pub(super) enum ProviderStatus {
     Notice(crate::i18n::Message),
@@ -279,8 +269,8 @@ impl SshStatus {
             },
             Self::DeleteCommitted { hidden_config: true } => language
                 .pick(
-                    "已隐藏 config 别名，并清理 Pebrel Profile 与凭据",
-                    "Config alias hidden; Pebrel profile and credentials removed",
+                    "已隐藏 config 别名，并清理 Ceteris Profile 与凭据",
+                    "Config alias hidden; Ceteris profile and credentials removed",
                 )
                 .into(),
             Self::DeleteCommitted { hidden_config: false } => language

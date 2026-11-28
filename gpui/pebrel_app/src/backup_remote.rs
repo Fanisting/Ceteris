@@ -45,8 +45,8 @@ const ARCHIVE_SUFFIX: &str = ".nbk";
 pub(crate) const KEEP_ARCHIVES: usize = 10;
 
 /// 系统安全凭据存储中的条目；保留已有 Windows target 名称。
-const WEBDAV_PASSWORD_TARGET: &str = "Pebrel Backup WebDAV Password";
-const S3_SECRET_TARGET: &str = "Pebrel Backup S3 Secret Key";
+const WEBDAV_PASSWORD_TARGET: &str = "CeterisNext Backup WebDAV Password";
+const S3_SECRET_TARGET: &str = "CeterisNext Backup S3 Secret Key";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum BackupProtocol {
@@ -270,11 +270,11 @@ fn store_secret(target: &str, username: &str, secret: &str) -> Result<(), String
 }
 
 fn webdav_password() -> Option<String> {
-    load_secret(WEBDAV_PASSWORD_TARGET, "PEBREL_BACKUP_WEBDAV_PASSWORD")
+    load_secret(WEBDAV_PASSWORD_TARGET, "CETERIS_BACKUP_WEBDAV_PASSWORD")
 }
 
 fn s3_secret() -> Option<String> {
-    load_secret(S3_SECRET_TARGET, "PEBREL_BACKUP_S3_SECRET")
+    load_secret(S3_SECRET_TARGET, "CETERIS_BACKUP_S3_SECRET")
 }
 
 fn load_secret(target: &str, environment: &str) -> Option<String> {
@@ -406,7 +406,7 @@ fn backend_with_secret(
             let password = secret
                 .map(str::to_owned)
                 .or_else(webdav_password)
-                .ok_or("缺少 WebDAV 密码：在设置里输入或设 PEBREL_BACKUP_WEBDAV_PASSWORD")?;
+                .ok_or("缺少 WebDAV 密码：在设置里输入或设 CETERIS_BACKUP_WEBDAV_PASSWORD")?;
             Ok(Box::new(WebDavBackend { url, username, password }))
         },
         BackupProtocol::S3 => {
@@ -439,7 +439,7 @@ fn backend_with_secret(
             let secret_key = secret
                 .map(str::to_owned)
                 .or_else(s3_secret)
-                .ok_or("缺少 S3 Secret Key：在设置里输入或设 PEBREL_BACKUP_S3_SECRET")?;
+                .ok_or("缺少 S3 Secret Key：在设置里输入或设 CETERIS_BACKUP_S3_SECRET")?;
             Ok(Box::new(S3Backend { endpoint, region, bucket, prefix, access_key, secret_key }))
         },
         BackupProtocol::Sftp => {
@@ -1228,7 +1228,7 @@ mod tests {
         use crate::update_proxy::test_support::{Server, response};
 
         // 真实请求路径会读取代理环境；只在子测试进程清除它们，避免机器代理接管回环服务。
-        const CHILD: &str = "PEBREL_WEBDAV_LOOPBACK_TEST";
+        const CHILD: &str = "CETERIS_WEBDAV_LOOPBACK_TEST";
         if std::env::var_os(CHILD).is_none() {
             let mut child = std::process::Command::new(std::env::current_exe().unwrap());
             child.args([

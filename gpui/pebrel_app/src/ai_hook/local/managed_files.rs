@@ -1,3 +1,11 @@
+//! Ownership of whole files Ceteris writes into agent configuration
+//! directories (opencode plugin, Pi and Oh My Pi extensions, hook JSON).
+//!
+//! A file is ours only when its bytes equal the payload we would write or its
+//! `.ceteris-managed` marker records its fingerprint. Do not add name-based
+//! migrations here: files of the same agent written by Pebrel or Nebula belong
+//! to those apps and must stay untouched.
+
 use std::fmt::Write as _;
 use std::io;
 use std::path::{Path, PathBuf};
@@ -21,7 +29,7 @@ fn fingerprint(content: &[u8]) -> String {
 
 fn marker_path(path: &Path) -> PathBuf {
     path.with_extension(format!(
-        "{}.pebrel-managed",
+        "{}.ceteris-managed",
         path.extension().and_then(|value| value.to_str()).unwrap_or_default()
     ))
 }
@@ -34,67 +42,34 @@ fn read_if_present(path: &Path) -> io::Result<Option<Vec<u8>>> {
     }
 }
 
-fn is_owned(path: &Path, content: &[u8], expected: &[u8], legacy_hashes: &[&str]) -> bool {
-    let fingerprint = fingerprint(content);
+fn is_owned(path: &Path, content: &[u8], expected: &[u8]) -> bool {
     content == expected
-        || legacy_hashes.contains(&fingerprint.as_str())
         || std::fs::read_to_string(marker_path(path))
-            .is_ok_and(|marker| marker.trim() == fingerprint)
+            .is_ok_and(|marker| marker.trim() == fingerprint(content))
 }
 
 /// 复用安装/卸载的归属判断；设置页不能把同名的用户文件显示成已接入。
-pub(super) fn installed(
-    path: &Path,
-    legacy: &Path,
-    content: &str,
-    legacy_hashes: &[&str],
-) -> io::Result<bool> {
-    let mut installed = false;
-    for file in [path, legacy] {
-        if let Some(bytes) = read_if_present(file)? {
-            if !is_owned(file, &bytes, content.as_bytes(), legacy_hashes) {
-                return Err(io::Error::other(format!(
-                    "Preserving edited or unmanaged integration: {}",
-                    file.display()
-                )));
-            }
-            installed = true;
-        }
+pub(super) fn installed(path: &Path, content: &str) -> io::Result<bool> {
+    let Some(bytes) = read_if_present(path)? else { return Ok(false) };
+    if !is_owned(path, &bytes, content.as_bytes()) {
+        return Err(io::Error::other(format!(
+            "Preserving edited or unmanaged integration: {}",
+            path.display()
+        )));
     }
-    Ok(installed)
+    Ok(true)
 }
 
-/// Rename the old bridge before updating it so the loader never sees two copies.
-/// Older releases had no ownership marker, so only their exact verified payloads
-/// may migrate; an edited or unknown file stays untouched.
-pub(super) fn install(
-    path: &Path,
-    legacy: &Path,
-    content: &str,
-    legacy_hashes: &[&str],
-) -> io::Result<Install> {
+/// Write the payload and its ownership marker unless a file we do not own
+/// already sits at `path`.
+pub(super) fn install(path: &Path, content: &str) -> io::Result<Install> {
     let current = read_if_present(path)?;
-    let old = read_if_present(legacy)?;
-    for (file, existing) in [(path, &current), (legacy, &old)] {
-        if existing
-            .as_ref()
-            .is_some_and(|bytes| !is_owned(file, bytes, content.as_bytes(), legacy_hashes))
-        {
-            return Ok(Install::Conflict);
-        }
-    }
-
-    if old.is_some() {
-        if current.is_none() {
-            std::fs::rename(legacy, path)?;
-        } else {
-            std::fs::remove_file(legacy)?;
-        }
+    if current.as_ref().is_some_and(|bytes| !is_owned(path, bytes, content.as_bytes())) {
+        return Ok(Install::Conflict);
     }
     let expected = fingerprint(content.as_bytes());
     let marker = marker_path(path);
-    if old.is_none()
-        && current.as_deref() == Some(content.as_bytes())
+    if current.as_deref() == Some(content.as_bytes())
         && std::fs::read_to_string(&marker).is_ok_and(|value| value.trim() == expected)
     {
         return Ok(Install::Current);
@@ -104,108 +79,62 @@ pub(super) fn install(
     Ok(Install::Installed)
 }
 
-pub(super) fn remove(
-    path: &Path,
-    legacy: &Path,
-    content: &str,
-    legacy_hashes: &[&str],
-) -> io::Result<bool> {
-    let current = read_if_present(path)?;
-    let old = read_if_present(legacy)?;
-    for (file, existing) in [(path, &current), (legacy, &old)] {
-        if existing
-            .as_ref()
-            .is_some_and(|bytes| !is_owned(file, bytes, content.as_bytes(), legacy_hashes))
-        {
-            return Err(io::Error::other(format!(
-                "Preserving edited or unmanaged integration: {}",
-                file.display()
-            )));
-        }
+/// Remove the file and its marker. Errors when the file is not ours.
+pub(super) fn remove(path: &Path, content: &str) -> io::Result<bool> {
+    let Some(bytes) = read_if_present(path)? else { return Ok(false) };
+    if !is_owned(path, &bytes, content.as_bytes()) {
+        return Err(io::Error::other(format!(
+            "Preserving edited or unmanaged integration: {}",
+            path.display()
+        )));
     }
-    let mut removed = false;
-    for (file, existing) in [(path, current), (legacy, old)] {
-        if existing.is_some() {
-            std::fs::remove_file(file)?;
-            let marker = marker_path(file);
-            if marker.is_file() {
-                std::fs::remove_file(marker)?;
-            }
-            removed = true;
-        }
+    std::fs::remove_file(path)?;
+    let marker = marker_path(path);
+    if marker.is_file() {
+        std::fs::remove_file(marker)?;
     }
-    Ok(removed)
+    Ok(true)
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{Install, fingerprint, install, remove};
+    use super::{Install, install, installed, remove};
 
     #[test]
-    fn legacy_bridge_is_replaced_without_duplicate_loading() {
+    fn bridge_installs_once_and_removes_cleanly() {
         let directory = tempfile::tempdir().unwrap();
-        let path = directory.path().join("pebrel.js");
-        let legacy = directory.path().join("nebula.js");
-        std::fs::write(&legacy, "legacy bridge").unwrap();
-        let legacy_hash = fingerprint(b"legacy bridge");
-
-        assert_eq!(
-            install(&path, &legacy, "new bridge", &[&legacy_hash]).unwrap(),
-            Install::Installed
-        );
-        assert!(!legacy.exists());
-        assert_eq!(std::fs::read_to_string(&path).unwrap(), "new bridge");
-        assert_eq!(
-            install(&path, &legacy, "new bridge", &[&legacy_hash]).unwrap(),
-            Install::Current
-        );
-        assert!(remove(&path, &legacy, "new bridge", &[&legacy_hash]).unwrap());
+        let path = directory.path().join("ceteris.js");
+        assert_eq!(install(&path, "bridge").unwrap(), Install::Installed);
+        assert_eq!(install(&path, "bridge").unwrap(), Install::Current);
+        assert!(installed(&path, "bridge").unwrap());
+        assert!(remove(&path, "bridge").unwrap());
         assert!(!path.exists());
+        assert!(!remove(&path, "bridge").unwrap());
     }
 
     #[test]
-    fn an_edited_legacy_bridge_is_not_overwritten_or_registered_twice() {
+    fn an_edited_bridge_survives_update_and_remove() {
         let directory = tempfile::tempdir().unwrap();
-        let path = directory.path().join("pebrel.ts");
-        let legacy = directory.path().join("nebula.ts");
-        let edited = "legacy bridge\nuser customization";
-        std::fs::write(&legacy, edited).unwrap();
-        let legacy_hash = fingerprint(b"legacy bridge");
-
-        assert_eq!(
-            install(&path, &legacy, "new bridge", &[&legacy_hash]).unwrap(),
-            Install::Conflict
-        );
-        assert!(!path.exists());
-        assert!(remove(&path, &legacy, "new bridge", &[&legacy_hash]).is_err());
-        assert_eq!(std::fs::read_to_string(legacy).unwrap(), edited);
-    }
-
-    #[test]
-    fn an_edited_current_bridge_survives_update_and_remove() {
-        let directory = tempfile::tempdir().unwrap();
-        let path = directory.path().join("pebrel.js");
-        let legacy = directory.path().join("nebula.js");
-        install(&path, &legacy, "version one", &[]).unwrap();
+        let path = directory.path().join("ceteris.js");
+        install(&path, "version one").unwrap();
         std::fs::write(&path, "version one with user changes").unwrap();
-        assert_eq!(install(&path, &legacy, "version two", &[]).unwrap(), Install::Conflict);
-        assert!(remove(&path, &legacy, "version two", &[]).is_err());
+        assert_eq!(install(&path, "version two").unwrap(), Install::Conflict);
+        assert!(remove(&path, "version two").is_err());
         assert_eq!(std::fs::read_to_string(path).unwrap(), "version one with user changes");
     }
 
     #[test]
-    fn same_name_conflicts_preserve_the_original_legacy_file() {
+    fn pebrel_and_nebula_bridges_are_never_touched() {
         let directory = tempfile::tempdir().unwrap();
-        let path = directory.path().join("pebrel.js");
-        let legacy = directory.path().join("nebula.js");
-        std::fs::write(&legacy, "legacy bridge").unwrap();
-        std::fs::write(&path, "user plugin").unwrap();
-        let legacy_hash = fingerprint(b"legacy bridge");
-        assert_eq!(
-            install(&path, &legacy, "new bridge", &[&legacy_hash]).unwrap(),
-            Install::Conflict
-        );
-        assert_eq!(std::fs::read_to_string(path).unwrap(), "user plugin");
-        assert_eq!(std::fs::read_to_string(legacy).unwrap(), "legacy bridge");
+        let path = directory.path().join("ceteris.js");
+        for foreign in ["pebrel.js", "nebula.js"] {
+            std::fs::write(directory.path().join(foreign), "their bridge").unwrap();
+        }
+        assert_eq!(install(&path, "bridge").unwrap(), Install::Installed);
+        assert!(remove(&path, "bridge").unwrap());
+        for foreign in ["pebrel.js", "nebula.js"] {
+            let kept = std::fs::read_to_string(directory.path().join(foreign)).unwrap();
+            assert_eq!(kept, "their bridge");
+        }
     }
 }

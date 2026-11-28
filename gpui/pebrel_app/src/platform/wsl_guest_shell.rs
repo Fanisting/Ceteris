@@ -36,8 +36,8 @@ impl Target {
     fn command(&self, bootstrap: &Path) -> Command {
         let mut command = shell_detect::wsl_exec_command(&self.distro, self.user.as_deref());
         command.args(["sh", "-s"]);
-        command.env("NEBULA_ZSH_INTEGRATION", bootstrap);
-        command.env("WSLENV", "NEBULA_ZSH_INTEGRATION/p");
+        command.env("CETERIS_ZSH_INTEGRATION", bootstrap);
+        command.env("WSLENV", "CETERIS_ZSH_INTEGRATION/p");
         crate::platform::process::hidden_command(&mut command);
         command
     }
@@ -216,7 +216,7 @@ mod tests {
     }
 
     fn bootstrap() -> PathBuf {
-        PathBuf::from(r"C:\Users\me\AppData\Roaming\Pebrel\wsl-zsh")
+        PathBuf::from(r"C:\Users\me\AppData\Roaming\Ceteris\wsl-zsh")
     }
 
     #[test]
@@ -298,8 +298,8 @@ mod tests {
         assert_eq!(
             env,
             [
-                ("NEBULA_ZSH_INTEGRATION".as_ref(), Some(bootstrap().as_os_str())),
-                ("WSLENV".as_ref(), Some("NEBULA_ZSH_INTEGRATION/p".as_ref())),
+                ("CETERIS_ZSH_INTEGRATION".as_ref(), Some(bootstrap().as_os_str())),
+                ("WSLENV".as_ref(), Some("CETERIS_ZSH_INTEGRATION/p".as_ref())),
             ]
         );
     }

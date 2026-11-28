@@ -462,7 +462,7 @@ mod tests {
 
     #[test]
     fn saved_network_settings_reach_the_production_client_without_the_terminal_toggle() {
-        const CASE: &str = "PEBREL_UPDATE_NETWORK_PROXY_TEST_CASE";
+        const CASE: &str = "CETERIS_UPDATE_NETWORK_PROXY_TEST_CASE";
         if let Ok(case) = std::env::var(CASE) {
             if case == "unsupported" {
                 assert!(matches!(
@@ -502,7 +502,7 @@ mod tests {
             let output = std::process::Command::new(std::env::current_exe().unwrap())
                 .args(["--exact", "update_proxy::tests::saved_network_settings_reach_the_production_client_without_the_terminal_toggle"])
                 .env(CASE, case)
-                .env("PEBREL_CONFIG_DIR", directory.path())
+                .env("CETERIS_CONFIG_DIR", directory.path())
                 .env("ALL_PROXY", "http://environment.invalid:8080")
                 .output()
                 .unwrap();
@@ -626,11 +626,15 @@ mod tests {
         )
         .unwrap();
         assert!(!proxy.is_no_proxy(
-            &"https://api.github.com/repos/Kuddev/pebrel/releases/latest".parse().unwrap()
+            &"https://api.github.com/repos/example/project/releases/latest".parse().unwrap()
         ));
-        assert!(proxy.is_no_proxy(
-            &"https://github.com:443/Kuddev/pebrel/releases/download/v1.7.0/x.exe".parse().unwrap()
-        ));
+        assert!(
+            proxy.is_no_proxy(
+                &"https://github.com:443/example/project/releases/download/v1.7.0/x.exe"
+                    .parse()
+                    .unwrap()
+            )
+        );
         assert!(
             proxy.is_no_proxy(
                 &"https://release-assets.githubusercontent.com/x.exe".parse().unwrap()
@@ -703,7 +707,7 @@ mod tests {
 
     #[test]
     fn environment_proxy_precedence_and_no_proxy_are_isolated_from_the_test_process() {
-        const CASE: &str = "PEBREL_UPDATE_PROXY_TEST_CASE";
+        const CASE: &str = "CETERIS_UPDATE_PROXY_TEST_CASE";
         if let Ok(case) = std::env::var(CASE) {
             let proxy = resolve_with_system(None, Proxy::try_from_env);
             if case == "direct" {

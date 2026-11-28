@@ -90,7 +90,7 @@ impl Identity {
         std::path::absolute(pebrel_settings::settings_dir())?.hash(&mut scope);
         config_file.map(std::path::absolute).transpose()?.hash(&mut scope);
         Ok(format!(
-            "Pebrel.elevated-launch.v2.{}.{}.{:016x}",
+            "Ceteris.elevated-launch.v2.{}.{}.{:016x}",
             self.user,
             self.session,
             scope.finish()

@@ -3,10 +3,10 @@
 `pebrel_gpui` is an isolated GPUI component gallery. It remains a validation
 surface, but it no longer owns the product terminal or workspace runtime.
 Those implementations moved into `pebrel_app/src/gpui_shell/` in P3 and run as
-the product main window through `nebula.exe --gpui`.
+the product main window through `ceteris.exe --gpui`.
 
 It is a laboratory, not a home: the single maintained product is
-`pebrel_app` (`nebula.exe`), and modules proven here are integrated into
+`pebrel_app` (`ceteris.exe`), and modules proven here are integrated into
 `pebrel_app` rather than accumulating product code in this crate. The
 staged plan lives in the repo-root `ROADMAP.md`.
 
@@ -33,7 +33,7 @@ Rollback is provided by code retention and git history instead:
 The `gpui-shell` cargo feature currently gates the product GPUI path as well as
 the older dual-runtime spike. It is still scaffolding: after the product-form
 gates pass and GPUI becomes the default entry point, the feature gate and
-`NEBULA_GPUI_SHELL` spike are removed rather than becoming rollback mechanisms.
+`CETERIS_GPUI_SHELL` spike are removed rather than becoming rollback mechanisms.
 
 ## Direct Component Use
 

@@ -17,7 +17,7 @@ from conformance.harness import ConformanceContext
 
 
 SHELLS = ("powershell", "pwsh", "cmd", "fish", "nu", "sh", "bash", "dash", "zsh")
-MARKER = "NEBULA_SCROLL_DONE"
+MARKER = "CETERIS_SCROLL_DONE"
 
 
 def context_for(shell: str) -> ConformanceContext:
@@ -70,9 +70,9 @@ class ScrollbackCompletionTests(unittest.TestCase):
                 context = context_for(shell)
                 command = context.scrollback_command(600, MARKER)
                 observations = [
-                    {"text": f"prompt> {command}\nNEBULA_SCROLL_1"},
-                    {"text": "NEBULA_SCROLL_310\nNEBULA_SCROLL_311"},
-                    {"text": f"NEBULA_SCROLL_600\n{MARKER}"},
+                    {"text": f"prompt> {command}\nCETERIS_SCROLL_1"},
+                    {"text": "CETERIS_SCROLL_310\nCETERIS_SCROLL_311"},
+                    {"text": f"CETERIS_SCROLL_600\n{MARKER}"},
                 ]
                 with patch.object(context, "read", side_effect=observations), patch(
                     "conformance.harness.time.sleep"
@@ -99,7 +99,7 @@ class ScrollbackCompletionTests(unittest.TestCase):
                 )
                 self.assertEqual(
                     result.stdout.splitlines(),
-                    [*(f"NEBULA_SCROLL_{index}" for index in range(1, 7)), MARKER],
+                    [*(f"CETERIS_SCROLL_{index}" for index in range(1, 7)), MARKER],
                 )
 
 

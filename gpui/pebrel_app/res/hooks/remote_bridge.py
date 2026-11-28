@@ -155,7 +155,7 @@ def send(source, native, mode, payload, token, owner=None, route=None, deadline=
         state.write(str(sequence).encode())
         state.flush()
         payload["bridge_sequence"] = sequence
-        header = f"nebula-hook/1 source={source}"
+        header = f"ceteris-hook/1 source={source}"
         if owner:
             header += " process=" + owner
         if route:
@@ -180,7 +180,7 @@ def send(source, native, mode, payload, token, owner=None, route=None, deadline=
                     envelope = with_answer
         if len(envelope) > MAX_ENVELOPE:
             return
-        osc = b"\x1b]777;nebula-hook;" + token.encode() + b";" + base64.b64encode(envelope) + b"\x07"
+        osc = b"\x1b]777;ceteris-hook;" + token.encode() + b";" + base64.b64encode(envelope) + b"\x07"
         exit_owner = owner if source == "claude" and payload.get("hook_event_name") == "SessionEnd" else None
         write_terminal(osc, source, route, deadline, exit_owner=exit_owner)
 
@@ -258,7 +258,7 @@ def run(args):
         return
     try:
         payload, native = bounded_payload(args)
-        token = os.environ.get("PEBREL_REMOTE_HOOK_TOKEN", os.environ.get("NEBULA_REMOTE_HOOK_TOKEN", ""))
+        token = os.environ.get("CETERIS_REMOTE_HOOK_TOKEN", "")
         if payload is not None and (args[0] != "claude" or not os.environ.get("GROK_HOOK_NAME")):
             mode = args[1] if native else ""
             if os.environ.get("TMUX"):
@@ -276,7 +276,7 @@ def run(args):
                 send(args[0], native, mode, payload, token)
     finally:
         # A malformed payload, unavailable TTY or delivery failure must never
-        # suppress the user's original notifier (also outside Pebrel).
+        # suppress the user's original notifier (also outside Ceteris).
         if args[:2] == ["codex", "--chain"] and len(args) >= 4:
             subprocess.Popen(args[2:], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                              stderr=subprocess.DEVNULL, start_new_session=True)

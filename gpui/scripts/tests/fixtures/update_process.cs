@@ -12,15 +12,15 @@ class UpdateProcess {
             if (argument.StartsWith("/DIR=")) target = argument.Substring(5).Trim('"');
         }
         if (target == null) return 2;
-        var directory = Environment.GetEnvironmentVariable("PEBREL_HANDOFF_FIXTURE");
+        var directory = Environment.GetEnvironmentVariable("CETERIS_HANDOFF_FIXTURE");
         File.WriteAllText(Path.Combine(directory, "installer-started"), "started");
         if (!File.Exists(Path.Combine(directory, "parent-exited"))) return 3;
-        if (Environment.GetEnvironmentVariable("PEBREL_HANDOFF_FAIL_INSTALL") == "1") return 17;
-        if (Environment.GetEnvironmentVariable("PEBREL_HANDOFF_NOOP_INSTALL") == "1") return 0;
+        if (Environment.GetEnvironmentVariable("CETERIS_HANDOFF_FAIL_INSTALL") == "1") return 17;
+        if (Environment.GetEnvironmentVariable("CETERIS_HANDOFF_NOOP_INSTALL") == "1") return 0;
         try {
             File.Copy(Path.Combine(directory, "candidate.exe"), Path.Combine(target, "pebrel-handoff-fixture.exe"), true);
             Directory.CreateDirectory(Path.Combine(target, "runtime"));
-            File.WriteAllText(Path.Combine(target, "runtime", "pebrel-hook.exe"), "repaired helper fixture");
+            File.WriteAllText(Path.Combine(target, "runtime", "ceteris-hook.exe"), "repaired helper fixture");
         } catch (IOException) { return 5; }
         return 0;
 #else
@@ -34,7 +34,7 @@ class UpdateProcess {
 #endif
             return 0;
         }
-        var directory = Environment.GetEnvironmentVariable("PEBREL_HANDOFF_FIXTURE");
+        var directory = Environment.GetEnvironmentVariable("CETERIS_HANDOFF_FIXTURE");
         if (args.Length > 0 && args[0].StartsWith("wait")) {
             var signal = args[0] == "wait-other" ? "exit-other" : "exit-parent";
             while (!File.Exists(Path.Combine(directory, signal))) Thread.Sleep(25);
@@ -42,8 +42,8 @@ class UpdateProcess {
         } else {
             File.WriteAllText(Path.Combine(directory, "new-launch"),
                 Assembly.GetExecutingAssembly().Location + "\n" +
-                Environment.GetEnvironmentVariable("PEBREL_UPDATE_RESTORE") + "\n" +
-                Environment.GetEnvironmentVariable("PEBREL_CONFIG_DIR"));
+                Environment.GetEnvironmentVariable("CETERIS_UPDATE_RESTORE") + "\n" +
+                Environment.GetEnvironmentVariable("CETERIS_CONFIG_DIR"));
         }
         return 0;
 #endif

@@ -354,15 +354,15 @@ mod tests {
     use crate::display::CompletionStyle;
 
     #[test]
-    #[ignore = "requires WSL, PEBREL_COMPLETION_QA_MANAGERS and PEBREL_COMPLETION_QA_GUEST_NODE"]
+    #[ignore = "requires WSL, CETERIS_COMPLETION_QA_MANAGERS and CETERIS_COMPLETION_QA_GUEST_NODE"]
     fn real_wsl_workspace_scripts_execute_the_accepted_pnpm_and_yarn_candidates() {
         let distro = crate::platform::shell::registered_wsl_distros(&|| false)
             .into_iter()
             .find(|name| !name.starts_with("docker-desktop"))
             .expect("WSL distro");
-        let managers = std::env::var("PEBREL_COMPLETION_QA_MANAGERS")
+        let managers = std::env::var("CETERIS_COMPLETION_QA_MANAGERS")
             .expect("isolated package manager directory");
-        let node = std::env::var("PEBREL_COMPLETION_QA_GUEST_NODE").expect("guest Node binary");
+        let node = std::env::var("CETERIS_COMPLETION_QA_GUEST_NODE").expect("guest Node binary");
         assert!(managers.starts_with('/') && node.starts_with('/'));
         let script = r#"import tempfile,pathlib,json,sys,shlex
 p=pathlib.Path(tempfile.mkdtemp(prefix='pebrel-completion-managers-qa-'))

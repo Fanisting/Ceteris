@@ -381,7 +381,7 @@ fn prediction_launcher_command(command: &str) -> Option<&str> {
         prefix
     };
     let basename = executable.rsplit(['/', '\\']).next()?;
-    matches!(basename.to_ascii_lowercase().as_str(), "pebrel" | "pebrel.exe").then_some(command)
+    matches!(basename.to_ascii_lowercase().as_str(), "pebrel" | "ceteris.exe").then_some(command)
 }
 
 fn launcher_stem(token: &str) -> String {
@@ -638,7 +638,7 @@ fn build_cache() -> HashMap<AgentKind, CompiledManifest> {
 fn override_path(agent: AgentKind) -> PathBuf {
     static DIRECTORY: OnceLock<PathBuf> = OnceLock::new();
     DIRECTORY
-        .get_or_init(|| crate::platform::dirs::adopted_data_entry("agent-detection"))
+        .get_or_init(|| crate::platform::dirs::data_entry("agent-detection"))
         .join(format!("{}.toml", agent.slug()))
 }
 
@@ -1013,8 +1013,8 @@ mod tests {
         for command in [
             "pebrel predict claude --resume abc",
             "'/opt/My App/pebrel' predict claude --fork-session",
-            "& 'C:\\My App\\pebrel.exe' predict claude",
-            "\"C:\\My App\\pebrel.exe\" predict claude",
+            "& 'C:\\My App\\ceteris.exe' predict claude",
+            "\"C:\\My App\\ceteris.exe\" predict claude",
         ] {
             assert_eq!(AgentKind::parse_command(command), Some(AgentKind::Claude), "{command}");
         }
@@ -1391,7 +1391,10 @@ mod tests {
             "* Ideating… (2m · 123 tokens)\n────────\n❯\n────────\n版本 2.1.301\n上下文 25%\n状态 运行中\n/project",
             "* Ideating… (1m 20s · 2.3k tokens)\n\n❯ \n\n状态 运行中\n模型 Claude Sonnet\n目录 /project\n上下文 12%",
         ] {
-            assert!(detect("claude", screen).is_none(), "custom footer must not invent idle");
+            // Ceteris: the spinner line ("* Ideating…") is working evidence of its own
+            // (`spinner_ellipsis_working`), so these frames read Working, never idle.
+            let detection = detect("claude", screen).expect("the spinner line is claimed");
+            assert_eq!(detection.status, AgentStatus::Working, "custom footer must not invent idle");
         }
     }
 

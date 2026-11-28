@@ -156,15 +156,19 @@ impl NebulaWorkspace {
         .detach();
     }
 
-    /// 调试/验收后门：`PEBREL_GPUI_OPEN_DOC=路径` 时启动即打开该文档，
+    /// 调试/验收后门：`CETERIS_GPUI_OPEN_DOC=路径` 时启动即打开该文档，
     /// 与文件树双击同一条路由（公式渲染等文档 UI 的免点击验收）。
+    /// Several paths separated like `PATH` open in order (Ceteris: they join
+    /// the viewer's pills).
     pub fn open_document_at_startup(
         &mut self,
         path: std::path::PathBuf,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        self.open_document_path(path, window, cx);
+        for path in std::env::split_paths(&path) {
+            self.open_document_path(path, window, cx);
+        }
     }
 
     /// 文件路由（旧壳 `input/chrome.rs` 双击合同）：图片 → 图片 tab；
@@ -177,11 +181,16 @@ impl NebulaWorkspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        if self.ceteris_open_beside(&path, window, cx) {
+            return;
+        }
         let is_markdown =
             path.extension().and_then(|extension| extension.to_str()).is_some_and(|extension| {
                 matches!(extension.to_ascii_lowercase().as_str(), "md" | "markdown")
             });
-        if crate::display::image_viewer::viewable_file(&path) {
+        if crate::gpui_shell::ceteris::pdf::viewable_file(&path) {
+            self.open_pdf_tab(path, window, cx);
+        } else if crate::display::image_viewer::viewable_file(&path) {
             self.open_image_tab(path, window, cx);
         } else if is_markdown {
             self.open_doc_tab(path, window, cx);
@@ -212,6 +221,26 @@ impl NebulaWorkspace {
         }
         let view = cx.new(|cx| crate::gpui_shell::doc_tabs::ImageTabView::new(path, cx));
         self.insert_new_tab(WorkspaceTab::Image { view });
+        self.focus_active(window, cx);
+        cx.notify();
+    }
+
+    /// PDFs open in the Ceteris viewer; the same path reuses its tab, which refreshes
+    /// itself when the file changes.
+    fn open_pdf_tab(
+        &mut self,
+        path: std::path::PathBuf,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if let Some(ix) = self.tabs.iter().position(
+            |tab| matches!(tab, WorkspaceTab::Pdf { view } if view.read(cx).is_local_path(&path)),
+        ) {
+            self.activate_tab(ix, window, cx);
+            return;
+        }
+        let view = cx.new(|cx| crate::gpui_shell::ceteris::pdf::PdfView::new(path, window, cx));
+        self.insert_new_tab(WorkspaceTab::Pdf { view });
         self.focus_active(window, cx);
         cx.notify();
     }

@@ -104,7 +104,17 @@
             "conversation.read",
             "conversation.send",
             "conversation.choose",
-            "conversation.key"
+            "conversation.key",
+            "tabctl.list",
+            "tabctl.get",
+            "tabctl.templates",
+            "tabctl.create",
+            "tabctl.close",
+            "tabctl.input",
+            "tabctl.read",
+            "tabctl.rename",
+            "tabctl.open_file",
+            "tabctl.add_prompt"
           ]
         },
         "params": {
@@ -732,6 +742,33 @@
             "properties": {
               "params": {
                 "$ref": "#/$defs/tab_open_params"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "method": {
+                "enum": [
+                  "tabctl.list",
+                  "tabctl.get",
+                  "tabctl.templates",
+                  "tabctl.create",
+                  "tabctl.close",
+                  "tabctl.input",
+                  "tabctl.read",
+                  "tabctl.rename",
+                  "tabctl.open_file",
+                  "tabctl.add_prompt"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "params": {
+                "$ref": "#/$defs/tabctl_params"
               }
             }
           }
@@ -2978,6 +3015,58 @@
       },
       "additionalProperties": false
     },
+    "tabctl_params": {
+      "description": "Ceteris tab control (docs/runtime-control-api.md, Ceteris tab control). Every request names the calling pane; the other fields depend on the method and mirror the ceteris-tabs tool arguments.",
+      "type": "object",
+      "required": [
+        "caller_pane_id"
+      ],
+      "properties": {
+        "caller_pane_id": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "tab": {
+          "type": "string",
+          "minLength": 1
+        },
+        "template": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        },
+        "keys": {
+          "type": "array",
+          "items": {
+            "enum": ["enter", "escape", "tab", "shift-tab", "backspace", "space", "up", "down", "right", "left", "ctrl-c", "ctrl-d", "ctrl-l"]
+          }
+        },
+        "submit": {
+          "type": "boolean"
+        },
+        "lines": {
+          "type": "number"
+        },
+        "path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "paths": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 20,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "additionalProperties": false
+    },
     "tab_read_params": {
       "type": "object",
       "required": [
@@ -3046,6 +3135,21 @@
           "minLength": 1,
           "maxLength": 4096,
           "description": "Absolute path on the computer; only in-app readable files are accepted."
+        },
+        "beside_pane": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Ceteris: show the file in the viewer beside this terminal pane instead of opening a document tab."
+        },
+        "also": {
+          "type": "array",
+          "maxItems": 32,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4096
+          },
+          "description": "Ceteris: more absolute paths listed as pills beside the pane; requires beside_pane."
         }
       },
       "additionalProperties": false

@@ -294,12 +294,10 @@ pub(crate) fn history_file_names() -> [&'static str; 3] {
 fn history_debug_log(directory: &Path, message: impl AsRef<str>) {
     static ENABLED: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     if !*ENABLED.get_or_init(|| {
-        std::env::var("PEBREL_DEBUG_LOG").or_else(|_| std::env::var("NEBULA_DEBUG_LOG")).is_ok_and(
-            |value| {
-                let value = value.trim();
-                !value.is_empty() && value != "0" && !value.eq_ignore_ascii_case("false")
-            },
-        )
+        std::env::var("CETERIS_DEBUG_LOG").is_ok_and(|value| {
+            let value = value.trim();
+            !value.is_empty() && value != "0" && !value.eq_ignore_ascii_case("false")
+        })
     }) {
         return;
     }

@@ -41,4 +41,4 @@ def main(request):
     except (OSError, ValueError, KeyError, TypeError):
         result = {"error": "conversation_unavailable"}
     result["version"] = 1
-    print("PEBREL_TRANSCRIPT=" + json.dumps(result, separators=(",", ":")))
+    print("CETERIS_TRANSCRIPT=" + json.dumps(result, separators=(",", ":")))

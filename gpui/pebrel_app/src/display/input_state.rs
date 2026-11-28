@@ -12,7 +12,7 @@ use pebrel_terminal::term::cell::{Cell, Flags};
 
 use super::{NebulaPaneState, SuggestEnv, nebula_debug_log};
 
-const NEBULA_PROMPT_ARROW: char = '\u{276F}';
+const CETERIS_PROMPT_ARROW: char = '\u{276F}';
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct PromptLineSnapshot {
@@ -167,7 +167,7 @@ pub(crate) fn nebula_raw_grid_row_preview<T: EventListener>(
         if cell.flags.intersects(Flags::WIDE_CHAR_SPACER | Flags::LEADING_WIDE_CHAR_SPACER) {
             continue;
         }
-        if cell.c == NEBULA_PROMPT_ARROW {
+        if cell.c == CETERIS_PROMPT_ARROW {
             arrow_cols.push(col);
         }
         text.push(cell.c);
@@ -335,8 +335,8 @@ fn prompt_line_snapshot(
     env: &SuggestEnv,
     semantic_prompt: bool,
 ) -> Option<PromptLineSnapshot> {
-    if let Some(arrow_pos) = text.rfind(NEBULA_PROMPT_ARROW) {
-        let prompt_end = arrow_pos + NEBULA_PROMPT_ARROW.len_utf8();
+    if let Some(arrow_pos) = text.rfind(CETERIS_PROMPT_ARROW) {
+        let prompt_end = arrow_pos + CETERIS_PROMPT_ARROW.len_utf8();
         let input = &text[prompt_end..];
         return Some(PromptLineSnapshot {
             prompt: text[..prompt_end].trim_end().to_owned(),

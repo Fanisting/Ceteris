@@ -58,7 +58,7 @@ pub(super) async fn observe(
         let channel = session.channel_open_session().await.ok()?;
         let output = exec::capture_private_input(channel, helper, &input, 256 * 1024).await.ok()?;
         let output = std::str::from_utf8(&output).ok()?;
-        let body = output.lines().find_map(|line| line.strip_prefix("PEBREL_TMUX="))?;
+        let body = output.lines().find_map(|line| line.strip_prefix("CETERIS_TMUX="))?;
         let mut activity: TmuxActivity = serde_json::from_str(body).ok()?;
         if activity.context.len() != 64
             || !activity.context.bytes().all(|byte| byte.is_ascii_hexdigit())

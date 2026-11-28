@@ -8,7 +8,7 @@
 //!
 //! 1. **便利层**（本文件）：目标列表只列出真的有 Agent 在前台的 pane，远端目标
 //!    额外挂上主机名徽标——选区发过去就离开了本机，这件事必须在选之前看得见；
-//! 2. **自查层**（`ssh_session`）：远端 pane 的环境里带 `NEBULA_PANE_REMOTE=1`，
+//! 2. **自查层**（`ssh_session`）：远端 pane 的环境里带 `CETERIS_PANE_REMOTE=1`，
 //!    愿意自查的被调方可以自己拒绝；
 //! 3. **强制层**（`TerminalView::ensure_local_context_allowed`）：判据是 pane
 //!    自己的身份，与调用方声明了什么无关。用户当场选中远端 pane 放行，程序

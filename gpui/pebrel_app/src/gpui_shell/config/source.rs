@@ -48,7 +48,7 @@ fn read(
     config_file: Option<PathBuf>,
 ) -> Result<Option<(UiConfig, toml::Value, pebrel_settings::RawSettings)>, String> {
     let override_path = config_file.or_else(|| {
-        ["PEBREL_GPUI_CONFIG", "NEBULA_GPUI_CONFIG"].into_iter().find_map(|name| {
+        ["CETERIS_GPUI_CONFIG"].into_iter().find_map(|name| {
             std::env::var_os(name).filter(|value| !value.is_empty()).map(PathBuf::from)
         })
     });

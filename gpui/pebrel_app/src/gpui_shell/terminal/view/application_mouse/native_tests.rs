@@ -26,12 +26,12 @@ struct Action {
 }
 
 #[test]
-#[ignore = "requires native desktop, isolated launch.json and PEBREL_MOUSE_QA_DIR/config"]
+#[ignore = "requires native desktop, isolated launch.json and CETERIS_MOUSE_QA_DIR/config"]
 fn native_application_mouse_editor() {
-    let output = PathBuf::from(std::env::var_os("PEBREL_MOUSE_QA_DIR").expect("QA directory"));
+    let output = PathBuf::from(std::env::var_os("CETERIS_MOUSE_QA_DIR").expect("QA directory"));
     assert!(output.is_absolute());
     assert_eq!(
-        std::env::var_os("PEBREL_CONFIG_DIR").map(PathBuf::from),
+        std::env::var_os("CETERIS_CONFIG_DIR").map(PathBuf::from),
         Some(output.join("config"))
     );
     assert!(!output.join("screen.json").exists(), "use a fresh QA directory");

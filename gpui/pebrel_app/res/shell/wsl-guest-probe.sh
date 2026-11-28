@@ -2,7 +2,7 @@
 # parses the two `name=value` lines it prints.
 bootstrap=readable
 for file in .zshenv .zprofile .zshrc; do
-    [ -n "${NEBULA_ZSH_INTEGRATION-}" ] && [ -r "$NEBULA_ZSH_INTEGRATION/$file" ] || bootstrap=unreadable
+    [ -n "${CETERIS_ZSH_INTEGRATION-}" ] && [ -r "$CETERIS_ZSH_INTEGRATION/$file" ] || bootstrap=unreadable
 done
 # wsl.exe starts the passwd login shell for this user, not $SHELL.
 user=$(id -un 2>/dev/null)

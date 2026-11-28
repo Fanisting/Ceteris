@@ -170,11 +170,11 @@ fn read_version(agent: Agent) -> io::Result<String> {
 }
 
 fn prediction_command(options: &Options) -> Result<Command, String> {
-    if !["PEBREL_PREDICTION_ENDPOINT", "PEBREL_PREDICTION_TOKEN"]
+    if !["CETERIS_PREDICTION_ENDPOINT", "CETERIS_PREDICTION_TOKEN"]
         .into_iter()
         .all(|name| std::env::var_os(name).is_some_and(|value| !value.is_empty()))
     {
-        return Err("no local Pebrel prediction bridge is available".into());
+        return Err("no local Ceteris prediction bridge is available".into());
     }
     let version = read_version(options.agent).map_err(|error| error.to_string())?;
     if !compatible_version(options.agent, &version) {

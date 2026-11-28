@@ -5,7 +5,7 @@
 //! never reinterpret a completed hook by scanning terminal prose. Screen evidence
 //! is an explicit fallback for capabilities absent from the active integration.
 //!
-//! `PEBREL_HOOK_LOG` (legacy `NEBULA_HOOK_LOG`) diagnoses bridge delivery without
+//! `CETERIS_HOOK_LOG` diagnoses bridge delivery without
 //! payloads; `GateVerdict` explains rejected events in application debug logs.
 
 mod attention;
@@ -39,20 +39,17 @@ mod tests;
 /// Environment variable carrying this instance's pipe name into child shells
 /// (ConPTY merges the current process environment, so setting it process-wide
 /// before the first PTY spawn covers every pane).
-pub const PIPE_ENV: &str = "PEBREL_NOTIFY_PIPE";
-pub const LEGACY_PIPE_ENV: &str = "NEBULA_NOTIFY_PIPE";
+pub const PIPE_ENV: &str = "CETERIS_NOTIFY_PIPE";
 /// Per-pane identity, injected into each pane's PTY environment.
-pub const PANE_ENV: &str = "PEBREL_PANE_ID";
-pub const LEGACY_PANE_ENV: &str = "NEBULA_PANE_ID";
-/// Absolute path of `nebula-hook.exe`, exported so the opencode Bun plugin
-/// (which cannot resolve nebula.exe's install dir on its own) can shell out to
+pub const PANE_ENV: &str = "CETERIS_PANE_ID";
+/// Absolute path of `ceteris-hook.exe`, exported so the opencode Bun plugin
+/// (which cannot resolve ceteris.exe's install dir on its own) can shell out to
 /// the bridge. Same process-wide scope as [`PIPE_ENV`].
-pub const HOOK_EXE_ENV: &str = "PEBREL_HOOK_EXE";
-pub const LEGACY_HOOK_EXE_ENV: &str = "NEBULA_HOOK_EXE";
+pub const HOOK_EXE_ENV: &str = "CETERIS_HOOK_EXE";
 
 /// 仅用于阻止未知 notify 包装器再次套娃；子串不能作为修改/删除的归属依据。
 fn contains_helper(value: &str) -> bool {
-    value.contains("pebrel-hook") || value.contains("nebula-hook")
+    value.contains("ceteris-hook")
 }
 
 fn is_helper_executable(value: &str) -> bool {
@@ -64,7 +61,7 @@ fn is_helper_executable(value: &str) -> bool {
             && matches!(value.as_bytes().get(2), Some(b'/' | b'\\')));
     (value == filename || absolute)
         && !value.contains(['"', '\r', '\n', '\0'])
-        && ["pebrel-hook.exe", "nebula-hook.exe", "pebrel-hook", "nebula-hook"]
+        && ["ceteris-hook.exe", "ceteris-hook"]
             .iter()
             .any(|name| filename.eq_ignore_ascii_case(name))
 }
@@ -96,15 +93,16 @@ fn is_helper_shell_command(command: &str, source: &str) -> bool {
 }
 
 /// The hook entry's argv tail. `claude` is the source discriminator
-/// `nebula-hook` reads from `args[0]`, and it must travel as a real argument:
+/// `ceteris-hook` reads from `args[0]`, and it must travel as a real argument:
 /// appended to the command string instead, some shell has to re-parse the whole
 /// line, which is exactly what broke in #80.
 const HELPER_ARGS: [&str; 1] = ["claude"];
 
 /// Claude hook events we subscribe to. Session boundaries carry the id needed
 /// for resume/fork; PostToolUse lets a stale permission state return to working
-/// before the whole turn completes.
-const CLAUDE_EVENTS: [&str; 10] = [
+/// before the whole turn completes. Elicitation (an MCP server asks the user for
+/// input) blocks the turn like a permission prompt; ElicitationResult ends that wait.
+const CLAUDE_EVENTS: [&str; 12] = [
     "SessionStart",
     "UserPromptSubmit",
     "Notification",
@@ -115,6 +113,8 @@ const CLAUDE_EVENTS: [&str; 10] = [
     "Stop",
     "StopFailure",
     "SessionEnd",
+    "Elicitation",
+    "ElicitationResult",
 ];
 
 pub use local::{setup_ai_cli, spawn_config_guard};

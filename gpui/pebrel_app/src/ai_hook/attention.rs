@@ -57,6 +57,9 @@ pub(super) fn from_payload(
     if question {
         return question_kind(payload);
     }
+    if claude_style(source) && event == Some("Elicitation") {
+        return AttentionKind::Input;
+    }
     if claude_style(source) && event == Some("PermissionRequest") && tool == Some("ExitPlanMode") {
         return AttentionKind::Confirmation;
     }
@@ -122,7 +125,7 @@ mod tests {
     use crate::ai_hook::parse_remote_envelope;
 
     fn kind(source: &str, payload: Value) -> AttentionKind {
-        let wire = format!("nebula-hook/1 source={source} codex_hooks=full\n{payload}");
+        let wire = format!("ceteris-hook/1 source={source} codex_hooks=full\n{payload}");
         parse_remote_envelope(wire.as_bytes(), Some(1)).unwrap().attention.unwrap().kind
     }
 
@@ -172,7 +175,7 @@ mod tests {
                 expected
             );
         }
-        let untyped = b"nebula-hook/1 source=claude\n{\"hook_event_name\":\"Notification\",\"message\":\"Allow permission? Choose a plan\",\"selection\":\"selected document\"}";
+        let untyped = b"ceteris-hook/1 source=claude\n{\"hook_event_name\":\"Notification\",\"message\":\"Allow permission? Choose a plan\",\"selection\":\"selected document\"}";
         assert!(parse_remote_envelope(untyped, Some(1)).is_none());
         assert_eq!(
             kind(
@@ -251,7 +254,7 @@ mod tests {
                 ),
                 (serde_json::json!({"type": "permission_prompt"}), AttentionKind::Permission),
             ] {
-                let wire = format!("nebula-hook/1 source={source} event=notification\n{payload}");
+                let wire = format!("ceteris-hook/1 source={source} event=notification\n{payload}");
                 let event = parse_remote_envelope(wire.as_bytes(), Some(1)).unwrap();
                 assert_eq!(event.attention.as_ref().unwrap().kind, expected, "{source}: {payload}");
                 let mut activity = AgentActivity::default();

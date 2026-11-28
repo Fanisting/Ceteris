@@ -47,7 +47,7 @@ fn execute(options: Options) -> io::Result<i32> {
     let native = !options.plain
         && (options.native
             || (io::stdout().is_terminal()
-                && std::env::var("PEBREL_NATIVE_RESULTS").as_deref() == Ok("1")));
+                && std::env::var("CETERIS_NATIVE_RESULTS").as_deref() == Ok("1")));
     if !options.command.is_empty() {
         return run_git(&options, native);
     }

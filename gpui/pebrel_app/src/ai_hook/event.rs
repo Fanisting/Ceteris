@@ -274,7 +274,7 @@ pub struct AiHookEvent {
     pub(crate) session_compacted: bool,
     pub answer: Option<crate::assistant_answer::AssistantAnswer>,
     pub answer_cwd: Option<std::path::PathBuf>,
-    /// Pane hosting the CLI (from `NEBULA_PANE_ID`); `None` falls back to the
+    /// Pane hosting the CLI (from `CETERIS_PANE_ID`); `None` falls back to the
     /// focused pane (only happens when the env was stripped along the way).
     pub pane: Option<u64>,
     /// AI CLI identity, used as the toast title.

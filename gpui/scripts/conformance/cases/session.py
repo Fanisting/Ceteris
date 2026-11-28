@@ -40,7 +40,7 @@ def run(ctx: ConformanceContext) -> dict[str, object]:
         if tab.get("kind") == "shell"
         for pane in tab.get("panes") or []
     ]
-    markers = {pane_id: f"NEBULA_RESTORED_PANE_{pane_id}_OK" for pane_id in pane_ids}
+    markers = {pane_id: f"CETERIS_RESTORED_PANE_{pane_id}_OK" for pane_id in pane_ids}
     observations: dict[int, dict[str, object]] = {}
     for pane_id, marker in markers.items():
         processes = ctx.api(

@@ -77,7 +77,7 @@ impl Drop for Pty {
         // blocks until the host has flushed conout. Nothing polls the
         // terminal anymore at that point: a full pipe would park the reader
         // thread forever and deadlock the close — the "window closed but
-        // nebula.exe lingers in task manager" failure. Hand conout to a
+        // ceteris.exe lingers in task manager" failure. Hand conout to a
         // detached drain thread so the flush always has a consumer.
         self.conout.drain_detached();
     }
@@ -176,7 +176,7 @@ fn nebula_data_dir() -> PathBuf {
     // The GUI and the injected shell prompt must read the same settings file.
     // Portable runs set this override on the parent process; falling back to
     // APPDATA preserves the normal installed-layout behavior.
-    if let Some(path) = ["PEBREL_CONFIG_DIR", "NEBULA_CONFIG_DIR"]
+    if let Some(path) = ["CETERIS_CONFIG_DIR"]
         .into_iter()
         .find_map(|name| std::env::var_os(name).filter(|path| !path.is_empty()))
     {
@@ -189,20 +189,12 @@ fn nebula_data_dir() -> PathBuf {
             std::env::var_os("USERPROFILE").filter(|value| !value.is_empty()).map(PathBuf::from)
         })
         .unwrap_or_else(std::env::temp_dir)
-        .join("Pebrel")
+        .join("CeterisNext")
 }
 
 fn nebula_settings_value(key: &str) -> Option<String> {
     let directory = nebula_data_dir();
-    let data = std::fs::read_to_string(directory.join("pebrel_settings.txt"))
-        .or_else(|error| {
-            if error.kind() == std::io::ErrorKind::NotFound {
-                std::fs::read_to_string(directory.join("nebula_settings.txt"))
-            } else {
-                Err(error)
-            }
-        })
-        .ok()?;
+    let data = std::fs::read_to_string(directory.join("pebrel_settings.txt")).ok()?;
     data.lines().find_map(|line| {
         let (k, v) = line.split_once('=')?;
         (k.trim().eq_ignore_ascii_case(key)).then(|| v.trim().to_owned())
@@ -237,7 +229,7 @@ fn nebula_existing_file(path: PathBuf) -> Option<String> {
 }
 
 fn nebula_find_bash() -> Option<String> {
-    if let Some(path) = std::env::var_os("PEBREL_BASH").map(PathBuf::from) {
+    if let Some(path) = std::env::var_os("CETERIS_BASH").map(PathBuf::from) {
         if let Some(path) = nebula_existing_file(path) {
             return Some(path);
         }
@@ -295,7 +287,7 @@ fn nebula_find_bash() -> Option<String> {
 /// makes the integrated experience look like Nebula out of the box instead of
 /// a bare PowerShell. ANSI sequences are emitted to stdout and rendered by the
 /// terminal itself, so colors work regardless of the PowerShell version.
-const NEBULA_PROMPT_PS1: &str = concat!(
+const CETERIS_PROMPT_PS1: &str = concat!(
     r#"
 $global:NebE = [char]27
 $global:PSDefaultParameterValues['Get-Content:Encoding'] = 'utf8'
@@ -307,20 +299,14 @@ $global:NebFolderIcon = [char]0xE70F
 $global:NebGitBranchIcon = [char]0xF418
 $global:NebClockIcon = [char]0xF017
 $global:NebulaPromptCount = 0
-$global:PebrelSettingsFile = if ($env:PEBREL_CONFIG_DIR) {
-    Join-Path $env:PEBREL_CONFIG_DIR 'pebrel_settings.txt'
-} elseif ($env:NEBULA_CONFIG_DIR) {
-    Join-Path $env:NEBULA_CONFIG_DIR 'pebrel_settings.txt'
+$global:PebrelSettingsFile = if ($env:CETERIS_CONFIG_DIR) {
+    Join-Path $env:CETERIS_CONFIG_DIR 'pebrel_settings.txt'
 } elseif ($env:APPDATA) {
-    Join-Path $env:APPDATA 'Pebrel\pebrel_settings.txt'
+    Join-Path $env:APPDATA 'CeterisNext\pebrel_settings.txt'
 } elseif ($env:USERPROFILE) {
-    Join-Path $env:USERPROFILE 'Pebrel\pebrel_settings.txt'
+    Join-Path $env:USERPROFILE 'CeterisNext\pebrel_settings.txt'
 } else {
-    Join-Path ([System.IO.Path]::GetTempPath()) 'Pebrel\pebrel_settings.txt'
-}
-if (-not (Test-Path -LiteralPath $global:PebrelSettingsFile)) {
-    $legacy = Join-Path (Split-Path -Parent $global:PebrelSettingsFile) 'nebula_settings.txt'
-    if (Test-Path -LiteralPath $legacy) { $global:PebrelSettingsFile = $legacy }
+    Join-Path ([System.IO.Path]::GetTempPath()) 'CeterisNext\pebrel_settings.txt'
 }
 $global:NebulaSettingsFile = $global:PebrelSettingsFile
 
@@ -841,7 +827,7 @@ fn write_if_changed(path: &std::path::Path, contents: &[u8]) -> bool {
 }
 
 fn integration_script_path(name: &str) -> std::path::PathBuf {
-    if let Some(root) = std::env::var_os("PEBREL_CONFIG_DIR") {
+    if let Some(root) = std::env::var_os("CETERIS_CONFIG_DIR") {
         let directory = std::path::PathBuf::from(root).join("shell-integration");
         if directory.is_absolute() && std::fs::create_dir_all(&directory).is_ok() {
             return directory.join(name);
@@ -862,36 +848,32 @@ fn nebula_prompt_script_path() -> Option<std::path::PathBuf> {
     // Windows PowerShell 5.1 treats UTF-8 without BOM as the local ANSI codepage.
     // The embedded prompt contains non-ASCII comments, so write a UTF-8 BOM to
     // keep script parsing deterministic across Windows versions.
-    let mut script = Vec::with_capacity(3 + NEBULA_PROMPT_PS1.len());
+    let mut script = Vec::with_capacity(3 + CETERIS_PROMPT_PS1.len());
     script.extend_from_slice(&[0xEF, 0xBB, 0xBF]);
-    script.extend_from_slice(NEBULA_PROMPT_PS1.as_bytes());
+    script.extend_from_slice(CETERIS_PROMPT_PS1.as_bytes());
     write_if_changed(&path, &script).then_some(path)
 }
 
-const NEBULA_BASH_RC: &str = r#"
+const CETERIS_BASH_RC: &str = r#"
 # Pebrel Bash integration. Source the user's bashrc first, then keep the
 # terminal-visible prompt/title/cwd contract stable for tabs and splits.
 # 先记下 source 之前的 PS1：系统级 rc（Git Bash 的 /etc/bash.bashrc）此刻已经跑
 # 过，所以之后出现的差异只可能来自用户自己的配置。
 __nebula_ps1_before="${PS1-}"
-if [ -f "$HOME/.bashrc" ] && [ -z "${NEBULA_BASHRC_SOURCED:-}" ]; then
-    export NEBULA_BASHRC_SOURCED=1
+if [ -f "$HOME/.bashrc" ] && [ -z "${CETERIS_BASHRC_SOURCED:-}" ]; then
+    export CETERIS_BASHRC_SOURCED=1
     . "$HOME/.bashrc"
 fi
 
 __nebula_settings_file() {
-    local root="${PEBREL_CONFIG_DIR:-${NEBULA_CONFIG_DIR:-}}"
+    local root="${CETERIS_CONFIG_DIR:-}"
     if [ -z "$root" ]; then
-        root="${APPDATA:-${USERPROFILE:-${TEMP:-${TMP:-/tmp}}}}/Pebrel"
+        root="${APPDATA:-${USERPROFILE:-${TEMP:-${TMP:-/tmp}}}}/CeterisNext"
     fi
     if command -v cygpath >/dev/null 2>&1; then
         root="$(cygpath -u "$root")"
     fi
-    local file="$root/pebrel_settings.txt"
-    if [ ! -e "$file" ] && [ -f "$root/nebula_settings.txt" ]; then
-        file="$root/nebula_settings.txt"
-    fi
-    printf '%s' "$file"
+    printf '%s' "$root/pebrel_settings.txt"
 }
 
 __nebula_setting() {
@@ -970,17 +952,17 @@ __pebrel_shell_token=$(printf '%s' "bash:${HOSTNAME:-localhost}:${BASHPID:-$$}:$
 __nebula_precmd() {
     # 同一个赋值语句会在任何 helper 改写状态前展开两者；分成两行会让
     # PIPESTATUS 只剩下 local/assignment 的结果，而不是用户的管道结果。
-    NEBULA_CMD_STATUS=$? NEBULA_PIPE_STATUS=("${PIPESTATUS[@]}")
-    local cmd_status="$NEBULA_CMD_STATUS" end_ms=""
+    CETERIS_CMD_STATUS=$? CETERIS_PIPE_STATUS=("${PIPESTATUS[@]}")
+    local cmd_status="$CETERIS_CMD_STATUS" end_ms=""
     printf '\033]1337;SetUserVar=pebrel_shell=%s\007' "$__pebrel_shell_token"
     if typeset -f __pebrel_editor_ready_report >/dev/null; then __pebrel_editor_ready_report; fi
 
-    if [[ -n ${NEBULA_COMMAND_START_MS-} ]]; then
+    if [[ -n ${CETERIS_COMMAND_START_MS-} ]]; then
         end_ms="$(__nebula_now_ms)"
-        if [[ $NEBULA_COMMAND_START_MS =~ ^[0-9]+$ && $end_ms =~ ^[0-9]+$ ]]; then
-            NEBULA_COMMAND_DURATION_MS=$((end_ms - NEBULA_COMMAND_START_MS))
+        if [[ $CETERIS_COMMAND_START_MS =~ ^[0-9]+$ && $end_ms =~ ^[0-9]+$ ]]; then
+            CETERIS_COMMAND_DURATION_MS=$((end_ms - CETERIS_COMMAND_START_MS))
         fi
-        unset NEBULA_COMMAND_START_MS
+        unset CETERIS_COMMAND_START_MS
     fi
 
     # OSC 133;D;<code> 要尽早发出：用户的旧 precmd 即使较慢，也不应拖延终端
@@ -1026,8 +1008,8 @@ __nebula_precmd() {
     return "$cmd_status"
 }
 
-if [[ -z ${NEBULA_PROMPT_INSTALLED-} ]]; then
-    NEBULA_PROMPT_INSTALLED=1
+if [[ -z ${CETERIS_PROMPT_INSTALLED-} ]]; then
+    CETERIS_PROMPT_INSTALLED=1
     # 用户 rc 自己设过 PS1（手写提示符、oh-my-posh 之类）就把视觉留给它，
     # Nebula 只通过 PROMPT_COMMAND 补 OSC 标记和标题。
     if [[ ${PS1-} != "${__nebula_ps1_before-}" ]]; then
@@ -1050,7 +1032,7 @@ if [[ -z ${NEBULA_PROMPT_INSTALLED-} ]]; then
     # bash >= 4.4 会在命令执行前展开 PS0。前缀保留用户原 PS0，并用
     # Starship 同类的参数展开技巧在当前 shell 设置开始时间，不覆盖 DEBUG trap。
     __nebula_saved_ps0="${PS0-}"
-    PS0='${NEBULA_COMMAND_START_MS:$((NEBULA_COMMAND_START_MS="$(__nebula_now_ms)",0)):0}'$'\033]133;C\a'"$__nebula_saved_ps0"
+    PS0='${CETERIS_COMMAND_START_MS:$((CETERIS_COMMAND_START_MS="$(__nebula_now_ms)",0)):0}'$'\033]133;C\a'"$__nebula_saved_ps0"
 fi
 
 # Clickable ls entries via OSC 8 hyperlinks (same mechanism as Nushell's
@@ -1066,7 +1048,7 @@ fi
 
 fn nebula_bash_rc_path() -> Option<std::path::PathBuf> {
     let path = integration_script_path("pebrel_bashrc");
-    let script = format!("{NEBULA_BASH_RC}\n{}", super::connection_shell());
+    let script = format!("{CETERIS_BASH_RC}\n{}", super::connection_shell());
     write_if_changed(&path, script.as_bytes()).then_some(path)
 }
 
@@ -1178,7 +1160,7 @@ mod test {
     use std::process::{Command, Stdio};
 
     use crate::tty::windows::{
-        NEBULA_BASH_RC, NEBULA_PROMPT_PS1, NebulaRuntimeSettings, NebulaShellExecutor,
+        CETERIS_BASH_RC, CETERIS_PROMPT_PS1, NebulaRuntimeSettings, NebulaShellExecutor,
         explicit_bash_integration_args, nebula_default_shell, nebula_find_bash,
         powershell_integration_args,
     };
@@ -1186,18 +1168,18 @@ mod test {
 
     #[test]
     fn powershell_cat_defaults_to_utf8() {
-        assert!(NEBULA_PROMPT_PS1.contains("PSDefaultParameterValues['Get-Content:Encoding']"));
+        assert!(CETERIS_PROMPT_PS1.contains("PSDefaultParameterValues['Get-Content:Encoding']"));
     }
 
     #[test]
     fn powershell_startup_uses_the_rust_http_proxy_marker() {
-        assert!(NEBULA_PROMPT_PS1.contains("$env:PEBREL_HTTP_PROXY"));
-        assert!(NEBULA_PROMPT_PS1.contains("$PSVersionTable.PSEdition"));
-        assert!(NEBULA_PROMPT_PS1.contains("[System.Net.WebRequest]::DefaultWebProxy"));
-        assert!(NEBULA_PROMPT_PS1.contains("Invoke-WebRequest"));
-        assert!(NEBULA_PROMPT_PS1.contains("${command}:Proxy"));
-        assert!(!NEBULA_PROMPT_PS1.contains("ssh_proxy_mode"));
-        assert!(!NEBULA_PROMPT_PS1.contains("ssh_proxy_url"));
+        assert!(CETERIS_PROMPT_PS1.contains("$env:CETERIS_HTTP_PROXY"));
+        assert!(CETERIS_PROMPT_PS1.contains("$PSVersionTable.PSEdition"));
+        assert!(CETERIS_PROMPT_PS1.contains("[System.Net.WebRequest]::DefaultWebProxy"));
+        assert!(CETERIS_PROMPT_PS1.contains("Invoke-WebRequest"));
+        assert!(CETERIS_PROMPT_PS1.contains("${command}:Proxy"));
+        assert!(!CETERIS_PROMPT_PS1.contains("ssh_proxy_mode"));
+        assert!(!CETERIS_PROMPT_PS1.contains("ssh_proxy_url"));
     }
 
     /// gpui keymap 在传统 VT 路径把 Ctrl+Backspace 编成 \x17（Ctrl+W）；
@@ -1205,20 +1187,20 @@ mod test {
     #[test]
     fn powershell_ctrl_backspace_binds_backward_kill_word_in_the_managed_prompt() {
         assert!(
-            NEBULA_PROMPT_PS1
+            CETERIS_PROMPT_PS1
                 .contains("Set-PSReadLineKeyHandler -Key Ctrl+w -Function BackwardKillWord")
         );
     }
 
     #[test]
     fn powershell_prompt_preserves_previous_hooks_and_both_status_channels() {
-        assert!(NEBULA_PROMPT_PS1.contains("NebulaPreviousPrompt"));
-        assert!(NEBULA_PROMPT_PS1.contains("NebulaPreviousPSConsoleHostReadLine"));
-        assert!(NEBULA_PROMPT_PS1.contains("$originalDollarQuestion = $global:?"));
-        assert!(NEBULA_PROMPT_PS1.contains("$global:LASTEXITCODE = $originalLastExitCode"));
-        assert!(NEBULA_PROMPT_PS1.contains("Write-Error '' -ErrorAction Ignore"));
+        assert!(CETERIS_PROMPT_PS1.contains("NebulaPreviousPrompt"));
+        assert!(CETERIS_PROMPT_PS1.contains("NebulaPreviousPSConsoleHostReadLine"));
+        assert!(CETERIS_PROMPT_PS1.contains("$originalDollarQuestion = $global:?"));
+        assert!(CETERIS_PROMPT_PS1.contains("$global:LASTEXITCODE = $originalLastExitCode"));
+        assert!(CETERIS_PROMPT_PS1.contains("Write-Error '' -ErrorAction Ignore"));
         assert!(
-            !NEBULA_PROMPT_PS1.contains("return $output"),
+            !CETERIS_PROMPT_PS1.contains("return $output"),
             "an early return would skip common $? restoration"
         );
     }
@@ -1227,48 +1209,48 @@ mod test {
     /// oh-my-posh（经 Invoke-Expression 装载）误判成 PowerShell 内置提示符。
     #[test]
     fn powershell_prompt_detects_a_user_prompt_by_its_body() {
-        assert!(NEBULA_PROMPT_PS1.contains("function global:Test-NebulaUserPrompt"));
+        assert!(CETERIS_PROMPT_PS1.contains("function global:Test-NebulaUserPrompt"));
         assert!(
-            NEBULA_PROMPT_PS1
+            CETERIS_PROMPT_PS1
                 .contains("$body.Contains('$executionContext.SessionState.Path.CurrentLocation')"),
             "内置提示符的判据只能是函数体"
         );
-        assert!(NEBULA_PROMPT_PS1.contains("$global:NebulaUserOwnsPrompt"));
+        assert!(CETERIS_PROMPT_PS1.contains("$global:NebulaUserOwnsPrompt"));
         assert!(
-            NEBULA_PROMPT_PS1.contains("Set-Item -Path function:global:prompt"),
+            CETERIS_PROMPT_PS1.contains("Set-Item -Path function:global:prompt"),
             "prompt 被会话中途替换后必须能重新包回来"
         );
     }
 
     #[test]
     fn powershell_reports_absolute_cwd_while_displaying_home_as_tilde() {
-        assert!(NEBULA_PROMPT_PS1.contains("$cwd = (Get-Location).Path"));
-        assert!(NEBULA_PROMPT_PS1.contains("$loc = $cwd"));
-        assert!(NEBULA_PROMPT_PS1.contains("$loc = '~' + $loc.Substring($hp.Length)"));
-        assert!(NEBULA_PROMPT_PS1.contains("NEBULA|$cwd|$branch"));
+        assert!(CETERIS_PROMPT_PS1.contains("$cwd = (Get-Location).Path"));
+        assert!(CETERIS_PROMPT_PS1.contains("$loc = $cwd"));
+        assert!(CETERIS_PROMPT_PS1.contains("$loc = '~' + $loc.Substring($hp.Length)"));
+        assert!(CETERIS_PROMPT_PS1.contains("NEBULA|$cwd|$branch"));
         assert!(
-            !NEBULA_PROMPT_PS1.contains("NEBULA|$loc|$branch"),
+            !CETERIS_PROMPT_PS1.contains("NEBULA|$loc|$branch"),
             "the display-only tilde path must not leak into cwd consumers"
         );
     }
 
     #[test]
     fn builtin_ls_aliases_can_be_opted_out() {
-        let gate = NEBULA_PROMPT_PS1
+        let gate = CETERIS_PROMPT_PS1
             .find("if (Get-NebulaBoolSetting 'builtin_ls' $true) {")
             .expect("builtin_ls gate");
-        let alias = NEBULA_PROMPT_PS1.find("Set-Alias -Name ls ").expect("ls alias");
+        let alias = CETERIS_PROMPT_PS1.find("Set-Alias -Name ls ").expect("ls alias");
         assert!(gate < alias, "the ls/ll/dir aliases must sit behind the builtin_ls gate");
     }
 
     #[test]
     fn disabling_powerline_keeps_the_complete_osc_lifecycle() {
-        let toggle = NEBULA_PROMPT_PS1
+        let toggle = CETERIS_PROMPT_PS1
             .find("Get-NebulaBoolSetting 'powerline'")
             .expect("powerline visual branch");
-        let done = NEBULA_PROMPT_PS1.find("]133;D;").expect("OSC command done");
-        let prompt = NEBULA_PROMPT_PS1.find("]133;A").expect("prompt boundary");
-        let start = NEBULA_PROMPT_PS1[toggle..].find("]133;C").expect("OSC command start");
+        let done = CETERIS_PROMPT_PS1.find("]133;D;").expect("OSC command done");
+        let prompt = CETERIS_PROMPT_PS1.find("]133;A").expect("prompt boundary");
+        let start = CETERIS_PROMPT_PS1[toggle..].find("]133;C").expect("OSC command start");
 
         assert!(done < toggle, "command completion must not depend on the visual branch");
         assert!(
@@ -1279,11 +1261,11 @@ mod test {
 
     #[test]
     fn shell_integrations_share_the_portable_settings_override() {
-        for script in [NEBULA_PROMPT_PS1, NEBULA_BASH_RC] {
-            assert!(script.contains("PEBREL_CONFIG_DIR"));
-            assert!(script.contains("NEBULA_CONFIG_DIR"));
+        for script in [CETERIS_PROMPT_PS1, CETERIS_BASH_RC] {
+            assert!(script.contains("CETERIS_CONFIG_DIR"));
+            assert!(script.contains("CeterisNext"));
             assert!(script.contains("pebrel_settings.txt"));
-            assert!(script.find("PEBREL_CONFIG_DIR") < script.find("NEBULA_CONFIG_DIR"));
+            assert!(!script.contains("nebula_settings.txt"));
         }
     }
 
@@ -1340,13 +1322,13 @@ mod test {
             explicit_bash_integration_args(rc),
             vec!["--rcfile", r#""C:\Temp Folder\nebula_bashrc""#, "-i"]
         );
-        assert!(NEBULA_BASH_RC.contains(r#"[ -f "$HOME/.bashrc" ]"#));
+        assert!(CETERIS_BASH_RC.contains(r#"[ -f "$HOME/.bashrc" ]"#));
     }
 
     #[test]
     fn bash_prompt_script_contains_composition_and_status_contracts() {
         for required in [
-            "NEBULA_CMD_STATUS=$? NEBULA_PIPE_STATUS=(\"${PIPESTATUS[@]}\")",
+            "CETERIS_CMD_STATUS=$? CETERIS_PIPE_STATUS=(\"${PIPESTATUS[@]}\")",
             "declare -a __nebula_saved_prompt_commands",
             "__nebula_run_saved_prompt_command \"$cmd_status\"",
             "return \"$cmd_status\"",
@@ -1357,7 +1339,7 @@ mod test {
             "if [[ -z ${__nebula_user_ps1-} ]]; then",
         ] {
             assert!(
-                NEBULA_BASH_RC.contains(required),
+                CETERIS_BASH_RC.contains(required),
                 "missing Bash lifecycle contract: {required}"
             );
         }
@@ -1377,7 +1359,7 @@ mod test {
         // Windows PowerShell 5.1 把无 BOM 的 UTF-8 当本地代码页；脚本里有中文
         // 注释和 ❯，必须带 BOM（与 nebula_prompt_script_path 同理）。
         let mut script = vec![0xEF, 0xBB, 0xBF];
-        script.extend_from_slice(format!("{prelude}\n{NEBULA_PROMPT_PS1}\n{checks}\n").as_bytes());
+        script.extend_from_slice(format!("{prelude}\n{CETERIS_PROMPT_PS1}\n{checks}\n").as_bytes());
         std::fs::write(&path, &script).expect("write the PowerShell integration script");
         let output = Command::new(executable)
             .args([
@@ -1409,8 +1391,7 @@ mod test {
     /// `Get-Command Set-PSReadLineOption` 门控，而非交互的 powershell.exe 看不到
     /// 真正的 PSReadLine —— 不占位，整段 wrapper 就不会安装，用例会静默跳过。
     const PS_PRELUDE: &str = r#"
-$env:PEBREL_CONFIG_DIR = Join-Path ([System.IO.Path]::GetTempPath()) 'pebrel-ps-test-no-config'
-$env:NEBULA_CONFIG_DIR = $env:PEBREL_CONFIG_DIR
+$env:CETERIS_CONFIG_DIR = Join-Path ([System.IO.Path]::GetTempPath()) 'pebrel-ps-test-no-config'
 function global:Set-PSReadLineOption { }
 "#;
 
@@ -1418,9 +1399,9 @@ function global:Set-PSReadLineOption { }
     fn powershell_ls_retains_nonfilesystem_provider_objects() {
         let checks = r#"
 $ErrorActionPreference = 'Stop'
-$env:PEBREL_LIST_FIXTURE = 'provider-value'
+$env:CETERIS_LIST_FIXTURE = 'provider-value'
 if ((Get-Alias ls).Definition -ne 'Nebula-List') { throw 'ls integration not active' }
-$entry = ls Env: | Where-Object Name -eq 'PEBREL_LIST_FIXTURE'
+$entry = ls Env: | Where-Object Name -eq 'CETERIS_LIST_FIXTURE'
 if ($entry.Value -ne 'provider-value') { throw 'Environment object lost' }
 Push-Location Alias:
 try {
@@ -1626,7 +1607,7 @@ if ($rendered.Contains('(issue278-conda) ')) {{ throw 'Inactive Conda prefix rem
     fn powershell_python_environment_real_venv_activate_and_deactivate() {
         for user_prompt in [false, true] {
             let prelude = format!(
-                "{PS_PRELUDE}$global:ExpectedOriginalUser = ${user_prompt}\n$global:ProbeBootstrap = {{\n{NEBULA_PROMPT_PS1}\n}}\n{}",
+                "{PS_PRELUDE}$global:ExpectedOriginalUser = ${user_prompt}\n$global:ProbeBootstrap = {{\n{CETERIS_PROMPT_PS1}\n}}\n{}",
                 if user_prompt {
                     "function global:prompt { 'ORIGINAL-USER-PROMPT> ' }\n"
                 } else {
@@ -1636,7 +1617,7 @@ if ($rendered.Contains('(issue278-conda) ')) {{ throw 'Inactive Conda prefix rem
             run_powershell_integration_case(
                 &prelude,
                 r#"
-$activate = $env:PEBREL_QA_VENV_ACTIVATE
+$activate = $env:CETERIS_QA_VENV_ACTIVATE
 $temporaryVenv = $null
 if (-not $activate) {
     $temporaryVenv = Join-Path $env:TEMP "pebrel-venv-test-$PID"
@@ -1778,8 +1759,7 @@ exit 0
         };
         let child = Command::new(program)
             .args(["--noprofile", "--norc", "-s"])
-            .env("PEBREL_CONFIG_DIR", "/__pebrel_test_missing_config__")
-            .env("NEBULA_CONFIG_DIR", "/__pebrel_test_missing_config__")
+            .env("CETERIS_CONFIG_DIR", "/__pebrel_test_missing_config__")
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())
@@ -1789,7 +1769,7 @@ exit 0
             // create its MSYS login session (ERROR_NO_SUCH_LOGON_SESSION).
             return;
         };
-        let script = format!("{prelude}\n{NEBULA_BASH_RC}\n{checks}\n");
+        let script = format!("{prelude}\n{CETERIS_BASH_RC}\n{checks}\n");
         child.stdin.take().unwrap().write_all(script.as_bytes()).unwrap();
         let output = child.wait_with_output().expect("wait for Git Bash");
         assert!(
@@ -1806,7 +1786,7 @@ exit 0
             r#"
 PATH=/usr/bin:/mingw64/bin:$PATH
 export LC_ALL=C.UTF-8
-NEBULA_BASHRC_SOURCED=1
+CETERIS_BASHRC_SOURCED=1
 HOME=/__nebula_test_missing_home__
 APPDATA=
 PROMPT_COMMAND='user_prompt_hook'
@@ -1817,7 +1797,7 @@ user_prompt_hook() { observed_status=$?; hook_count=$((hook_count + 1)); }
 "#,
             r#"
 [[ "$(__nebula_setting powerline 1)" == 1 ]] || exit 10
-NEBULA_COMMAND_START_MS=0
+CETERIS_COMMAND_START_MS=0
 false
 __nebula_precmd >/dev/null
 restored=$?
@@ -1826,10 +1806,10 @@ restored=$?
 [[ $hook_count -eq 1 ]] || exit 13
 [[ $PS1 == *'❯ '* ]] || exit 14
 [[ $PS0 == *'user-ps0' ]] || exit 15
-[[ ${NEBULA_COMMAND_DURATION_MS-} =~ ^[0-9]+$ ]] || exit 16
+[[ ${CETERIS_COMMAND_DURATION_MS-} =~ ^[0-9]+$ ]] || exit 16
 false | true
 __nebula_precmd >/dev/null
-[[ ${NEBULA_PIPE_STATUS[0]} -eq 1 && ${NEBULA_PIPE_STATUS[1]} -eq 0 ]] || exit 17
+[[ ${CETERIS_PIPE_STATUS[0]} -eq 1 && ${CETERIS_PIPE_STATUS[1]} -eq 0 ]] || exit 17
 "#,
         );
     }
@@ -1842,7 +1822,7 @@ __nebula_precmd >/dev/null
         run_bash_integration_case(
             r#"
 PATH=/usr/bin:/mingw64/bin:$PATH
-NEBULA_BASHRC_SOURCED=1
+CETERIS_BASHRC_SOURCED=1
 HOME=/__nebula_test_missing_home__
 APPDATA=
 PROMPT_COMMAND='fake_starship_precmd'
@@ -1884,7 +1864,7 @@ rm -rf "$HOME"
         run_bash_integration_case(
             r#"
 PATH=/usr/bin:/mingw64/bin:$PATH
-NEBULA_BASHRC_SOURCED=1
+CETERIS_BASHRC_SOURCED=1
 HOME=/__nebula_test_missing_home__
 APPDATA=
 declare -a PROMPT_COMMAND=('hook_one' 'hook_two')

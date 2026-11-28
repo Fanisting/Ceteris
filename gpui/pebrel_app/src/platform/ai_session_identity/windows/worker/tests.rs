@@ -97,7 +97,7 @@ fn failed_or_incomplete_replies_discard_the_worker_before_the_next_request() {
 
 #[test]
 fn worker_owner_helper() {
-    let Some(ready) = std::env::var_os("PEBREL_TEST_WORKER_OWNER_READY") else { return };
+    let Some(ready) = std::env::var_os("CETERIS_TEST_WORKER_OWNER_READY") else { return };
     let (pid, created) = root_identity();
     let mut slot = None;
     query_slot(&mut slot, pid, created, Instant::now() + PROBE_TIMEOUT).unwrap();
@@ -126,7 +126,7 @@ fn parent_exit_reaps_the_worker_without_running_rust_destructors() {
             "platform::ai_session_identity::windows::worker::tests::worker_owner_helper",
             "--nocapture",
         ])
-        .env("PEBREL_TEST_WORKER_OWNER_READY", &ready)
+        .env("CETERIS_TEST_WORKER_OWNER_READY", &ready)
         .stdin(std::process::Stdio::piped())
         .stdout(std::process::Stdio::null())
         .stderr(std::process::Stdio::null());
@@ -191,13 +191,13 @@ fn server_frames_requests_independently_and_bounds_each_response() {
 }
 
 #[test]
-#[ignore = "requires an idle Windows desktop and PEBREL_CURSOR_PROBE_OUTPUT"]
+#[ignore = "requires an idle Windows desktop and CETERIS_CURSOR_PROBE_OUTPUT"]
 fn native_cursor_feedback_comparison() {
     use windows_sys::Win32::UI::WindowsAndMessaging::{
         CURSORINFO, GetCursorInfo, IDC_APPSTARTING, LoadCursorW,
     };
 
-    let output_path = std::env::var_os("PEBREL_CURSOR_PROBE_OUTPUT").unwrap();
+    let output_path = std::env::var_os("CETERIS_CURSOR_PROBE_OUTPUT").unwrap();
     let (pid, created) = root_identity();
     let mut results = Vec::new();
     for mode in ["legacy-before", "reused-worker", "legacy-after"] {

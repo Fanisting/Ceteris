@@ -25,7 +25,7 @@ use windows_sys::Win32::System::Threading::{
 };
 
 pub(super) const ARG: &str = "--internal-codex-session-worker";
-const READY: &[u8] = b"PEBREL_SESSION_PROBE_V1\n";
+const READY: &[u8] = b"CETERIS_SESSION_PROBE_V1\n";
 const POLL: Duration = Duration::from_millis(5);
 static WORKER: Mutex<Option<Worker>> = Mutex::new(None);
 static UPDATE_PAUSES: AtomicUsize = AtomicUsize::new(0);
@@ -376,5 +376,3 @@ fn spawn(args: &[String], files: [&File; 3]) -> io::Result<(OwnedHandle, OwnedHa
 
 #[cfg(test)]
 mod tests;
-#[cfg(test)]
-mod update_tests;

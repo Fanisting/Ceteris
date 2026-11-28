@@ -12,12 +12,13 @@ pub(super) fn serve(listener: TcpListener, token: String, sink: EventSink, hub: 
         let token = token.clone();
         let sink = sink.clone();
         let hub = hub.clone();
-        let _ = std::thread::Builder::new().name("nebula-runtime-client".into()).spawn(move || {
-            let _guard = ActiveClient(active);
-            if let Err(error) = handle_connection(stream, &token, &sink, &hub) {
-                log::debug!("Runtime API client disconnected: {error}");
-            }
-        });
+        let _ =
+            std::thread::Builder::new().name("ceteris-runtime-client".into()).spawn(move || {
+                let _guard = ActiveClient(active);
+                if let Err(error) = handle_connection(stream, &token, &sink, &hub) {
+                    log::debug!("Runtime API client disconnected: {error}");
+                }
+            });
     }
 }
 
@@ -120,6 +121,10 @@ pub(super) fn handle_connection(
         "runtime.orchestrate" => {
             orchestrate::orchestrate_connection(&mut stream, request, sink, hub)
         },
+        #[cfg(feature = "gpui-shell")]
+        method if method.starts_with(tab_control::PREFIX) => {
+            tab_control::connection(&mut stream, request, sink, hub)
+        },
         _ => dispatch_connection(&mut stream, request, sink, hub),
     }
 }
@@ -218,7 +223,7 @@ pub(super) fn runtime_description() -> Value {
             "cli": crate::agent_env::CLI_ENV,
             "bin_dir": crate::agent_env::BIN_DIR_ENV,
             // 远端 pane 只带身份、不带控制面路径：那台机器上没有这个二进制。
-            "remote_marker": "NEBULA_PANE_REMOTE",
+            "remote_marker": "CETERIS_PANE_REMOTE",
             "bin_dir_on_path": true
         },
         // 资源 + 动词命令是同一批能力的易发现入口，语义与 `capabilities` 完全一致。
@@ -248,6 +253,11 @@ pub(super) fn runtime_description() -> Value {
             .as_array_mut()
             .expect("features array")
             .push(json!("tab.identity_and_read"));
+        #[cfg(feature = "gpui-shell")]
+        description["capabilities"]
+            .as_array_mut()
+            .expect("capabilities array")
+            .extend(tab_control::METHODS.map(|method| json!(method)));
     }
     if cfg!(feature = "gpui-shell") {
         description["capabilities"].as_array_mut().unwrap().push(json!("pane.scroll"));
@@ -509,7 +519,7 @@ pub(super) fn dispatch_runtime_command(
     let (dispatch, receiver) = RuntimeDispatch::new(command);
     if !sink.emit_control(dispatch) {
         return Err(agent_api::rollback_prepared_worktree(
-            ApiError::new("runtime_unavailable", "Pebrel's event loop is not available"),
+            ApiError::new("runtime_unavailable", "Ceteris's event loop is not available"),
             worktree_transaction.take(),
         ));
     }
@@ -553,7 +563,7 @@ pub(super) fn dispatch_runtime_command(
                 error.details = Some(json!({
                     "worktree": provenance,
                     "cleanup_deferred": true,
-                    "reason": "the UI outcome is unknown; Pebrel did not remove the worktree"
+                    "reason": "the UI outcome is unknown; Ceteris did not remove the worktree"
                 }));
             }
             Err(error)

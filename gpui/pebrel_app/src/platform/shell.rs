@@ -242,9 +242,9 @@ pub(crate) fn completion_qa_ssh_config_permissions(path: &std::path::Path) {
     #[cfg(windows)]
     {
         // 临时目录可继承 OWNER RIGHTS；OpenSSH 拒绝它，夹具应只授权当前所有者。
-        let script = r#"$ErrorActionPreference='Stop'; $owner=[System.Security.Principal.WindowsIdentity]::GetCurrent().User; $acl=[System.Security.AccessControl.FileSecurity]::new(); $acl.SetOwner($owner); $acl.SetAccessRuleProtection($true,$false); $acl.AddAccessRule([System.Security.AccessControl.FileSystemAccessRule]::new($owner,[System.Security.AccessControl.FileSystemRights]::FullControl,[System.Security.AccessControl.AccessControlType]::Allow)); $bytes=[System.IO.File]::ReadAllBytes($env:PEBREL_QA_SSH_CONFIG); [System.IO.File]::Delete($env:PEBREL_QA_SSH_CONFIG); $file=[System.IO.FileStream]::new($env:PEBREL_QA_SSH_CONFIG,[System.IO.FileMode]::CreateNew,[System.Security.AccessControl.FileSystemRights]::FullControl,[System.IO.FileShare]::Read,4096,[System.IO.FileOptions]::None,$acl); try { $file.Write($bytes,0,$bytes.Length) } finally { $file.Dispose() }"#;
+        let script = r#"$ErrorActionPreference='Stop'; $owner=[System.Security.Principal.WindowsIdentity]::GetCurrent().User; $acl=[System.Security.AccessControl.FileSecurity]::new(); $acl.SetOwner($owner); $acl.SetAccessRuleProtection($true,$false); $acl.AddAccessRule([System.Security.AccessControl.FileSystemAccessRule]::new($owner,[System.Security.AccessControl.FileSystemRights]::FullControl,[System.Security.AccessControl.AccessControlType]::Allow)); $bytes=[System.IO.File]::ReadAllBytes($env:CETERIS_QA_SSH_CONFIG); [System.IO.File]::Delete($env:CETERIS_QA_SSH_CONFIG); $file=[System.IO.FileStream]::new($env:CETERIS_QA_SSH_CONFIG,[System.IO.FileMode]::CreateNew,[System.Security.AccessControl.FileSystemRights]::FullControl,[System.IO.FileShare]::Read,4096,[System.IO.FileOptions]::None,$acl); try { $file.Write($bytes,0,$bytes.Length) } finally { $file.Dispose() }"#;
         let mut command = std::process::Command::new("powershell.exe");
-        command.args(["-NoProfile", "-Command", script]).env("PEBREL_QA_SSH_CONFIG", path);
+        command.args(["-NoProfile", "-Command", script]).env("CETERIS_QA_SSH_CONFIG", path);
         assert!(super::process::hidden_command(&mut command).status().unwrap().success());
     }
     #[cfg(unix)]
@@ -266,15 +266,15 @@ pub(crate) fn completion_qa_shell(_output: &std::path::Path) -> pebrel_terminal:
     #[cfg(windows)]
     {
         let integrated = pebrel_terminal::tty::powershell_with_nebula_integration(
-            std::env::var("PEBREL_COMPLETION_QA_PWSH").unwrap_or_else(|_| "powershell.exe".into()),
+            std::env::var("CETERIS_COMPLETION_QA_PWSH").unwrap_or_else(|_| "powershell.exe".into()),
             vec!["-NoLogo".into(), "-NoProfile".into()],
         );
         let mut args = integrated.args().to_vec();
         args.last_mut().unwrap().push_str("; Set-PSReadLineOption -HistorySaveStyle SaveNothing; if ((Get-Command Set-PSReadLineOption).Parameters.ContainsKey('PredictionSource')) { Set-PSReadLineOption -PredictionSource None }");
         let diagnostic = _output.join("editor-shell.json").to_string_lossy().replace('\'', "''");
         args.last_mut().unwrap().push_str(&format!("; @{{ready=$global:PebrelCompletionInputReady; version=(Get-Module PSReadLine).Version.ToString(); chordParameter=(Get-Command Get-PSReadLineKeyHandler).Parameters.ContainsKey('Chord'); binding=@(Get-PSReadLineKeyHandler | Where-Object {{ $_.Key -like '*F12*' }} | Select-Object Key,Function)}} | ConvertTo-Json -Depth 3 | Set-Content -LiteralPath '{diagnostic}'"));
-        if std::env::var("PEBREL_COMPLETION_QA_PREDICTION").as_deref() == Ok("1") {
-            args.last_mut().unwrap().push_str("; Set-PSReadLineOption -PredictionSource History -PredictionViewStyle InlineView; (Get-PSReadLineOption).PredictionSource.ToString() | Set-Content -LiteralPath (Join-Path $env:PEBREL_COMPLETION_QA_DIR 'prediction-source.txt')");
+        if std::env::var("CETERIS_COMPLETION_QA_PREDICTION").as_deref() == Ok("1") {
+            args.last_mut().unwrap().push_str("; Set-PSReadLineOption -PredictionSource History -PredictionViewStyle InlineView; (Get-PSReadLineOption).PredictionSource.ToString() | Set-Content -LiteralPath (Join-Path $env:CETERIS_COMPLETION_QA_DIR 'prediction-source.txt')");
         }
         // 原生验收中编码命令的启动曾静默停住；文件入口保留同一初始化内容，
         // 避免把启动器故障误判为补全失败。BOM 让 PowerShell 5.1 也按 UTF-8 读取。
@@ -324,7 +324,7 @@ pub(crate) fn native_clipboard_qa_shell(
 Set-PSReadLineOption -HistorySaveStyle SaveNothing
 if ((Get-Command Set-PSReadLineOption).Parameters.ContainsKey('PredictionSource')) {{ Set-PSReadLineOption -PredictionSource None }}
 function global:PasteFixture {{ param($value); [IO.File]::AppendAllText('{result_file}', "$value`n") }}
-@{{ powershell=$PSVersionTable.PSVersion.ToString(); psreadline=(Get-Module PSReadLine).Version.ToString(); editor=$global:PebrelCompletionInputReady; clipboard=(Get-PebrelClipboardCapability) }} | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $env:PEBREL_NATIVE_CLIPBOARD_QA_DIR 'shell.json')
+@{{ powershell=$PSVersionTable.PSVersion.ToString(); psreadline=(Get-Module PSReadLine).Version.ToString(); editor=$global:PebrelCompletionInputReady; clipboard=(Get-PebrelClipboardCapability) }} | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $env:CETERIS_NATIVE_CLIPBOARD_QA_DIR 'shell.json')
 "#));
         // PTY arguments are Windows command-line text. A BOM-marked file keeps
         // quoting and Unicode intact for both Windows PowerShell and PowerShell 7.
@@ -434,11 +434,11 @@ mod tests {
                     "-NoProfile",
                     "-NonInteractive",
                     "-Command",
-                    "$paths = @($PWD.ProviderPath; & $env:ComSpec /d /c cd; & $env:PEBREL_CWD_SHIM); [IO.File]::WriteAllLines($env:PEBREL_CWD_RESULT, [string[]]$paths, [Text.Encoding]::UTF8)",
+                    "$paths = @($PWD.ProviderPath; & $env:ComSpec /d /c cd; & $env:CETERIS_CWD_SHIM); [IO.File]::WriteAllLines($env:CETERIS_CWD_RESULT, [string[]]$paths, [Text.Encoding]::UTF8)",
                 ])
                 .current_dir(options.working_directory.unwrap())
-                .env("PEBREL_CWD_SHIM", &shim)
-                .env("PEBREL_CWD_RESULT", &result)
+                .env("CETERIS_CWD_SHIM", &shim)
+                .env("CETERIS_CWD_RESULT", &result)
                 .env_remove("PSModulePath")
                 .output()
                 .unwrap();

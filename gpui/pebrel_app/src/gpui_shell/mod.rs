@@ -1,6 +1,6 @@
 //! GPUI UI 层（产品代码，feature = "gpui-shell"）。
 //!
-//! 这里是 nebula.exe 体内的新 UI：终端视图/渲染元素/工作区与配置桥全部
+//! 这里是 ceteris.exe 体内的新 UI：终端视图/渲染元素/工作区与配置桥全部
 //! 住在本模块，`pebrel_gpui` crate 只是组件验收的实验场，不承载产品代码
 //! （ROADMAP 终局形态第 1 条）。
 //!
@@ -23,6 +23,7 @@ macro_rules! eprintln {
 }
 
 mod assets;
+pub(crate) mod ceteris;
 pub mod code_tab;
 pub(crate) mod completion_history;
 pub mod config;
@@ -74,14 +75,20 @@ pub(crate) fn try_write_stderr(args: std::fmt::Arguments<'_>) {
 pub(crate) enum GpuiShellEvent {
     TrayFocus(Option<u64>),
     NotificationFocus(Option<u64>),
-    NotificationChoice { pane_id: u64, request_id: u64, choice: usize },
+    NotificationChoice {
+        pane_id: u64,
+        request_id: u64,
+        choice: usize,
+    },
     TrayQuit,
     MuxAttach,
     RuntimeControl(std::sync::Arc<crate::runtime_api::RuntimeDispatch>),
-    UpdateAvailable(crate::update_check::UpdateCheckResult),
     SshPrompt(std::sync::Arc<crate::ssh_prompt::Prompt>),
     OpenDirectories(Vec<String>),
     ElevatedLaunch(std::sync::Arc<crate::platform::elevation::handover::Dispatch>),
+    /// Work a Ceteris feature hands to the UI thread from another thread.
+    /// Features send closures instead of adding variants here.
+    Ceteris(Box<dyn FnOnce(&mut gpui::App) + Send>),
 }
 
 /// 在当前线程启动 GPUI 运行时并打开主窗口，阻塞直至 UI 退出。
@@ -95,18 +102,6 @@ pub fn run_shell(
     config_file: Option<std::path::PathBuf>,
     launched_at_login: bool,
 ) {
-    if crate::platform::CAPABILITIES.self_update_install {
-        match crate::update_download::handoff::installation_in_progress() {
-            Ok(true) => {
-                log::info!("Installation is being updated; resident startup deferred");
-                return;
-            },
-            Err(error) => {
-                log::warn!("Could not inspect installation ownership: {error}");
-            },
-            Ok(false) => {},
-        }
-    }
     // Script execution belongs to startup, before any GUI or background consumer
     // reads its first RuntimeSettings snapshot.
     let startup_window = config::source::initialize(config_file.clone());
@@ -130,9 +125,6 @@ pub fn run_shell(
             ),
             command: initial_command.clone(),
             shell_id: shell_id.clone(),
-            update_restore: (initial_command.is_none() && shell_id.is_none())
-                .then(crate::update_download::handoff::pending_restore_path)
-                .flatten(),
         };
         let sender = shell_tx.clone();
         // 在托盘、Hook 和 Runtime 创建前决定唯一管理员拥有者，不复用普通实例的端口。
@@ -150,13 +142,6 @@ pub fn run_shell(
     } else {
         None
     };
-    // 管理员重复启动先交给已有拥有者；不能提前消耗“下次启动安装”的预约。
-    if !instance::explicitly_requested()
-        && crate::platform::CAPABILITIES.self_update_install
-        && crate::update_download::handoff::apply_scheduled()
-    {
-        return;
-    }
     let _session_end = match crate::platform::session_end::Monitor::install() {
         Ok(monitor) => monitor,
         Err(error) => {
@@ -171,7 +156,6 @@ pub fn run_shell(
         let sender = shell_tx.clone();
         move |request| sender.send(GpuiShellEvent::SshPrompt(request)).is_ok()
     });
-    crate::update_check::spawn_gpui_once(shell_tx.clone());
     let runtime_hub = crate::runtime_api::RuntimeHub::new();
     crate::tray::init_gpui({
         let tx = shell_tx.clone();
@@ -291,6 +275,7 @@ fn init(cx: &mut App, startup_window: config::StartupWindow) {
     // 组件库必须只初始化一次，否则全局 action、菜单和主题状态会重复注册。
     gpui_component::init(cx);
     file_editor::init(cx);
+    ceteris::pdf::init(cx);
     // TextView 的公式渲染钩子：旧壳数学管线（compile → 栅格化）接入组件库
     // 的 markdown 渲染；不注册时公式回退为源码文本。
     math_view::register(cx);

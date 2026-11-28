@@ -53,7 +53,7 @@ impl IdentityInput {
         identity: Arc<Mutex<Option<PtyIdentity>>>,
     ) -> Self {
         Self {
-            prefix: format!("\x1ePEBREL_PTY_{token}=").into_bytes(),
+            prefix: format!("\x1eCETERIS_PTY_{token}=").into_bytes(),
             candidate: Vec::new(),
             scanned: 0,
             done: false,

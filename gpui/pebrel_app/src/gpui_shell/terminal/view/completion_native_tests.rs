@@ -78,7 +78,7 @@ async fn type_demo_line(
 }
 
 #[test]
-#[ignore = "requires a native desktop, Node/npm, and fresh isolated PEBREL_COMPLETION_QA_DIR/config"]
+#[ignore = "requires a native desktop, Node/npm, and fresh isolated CETERIS_COMPLETION_QA_DIR/config"]
 fn git_completion_native_shell_end_to_end() {
     run_native_completion_fixture(false);
 }
@@ -90,11 +90,12 @@ fn editor_completion_native_shell_end_to_end() {
 }
 
 fn run_native_completion_fixture(editor_only: bool) {
-    let output = PathBuf::from(std::env::var_os("PEBREL_COMPLETION_QA_DIR").expect("QA directory"));
-    let demo = std::env::var("PEBREL_COMPLETION_DEMO").ok();
+    let output =
+        PathBuf::from(std::env::var_os("CETERIS_COMPLETION_QA_DIR").expect("QA directory"));
+    let demo = std::env::var("CETERIS_COMPLETION_DEMO").ok();
     assert!(output.is_absolute());
     assert_eq!(
-        std::env::var_os("PEBREL_CONFIG_DIR").map(PathBuf::from),
+        std::env::var_os("CETERIS_CONFIG_DIR").map(PathBuf::from),
         Some(output.join("config"))
     );
     assert!(!output.join("result.json").exists(), "use a fresh QA directory");
@@ -266,7 +267,7 @@ fn run_native_completion_fixture(editor_only: bool) {
             focus: false,
             ..Default::default()
         }, |window, cx| {
-            if demo.is_some() { window.set_window_title("Pebrel Completion Demo"); }
+            if demo.is_some() { window.set_window_title("Ceteris Completion Demo"); }
             let view = cx.new(|cx| TerminalView::new(9001, (100, 30), TerminalLaunch::Local {
                 cwd: Some(cwd), shell: Some(shell), shell_name: None,
             }, window, cx));

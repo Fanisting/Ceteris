@@ -35,7 +35,7 @@ fn new_instance_is_opt_in_and_conflicts_with_noninteractive_launch_modes() {
 
 #[test]
 fn new_instance_process_keeps_shared_endpoint_and_session_untouched() {
-    const CHILD: &str = "PEBREL_TEST_NEW_INSTANCE";
+    const CHILD: &str = "CETERIS_TEST_NEW_INSTANCE";
     if std::env::var_os(CHILD).is_none() {
         // A subprocess owns the real process-scoped launch intent and endpoint;
         // parallel tests must never change those globals in the parent harness.
@@ -47,8 +47,7 @@ fn new_instance_process_keeps_shared_endpoint_and_session_untouched() {
         let output = Command::new(std::env::current_exe().unwrap())
             .args(["--exact", &test_name, "--nocapture"])
             .env(CHILD, "1")
-            .env("PEBREL_CONFIG_DIR", directory.path())
-            .env("NEBULA_CONFIG_DIR", directory.path())
+            .env("CETERIS_CONFIG_DIR", directory.path())
             .env(ENDPOINT_ENV, "12345 11111111111111111111111111111111")
             .output()
             .unwrap();

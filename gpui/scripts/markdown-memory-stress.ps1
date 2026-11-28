@@ -13,7 +13,7 @@ Only this script is required. Reports, fixtures and screenshots belong in tmp/.
 Run editing in a dedicated desktop session. Losing foreground focus stops the
 edit run; screenshots capture only the owned window, including when occluded.
 .EXAMPLE
-./scripts/markdown-memory-stress.ps1 -Executable D:/build/pebrel.exe -BuildProfile release
+./scripts/markdown-memory-stress.ps1 -Executable D:/build/ceteris.exe -BuildProfile release
 .EXAMPLE
 ./scripts/markdown-memory-stress.ps1 -GenerateOnly -OutputDirectory D:/temp/markdown-fixture
 #>
@@ -265,7 +265,7 @@ function Scroll([int]$Delta) {
 }
 
 $server = $null; $sampler = $null; $script:process = $null
-$oldConfig = $env:PEBREL_CONFIG_DIR; $oldDocument = $env:PEBREL_GPUI_OPEN_DOC
+$oldConfig = $env:CETERIS_CONFIG_DIR; $oldDocument = $env:CETERIS_GPUI_OPEN_DOC
 $success = $false
 try {
     for ($i = 0; $i -lt 32; $i++) {
@@ -365,8 +365,8 @@ fn item_INDEX() -> usize {
     $manifest.os = (Get-CimInstance Win32_OperatingSystem | Select-Object Caption,Version,TotalVisibleMemorySize)
     Write-Utf8 (Join-Path $OutputDirectory 'manifest.json') ($manifest | ConvertTo-Json -Depth 6)
     Write-Utf8 (Join-Path $OutputDirectory 'pebrel_settings.txt') (@('language=zh-CN','theme=SilverLight','opacity=1','blur=off','restore_session=false','resume_ai=false','windowing_behavior=UseNew','panel_resize=on','auto_check_updates=off',"startup_directory=$OutputDirectory") -join "`n")
-    $env:PEBREL_CONFIG_DIR = $OutputDirectory
-    $env:PEBREL_GPUI_OPEN_DOC = if ($TerminalOnly) { $null } else { $document }
+    $env:CETERIS_CONFIG_DIR = $OutputDirectory
+    $env:CETERIS_GPUI_OPEN_DOC = if ($TerminalOnly) { $null } else { $document }
     $script:process = Start-Process $Executable -WorkingDirectory $OutputDirectory -PassThru -ArgumentList '-e','cmd.exe','/d','/k','prompt MemoryCheck' -RedirectStandardOutput (Join-Path $OutputDirectory 'stdout.log') -RedirectStandardError (Join-Path $OutputDirectory 'stderr.log')
     Write-Utf8 (Join-Path $OutputDirectory 'pid.txt') ([string]$script:process.Id)
     for ($retry = 0; $retry -lt 100; $retry++) {
@@ -473,7 +473,7 @@ fn item_INDEX() -> usize {
     if ($script:process) { Write-Utf8 (Join-Path $OutputDirectory "stop-sampling-$($script:process.Id)") 'stop' }
     $samplingComplete = if ($sampler) { $sampler.WaitForExit(5000) -and $sampler.ExitCode -eq 0 } else { $false }
     if ($server) { [void]$server.WaitForExit(3000) }
-    $env:PEBREL_CONFIG_DIR = $oldConfig; $env:PEBREL_GPUI_OPEN_DOC = $oldDocument
+    $env:CETERIS_CONFIG_DIR = $oldConfig; $env:CETERIS_GPUI_OPEN_DOC = $oldDocument
     $rows = @()
     $sampleFile = Join-Path $OutputDirectory 'samples.csv'
     if (Test-Path $sampleFile) { $rows = @(Import-Csv $sampleFile | Where-Object valid -eq 'True') }

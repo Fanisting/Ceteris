@@ -282,16 +282,13 @@ pub fn imported_font_directory() -> PathBuf {
 
 pub fn imported_font_files() -> Vec<PathBuf> {
     let mut files = font_files_in(&imported_font_directory());
-    // 隔离启动把 `data_dir` 指到临时配置时，用户导入到 `%APPDATA%\Pebrel\fonts`
-    // 的字体会「消失」，探测实例仍应能看见它们。改名前导入到 `Nebula\fonts` 的
-    // 字体不在启动迁移的清单里，同样读取。
+    // 隔离启动把 `data_dir` 指到临时配置时，用户导入到 `%APPDATA%\CeterisNext\fonts`
+    // 的字体会「消失」，探测实例仍应能看见它们。Pebrel 与 Nebula 的目录不读。
     #[cfg(windows)]
     if let Some(appdata) = std::env::var_os("APPDATA") {
-        for name in ["Pebrel", "Nebula"] {
-            let user_fonts = PathBuf::from(&appdata).join(name).join("fonts");
-            if user_fonts != imported_font_directory() {
-                files.extend(font_files_in(&user_fonts));
-            }
+        let user_fonts = PathBuf::from(&appdata).join("CeterisNext").join("fonts");
+        if user_fonts != imported_font_directory() {
+            files.extend(font_files_in(&user_fonts));
         }
     }
     files.sort();

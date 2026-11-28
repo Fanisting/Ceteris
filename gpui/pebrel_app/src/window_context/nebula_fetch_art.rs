@@ -4,7 +4,7 @@
 //! Regenerate with `python tools/gen_fetch_art.py`.
 
 #[cfg(any(windows, test))]
-pub const NEBULA_STAR_ART: &[&str] = &[
+pub const CETERIS_STAR_ART: &[&str] = &[
     "                           \x1b[38;2;214;170;78m.               \x1b[38;2;150;128;224m.       \x1b[38;2;150;128;224m.\x1b[0m",
     "          \x1b[38;2;214;170;78m.                     \x1b[38;2;150;128;224m.\x1b[0m",
     "                         \x1b[38;2;214;170;78m.\x1b[0m",

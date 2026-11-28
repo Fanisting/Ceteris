@@ -23,9 +23,7 @@ pub(crate) fn next_receive_sequence() -> u64 {
     RECEIVE_SEQUENCE.load(Ordering::Relaxed)
 }
 
-/// Parse one pipe message: a `nebula-hook/1 source=<s> pane=<n>` header line
-/// (`pebrel-hook/1` is accepted too; emitters keep the original name so hook
-/// helpers from another installed version still reach this one),
+/// Parse one pipe message: a `ceteris-hook/1 source=<s> pane=<n>` header line,
 /// then the hook's raw JSON payload verbatim (the helper never re-encodes;
 /// all JSON work happens here, off the turn's hot path).
 pub(super) fn parse_envelope(bytes: &[u8]) -> Option<AiHookEvent> {
@@ -40,7 +38,7 @@ fn parse_envelope_with_transport(bytes: &[u8], local_transport: bool) -> Option<
     let raw = &bytes[nl + 1..];
 
     let mut fields = header.split_whitespace();
-    if !matches!(fields.next(), Some("nebula-hook/1" | "pebrel-hook/1")) {
+    if !matches!(fields.next(), Some("ceteris-hook/1")) {
         return None;
     }
     let (mut source, mut pane, mut codex_mode, mut native_event) = (None, None, None, None);
@@ -165,6 +163,10 @@ fn parse_envelope_with_transport(bytes: &[u8], local_transport: bool) -> Option<
             Some("Stop") => (AiHookKind::TurnDone, None),
             Some("StopFailure") => (AiHookKind::TurnDone, context_string(&payload, &["error"])),
             Some("SessionEnd") => (AiHookKind::SessionEnd, None),
+            // Ceteris (ADR-063): an MCP elicitation waits for the user like a question;
+            // its result only ends that wait, the turn goes on.
+            Some("Elicitation") => (AiHookKind::NeedsAttention, attention_message(&payload)),
+            Some("ElicitationResult") => (AiHookKind::ToolComplete, None),
             // `Notification` 覆盖「权限询问」和「idle 提醒」两类，将来也可能
             // 用来传别的东西。缺少明确的可操作类型就不能作为等待信号。
             Some("Notification") if !attention_is_actionable(&payload) => return None,

@@ -71,7 +71,7 @@ pub(crate) fn prepare_gui_process() -> std::io::Result<()> {
             // SAFETY: main calls this while startup is still single-threaded.
             unsafe { std::env::set_var(crate::agent_env::CLI_ENV, executable) };
         }
-        if std::env::var_os("PEBREL_DETACHED_LAUNCH").is_some() {
+        if std::env::var_os("CETERIS_DETACHED_LAUNCH").is_some() {
             // Detach before either GUI event loop starts, so a launcher exiting
             // cannot take the window down with its startup console.
             unsafe { windows_sys::Win32::System::Console::FreeConsole() };
@@ -112,12 +112,18 @@ pub(crate) fn start_hidden(
 /// The installer and Settings manage the same per-user Startup shortcut.
 pub(crate) fn launch_at_login() -> bool {
     #[cfg(windows)]
-    return startup_directory().is_ok_and(|directory| directory.join("Pebrel.lnk").is_file());
+    return startup_directory().is_ok_and(|directory| directory.join("Ceteris.lnk").is_file());
     #[cfg(unix)]
     return login::entry_path().is_ok_and(|path| path.is_file());
 }
 
 pub(crate) fn set_launch_at_login(enabled: bool) -> std::io::Result<()> {
+    if cfg!(test) {
+        return Err(std::io::Error::other(format!(
+            "refusing to change the real login item (enabled={enabled}) from a unit test; \
+             test set_startup_shortcut with a temp directory instead"
+        )));
+    }
     #[cfg(windows)]
     return set_startup_shortcut(&startup_directory()?, enabled);
     #[cfg(unix)]
@@ -135,7 +141,7 @@ fn set_startup_shortcut(directory: &std::path::Path, enabled: bool) -> std::io::
     use windows::Win32::UI::Shell::{IShellLinkW, ShellLink};
     use windows::core::{HSTRING, Interface};
 
-    let path = directory.join("Pebrel.lnk");
+    let path = directory.join("Ceteris.lnk");
     if !enabled {
         return match std::fs::remove_file(path) {
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(()),
@@ -185,7 +191,7 @@ mod tests {
     fn startup_shortcut_handles_a_missing_startup_directory() {
         let profile = tempfile::tempdir().unwrap();
         let directory = profile.path().join("Programs").join("Startup");
-        let link = directory.join("Pebrel.lnk");
+        let link = directory.join("Ceteris.lnk");
         super::set_startup_shortcut(&directory, false).unwrap();
         assert!(!directory.exists());
         super::set_startup_shortcut(&directory, true).unwrap();
@@ -451,7 +457,7 @@ mod native_geometry_tests {
             CreateWindowExW(
                 0,
                 windows_core::w!("STATIC").as_ptr(),
-                windows_core::w!("Pebrel geometry test").as_ptr(),
+                windows_core::w!("Ceteris geometry test").as_ptr(),
                 WS_OVERLAPPEDWINDOW,
                 0,
                 0,

@@ -33,7 +33,7 @@ def native_commands(runner: str = "cargo") -> list[list[str]]:
         # dependencies, while metadata-only check output cannot link the tests.
         # Keep the actual production feature graph independently checked.
         [
-            "cargo", "check", "--locked", *profile, "-p", "pebrel", "--bin", "pebrel",
+            "cargo", "check", "--locked", *profile, "-p", "pebrel", "--bin", "ceteris",
             "--features", "gpui-shell", "--timings",
         ],
     ]

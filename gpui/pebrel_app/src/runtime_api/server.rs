@@ -8,12 +8,17 @@ pub(super) struct Endpoint {
     pub(super) token: String,
 }
 
-pub(crate) const ENDPOINT_ENV: &str = "PEBREL_RUNTIME_ENDPOINT";
+pub(crate) const ENDPOINT_ENV: &str = "CETERIS_RUNTIME_ENDPOINT";
+/// The discovery file a `resident` endpoint means. Exported because helpers that are not
+/// this executable (the ceteris-mcp agent tools) cannot derive the data folder themselves.
+pub(crate) const PORT_FILE_ENV: &str = "CETERIS_RUNTIME_PORT_FILE";
 const RESIDENT_ENDPOINT: &str = "resident";
 
 struct HostedEndpoint {
     endpoint: Endpoint,
     shared_discovery: bool,
+    /// The `runtime.port` this server wrote, exported as [`PORT_FILE_ENV`].
+    discovery_file: Option<PathBuf>,
     prediction_token: String,
 }
 
@@ -23,7 +28,7 @@ static CHILD_ENDPOINT: Mutex<Option<HostedEndpoint>> = Mutex::new(None);
 /// own address. An explicit mode also replaces a nested launch's inherited pin.
 pub(crate) fn apply_child_endpoint(env: &mut std::collections::HashMap<String, String>) {
     env.retain(|key, _| {
-        ![ENDPOINT_ENV, "PEBREL_PREDICTION_ENDPOINT", "PEBREL_PREDICTION_TOKEN"]
+        ![ENDPOINT_ENV, PORT_FILE_ENV, "CETERIS_PREDICTION_ENDPOINT", "CETERIS_PREDICTION_TOKEN"]
             .iter()
             .any(|name| key.eq_ignore_ascii_case(name))
     });
@@ -31,15 +36,18 @@ pub(crate) fn apply_child_endpoint(env: &mut std::collections::HashMap<String, S
     {
         if !hosted.prediction_token.is_empty() {
             env.insert(
-                "PEBREL_PREDICTION_ENDPOINT".into(),
+                "CETERIS_PREDICTION_ENDPOINT".into(),
                 format!("http://127.0.0.1:{}", hosted.endpoint.port),
             );
-            env.insert("PEBREL_PREDICTION_TOKEN".into(), hosted.prediction_token.clone());
+            env.insert("CETERIS_PREDICTION_TOKEN".into(), hosted.prediction_token.clone());
         }
         env.insert(
             ENDPOINT_ENV.to_owned(),
             child_endpoint_value(&hosted.endpoint, hosted.shared_discovery),
         );
+        if let Some(file) = &hosted.discovery_file {
+            env.insert(PORT_FILE_ENV.to_owned(), file.display().to_string());
+        }
     }
 }
 
@@ -258,7 +266,7 @@ impl RuntimeServer {
         let prediction_token = hub.predictions.token.clone();
         let server_token = endpoint.token.clone();
         let spawned = std::thread::Builder::new()
-            .name("nebula-runtime-api".into())
+            .name("ceteris-runtime-api".into())
             .spawn(move || serve(listener, server_token, sink, hub))
             .is_ok();
         if spawned {
@@ -266,6 +274,7 @@ impl RuntimeServer {
                 Some(HostedEndpoint {
                     endpoint: endpoint.clone(),
                     shared_discovery: path.is_some(),
+                    discovery_file: path.clone(),
                     prediction_token,
                 });
             Some(Self { endpoint, port_file: path, _owner_lock: owner_lock })
@@ -428,8 +437,9 @@ mod tests {
         // including differently cased Windows environment keys.
         env.insert(ENDPOINT_ENV.to_ascii_lowercase(), "old private endpoint".into());
         apply_child_endpoint(&mut env);
-        assert_eq!(env.len(), 3);
+        assert_eq!(env.len(), 4);
         assert_eq!(env[ENDPOINT_ENV], RESIDENT_ENDPOINT);
+        assert_eq!(env[PORT_FILE_ENV], path.display().to_string());
         let discovered =
             read_inherited_endpoint(Some(env[ENDPOINT_ENV].as_ref()), || path.clone()).unwrap();
         assert_eq!(discovered, resident.endpoint);

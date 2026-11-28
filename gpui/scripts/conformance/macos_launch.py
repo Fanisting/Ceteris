@@ -98,8 +98,7 @@ def main() -> int:
                     ], stdout=log, stderr=subprocess.STDOUT, timeout=90, check=True)
                     launcher = subprocess.Popen(
                         ["/usr/bin/open", "-n", "-W", "-a", str(installed),
-                         "--env", f"PEBREL_CONFIG_DIR={ctx.config_dir}",
-                         "--env", f"NEBULA_CONFIG_DIR={ctx.config_dir}",
+                         "--env", f"CETERIS_CONFIG_DIR={ctx.config_dir}",
                          "--env", "PATH=/usr/bin:/bin:/usr/sbin:/sbin",
                          "--env", "LANG=", "--env", "LC_ALL=", "--env", "LC_CTYPE="],
                         cwd="/", stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT,
@@ -123,10 +122,10 @@ def main() -> int:
                     else:
                         raise RuntimeError("installed application did not become ready in 45 seconds")
                     ctx.detect_shell()
-                    ctx.prompt('printf "NEBULA_GUI_LOCALE=%s_END\\n" "${LC_ALL:-${LC_CTYPE:-${LANG:-}}}"')
-                    ctx.wait_for_line(re.compile(r"NEBULA_GUI_LOCALE=[^\r\n]*UTF-?8_END", re.IGNORECASE))
-                    ctx.prompt('printf "NEBULA_GUI_CWD=%s_END\\n" "$PWD"')
-                    ctx.wait_for_line(re.compile(r"NEBULA_GUI_CWD=" + re.escape(str(Path.home())) + r"_END"))
+                    ctx.prompt('printf "CETERIS_GUI_LOCALE=%s_END\\n" "${LC_ALL:-${LC_CTYPE:-${LANG:-}}}"')
+                    ctx.wait_for_line(re.compile(r"CETERIS_GUI_LOCALE=[^\r\n]*UTF-?8_END", re.IGNORECASE))
+                    ctx.prompt('printf "CETERIS_GUI_CWD=%s_END\\n" "$PWD"')
+                    ctx.wait_for_line(re.compile(r"CETERIS_GUI_CWD=" + re.escape(str(Path.home())) + r"_END"))
                     verify_rendered_text(ctx, text_probe, log)
                     report.update(screenshot="captured", rendered_text=True)
                     for window in ctx.snapshot().get("windows", []):

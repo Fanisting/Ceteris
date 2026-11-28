@@ -7,18 +7,18 @@ use gpui::AppContext as _;
 use gpui_component::Root;
 
 #[test]
-#[ignore = "requires a native desktop and PEBREL_PANES_QA_DIR"]
+#[ignore = "requires a native desktop and CETERIS_PANES_QA_DIR"]
 fn native_sidebar_panes() {
-    let output = std::path::PathBuf::from(std::env::var_os("PEBREL_PANES_QA_DIR").unwrap());
+    let output = std::path::PathBuf::from(std::env::var_os("CETERIS_PANES_QA_DIR").unwrap());
     std::fs::create_dir_all(&output).unwrap();
     assert!(!output.join("ready").exists(), "use a fresh QA directory");
-    let theme = if std::env::var("PEBREL_PANES_QA_THEME").as_deref() == Ok("light") {
+    let theme = if std::env::var("CETERIS_PANES_QA_THEME").as_deref() == Ok("light") {
         pebrel_settings::ThemeName::Paper
     } else {
         pebrel_settings::ThemeName::Nord
     };
     let width =
-        std::env::var("PEBREL_PANES_QA_WIDTH").ok().and_then(|s| s.parse().ok()).unwrap_or(1100.0);
+        std::env::var("CETERIS_PANES_QA_WIDTH").ok().and_then(|s| s.parse().ok()).unwrap_or(1100.0);
     gpui_platform::application().with_assets(crate::gpui_shell::assets::NebulaAssets).run(move |cx| {
         let hub = crate::runtime_api::RuntimeHub::new();
         gpui_component::init(cx);

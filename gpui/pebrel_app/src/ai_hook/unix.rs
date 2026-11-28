@@ -9,7 +9,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, OnceLock, mpsc};
 use std::time::{Duration, Instant};
 
-use super::{AiHookEvent, HOOK_EXE_ENV, LEGACY_HOOK_EXE_ENV, LEGACY_PIPE_ENV, PIPE_ENV};
+use super::{AiHookEvent, HOOK_EXE_ENV, PIPE_ENV};
 
 #[cfg(test)]
 struct TransportTrace {
@@ -252,12 +252,8 @@ pub(super) fn apply_child_environment(env: &mut HashMap<String, String>) {
         .map(|path| path.to_string_lossy().into_owned())
         .unwrap_or_default();
     // 不在多线程 GUI 内修改进程环境；每个 PTY 显式覆盖可能继承的外层实例地址。
-    for name in [PIPE_ENV, LEGACY_PIPE_ENV] {
-        env.insert(name.into(), endpoint.clone());
-    }
-    for name in [HOOK_EXE_ENV, LEGACY_HOOK_EXE_ENV] {
-        env.insert(name.into(), helper.clone());
-    }
+    env.insert(PIPE_ENV.into(), endpoint);
+    env.insert(HOOK_EXE_ENV.into(), helper);
 }
 
 pub(super) fn shutdown() {
@@ -340,7 +336,7 @@ mod tests {
         stream
             .write_all(
                 format!(
-                    "nebula-hook/1 source=claude pane={pane}\n{{\"hook_event_name\":\"Stop\",\"session_id\":\"ordered-{pane}\"}}"
+                    "ceteris-hook/1 source=claude pane={pane}\n{{\"hook_event_name\":\"Stop\",\"session_id\":\"ordered-{pane}\"}}"
                 )
                 .as_bytes(),
             )
@@ -469,7 +465,7 @@ mod tests {
         let directory = server.endpoint.parent().unwrap().to_path_buf();
         assert_eq!(std::fs::metadata(&directory).unwrap().permissions().mode() & 0o777, 0o700);
         let mut stream = UnixStream::connect(&server.endpoint).unwrap();
-        stream.write_all(b"nebula-hook/1 source=claude pane=42\n{\"hook_event_name\":\"Stop\",\"session_id\":\"fixture\"}").unwrap();
+        stream.write_all(b"ceteris-hook/1 source=claude pane=42\n{\"hook_event_name\":\"Stop\",\"session_id\":\"fixture\"}").unwrap();
         stream.shutdown(std::net::Shutdown::Write).unwrap();
         let event = rx.recv_timeout(Duration::from_secs(2)).unwrap_or_else(|error| {
             let phases = trace.snapshot();

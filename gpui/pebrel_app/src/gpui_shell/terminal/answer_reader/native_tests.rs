@@ -2,11 +2,11 @@
 use super::*;
 
 #[test]
-#[ignore = "requires a desktop, isolated PEBREL_READER_QA_DIR / PEBREL_CONFIG_DIR and UI verification"]
+#[ignore = "requires a desktop, isolated CETERIS_READER_QA_DIR / CETERIS_CONFIG_DIR and UI verification"]
 fn native_reader_localization() {
-    let output = PathBuf::from(std::env::var_os("PEBREL_READER_QA_DIR").unwrap());
+    let output = PathBuf::from(std::env::var_os("CETERIS_READER_QA_DIR").unwrap());
     assert_eq!(
-        std::env::var_os("PEBREL_CONFIG_DIR").map(PathBuf::from),
+        std::env::var_os("CETERIS_CONFIG_DIR").map(PathBuf::from),
         Some(output.join("config"))
     );
     assert!(!output.join("ready").exists(), "use a fresh QA directory");

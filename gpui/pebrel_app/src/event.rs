@@ -609,7 +609,7 @@ impl ApplicationHandler<Event> for Processor {
             (EventType::RuntimeControl(dispatch), _) => {
                 self.handle_runtime_control(event_loop, &dispatch)
             },
-            // AI-CLI lifecycle events (nebula-hook pipe) route by pane id, so
+            // AI-CLI lifecycle events (ceteris-hook pipe) route by pane id, so
             // the windows resolve them themselves; the owner claims it.
             (EventType::AiHook(hook), _) => {
                 self.route_ai_hook(&hook);

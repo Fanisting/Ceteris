@@ -5,12 +5,14 @@ root pebrel_config
 root pebrel_config_derive
 root pebrel-completions
 root pebrel_hook
+root ceteris_mcp
 root pebrel_gpui
 root pebrel_settings
 root pebrel_split
 root mobile/link
 root scripts
 root tools
+root ceteris_mupdf
 moved nebula_app pebrel_app
 moved nebula_terminal pebrel_terminal
 moved nebula_config pebrel_config

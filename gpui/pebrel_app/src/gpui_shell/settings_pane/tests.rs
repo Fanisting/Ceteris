@@ -511,7 +511,7 @@ fn settings_nav_hides_providers_without_changing_stable_routes() {
     let visibility: Vec<_> = (0..SECTION_IDS.len()).map(is_nav_section_visible).collect();
     assert_eq!(
         visibility,
-        vec![true, true, true, false, true, true, true, true, true, true, true, true, true]
+        vec![true, true, true, false, true, true, true, true, true, true, true, true, true, false]
     );
     assert!(!is_nav_section_visible(SECTION_IDS.len()));
     assert!(!is_nav_section_visible(usize::MAX));
@@ -531,6 +531,7 @@ fn settings_nav_hides_providers_without_changing_stable_routes() {
             "agents",
             "mobile",
             "plugins",
+            "ceteris",
         ]
     );
 }

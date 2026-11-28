@@ -40,13 +40,13 @@ fn check_x11_mapping(backend: &str, id: u32, visible: bool) {
 }
 
 #[test]
-#[ignore = "requires X11/Wayland and isolated PEBREL_DESKTOP_QA_DIR/config"]
+#[ignore = "requires X11/Wayland and isolated CETERIS_DESKTOP_QA_DIR/config"]
 fn native_linux_silent_start_close_and_restore_keep_the_same_session() {
     assert_eq!(crate::platform::Platform::current(), crate::platform::Platform::Linux);
-    let output = PathBuf::from(std::env::var_os("PEBREL_DESKTOP_QA_DIR").unwrap());
+    let output = PathBuf::from(std::env::var_os("CETERIS_DESKTOP_QA_DIR").unwrap());
     assert!(output.is_absolute());
     assert_eq!(
-        std::env::var_os("PEBREL_CONFIG_DIR").map(PathBuf::from),
+        std::env::var_os("CETERIS_CONFIG_DIR").map(PathBuf::from),
         Some(output.join("config"))
     );
     std::fs::create_dir_all(output.join("config")).unwrap();
@@ -101,7 +101,7 @@ fn native_linux_silent_start_close_and_restore_keep_the_same_session() {
                             .contains(crate::brand::LINUX_APP_ID)
                     );
                 }
-                crate::gpui_shell::try_write_stderr(format_args!("PEBREL_DESKTOP_QA_SHOW"));
+                crate::gpui_shell::try_write_stderr(format_args!("CETERIS_DESKTOP_QA_SHOW"));
                 cx.update(|cx| focus_notification(None, cx));
                 cx.background_executor().timer(Duration::from_millis(400)).await;
                 check_x11_mapping(backend, id, true);
@@ -147,7 +147,7 @@ fn native_linux_silent_start_close_and_restore_keep_the_same_session() {
                     assert_eq!(pane_entities(workspace.read(cx)), panes);
                 });
                 check_x11_mapping(backend, id, false);
-                crate::gpui_shell::try_write_stderr(format_args!("PEBREL_DESKTOP_QA_RESTORE"));
+                crate::gpui_shell::try_write_stderr(format_args!("CETERIS_DESKTOP_QA_RESTORE"));
                 cx.update(|cx| focus_notification(None, cx));
                 cx.background_executor().timer(Duration::from_millis(400)).await;
                 check_x11_mapping(backend, id, true);

@@ -190,7 +190,7 @@ fn jumpserver_openssh_probe_encodes_only_the_uri_username_and_keeps_identity() {
         assert_eq!(parsed.original, spec);
         assert_eq!(
             crate::ssh_credentials::credential_target(&parsed.original),
-            format!("Pebrel/SSH/{spec}")
+            format!("CeterisNext/SSH/{spec}")
         );
     }
     assert_eq!(

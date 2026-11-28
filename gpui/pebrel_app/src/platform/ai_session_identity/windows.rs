@@ -65,7 +65,7 @@ fn helper_command(shell_pid: u32, created: u64) -> Option<Command> {
             "platform::ai_session_identity::windows::tests::probe_helper",
             "--nocapture",
         ])
-        .env("PEBREL_TEST_PROBE_ROOT", format!("{shell_pid}:{created}"));
+        .env("CETERIS_TEST_PROBE_ROOT", format!("{shell_pid}:{created}"));
     Some(command)
 }
 

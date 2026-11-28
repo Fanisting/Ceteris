@@ -73,6 +73,9 @@ impl TerminalView {
     /// Follow the current AI task unless the user keeps the directory or SSH
     /// name. Workspace manual names take precedence over either mode.
     pub fn tab_label(&self, cx: &gpui::App) -> String {
+        if let Some(label) = self.ceteris_tab_label(cx) {
+            return label;
+        }
         let static_titles = crate::gpui_shell::config::static_tab_titles(cx);
         resolve_label(
             static_titles,
@@ -90,7 +93,7 @@ impl TerminalView {
         )
     }
 
-    fn reported_ai_task(&self) -> Option<&str> {
+    pub(super) fn reported_ai_task(&self) -> Option<&str> {
         if self.exited.is_some()
             || matches!(self.ssh_stage, Some(crate::ssh_session::SshStage::Failed(_)))
         {

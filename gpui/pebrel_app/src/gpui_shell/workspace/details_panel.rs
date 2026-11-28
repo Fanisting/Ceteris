@@ -51,6 +51,15 @@ fn panel_width(preferred: f32, available: f32) -> f32 {
 }
 
 impl NebulaWorkspace {
+    /// Open or close a Ceteris feature panel in the right drawer.
+    pub(crate) fn toggle_ceteris_panel(
+        &mut self,
+        id: crate::ceteris::PanelId,
+        cx: &mut Context<Self>,
+    ) {
+        self.toggle_side_panel(PanelView::Ceteris(id), cx);
+    }
+
     pub(super) fn toggle_side_panel(
         &mut self,
         view: crate::display::side_panel::PanelView,
@@ -317,6 +326,7 @@ impl NebulaWorkspace {
                 );
             header = header.child(button);
         }
+        header = header.children(self.ceteris_panel_buttons(cx));
         header.child(div().flex_1()).into_any_element()
     }
 
@@ -359,6 +369,9 @@ impl NebulaWorkspace {
                 PanelView::Files if remote => self.render_remote_files(cx),
                 PanelView::Files => self.render_file_tree(cx),
                 PanelView::Git => self.render_git_tree(window, cx),
+                PanelView::Ceteris(id) => {
+                    crate::gpui_shell::ceteris::panels::render(id, self, window, cx)
+                },
             }
         };
         let band = v_flex()

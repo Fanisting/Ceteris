@@ -64,9 +64,16 @@ $targetRoot = Join-Path $cargoTargetRoot $Configuration
 $setupPath = Join-Path $outputRoot "$PackageBrand-v$Version-windows-$Architecture-setup.exe"
 
 $requiredFiles = @(
-    (Join-Path $targetRoot 'pebrel.exe'),
-    (Join-Path $targetRoot 'pebrel-cli.exe'),
-    (Join-Path $targetRoot 'pebrel-hook.exe'),
+    (Join-Path $targetRoot 'ceteris.exe'),
+    (Join-Path $targetRoot 'ceteris-cli.exe'),
+    (Join-Path $targetRoot 'ceteris-hook.exe'),
+    (Join-Path $targetRoot 'ceteris-mcp.exe'),
+    (Join-Path $repo 'extensions\.claude-plugin\marketplace.json'),
+    (Join-Path $repo 'extensions\ceteris-next-tabs\.claude-plugin\plugin.json'),
+    (Join-Path $repo 'extensions\ceteris-next-tabs\.mcp.json'),
+    (Join-Path $repo 'extensions\ceteris-next-tabs\hooks\hooks.json'),
+    (Join-Path $repo 'extensions\ceteris-next-tabs\codex-config.toml'),
+    (Join-Path $repo 'extensions\ceteris-next-tabs\README.md'),
     (Join-Path $targetRoot 'conpty.dll'),
     (Join-Path $targetRoot 'OpenConsole.exe'),
     (Join-Path $repo 'README.md'),
@@ -76,8 +83,8 @@ $requiredFiles = @(
     (Join-Path $repo 'docs\lua-configuration.md'),
     (Join-Path $repo 'docs\runtime-control-api.md'),
     (Join-Path $repo 'docs\runtime-api-v1.schema.json'),
-    (Join-Path $repo 'docs\skills\pebrel-runtime\SKILL.md'),
-    (Join-Path $repo 'docs\skills\pebrel-runtime\agents\openai.yaml'),
+    (Join-Path $repo 'docs\skills\ceteris-runtime\SKILL.md'),
+    (Join-Path $repo 'docs\skills\ceteris-runtime\agents\openai.yaml'),
     (Join-Path $repo 'assets\fonts\MapleMonoNormal-NF-CN-Regular.ttf'),
     (Join-Path $repo 'LICENSE'),
     (Join-Path $repo 'licenses\LICENSE-LUA'),
@@ -98,7 +105,7 @@ if ($missing.Count -ne 0) {
     throw "Required installer files are missing:`n$($missing -join "`n")"
 }
 
-$packagedExe = Join-Path $targetRoot 'pebrel.exe'
+$packagedExe = Join-Path $targetRoot 'ceteris.exe'
 . (Join-Path $PSScriptRoot 'windows-package-architecture.ps1')
 Assert-WindowsPackageArchitecture -Root $targetRoot -Architecture $Architecture
 if ($PackageBrand -eq 'Pebrel' -and (Get-Item -LiteralPath $packagedExe).VersionInfo.ProductName -ne 'Pebrel') {
@@ -112,11 +119,13 @@ if (-not $AllowStale) {
         'pebrel-completions', 'pebrel_gpui', 'pebrel_settings', 'pebrel_split'
     ) | ForEach-Object { Join-Path $repo $_ }
     $sourceScopes = @(
-        @{ Binary = (Join-Path $targetRoot 'pebrel-cli.exe'); Roots = $memberDirs + @((Join-Path $repo 'Cargo.toml')) },
+        @{ Binary = (Join-Path $targetRoot 'ceteris-cli.exe'); Roots = $memberDirs + @((Join-Path $repo 'Cargo.toml')) },
         @{ Binary = $packagedExe; Roots = $memberDirs + @(
             (Join-Path $repo 'Cargo.toml'), (Join-Path $repo '..\gpui-component-fork\crates')) },
-        @{ Binary = (Join-Path $targetRoot 'pebrel-hook.exe'); Roots = @(
-            (Join-Path $repo 'pebrel_hook'), (Join-Path $repo 'Cargo.toml')) }
+        @{ Binary = (Join-Path $targetRoot 'ceteris-hook.exe'); Roots = @(
+            (Join-Path $repo 'pebrel_hook'), (Join-Path $repo 'Cargo.toml')) },
+        @{ Binary = (Join-Path $targetRoot 'ceteris-mcp.exe'); Roots = @(
+            (Join-Path $repo 'ceteris_mcp'), (Join-Path $repo 'Cargo.toml')) }
     )
     foreach ($scope in $sourceScopes) {
         $newestSource = [datetime]::MinValue
@@ -141,11 +150,11 @@ if (-not $AllowStale) {
 }
 $helpText = & $packagedExe --help 2>&1 | Out-String
 if ($helpText -notmatch '--gpui') {
-    throw "pebrel.exe at $packagedExe is the legacy shell (no --gpui in --help). Rebuild with --features gpui-shell; do not package a workspace-default binary."
+    throw "ceteris.exe at $packagedExe is the legacy shell (no --gpui in --help). Rebuild with --features gpui-shell; do not package a workspace-default binary."
 }
 $versionText = & $packagedExe --version 2>&1 | Out-String
 if ($versionText -notmatch [regex]::Escape($Version)) {
-    throw "pebrel.exe reports `"$($versionText.Trim())`" but the installer version is $Version. The staged exe does not match this release."
+    throw "ceteris.exe reports `"$($versionText.Trim())`" but the installer version is $Version. The staged exe does not match this release."
 }
 
 if ($ValidateOnly) {

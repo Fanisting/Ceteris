@@ -17,7 +17,7 @@ use pebrel_terminal::grid::Dimensions;
 use pebrel_terminal::term::test::TermSize;
 
 use crate::display::{
-    NEBULA_SPLIT_DIVIDER_GAP, NEBULA_SPLIT_HIT_SLOP, SizeInfo, SplitDirection, SplitNav,
+    CETERIS_SPLIT_DIVIDER_GAP, CETERIS_SPLIT_HIT_SLOP, SizeInfo, SplitDirection, SplitNav,
 };
 
 use super::{Layout, Pane, PaneId, WindowContext};
@@ -52,7 +52,7 @@ pub(super) struct SplitDragState {
 /// Releasing a divider drag with the raw pointer ratio beyond this margin
 /// closes the pane being squeezed shut (`< margin` closes the first child,
 /// `> 1 - margin` the second).
-const NEBULA_SPLIT_CLOSE_MARGIN: f32 = 0.06;
+const CETERIS_SPLIT_CLOSE_MARGIN: f32 = 0.06;
 
 /// Outcome of removing a leaf from a [`Layout`] tree.
 enum RemoveResult {
@@ -383,7 +383,7 @@ impl WindowContext {
         }
         let size = self.display.size_info;
         let scale = self.display.window.scale_factor as f32;
-        let divider = (NEBULA_SPLIT_DIVIDER_GAP * scale).round().max(1.0);
+        let divider = (CETERIS_SPLIT_DIVIDER_GAP * scale).round().max(1.0);
         let cell_w = size.cell_width();
         let cell_h = size.cell_height();
         // Use the final terminal grid extent, not the raw client-area remainder.
@@ -665,7 +665,7 @@ impl WindowContext {
     /// hit target is widened so it is easy to grab.
     fn divider_at(&self, x: f32, y: f32) -> Option<DividerInfo> {
         let (_, dividers) = self.layout_geometry_ex(false);
-        let slop = (NEBULA_SPLIT_HIT_SLOP * self.display.window.scale_factor as f32).max(4.0);
+        let slop = (CETERIS_SPLIT_HIT_SLOP * self.display.window.scale_factor as f32).max(4.0);
         dividers.into_iter().find(|d| {
             let (dx, dy, dw, dh) = d.rect;
             x >= dx - slop && x <= dx + dw + slop && y >= dy - slop && y <= dy + dh + slop
@@ -680,7 +680,7 @@ impl WindowContext {
     fn split_drag_ratio(&self, drag: &SplitDragState, x: f32, y: f32) -> f32 {
         let size = self.display.size_info;
         let scale = self.display.window.scale_factor as f32;
-        let divider = (NEBULA_SPLIT_DIVIDER_GAP * scale).round().max(1.0);
+        let divider = (CETERIS_SPLIT_DIVIDER_GAP * scale).round().max(1.0);
         let (pos, origin, extent, cell) = match drag.direction {
             SplitDirection::LeftRight => {
                 (x, drag.viewport.0, drag.viewport.2, size.cell_width().max(1.0))
@@ -697,9 +697,9 @@ impl WindowContext {
     /// the pointer; in the close zone it pins hard against the edge so the pane
     /// visibly collapses, signalling "release to close".
     fn split_preview_ratio(raw: f32) -> f32 {
-        if raw < NEBULA_SPLIT_CLOSE_MARGIN {
+        if raw < CETERIS_SPLIT_CLOSE_MARGIN {
             0.02
-        } else if raw > 1.0 - NEBULA_SPLIT_CLOSE_MARGIN {
+        } else if raw > 1.0 - CETERIS_SPLIT_CLOSE_MARGIN {
             0.98
         } else {
             raw.clamp(0.10, 0.90)
@@ -743,9 +743,9 @@ impl WindowContext {
         // Drag-to-close: released with the pointer past the edge margin. Only a
         // Leaf child is closed (a nested split would nuke several panes at
         // once); otherwise fall through to a normal clamped commit.
-        let close_second = if drag.raw_ratio < NEBULA_SPLIT_CLOSE_MARGIN {
+        let close_second = if drag.raw_ratio < CETERIS_SPLIT_CLOSE_MARGIN {
             Some(false)
-        } else if drag.raw_ratio > 1.0 - NEBULA_SPLIT_CLOSE_MARGIN {
+        } else if drag.raw_ratio > 1.0 - CETERIS_SPLIT_CLOSE_MARGIN {
             Some(true)
         } else {
             None
@@ -771,7 +771,7 @@ impl WindowContext {
 
         let size = self.display.size_info;
         let scale = self.display.window.scale_factor as f32;
-        let divider = (NEBULA_SPLIT_DIVIDER_GAP * scale).round().max(1.0);
+        let divider = (CETERIS_SPLIT_DIVIDER_GAP * scale).round().max(1.0);
         let (extent, cell) = match drag.direction {
             SplitDirection::LeftRight => (drag.viewport.2, size.cell_width().max(1.0)),
             SplitDirection::TopBottom => (drag.viewport.3, size.cell_height().max(1.0)),

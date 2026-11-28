@@ -99,6 +99,6 @@ pub fn ui_value_kind(key: &str) -> Option<UiValueKind> {
         | "background_image_alignment"
         | "quick_terminal_mode"
         | "quick_terminal_hotkey" => String,
-        _ => return None,
+        _ => return crate::ceteris::ui_value_kind(key),
     })
 }

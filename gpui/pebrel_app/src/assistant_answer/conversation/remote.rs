@@ -29,7 +29,7 @@ fn decode(raw: &str, before: Option<u64>) -> Result<Capture, ApiError> {
     let line = raw
         .lines()
         .rev()
-        .find_map(|line| line.strip_prefix("PEBREL_TRANSCRIPT="))
+        .find_map(|line| line.strip_prefix("CETERIS_TRANSCRIPT="))
         .ok_or_else(|| io_failure("response"))?;
     let value: Value = serde_json::from_str(line).map_err(io_failure)?;
     if value["version"] != 1 {
@@ -74,7 +74,7 @@ mod tests {
 
     #[test]
     fn ssh_capture_checks_revision_shape_and_does_not_accept_unbounded_bytes() {
-        let response = |value: Value| format!("banner\nPEBREL_TRANSCRIPT={value}\n");
+        let response = |value: Value| format!("banner\nCETERIS_TRANSCRIPT={value}\n");
         let valid =
             json!({"version":1,"start":0,"end":3,"head":"YWJj","bytes":"YWJj","stamp":"owner"});
         assert_eq!(decode(&response(valid.clone()), None).unwrap().bytes, b"abc");

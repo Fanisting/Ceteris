@@ -980,13 +980,16 @@ mod boot_breaker_tests {
                 launch: Some(launch),
             }),
             active_pane: 0,
+            ceteris: None,
         };
         // 第三次启动：磁盘上的计数已被 `mark_boot_attempt` 抬到 2。
         let mut session = crate::session::Session::new(0, vec![tab]);
         session.boot_attempts = 2;
         window.update(|window, cx| {
             workspace.update(cx, |workspace, cx| {
-                assert!(workspace.restore_update_session(&session, true, window, cx));
+                assert!(
+                    session.tabs.iter().any(|tab| workspace.restore_tab(tab, true, window, cx))
+                );
                 let pane = workspace.tabs.last().and_then(|tab| tab.focused_view()).unwrap();
                 assert!(pane.read(cx).recovery_pending(), "codex 目标尚未被 hook / 探针确认");
 

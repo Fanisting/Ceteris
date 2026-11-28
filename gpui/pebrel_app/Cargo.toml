@@ -1,36 +1,36 @@
 [package]
 name = "pebrel"
-default-run = "pebrel"
-version = "2.5.0"
+default-run = "ceteris"
+version = "0.5.0"
 license = "GPL-3.0-or-later"
-description = "Pebrel — a GPU-accelerated terminal emulator"
+description = "Ceteris: a terminal for AI coding agents"
 readme = "README.md"
-homepage = "https://github.com/Kuddev/pebrel"
-repository = "https://github.com/Kuddev/pebrel"
+homepage = "https://github.com/Fanisting/Ceteris"
+repository = "https://github.com/Fanisting/Ceteris"
 edition.workspace = true
 rust-version.workspace = true
 
 [[bin]]
-name = "pebrel"
+name = "ceteris"
 path = "src/main.rs"
 
 [[bin]]
-name = "pebrel-cli"
+name = "ceteris-cli"
 path = "src/console_main.rs"
 test = false
 bench = false
 
 [dependencies.pebrel_terminal]
 path = "../pebrel_terminal"
-version = "2.5.0"
+version = "0.5.0"
 
 [dependencies.pebrel_config_derive]
 path = "../pebrel_config_derive"
-version = "2.5.0"
+version = "0.5.0"
 
 [dependencies.pebrel_config]
 path = "../pebrel_config"
-version = "2.5.0"
+version = "0.5.0"
 
 # 可选：GPUI UI 层（feature = "gpui-shell"，模块 src/gpui_shell/）。
 # GPUI/component 的版本和 Git 来源由根 Cargo.toml 统一精确固定。
@@ -77,9 +77,14 @@ optional = true
 version = "0.3"
 optional = true
 
+# PDF engine of the Ceteris PDF viewer (MuPDF built from source, AGPL); GPUI shell only.
+[dependencies.ceteris_mupdf]
+path = "../ceteris_mupdf"
+optional = true
+
 [dependencies.pebrel-completions]
 path = "../pebrel-completions"
-version = "2.5.0"
+version = "0.5.0"
 
 [dependencies]
 anyhow = { version = "=1.0.104", optional = true }
@@ -174,12 +179,14 @@ naga = { version = "=29.0.4", optional = true, features = ["wgsl-in", "glsl-in",
 gif = { version = "=0.14.2", optional = true }
 
 [build-dependencies]
-pebrel-settings = { path = "../pebrel_settings", version = "2.5.0" }
+pebrel-settings = { path = "../pebrel_settings", version = "0.5.0" }
 gl_generator = { version = "0.14.0", optional = true }
 serde = "1"
 serde_json = "1"
 
 [dev-dependencies]
+# Tests resolve the data dir to a per-process temp folder (see pebrel_settings).
+pebrel-settings = { path = "../pebrel_settings", features = ["isolated-data-dir"] }
 clap_complete = "4.2.3"
 rand = "0.10"
 rsa = "0.10.0-rc.18"
@@ -295,7 +302,7 @@ windows-sys = { version = "0.59", features = [
     "Wdk_System_SystemServices",
     "Win32_System_Registry",
     "Win32_System_Console",
-    # Named pipe server for nebula-hook (AI-CLI turn events). IO/Security
+    # Named pipe server for ceteris-hook (AI-CLI turn events). IO/Security
     # gate ConnectNamedPipe/ReadFile/CreateNamedPipeW's OVERLAPPED/DACL params.
     "Win32_System_Pipes",
     "Win32_Storage_FileSystem",
@@ -362,6 +369,7 @@ gpui-shell = [
     "dep:gpui-component-assets",
     "dep:pebrel-split",
     "dep:futures",
+    "dep:ceteris_mupdf",
 ]
 # 真实 GPUI hitbox / 鼠标路由测试显式启用；不能放进 dev-dependencies，
 # 否则不带 gpui-shell 的默认 `cargo test -p pebrel` 也会编译整棵 GPUI。
@@ -382,5 +390,3 @@ video-background = [
 gif-background = ["video-background", "dep:gif"]
 shader-background = ["gif-background", "dep:naga", "gpui/wgsl-postprocess", "windows/Win32_Graphics_Direct3D_Fxc"]
 gpui-test-support = ["gpui-shell", "gpui/test-support", "gpui-component/test-support"]
-# Explicit local updater acceptance harness; compile-rejected in release builds.
-update-test-source = ["gpui-shell"]

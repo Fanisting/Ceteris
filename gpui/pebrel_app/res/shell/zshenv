@@ -1,5 +1,5 @@
-if [[ ${NEBULA_ZDOTDIR_WAS_SET:-0} == 1 ]]; then
-    ZDOTDIR=$NEBULA_ORIGINAL_ZDOTDIR
+if [[ ${CETERIS_ZDOTDIR_WAS_SET:-0} == 1 ]]; then
+    ZDOTDIR=$CETERIS_ORIGINAL_ZDOTDIR
 else
     unset ZDOTDIR
 fi
@@ -7,7 +7,7 @@ fi
 if [[ -n ${WSLENV-} ]]; then
     () {
         emulate -L zsh
-        WSLENV=${(j.:.)${(@)${(s.:.)WSLENV}:#(ZDOTDIR|NEBULA_ZSH_INTEGRATION)(|/*)}}
+        WSLENV=${(j.:.)${(@)${(s.:.)WSLENV}:#(ZDOTDIR|CETERIS_ZSH_INTEGRATION)(|/*)}}
     }
 fi
 # zsh's own newuser check saw the bootstrap; repeat it before the user's startup files.
@@ -19,17 +19,17 @@ if [[ -r ${ZDOTDIR-$HOME}/.zshenv ]]; then
     source "${ZDOTDIR-$HOME}/.zshenv"
 fi
 # Inside a parent's bootstrap only ZDOTDIR is exported, not its companions: no takeover.
-if [[ -o rcs && -o interactive && -n ${NEBULA_ZSH_INTEGRATION-} ]]; then
+if [[ -o rcs && -o interactive && -n ${CETERIS_ZSH_INTEGRATION-} ]]; then
     # Only this shell reads them; programs the user's rc files exec must not inherit them.
-    NEBULA_ZDOTDIR_WAS_SET=${+ZDOTDIR}
-    NEBULA_ORIGINAL_ZDOTDIR=${ZDOTDIR-}
+    CETERIS_ZDOTDIR_WAS_SET=${+ZDOTDIR}
+    CETERIS_ORIGINAL_ZDOTDIR=${ZDOTDIR-}
     # Restore the export attribute too: an unexported XDG ZDOTDIR keeps child zsh on ~/.zshenv.
-    [[ ${(t)ZDOTDIR-} == *export* ]] && NEBULA_ZDOTDIR_EXPORTED=1 || NEBULA_ZDOTDIR_EXPORTED=0
-    typeset +x NEBULA_ZDOTDIR_WAS_SET NEBULA_ORIGINAL_ZDOTDIR NEBULA_ZDOTDIR_EXPORTED NEBULA_ZSH_INTEGRATION
-    export ZDOTDIR=$NEBULA_ZSH_INTEGRATION
+    [[ ${(t)ZDOTDIR-} == *export* ]] && CETERIS_ZDOTDIR_EXPORTED=1 || CETERIS_ZDOTDIR_EXPORTED=0
+    typeset +x CETERIS_ZDOTDIR_WAS_SET CETERIS_ORIGINAL_ZDOTDIR CETERIS_ZDOTDIR_EXPORTED CETERIS_ZSH_INTEGRATION
+    export ZDOTDIR=$CETERIS_ZSH_INTEGRATION
     # Ubuntu's global compinit would dump into this bootstrap; .zshrc runs it for the user.
     # The marker value tells .zshrc whether the user's .zprofile set it since.
     : "${skip_global_compinit:=nebula-bootstrap}"
 else
-    unset NEBULA_ZDOTDIR_WAS_SET NEBULA_ORIGINAL_ZDOTDIR NEBULA_ZDOTDIR_EXPORTED NEBULA_ZSH_INTEGRATION _nebula_newuser
+    unset CETERIS_ZDOTDIR_WAS_SET CETERIS_ORIGINAL_ZDOTDIR CETERIS_ZDOTDIR_EXPORTED CETERIS_ZSH_INTEGRATION _nebula_newuser
 fi

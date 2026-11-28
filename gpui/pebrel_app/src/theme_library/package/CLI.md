@@ -11,8 +11,8 @@ pebrel theme catalog
 pebrel theme install xvshifu/rice-paper
 ```
 
-`catalog` fetches the [community catalog](https://github.com/pebrel-community/themes)
-and marks entries already in your library. `install` downloads one entry, checks
+`catalog` reports that Ceteris publishes no community catalog yet; Pebrel's
+catalog is not contacted. When a catalog exists, `catalog` marks entries already in your library. `install` downloads one entry, checks
 it against the size and SHA-256 recorded in the catalog, then imports it like a
 local ZIP. Both commands contact the network only when you run them.
 

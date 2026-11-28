@@ -29,8 +29,8 @@ $requiredPatterns = [ordered]@{
     'localized launch error' = 'english\.LaunchEnvironmentFailed=.*%1'
     'localized Chinese launch error' = 'chinesesimplified\.LaunchEnvironmentFailed=.*%1'
     'idempotent cleanup entry' = 'RunOnceId: "RemovePebrelAiHooks"'
-    'hook helper payload' = 'pebrel-hook\.exe'
-    'console CLI payload' = 'pebrel-cli\.exe.*DestName: "pebrel\.com"'
+    'hook helper payload' = 'ceteris-hook\.exe'
+    'console CLI payload' = 'ceteris-cli\.exe.*DestName: "pebrel\.com"'
     'ConPTY payload' = 'conpty\.dll'
     'ConPTY host payload' = 'OpenConsole\.exe'
     'font payload' = 'MapleMonoNormal-NF-CN-Regular\.ttf'
@@ -61,8 +61,8 @@ $requiredPatterns = [ordered]@{
     'isolated acceptance installer identity' = 'AppId=\{\{76B778B5-76C6-4F60-9431-9E67C2A351AF\}'
     'runtime control API documentation' = 'Source: "\{#RepoRoot\}\\docs\\runtime-control-api\.md"; DestDir: "\{app\}\\docs";'
     'runtime API schema' = 'Source: "\{#RepoRoot\}\\docs\\runtime-api-v1\.schema\.json"; DestDir: "\{app\}\\docs";'
-    'Pebrel Runtime skill instructions' = 'Source: "\{#RepoRoot\}\\docs\\skills\\pebrel-runtime\\SKILL\.md"; DestDir: "\{app\}\\skills\\pebrel-runtime";'
-    'Pebrel Runtime skill metadata' = 'Source: "\{#RepoRoot\}\\docs\\skills\\pebrel-runtime\\agents\\openai\.yaml"; DestDir: "\{app\}\\skills\\pebrel-runtime\\agents";'
+    'Pebrel Runtime skill instructions' = 'Source: "\{#RepoRoot\}\\docs\\skills\\ceteris-runtime\\SKILL\.md"; DestDir: "\{app\}\\skills\\ceteris-runtime";'
+    'Pebrel Runtime skill metadata' = 'Source: "\{#RepoRoot\}\\docs\\skills\\ceteris-runtime\\agents\\openai\.yaml"; DestDir: "\{app\}\\skills\\ceteris-runtime\\agents";'
 }
 
 foreach ($entry in $requiredPatterns.GetEnumerator()) {

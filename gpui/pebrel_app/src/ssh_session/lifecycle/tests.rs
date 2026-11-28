@@ -112,10 +112,10 @@ impl server::Handler for Loopback {
         command: &[u8],
         session: &mut Session,
     ) -> Result<(), Self::Error> {
-        if command == b"sh -c 'printf PEBREL_POSIX_1'" {
+        if command == b"sh -c 'printf CETERIS_POSIX_1'" {
             if self.mode == Mode::BrokenPosixQuoting {
                 session.channel_success(channel)?;
-                session.data(channel, "PEBREL_POSIX_1")?;
+                session.data(channel, "CETERIS_POSIX_1")?;
                 session.exit_status_request(channel, 0)?;
                 session.eof(channel)?;
                 return session.close(channel);
@@ -190,11 +190,11 @@ impl server::Handler for Loopback {
                 .split('\'')
                 .find(|part| part.len() == 32 && part.bytes().all(|b| b.is_ascii_hexdigit()))
                 .unwrap();
-            let envelope = b"nebula-hook/1 source=codex codex_hooks=full process=42:100\n{\"hook_event_name\":\"SessionStart\",\"session_id\":\"ssh\",\"bridge_sequence\":1}";
+            let envelope = b"ceteris-hook/1 source=codex codex_hooks=full process=42:100\n{\"hook_event_name\":\"SessionStart\",\"session_id\":\"ssh\",\"bridge_sequence\":1}";
             let encoded = base64::engine::general_purpose::STANDARD.encode(envelope);
             // The server rejects env requests; bootstrap must carry its own token.
             session.channel_success(channel)?;
-            session.data(channel, format!("\x1b]777;nebula-hook;00000000000000000000000000000000;{encoded}\x07\x1b]777;nebula-hook;{token};{encoded}\x07\x1b]133;A\x07"))?;
+            session.data(channel, format!("\x1b]777;ceteris-hook;00000000000000000000000000000000;{encoded}\x07\x1b]777;ceteris-hook;{token};{encoded}\x07\x1b]133;A\x07"))?;
             session.exit_status_request(channel, 0)?;
             session.eof(channel)?;
             return Ok(());
@@ -421,7 +421,7 @@ impl server::Handler for Loopback {
                 "pi",
                 "manifest",
                 "disabled",
-                "pebrel-hook",
+                "ceteris-hook",
                 "bridge.py",
                 "remote_tmux.py",
                 "shell.py",
@@ -445,7 +445,7 @@ impl server::Handler for Loopback {
             );
             json!({"version":1,"applied":true})
         };
-        session.data(channel, format!("PEBREL_INTEGRATION={result}\n"))?;
+        session.data(channel, format!("CETERIS_INTEGRATION={result}\n"))?;
         session.eof(channel)?;
         Ok(())
     }
@@ -1274,12 +1274,12 @@ fn completion_metadata_uses_authenticated_channels_and_closes_cancelled_queries(
 }
 
 #[test]
-#[ignore = "requires an owned loopback sshd fixture in PEBREL_COMPLETION_SSH_FIXTURE"]
+#[ignore = "requires an owned loopback sshd fixture in CETERIS_COMPLETION_SSH_FIXTURE"]
 fn completion_real_ssh_git_and_project_scripts_end_to_end() {
     check(async {
         use crate::completion::{Cancellation, Session as CompletionSession};
         use crate::display::{CompletionStyle, SuggestEnv};
-        let path = std::env::var_os("PEBREL_COMPLETION_SSH_FIXTURE").expect("owned fixture");
+        let path = std::env::var_os("CETERIS_COMPLETION_SSH_FIXTURE").expect("owned fixture");
         let fixture: serde_json::Value =
             serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap();
         let destination = fixture["destination"].as_str().unwrap().to_owned();

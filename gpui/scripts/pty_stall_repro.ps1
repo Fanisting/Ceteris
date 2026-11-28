@@ -23,9 +23,9 @@ param(
     [ValidateRange(1, 100000)]
     [int]$Rounds = 20,
 
-    # 目标 pane。默认取环境契约里的 NEBULA_PANE_ID —— 也就是本脚本自己所在的
+    # 目标 pane。默认取环境契约里的 CETERIS_PANE_ID —— 也就是本脚本自己所在的
     # pane，我们测的正是自己这条 PTY。
-    [string]$PaneId = $env:NEBULA_PANE_ID,
+    [string]$PaneId = $env:CETERIS_PANE_ID,
 
     # 多窗口时必须显式给出；单窗口(GPUI 默认 window_id=1)留空即可。
     [string]$WindowId = '',
@@ -144,15 +144,15 @@ function New-Tail {
 
 try {
     if ([string]::IsNullOrWhiteSpace($PaneId)) {
-        throw '拿不到 NEBULA_PANE_ID：请在 Nebula 的本地 pane 里运行本脚本，或显式传 -PaneId。'
+        throw '拿不到 CETERIS_PANE_ID：请在 Nebula 的本地 pane 里运行本脚本，或显式传 -PaneId。'
     }
-    if ($env:NEBULA_PANE_REMOTE -eq '1') {
+    if ($env:CETERIS_PANE_REMOTE -eq '1') {
         throw '这是 SSH pane：远端主机上没有 nebula CLI，控制面判据不可用。请在本地 pane 里跑。'
     }
 
-    # 环境契约：NEBULA_CLI 是提供控制面的那个 exe 的绝对路径（便携版不一定在
-    # PATH 上）；NEBULA_BIN_DIR 已被前置到 PATH，所以裸 nebula 也能用作回落。
-    $script:cli = if ($env:NEBULA_CLI) { $env:NEBULA_CLI } else { 'nebula' }
+    # 环境契约：CETERIS_CLI 是提供控制面的那个 exe 的绝对路径（便携版不一定在
+    # PATH 上）；CETERIS_BIN_DIR 已被前置到 PATH，所以裸 nebula 也能用作回落。
+    $script:cli = if ($env:CETERIS_CLI) { $env:CETERIS_CLI } else { 'nebula' }
     $script:paneId = $PaneId
     $script:windowArg = if ($WindowId) { @('--window', $WindowId) } else { @() }
 

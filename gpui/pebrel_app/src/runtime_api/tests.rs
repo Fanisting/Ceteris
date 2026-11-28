@@ -280,7 +280,7 @@ fn codex_turn_done(message: &str) -> crate::ai_hook::AiHookEvent {
         "thread-id": TEST_CODEX_SESSION,
         "last-assistant-message": message,
     });
-    let raw = format!("nebula-hook/1 source=codex pane=4\n{payload}");
+    let raw = format!("ceteris-hook/1 source=codex pane=4\n{payload}");
     crate::ai_hook::parse_remote_envelope(raw.as_bytes(), Some(4)).unwrap()
 }
 
@@ -905,7 +905,7 @@ fn claude_delegation_returns_the_native_answer_or_the_available_diagnostic() {
 
     let callback_result = |mut payload: Value| {
         payload["session_id"] = json!(session);
-        let raw = format!("nebula-hook/1 source=claude pane=3\n{payload}");
+        let raw = format!("ceteris-hook/1 source=claude pane=3\n{payload}");
         let receipt = submitted_delegation(&hub, 4, &target);
         let event = crate::ai_hook::parse_remote_envelope(raw.as_bytes(), Some(3)).unwrap();
         hub.complete_delegations_for_turn(&event);

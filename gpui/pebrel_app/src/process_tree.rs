@@ -711,12 +711,12 @@ mod tests {
     /// `cmd.exe` 执行 hook 命令。只看父进程会把 agent 身份漏掉，必须往上找。
     #[test]
     fn agent_identity_comes_from_the_nearest_ancestor_not_the_parent() {
-        // pwsh(100) → claude(200) → cmd(300) → nebula-hook(400)
+        // pwsh(100) → claude(200) → cmd(300) → ceteris-hook(400)
         let processes = named_table(&[
             (100, 4, "pwsh.exe"),
             (200, 100, "claude.exe"),
             (300, 200, "cmd.exe"),
-            (400, 300, "nebula-hook.exe"),
+            (400, 300, "ceteris-hook.exe"),
         ]);
         let (pid, slug) = resolve_agent_ancestor(&processes, 400).expect("claude 应被找到");
         assert_eq!(pid, 200);
@@ -729,13 +729,13 @@ mod tests {
             (100, 4, "pwsh.exe"),
             (200, 100, "claude.exe"),
             (500, 200, "claude.exe"),
-            (600, 500, "nebula-hook.exe"),
+            (600, 500, "ceteris-hook.exe"),
         ]);
         assert_eq!(resolve_agent_ancestor(&nested, 600).map(|(pid, _)| pid), Some(500));
         assert_eq!(resolve_agent_ancestor(&nested, 200).map(|(pid, _)| pid), Some(200));
 
         // 链上没有任何认得的 CLI：不许瞎猜。
-        let plain = named_table(&[(100, 4, "pwsh.exe"), (200, 100, "nebula-hook.exe")]);
+        let plain = named_table(&[(100, 4, "pwsh.exe"), (200, 100, "ceteris-hook.exe")]);
         assert_eq!(resolve_agent_ancestor(&plain, 200), None);
     }
 

@@ -5,7 +5,7 @@
 //! 变更投递到对应 workspace，避免多个 receiver 竞争消费同一事件流。
 
 mod shutdown;
-pub(crate) use shutdown::{quit_all, quit_for_update, schedule_update};
+pub(crate) use shutdown::quit_all;
 mod startup;
 pub(crate) use startup::open_initial_window;
 use startup::{initial_startup, runtime_window_startup};
@@ -15,8 +15,9 @@ pub(super) mod startup_geometry;
 pub(super) use startup_geometry::prepare_initial_grid;
 
 mod elevated_launch;
-mod update_recovery;
-use update_recovery::{open_update_windows, ready_update_windows};
+mod shell_events;
+pub(crate) mod ceteris_windows;
+pub(crate) use shell_events::dispatch_shell_events;
 
 #[cfg(windows)]
 mod quick_window;
@@ -115,7 +116,6 @@ mod transfer_tests;
 /// 明确创建一个新终端或暂时保持空白，不能把同一份 session 重放多次。
 pub(crate) enum WorkspaceStartup {
     RestoreOrDefault,
-    RestoreUpdate(crate::session::Session),
     NewTerminal { cwd: Option<PathBuf> },
     LaunchTerminal { cwd: Option<PathBuf>, launch: crate::session::LaunchSession },
     Empty,
@@ -215,7 +215,6 @@ pub(crate) struct WindowRegistry {
     runtime_hub: crate::runtime_api::RuntimeHub,
     session_persistence: SessionPersistence,
     quit_pending: bool,
-    update_restore_windows: Option<Vec<Option<u64>>>,
     quick_terminal: Option<QuickTerminalWindow>,
     quick_size_dirty: Option<pebrel_settings::QuickTerminalSize>,
     _subscriptions: Vec<Subscription>,
@@ -280,7 +279,6 @@ pub(crate) fn initialize(cx: &mut App, runtime_hub: crate::runtime_api::RuntimeH
         runtime_hub,
         session_persistence: SessionPersistence::default(),
         quit_pending: false,
-        update_restore_windows: None,
         quick_terminal: None,
         quick_size_dirty: None,
         _subscriptions: Vec::new(),
@@ -418,7 +416,7 @@ fn open_workspace_window_with_visibility(
         });
         workspace.update(cx, |workspace, _| workspace.window_hidden = start_hidden);
         if runtime_window_id == 1
-            && let Ok(path) = std::env::var("PEBREL_GPUI_OPEN_DOC")
+            && let Ok(path) = std::env::var("CETERIS_GPUI_OPEN_DOC")
             && !path.is_empty()
         {
             workspace.update(cx, |workspace, cx| {
@@ -774,81 +772,11 @@ fn route_entry(command: &RuntimeCommand, cx: &mut App) -> Result<WindowEntry, Ap
     entry.ok_or_else(|| ApiError::new("target_not_found", "no terminal window is available"))
 }
 
-pub(crate) fn dispatch_shell_events(events: Vec<GpuiShellEvent>, cx: &mut App) {
-    for event in events {
-        match event {
-            GpuiShellEvent::NotificationFocus(pane_id) => focus_notification(pane_id, cx),
-            GpuiShellEvent::NotificationChoice { pane_id, request_id, choice } => {
-                let feedback = entry_with_pane(pane_id, cx).map(|entry| entry.handle);
-                crate::gpui_shell::toast::reply_to_choice(
-                    pane_id, request_id, choice, feedback, cx,
-                );
-            },
-            GpuiShellEvent::TrayFocus(pane_id) => {
-                let target =
-                    pane_id.and_then(|pane_id| entry_with_pane(pane_id, cx)).or_else(|| {
-                        select_mru_window(
-                            pebrel_settings::RuntimeSettings::load().windowing_behavior,
-                            cx,
-                        )
-                    });
-                if let Some(entry) = target {
-                    focus_entry(&entry, pane_id, cx);
-                }
-            },
-            GpuiShellEvent::TrayQuit => {
-                quit_all(cx);
-                return;
-            },
-            GpuiShellEvent::MuxAttach => {
-                if let Some(entry) = entries_by_mru(cx).into_iter().next() {
-                    focus_entry(&entry, None, cx);
-                }
-            },
-            GpuiShellEvent::RuntimeControl(dispatch) => dispatch_runtime(dispatch, cx),
-            GpuiShellEvent::ElevatedLaunch(request) => elevated_launch::dispatch(request, cx),
-            GpuiShellEvent::UpdateAvailable(result) => {
-                let Some(entry) = entries_by_mru(cx).into_iter().next() else { continue };
-                let _ = entry.handle.update(cx, move |_, window, cx| {
-                    super::show_update_notification(result, window, cx);
-                });
-            },
-            GpuiShellEvent::SshPrompt(request) => {
-                let Some(entry) = entries_by_mru(cx).into_iter().next() else {
-                    request.respond(crate::ssh_prompt::PromptResponse::Cancel);
-                    continue;
-                };
-                let pending = request.clone();
-                if entry
-                    .handle
-                    .update(cx, move |_, window, cx| {
-                        super::ssh_dialog::show(pending, window, cx);
-                    })
-                    .is_err()
-                {
-                    request.respond(crate::ssh_prompt::PromptResponse::Cancel);
-                }
-            },
-            GpuiShellEvent::OpenDirectories(urls) => {
-                for url in urls {
-                    let Some(path) = crate::file_uri::file_uri_to_local_path(&url) else {
-                        continue;
-                    };
-                    if let Err(error) = open_new_window(cx, Some(path)) {
-                        log::warn!("Could not open a desktop folder: {error}");
-                    }
-                }
-            },
-        }
-    }
-    publish_runtime_snapshot(cx);
-}
-
 pub(crate) fn dispatch_ai_events(events: Vec<crate::ai_hook::AiHookEvent>, cx: &mut App) {
     let mut handled = false;
     for event in crate::ai_hook::reorder_batch(events) {
         // 明确 pane id 是严格路由合同：pane 已关闭时，迟到 Hook 必须丢弃；
-        // 只有发送端确实没有 NEBULA_PANE_ID 时才允许落到 MRU 窗口。
+        // 只有发送端确实没有 CETERIS_PANE_ID 时才允许落到 MRU 窗口。
         let target = match event.pane {
             Some(pane_id) => entry_with_pane(pane_id, cx),
             None => entries_by_mru(cx).into_iter().next(),
@@ -1332,12 +1260,6 @@ pub(crate) fn autosave_tick(cx: &mut App) {
     persist_quick_size(cx);
     if let Err(error) = save_combined_session(cx, false) {
         log::warn!("Session checkpoint: {error}");
-        return;
-    }
-    if let Some(count) = ready_update_windows(cx)
-        && crate::update_download::handoff::acknowledge_restore(count)
-    {
-        cx.global_mut::<WindowRegistry>().update_restore_windows = None;
     }
 }
 
@@ -1770,159 +1692,4 @@ fn is_window_on_current_virtual_desktop(hwnd: isize) -> Option<bool> {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::ai_agents::AgentKind;
-    use crate::runtime_api::{RuntimeKey, RuntimeKeyModifiers, RuntimeSplitDirection};
-
-    #[test]
-    fn notification_target_routes_by_live_pane_not_original_window() {
-        let windows =
-            vec![(10, WindowRole::Regular, vec![1, 2]), (20, WindowRole::Regular, vec![3])];
-        assert_eq!(notification_target(Some(3), windows.clone()), Some(20));
-        assert_eq!(notification_target(Some(99), windows.clone()), None);
-        assert_eq!(notification_target(None, windows), Some(10));
-        let moved =
-            vec![(10, WindowRole::Regular, vec![1, 2, 3]), (20, WindowRole::Regular, Vec::new())];
-        assert_eq!(notification_target(Some(3), moved), Some(10));
-    }
-
-    #[cfg(windows)]
-    #[test]
-    fn notification_target_includes_quick_terminal_only_for_exact_pane() {
-        let windows =
-            vec![(30, WindowRole::QuickTerminal, vec![7]), (10, WindowRole::Regular, vec![1])];
-        assert_eq!(notification_target(Some(7), windows.clone()), Some(30));
-        assert_eq!(notification_target(None, windows), Some(10));
-        assert_eq!(notification_target(Some(9), [(30, WindowRole::QuickTerminal, vec![7])]), None);
-    }
-
-    #[test]
-    fn cross_window_client_position_uses_target_scale_factor() {
-        assert_eq!(logical_client_position(240, 180, 1.5), (160.0, 120.0));
-        assert_eq!(logical_client_position(240, 180, 2.0), (120.0, 90.0));
-    }
-
-    #[test]
-    fn cross_window_client_position_keeps_signed_coordinates() {
-        assert_eq!(logical_client_position(-120, -60, 1.5), (-80.0, -40.0));
-    }
-
-    #[test]
-    fn runtime_window_policy_only_explicit_focus_activates() {
-        assert_eq!(
-            runtime_window_policy(&RuntimeCommand::Focus { window_id: Some(1), pane_id: Some(2) }),
-            RuntimeWindowPolicy::Focus
-        );
-        assert_eq!(
-            runtime_window_policy(&RuntimeCommand::NewWindow { cwd: None, shell_id: None }),
-            RuntimeWindowPolicy::CreateWithoutActivation
-        );
-
-        let preserve = vec![
-            RuntimeCommand::Snapshot,
-            RuntimeCommand::CloseWindow { window_id: Some(1) },
-            RuntimeCommand::NewTab {
-                window_id: Some(1),
-                cwd: None,
-                host_cwd: None,
-                shell_id: None,
-                command: None,
-            },
-            RuntimeCommand::CloseTab { window_id: Some(1), tab_index: 0 },
-            RuntimeCommand::RenameTab {
-                window_id: Some(1),
-                tab_index: 0,
-                name: "renamed".to_owned(),
-            },
-            RuntimeCommand::MoveTab { window_id: Some(1), tab_index: 0, to_index: 1 },
-            RuntimeCommand::Split {
-                window_id: Some(1),
-                pane_id: Some(2),
-                direction: RuntimeSplitDirection::LeftRight,
-            },
-            RuntimeCommand::ClosePane { window_id: Some(1), pane_id: 2 },
-            RuntimeCommand::ZoomPane { window_id: Some(1), pane_id: 2, zoomed: true },
-            RuntimeCommand::ResizePane { window_id: Some(1), pane_id: 2, ratio: 0.5 },
-            RuntimeCommand::Prompt {
-                window_id: Some(1),
-                pane_id: 2,
-                text: "prompt".to_owned(),
-                submit: true,
-            },
-            RuntimeCommand::Paste {
-                window_id: Some(1),
-                pane_id: 2,
-                text: "paste".to_owned(),
-                submit: false,
-            },
-            RuntimeCommand::ReadPane { window_id: Some(1), pane_id: 2, lines: 20, screen: None },
-            RuntimeCommand::Procs { window_id: Some(1), pane_id: 2 },
-            RuntimeCommand::SendKey {
-                window_id: Some(1),
-                pane_id: 2,
-                key: RuntimeKey::Enter,
-                modifiers: RuntimeKeyModifiers::default(),
-                repeat: 1,
-            },
-            RuntimeCommand::Run {
-                window_id: Some(1),
-                pane_id: 2,
-                command: "echo ok".to_owned(),
-                wait: false,
-                timeout_ms: 1_000,
-            },
-            RuntimeCommand::Exec {
-                window_id: Some(1),
-                pane_id: 2,
-                argv: vec!["cmd".to_owned()],
-                timeout_ms: 1_000,
-                max_output_bytes: 1024,
-            },
-            RuntimeCommand::AgentStart {
-                window_id: Some(1),
-                pane_id: Some(2),
-                name: "agent".to_owned(),
-                kind: AgentKind::Codex,
-                cwd: None,
-                session_id: None,
-                command: "codex".to_owned(),
-                worktree: None,
-            },
-            RuntimeCommand::AgentFork {
-                window_id: Some(1),
-                source_pane_id: Some(2),
-                source_cwd: None,
-                name: "fork".to_owned(),
-                kind: AgentKind::Codex,
-                session_id: None,
-                command: "codex".to_owned(),
-                branch: None,
-                base: None,
-                path: None,
-                allow_dirty_source: false,
-            },
-            RuntimeCommand::AgentPrompt {
-                agent: "agent".to_owned(),
-                generation: Some(1),
-                text: "prompt".to_owned(),
-                submit: true,
-            },
-            RuntimeCommand::AgentPaste {
-                agent: "agent".to_owned(),
-                generation: Some(1),
-                text: "paste".to_owned(),
-                submit: false,
-            },
-            RuntimeCommand::AgentRead { agent: "agent".to_owned(), generation: Some(1), lines: 20 },
-        ];
-
-        for command in preserve {
-            assert_eq!(
-                runtime_window_policy(&command),
-                RuntimeWindowPolicy::Preserve,
-                "{command:?} must preserve foreground and visibility"
-            );
-        }
-    }
-}
+mod tests;

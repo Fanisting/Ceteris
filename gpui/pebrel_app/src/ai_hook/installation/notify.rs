@@ -10,7 +10,7 @@ const NOTIFY_BYTE_BUDGET: usize = 8 * 1024;
 ///
 /// 与 codex-computer-use 的共存规则（#38）：它重新注册时若认不出
 /// notify\[0\] 是自己，会把整个旧数组 JSON 序列化进自己的
-/// `--previous-notify` 参数。此时 nebula-hook 不在最外层，但仍在链中
+/// `--previous-notify` 参数。此时 ceteris-hook 不在最外层，但仍在链中
 /// ——事件会沿链回流。若这时再包一层，两个包装器互相包装、转义反斜杠
 /// 每轮翻倍。所以：helper 标记出现在**任何位置**（含 JSON 字符串内部）
 /// 都算已接线，只有最外层是自己时才做路径自愈。

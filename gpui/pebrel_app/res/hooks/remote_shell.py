@@ -11,18 +11,17 @@ def main():
         raise ValueError("invalid channel token")
     root = str(Path(__file__).resolve().parent)
     env = os.environ.copy()
-    env.update(PEBREL_REMOTE_HOOK_TOKEN=token, NEBULA_REMOTE_HOOK_TOKEN=token,
-               PEBREL_PANE_REMOTE="1", NEBULA_PANE_REMOTE="1",
-               PEBREL_HOOK_EXE=root + "/pebrel-hook", NEBULA_HOOK_EXE=root + "/pebrel-hook")
+    env.update(CETERIS_REMOTE_HOOK_TOKEN=token, CETERIS_PANE_REMOTE="1",
+               CETERIS_HOOK_EXE=root + "/ceteris-hook")
     shell = env.get("SHELL") or "/bin/sh"
     name = os.path.basename(shell)
     if name == "bash":
-        env["PEBREL_REMOTE_LOGIN"] = "1"
+        env["CETERIS_REMOTE_LOGIN"] = "1"
         args = [shell, "--rcfile", root + "/bashrc", "-i"]
     elif name == "zsh":
-        env["NEBULA_ZDOTDIR_WAS_SET"] = "1" if "ZDOTDIR" in env else "0"
-        env["NEBULA_ORIGINAL_ZDOTDIR"] = env.get("ZDOTDIR", "")
-        env["NEBULA_ZSH_INTEGRATION"] = root
+        env["CETERIS_ZDOTDIR_WAS_SET"] = "1" if "ZDOTDIR" in env else "0"
+        env["CETERIS_ORIGINAL_ZDOTDIR"] = env.get("ZDOTDIR", "")
+        env["CETERIS_ZSH_INTEGRATION"] = root
         env["ZDOTDIR"] = root
         args = [shell, "-il"]
     else:

@@ -25,6 +25,7 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
+use gpui::AnimationExt as _;
 use gpui::{
     AnyElement, AnyView, App, AppContext as _, ClipboardItem, Context, Entity, Global,
     InteractiveElement as _, IntoElement, MouseButton, ParentElement as _, Render, SharedString,
@@ -137,6 +138,14 @@ pub(crate) fn place(
 ) -> AnyElement {
     let Some(viewer) = viewer_for(pane_id, cx) else { return terminal };
     let border = cx.theme().border;
+    // Enter motion of the Electron viewer (slide in from the start edge and
+    // fade). Keyed by the viewer entity, so it plays once per opened viewer.
+    let enter = crate::motion::MotionRole::Enter.spec();
+    let viewer = div().size_full().child(viewer.clone()).with_animation(
+        SharedString::from(format!("ceteris-viewer-enter-{}", viewer.entity_id())),
+        gpui::Animation::new(enter.duration).with_easing(move |t| enter.easing.sample(t)),
+        |element, t| element.opacity(t).ml(gpui::px(-16.0 * (1.0 - t))),
+    );
     match placement {
         Placement::Half => h_flex()
             .size_full()

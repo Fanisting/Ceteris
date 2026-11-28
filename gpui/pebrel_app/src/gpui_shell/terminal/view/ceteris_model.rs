@@ -44,7 +44,15 @@ pub(crate) struct PaneModel {
     /// Veil text while a switch runs.
     switching: Option<String>,
     task: Option<Task<()>>,
+    /// What the agent last reported it runs (`agent-usage-snapshot`), shown
+    /// where `pick` is empty. Read every [`USAGE_EVERY`].
+    reported: ModelEffort,
+    usage_read_at: Option<std::time::Instant>,
+    usage_task: Option<Task<()>>,
 }
+
+/// How often the transcript is read for the reported model (Electron: 15 s).
+const USAGE_EVERY: Duration = Duration::from_secs(15);
 
 struct LivePane<'a> {
     view: WeakEntity<TerminalView>,
@@ -125,6 +133,55 @@ impl SwitchPane for LivePane<'_> {
 }
 
 impl TerminalView {
+    /// Reads the agent's transcript for the model and effort it reports,
+    /// every [`USAGE_EVERY`], on the background executor. Only the file of
+    /// the session id the agent's hooks gave this pane is read.
+    pub(super) fn ceteris_model_tick(&mut self, cx: &mut Context<Self>) {
+        let Some(agent) = self.ceteris_model_agent() else { return };
+        let state = &self.ceteris_prompting.model;
+        if state.usage_task.is_some()
+            || state.usage_read_at.is_some_and(|at| at.elapsed() < USAGE_EVERY)
+        {
+            return;
+        }
+        let Some(id) = self
+            .ai_session
+            .as_ref()
+            .filter(|identity| ModelAgent::parse(&identity.source) == Some(agent))
+            .map(|identity| identity.session_id.clone())
+        else {
+            return;
+        };
+        let Some(cwd) = self.local_cwd() else { return };
+        let pane = self.pane_id;
+        let read = cx.background_executor().spawn(async move {
+            let dirs = crate::ceteris::agent_skills::Dirs::from_env();
+            crate::ceteris::agent_usage::read(agent, &cwd, &id, &dirs)
+        });
+        self.ceteris_prompting.model.usage_read_at = Some(std::time::Instant::now());
+        self.ceteris_prompting.model.usage_task = Some(cx.spawn(async move |this, cx| {
+            let result = read.await;
+            let _ = this.update(cx, |view, cx| {
+                let state = &mut view.ceteris_prompting.model;
+                state.usage_task = None;
+                match result {
+                    Ok(Some(usage)) => {
+                        let reported = ModelEffort {
+                            model: usage.model.unwrap_or_default(),
+                            effort: usage.effort.unwrap_or_default(),
+                        };
+                        if reported != state.reported {
+                            state.reported = reported;
+                            cx.notify();
+                        }
+                    },
+                    Ok(None) => {},
+                    Err(error) => log::warn!("agent_usage: pane={pane}: {error}"),
+                }
+            });
+        }));
+    }
+
     /// The pane's agent state, for Ceteris features outside this module.
     pub(crate) fn agent_activity_status(&self) -> AgentStatus {
         self.agent_activity.status()
@@ -214,6 +271,9 @@ impl TerminalView {
                 let (kind, text) = match &outcome {
                     Outcome::Relaunched { resumed, .. } => {
                         state.pick = pick.clone();
+                        // A relaunch writes a new transcript; read it afresh.
+                        state.reported = ModelEffort::default();
+                        state.usage_read_at = None;
                         let message = if *resumed {
                             Message::CeterisModelSwitched
                         } else {
@@ -297,8 +357,16 @@ impl TerminalView {
             let _ = weak.update(cx, |view, cx| view.switch_agent_model(field, value, window, cx));
         });
         let id = format!("ceteris-tab-model-{}", self.pane_id).into();
-        let buttons =
-            model_effort::pick_buttons(id, agent, &state.pick, &options, enabled, on_pick, cx);
+        let buttons = model_effort::pick_buttons(
+            id,
+            agent,
+            &state.pick,
+            &state.reported,
+            &options,
+            enabled,
+            on_pick,
+            cx,
+        );
         vec![div().absolute().top(px(6.0)).right(px(14.0)).child(buttons).into_any_element()]
     }
 }

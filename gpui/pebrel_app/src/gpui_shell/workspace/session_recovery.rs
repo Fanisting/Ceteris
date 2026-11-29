@@ -218,6 +218,10 @@ impl NebulaWorkspace {
         let mut active_out = 0usize;
         for (ix, tab) in self.tabs.iter().enumerate() {
             let WorkspaceTab::Terminal { panes, tree, focused, .. } = tab else { continue };
+            // Ceteris Link tabs show another machine's panes; they are not saved.
+            if panes.iter().any(|pane| crate::ceteris::link::connections::is_remote(pane.id)) {
+                continue;
+            }
             if ix == self.active {
                 active_out = tabs.len();
             }

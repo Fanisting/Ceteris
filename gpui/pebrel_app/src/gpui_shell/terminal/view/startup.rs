@@ -124,7 +124,7 @@ impl TerminalView {
             TerminalLaunch::Ssh { destination, cwd, .. } => {
                 cwd.clone().unwrap_or_else(|| destination.clone())
             },
-            TerminalLaunch::Serial { .. } => String::new(),
+            TerminalLaunch::Serial { .. } | TerminalLaunch::Link { .. } => String::new(),
         };
         let is_serial = matches!(launch, TerminalLaunch::Serial { .. });
         let automatic_command_views = session::automatic_command_views(cx);
@@ -284,6 +284,17 @@ impl TerminalView {
                 None,
                 crate::session::LaunchSession::Serial { destination: destination.clone() },
                 session::spawn_serial(&destination, initial, term_config, automatic_command_views),
+            ),
+            TerminalLaunch::Link { host, pane, label } => (
+                None,
+                label.clone(),
+                None,
+                crate::display::SuggestEnv::Shell {
+                    scope: crate::nebula_history::HistoryScope::Ssh(format!("link:{host}")),
+                },
+                None,
+                crate::session::LaunchSession::Default,
+                session::spawn_link(&host, pane, pane_id, initial, term_config, automatic_command_views, cx),
             ),
         };
         let is_ssh = ssh_destination.is_some();

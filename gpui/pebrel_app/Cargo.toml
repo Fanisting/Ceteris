@@ -170,6 +170,14 @@ regex = "1.13.1"
 image = { version = "0.25.8", default-features = false, features = ["bmp", "gif", "jpeg", "png", "tiff", "webp"] }
 rusqlite = { version = "0.40.2", features = ["bundled"] }
 sha1 = "0.11.0"
+# Ceteris Link (ceteris/link): X25519 for the Link v2 handshake and raw deflate
+# for large messages (ADR-056). Both are already in Cargo.lock through russh and
+# zip; the zlib-rs backend matches what zip compiles, so nothing new is built.
+curve25519-dalek = "4"
+flate2 = { version = "1", default-features = false, features = ["zlib-rs"] }
+# Host bind address `auto`: find the Tailscale 100.x address. Already compiled
+# for the mobile preview feature.
+if-addrs = "0.14"
 
 raw-window-handle = { version = "=0.6.2", optional = true }
 naga = { version = "=29.0.4", optional = true, features = ["wgsl-in", "glsl-in", "wgsl-out", "hlsl-out"] }

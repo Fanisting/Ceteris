@@ -22,6 +22,8 @@ mod tab_control_tests;
 pub(crate) mod tabs;
 mod terminal_read;
 mod transport;
+/// Ceteris Link host adapter (snapshot feed and calls).
+pub(crate) mod ceteris_link;
 
 use transport::*;
 pub mod shortcuts;

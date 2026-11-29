@@ -504,7 +504,14 @@ pub struct EventLoop<T: tty::EventedPty, U: EventListener> {
     drain_on_exit: bool,
     ref_test: bool,
     remote_hook_token: Option<String>,
+    output_tap: Option<OutputTap>,
 }
+
+/// Receives every byte read from the PTY, in order, while the reader holds the
+/// terminal lock, so a reader of the `Term` and the tap's byte count always
+/// agree. The application uses it to stream panes over Ceteris Link. It must
+/// return quickly: the PTY reader waits for it.
+pub type OutputTap = Box<dyn FnMut(&[u8]) + Send>;
 
 impl<T, U> EventLoop<T, U>
 where
@@ -531,6 +538,7 @@ where
             drain_on_exit,
             ref_test,
             remote_hook_token: None,
+            output_tap: None,
         })
     }
 
@@ -541,6 +549,11 @@ where
     /// Bind in-band hook delivery to this PTY before its reader starts.
     pub fn set_remote_hook_token(&mut self, token: String) {
         self.remote_hook_token = Some(token);
+    }
+
+    /// Install the output tap before the reader starts; see [`OutputTap`].
+    pub fn set_output_tap(&mut self, tap: OutputTap) {
+        self.output_tap = Some(tap);
     }
 
     /// Drain the channel.
@@ -687,6 +700,9 @@ where
 
             parser_input_bytes +=
                 state.stream.feed(&mut **terminal, &self.event_proxy, &buf[..unprocessed]);
+            if let Some(tap) = &mut self.output_tap {
+                tap(&buf[..unprocessed]);
+            }
             trace_terminal_state("after-pty-read", &terminal);
 
             processed += unprocessed;

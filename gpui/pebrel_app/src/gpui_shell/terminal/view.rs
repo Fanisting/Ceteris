@@ -9,6 +9,7 @@ mod ceteris_phase;
 mod ceteris_model;
 mod ceteris_prompting;
 mod ceteris_titles;
+mod ceteris_link;
 mod completion;
 #[cfg(all(test, feature = "gpui-test-support"))]
 mod completion_native_tests;

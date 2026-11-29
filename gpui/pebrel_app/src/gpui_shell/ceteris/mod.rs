@@ -25,6 +25,11 @@ pub(crate) mod sidebar_bottom;
 pub(crate) mod status_filter;
 pub(crate) mod viewer;
 
+pub(crate) mod link_badge;
+pub(crate) mod link_notify;
+pub(crate) mod link_service;
+pub(crate) mod link_settings;
+
 pub(crate) mod agent_reload;
 pub(crate) mod agent_titles;
 pub(crate) mod agent_updates;

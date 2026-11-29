@@ -135,6 +135,7 @@ impl NebulaWorkspace {
         };
         let language = crate::gpui_shell::config::ui_language(cx);
         let port_forward_button = self.render_port_forward_button(cx);
+        let link_badge = crate::gpui_shell::ceteris::link_badge::render(cx);
         // Ceteris wave and burst need `cx` mutably, so they are built before the theme borrows.
         let mut ceteris_decor: Vec<_> = (0..self.top_tab_count())
             .map(|ix| {
@@ -722,6 +723,7 @@ impl NebulaWorkspace {
             .child(div().h_full().flex_1().min_w_0())
             .child(
                 title_bar_right_controls()
+                    .child(link_badge)
                     .child(self.render_terminal_find_button(settings_active, cx))
                     .child(
                         toolbar_button(

@@ -298,6 +298,9 @@ impl TerminalView {
     /// 应用是否接管了鼠标（vim/htop 等）。Shift 按住时强制旁路——这是
     /// 终端的通用逃生门：应用吃鼠标时用户仍能选择/复制。
     pub(super) fn mouse_mode_active(&self, mods: &gpui::Modifiers) -> bool {
+        if let Some(to_program) = self.ceteris_link_mouse_to_program(mods) {
+            return to_program;
+        }
         !mods.shift && self.term_mode().intersects(TermMode::MOUSE_MODE)
     }
 

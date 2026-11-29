@@ -17,6 +17,7 @@ pub(super) use startup_geometry::prepare_initial_grid;
 mod elevated_launch;
 mod shell_events;
 pub(crate) mod ceteris_windows;
+pub(crate) mod ceteris_link;
 pub(crate) use shell_events::dispatch_shell_events;
 
 #[cfg(windows)]

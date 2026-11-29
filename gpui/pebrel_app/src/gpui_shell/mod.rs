@@ -276,6 +276,7 @@ fn init(cx: &mut App, startup_window: config::StartupWindow) {
     gpui_component::init(cx);
     file_editor::init(cx);
     ceteris::pdf::init(cx);
+    ceteris::link_service::init(cx);
     // TextView 的公式渲染钩子：旧壳数学管线（compile → 栅格化）接入组件库
     // 的 markdown 渲染；不注册时公式回退为源码文本。
     math_view::register(cx);

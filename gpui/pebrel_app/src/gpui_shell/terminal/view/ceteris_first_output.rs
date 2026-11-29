@@ -7,9 +7,11 @@
 //! [`TerminalView::ceteris_first_output_loader`]; the sticky flag lives in
 //! `ceteris_prompting::State::first_output`.
 //!
-//! Output counts once the cursor left the top left cell or scrollback exists;
-//! checking it locks the terminal once per render only until then. Do not
-//! hook PTY events here: `view.rs` is a hotspot near its line budget.
+//! Output counts once a visible cell holds a character or scrollback exists.
+//! The cursor is no signal: ConPTY's first paint moves it over blank lines
+//! before the program prints anything. The scan locks the terminal once per
+//! render only until the first output. Do not hook PTY events here: `view.rs`
+//! is a hotspot near its line budget.
 
 use gpui::{AnyElement, Context};
 use pebrel_terminal::grid::Dimensions as _;
@@ -28,7 +30,8 @@ impl TerminalView {
         let output = {
             let term = session.term.lock();
             let grid = term.grid();
-            grid.history_size() > 0 || grid.cursor.point != Default::default()
+            grid.history_size() > 0
+                || grid.display_iter().any(|cell| !matches!(cell.c, ' ' | '\t' | '\0'))
         };
         if output {
             seen.set(true);

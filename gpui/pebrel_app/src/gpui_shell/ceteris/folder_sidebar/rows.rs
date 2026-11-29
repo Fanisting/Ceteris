@@ -456,7 +456,7 @@ pub(super) fn tab_row(
                 MouseButton::Right,
                 cx.listener(move |this, event: &MouseDownEvent, window, cx| {
                     cx.stop_propagation();
-                    this.ceteris_tab_menu(ix, event.position, window, cx);
+                    this.ceteris_open_tab_menu(ix, event.position, window, cx);
                 }),
             )
             .on_mouse_down(

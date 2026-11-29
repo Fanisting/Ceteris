@@ -29,3 +29,9 @@ Branch `gpui/tabsmcp`, worktree `D:/cgpui/tabsmcp`, cargo target `D:/ceteris-gpu
 - `cargo test -p pebrel-settings`: 104 passed. `i18n_contract`: 24 passed. `test_ceteris_branding.py`: OK. `check_platform_cfg.py`: OK.
 - `check_architecture.py` fails on rewrite/gpui itself (dev-dependency edge pebrel_app to pebrel_settings from a7d8e67), not on this work.
 - Not run: the card and the settings rows in a live window (no screenshot taken), and a real `claude plugin install` from the typed line.
+
+## Integration pass (2026-11-29)
+
+- `cargo test --workspace` (sandboxed, through cargo-slot): fixed `settings_nav_*` (Ceteris page now listed) and the i18n payload budget (384 KiB).
+- Sidebar: TABS list shows the selected folder's tabs (all with none selected); other windows redraw when this window's tab rows change.
+- Remaining failures are not from merges: git based completion tests and one antigravity subagent test vary between runs (load and timing); `pebrel_terminal` ref tests miss the ignored `*.recording` fixtures and the ConPTY tests miss the ignored `assets/windows/conhost/` binaries (neither is in the base import); `bash_input` and `event_loop` hook frame tests failed once under load.

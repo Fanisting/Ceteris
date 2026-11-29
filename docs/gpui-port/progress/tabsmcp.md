@@ -1,0 +1,31 @@
+# tabsmcp: ceteris-tabs tools, plugin and extension setup (area J)
+
+Branch `gpui/tabsmcp`, worktree `D:/cgpui/tabsmcp`, cargo target `D:/ceteris-gpui-target/tabsmcp`.
+
+## Done (merged into rewrite/gpui at f338494)
+
+- `ceteris-mcp` (crate `gpui/ceteris_mcp`): MCP stdio server with the ten tools of ceteris-tabs 0.4.1, plus `ceteris-mcp hook open-written`.
+- `tabctl.*` runtime methods (`pebrel_app/src/runtime_api/tab_control.rs`), role and folder registry (`tab_control.rs`), preset prompt store (`preset_prompts.rs`), Coordinator tick in the tab menu.
+- Plugin `ceteris-next-tabs@ceteris-next` in `gpui/extensions`, Codex block `[mcp_servers.ceteris-next-tabs]`, packaging of `ceteris-mcp.exe` and the extensions folder.
+
+## Package 2: rest of area J (head dddc321)
+
+| Feature | Status |
+| --- | --- |
+| plugin-hooks | Done by design. The plugin ships the PostToolUse open-written hook. State hooks and the session id come from the app's own Claude Code hook install (`ai_hook`, `CLAUDE_EVENTS`, setting `ai_hooks_claude`), which covers every event the Electron plugin's agent-state and announce-session hooks sent except Elicitation and ElicitationResult. Shipping them in the plugin too would deliver every event twice. |
+| codex-mcp-config | `ceteris/extensions.rs`: writes `[mcp_servers.ceteris-next-tabs]` with the real `ceteris-mcp.exe` path into `$CODEX_HOME/config.toml`, keeping the rest of the file; status for the settings row. |
+| local-marketplace | `ceteris/extensions.rs`: finds the bundled `extensions` folder (install folder, else the source tree in dev builds), plugin installed check via `installed_plugins.json`, install and update lines. |
+| extension-setup-card | `gpui_shell/ceteris/extensions.rs`: one-time card after the first window shows (setting `ceteris_extensions_setup_seen`), preselected by which agent homes exist; Set up writes the Codex table and types the Claude Code line into a new PowerShell tab without Enter. Settings, Ceteris has three rows: plugin status with install or update line, Codex entry status with a write button, and Open the list. |
+
+## Not ported, for other agents
+
+- Formula items of the card (Claude formula images, Codex formula rendering) belong to formula-claude and formula-codex; add them as more `SetupItem`s.
+- The card should wait for the main agent card (ADR-042) and other first-run hints should wait for this card (`ExtensionSettings::setup_seen`).
+- Elicitation and ElicitationResult hook events (agent state owner).
+
+## Verification (package 2)
+
+- `cargo test -p pebrel --bin ceteris -- ceteris tab_control preset_prompts`: 43 passed, with CETERIS_CONFIG_DIR, CLAUDE_CONFIG_DIR and CODEX_HOME on temp folders. The Codex writer tests write only into `tempfile` folders.
+- `cargo test -p pebrel-settings`: 104 passed. `i18n_contract`: 24 passed. `test_ceteris_branding.py`: OK. `check_platform_cfg.py`: OK.
+- `check_architecture.py` fails on rewrite/gpui itself (dev-dependency edge pebrel_app to pebrel_settings from a7d8e67), not on this work.
+- Not run: the card and the settings rows in a live window (no screenshot taken), and a real `claude plugin install` from the typed line.

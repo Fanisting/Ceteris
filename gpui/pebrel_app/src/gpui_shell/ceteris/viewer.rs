@@ -44,6 +44,7 @@ use crate::i18n::Message;
 
 mod header;
 mod lint;
+mod stata;
 
 /// Poll interval of the live refresh for local files.
 const REFRESH_POLL: Duration = Duration::from_millis(1500);
@@ -60,7 +61,8 @@ pub(crate) type PdfViewFactory = fn(PathBuf, &mut Window, &mut App) -> PdfViewHa
 
 /// Slot for the PDF view (MuPDF, `ceteris::pdf`). With `None`, PDFs would open in
 /// the system viewer like in Pebrel and never join the pills.
-pub(crate) static PDF_VIEW: Option<PdfViewFactory> = Some(crate::gpui_shell::ceteris::pdf::pdf_view);
+pub(crate) static PDF_VIEW: Option<PdfViewFactory> =
+    Some(crate::gpui_shell::ceteris::pdf::pdf_view);
 
 /// Whether the viewer can show `path` in the app. PDFs count only once a PDF
 /// view is registered.
@@ -321,6 +323,7 @@ pub(crate) struct FileViewer {
     name_copied: Entity<CopyFeedback>,
     contents_copied: Entity<CopyFeedback>,
     lint: lint::LintState,
+    stata: stata::StataColours,
     /// The shown file changed on disk while it has unsaved edits.
     changed_on_disk: bool,
     /// When the shown file was opened; the loader shows after 300 ms.
@@ -350,6 +353,7 @@ impl FileViewer {
             name_copied: cx.new(|_| CopyFeedback::new()),
             contents_copied: cx.new(|_| CopyFeedback::new()),
             lint: Default::default(),
+            stata: Default::default(),
             changed_on_disk: false,
             opened_at: std::time::Instant::now(),
             _loader: Self::spawn_loader(cx),
@@ -445,6 +449,7 @@ impl FileViewer {
         self._loader = Self::spawn_loader(cx);
         self._editor = Self::observe_editor(&self.body, window, cx);
         self.lint.clear();
+        self.clear_stata();
         self.watch.loaded(stamp(self.list.shown()));
         self.contents_copied.update(cx, |feedback, cx| feedback.clear(cx));
         cx.notify();

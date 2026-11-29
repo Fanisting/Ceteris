@@ -548,6 +548,7 @@ impl SettingsPane {
                         "The network proxy connects to the first SSH host; the jump host forwards to the target.",
                     ), cx).mt_3()),
             )
+            .child(self.ceteris_tmux_section(cx))
             .child(
                 v_flex().mt_5().p_3().gap_2().rounded_md().bg(theme.group_box)
                     .child(div().text_xs().font_medium().child(language.pick("连接规则预览", "Connection rule preview")))

@@ -238,7 +238,7 @@ pub(crate) fn open(window: &mut Window, cx: &mut gpui::App) {
         Ok(servers) => servers,
         Err(error) => {
             let text = language.format(Message::CeterisRemoteProfilesUnreadable, &[("error", &error)]);
-            crate::gpui_shell::toast::toast(window, cx, crate::gpui_shell::toast::ToastKind::Error, text);
+            crate::gpui_shell::toast::toast(window, cx, crate::gpui_shell::toast::ToastKind::Warning, text);
             return;
         },
     };

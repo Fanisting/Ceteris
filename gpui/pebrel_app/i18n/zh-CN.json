@@ -2366,7 +2366,19 @@
       "picker_connecting": "正在连接服务器……",
       "picker_type_path": "无法连接服务器。你仍可以输入文件夹路径（以 / 或 ~ 开头）并添加。",
       "picker_retry": "重试",
-      "picker_empty": "这里没有子文件夹。"
+      "picker_empty": "这里没有子文件夹。",
+      "setup_title": "连接另一台电脑?",
+      "setup_description": "你自己的 AI agent 可以带你配置 SSH:它会读 Ceteris 附带的指南,检查已有的配置,经你同意后安装缺少的部分,并添加服务器。这台电脑是去连别人的,还是让别人连进来的?",
+      "setup_client": "连到另一台电脑",
+      "setup_host": "让别人连进来",
+      "setup_later": "以后再说",
+      "setup_no_agent": "没有安装任何 AI agent,无法带你完成配置。请先安装一个,再试一次。",
+      "setup_group": "远程设置",
+      "setup_row": "用你的主 agent 打开一个标签,输入一行指向设置指南的提示。按 Enter 之前不会发送。",
+      "tmux_title": "远程文件夹里的 tmux",
+      "tmux_attach": "连接文件夹的 tmux 会话,没有就新建",
+      "tmux_fail": "tmux 缺失或启动失败时结束标签",
+      "tmux_hint": "会话按文件夹命名(ceteris-<文件夹>),在 Ceteris 自己的 tmux 服务器上,断线后工作不丢。退出 tmux 回到远程 shell。"
     }
   },
   "ceteris_tabs": {

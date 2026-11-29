@@ -2366,7 +2366,19 @@
       "picker_connecting": "Connecting to the server...",
       "picker_type_path": "The server cannot be reached. You can still type the folder path (starting with / or ~) and add it.",
       "picker_retry": "Try again",
-      "picker_empty": "No subfolders here."
+      "picker_empty": "No subfolders here.",
+      "setup_title": "Connect another computer?",
+      "setup_description": "Your own AI agent can set up SSH with you: it reads a guide that comes with Ceteris, checks what is already there, installs what is missing with your okay, and adds the server. Is this computer the one you connect from, or the one others connect to?",
+      "setup_client": "Connect to another computer",
+      "setup_host": "Let others connect here",
+      "setup_later": "Not now",
+      "setup_no_agent": "No AI agent is installed, so nobody can walk you through the setup. Install one, then try again.",
+      "setup_group": "Remote setup",
+      "setup_row": "Opens your main agent with a one-line prompt that points it at the setup guide. Nothing is sent until you press Enter.",
+      "tmux_title": "tmux in remote folders",
+      "tmux_attach": "Attach to the folder's tmux session, or create it",
+      "tmux_fail": "End the tab when tmux is missing or fails",
+      "tmux_hint": "The session is named after the folder (ceteris-<folder>) on Ceteris's own tmux server, so work survives a dropped connection. Leaving tmux returns to the remote shell."
     }
   },
   "ceteris_tabs": {

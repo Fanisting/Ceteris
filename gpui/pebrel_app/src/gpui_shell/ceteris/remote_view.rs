@@ -102,7 +102,7 @@ pub(crate) fn open(
             },
             Some(Err(error)) => {
                 let message = language.format(Message::CeterisRemoteOpenFailed, &[("error", &error)]);
-                toast::toast(window, cx, ToastKind::Error, message);
+                toast::toast(window, cx, ToastKind::Warning, message);
             },
             None => log::warn!("ceteris remote view: SSH runtime unavailable for {server}:{path}"),
         });
@@ -121,7 +121,7 @@ fn watch(pane: u64, server: String, path: String, local: PathBuf, stamp: RemoteS
         let mut warned = false;
         loop {
             cx.background_executor().timer(REMOTE_POLL).await;
-            if !cx.update(|cx| shown(pane, &local, cx)).unwrap_or(false) {
+            if !cx.update(|cx| shown(pane, &local, cx)) {
                 return;
             }
             let (task_server, task_path) = (server.clone(), path.clone());

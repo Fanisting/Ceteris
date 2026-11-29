@@ -529,7 +529,7 @@ fn ssh_first_capability_query_receives_reply_and_input_keeps_flowing() {
         assert!(!options.conpty_resize);
         let terminal = Arc::new(FairMutex::new(Term::new(options, &size(), events.clone())));
         let (mut channel, token) =
-            open_shell(&acquired, size(), None, None, &events).await.unwrap();
+            open_shell(&acquired, size(), &Default::default(), &events).await.unwrap();
         let exchange = async {
             let mut replies = Vec::new();
             while !replies.ends_with(b"\x1b[?62;4c") {
@@ -701,7 +701,7 @@ fn integration_exec_routes_only_the_current_channel_token_without_accept_env() {
         let events = Events::default();
         let terminal = terminal(&events);
         let (mut channel, token) =
-            open_shell(&acquired, size(), None, None, &events).await.unwrap();
+            open_shell(&acquired, size(), &Default::default(), &events).await.unwrap();
         for expected in [b"snapshot".as_slice(), b"apply", b"bootstrap"] {
             assert_eq!(fixture.data.recv().await.unwrap(), expected);
         }
@@ -723,7 +723,7 @@ fn rejected_integration_exec_falls_back_to_a_fresh_ordinary_shell_channel() {
         let mut fixture = Fixture::new(Mode::RejectIntegration).await;
         let acquired = fixture.connect().await;
         let (channel, _) =
-            open_shell(&acquired, size(), Some("/requested"), None, &Events::default())
+            open_shell(&acquired, size(), &crate::ssh_session::SshStart { cwd: Some("/requested".into()), ..Default::default() }, &Events::default())
                 .await
                 .unwrap();
         for expected in [b"snapshot".as_slice(), b"apply", b"bootstrap", b"cd '/requested'\r"] {
@@ -743,7 +743,7 @@ fn a_host_with_sh_but_incompatible_exec_quoting_opens_its_ordinary_shell() {
         let fixture = Fixture::new(Mode::BrokenPosixQuoting).await;
         let acquired = fixture.connect().await;
         let (channel, _) =
-            open_shell(&acquired, size(), None, None, &Events::default()).await.unwrap();
+            open_shell(&acquired, size(), &Default::default(), &Events::default()).await.unwrap();
         assert!(channel.identity_input.is_none(), "unsupported startup must not run POSIX code");
         assert!(channel.pending.iter().any(
             |message| matches!(message, ChannelMsg::Data { data } if data.starts_with(b"welcome"))
@@ -759,7 +759,7 @@ fn gateway_with_a_frontend_pty_and_piped_asset_exec_opens_an_interactive_shell()
         let fixture = Fixture::new(Mode::NoAssetExecTty).await;
         let acquired = fixture.connect().await;
         let (channel, _) =
-            open_shell(&acquired, size(), None, None, &Events::default()).await.unwrap();
+            open_shell(&acquired, size(), &Default::default(), &Events::default()).await.unwrap();
         assert!(channel.identity_input.is_none());
         assert!(channel.pending.iter().any(
             |message| matches!(message, ChannelMsg::Data { data } if data.starts_with(b"welcome"))
@@ -825,7 +825,7 @@ fn rejected_pty_and_shell_do_not_become_ready() {
             let fixture = Fixture::new(mode).await;
             let acquired = fixture.connect().await;
             let events = Events::default();
-            let result = open_shell(&acquired, size(), None, None, &events).await;
+            let result = open_shell(&acquired, size(), &Default::default(), &events).await;
             assert!(result.is_err());
             assert!(
                 !events.stages.lock().unwrap().iter().any(|stage| matches!(stage, SshStage::Ready))
@@ -841,7 +841,7 @@ fn shell_confirmation_preserves_early_output_and_remote_directory() {
         let mut fixture = Fixture::new(Mode::Open).await;
         let acquired = fixture.connect().await;
         let (channel, _) =
-            open_shell(&acquired, size(), Some("/srv/Team's App "), None, &Events::default())
+            open_shell(&acquired, size(), &crate::ssh_session::SshStart { cwd: Some("/srv/Team's App ".into()), ..Default::default() }, &Events::default())
                 .await
                 .unwrap();
         assert!(channel.pending.iter().any(
@@ -862,7 +862,7 @@ fn ssh_resize_updates_grid_and_remote_pty() {
         let events = Events::default();
         let terminal = terminal(&events);
         let (mut channel, token) =
-            open_shell(&acquired, size(), None, None, &events).await.unwrap();
+            open_shell(&acquired, size(), &Default::default(), &events).await.unwrap();
         let (input_tx, mut input) = mpsc::unbounded_channel();
         let pump_terminal = Arc::clone(&terminal);
         let pump_events = events.clone();
@@ -918,7 +918,7 @@ fn ssh_delayed_synchronized_redraw_keeps_the_complete_screen_visible() {
         let events = Events { wakeups: Some(wake_tx), ..Default::default() };
         let terminal = terminal(&events);
         let (mut channel, token) =
-            open_shell(&acquired, size(), None, None, &events).await.unwrap();
+            open_shell(&acquired, size(), &Default::default(), &events).await.unwrap();
         let (input_tx, mut input) = mpsc::unbounded_channel();
         let pump_terminal = Arc::clone(&terminal);
         let pump_events = events.clone();
@@ -980,7 +980,7 @@ fn ssh_unfinished_synchronized_output_is_preserved_on_exit_disconnect_and_shutdo
             let events = Events { wakeups: Some(wake_tx), ..Default::default() };
             let terminal = terminal(&events);
             let (mut channel, token) =
-                open_shell(&acquired, size(), None, None, &events).await.unwrap();
+                open_shell(&acquired, size(), &Default::default(), &events).await.unwrap();
             let (input_tx, mut input) = mpsc::unbounded_channel();
             let pump_terminal = Arc::clone(&terminal);
             let pump_events = events.clone();
@@ -1019,7 +1019,7 @@ fn ssh_queued_unmarked_redraw_publishes_once_and_preserves_split_text() {
         let events = Events { wakeups: Some(wake_tx), ..Default::default() };
         let terminal = terminal(&events);
         let (mut channel, token) =
-            open_shell(&acquired, size(), None, None, &events).await.unwrap();
+            open_shell(&acquired, size(), &Default::default(), &events).await.unwrap();
         channel.pending.clear();
         // An already received redraw has no frame markers. Packet boundaries
         // must not each trigger a separate display update or alter UTF-8/VT order.
@@ -1058,7 +1058,7 @@ fn ssh_output_batches_yield_at_control_messages_and_work_limits() {
         let acquired = fixture.connect().await;
         let events = Events::default();
         let terminal = terminal(&events);
-        let (mut channel, _) = open_shell(&acquired, size(), None, None, &events).await.unwrap();
+        let (mut channel, _) = open_shell(&acquired, size(), &Default::default(), &events).await.unwrap();
         let mut stream = StreamProcessor::default();
 
         for count in [1usize, 127, 128, 256] {
@@ -1097,7 +1097,7 @@ fn unexpected_disconnect_preserves_pane_but_explicit_exit_closes_it() {
             let events = Events::default();
             let terminal = terminal(&events);
             let (mut channel, token) =
-                open_shell(&acquired, size(), None, None, &events).await.unwrap();
+                open_shell(&acquired, size(), &Default::default(), &events).await.unwrap();
             let (_input_tx, mut input) = mpsc::unbounded_channel();
             let result = pump(&mut channel, token, size(), &terminal, &events, &mut input).await;
             assert_eq!(result.is_ok(), mode == Mode::ExitAfterEof);
@@ -1129,8 +1129,7 @@ fn hung_channel_does_not_lock_reuse_and_fresh_connection_can_retry() {
         let opening = open_shell_with_budget(
             &acquired,
             size(),
-            None,
-            None,
+            &Default::default(),
             &events,
             Duration::from_millis(100),
         );
@@ -1144,7 +1143,7 @@ fn hung_channel_does_not_lock_reuse_and_fresh_connection_can_retry() {
         fixture.forget(&acquired.session).await;
         let replacement = fixture.connect().await;
         assert!(!Arc::ptr_eq(&replacement.session, &acquired.session));
-        let (channel, _) = open_shell(&replacement, size(), None, None, &events).await.unwrap();
+        let (channel, _) = open_shell(&replacement, size(), &Default::default(), &events).await.unwrap();
         assert!(!super::super::evict_pooled_session(&replacement.key, &acquired.session).await);
         let reused = fixture.connect().await;
         assert!(Arc::ptr_eq(&reused.session, &replacement.session));
@@ -1381,7 +1380,7 @@ fn ssh_echo_keeps_draining_while_a_large_input_waits_for_window_space() {
         let events = Events::default();
         let terminal = terminal(&events);
         let (mut channel, token) =
-            open_shell(&acquired, size(), None, None, &events).await.unwrap();
+            open_shell(&acquired, size(), &Default::default(), &events).await.unwrap();
         let bytes = b"echo remains responsive\r\n".repeat(20_000);
         sender.send(Msg::Input(bytes.clone().into())).unwrap();
         let exchange = async {

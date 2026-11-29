@@ -57,7 +57,7 @@ pub(crate) fn launch(
             toast::toast(
                 window,
                 cx,
-                ToastKind::Error,
+                ToastKind::Warning,
                 language
                     .format(Message::CeterisRemoteProfilesUnreadable, &[("error", &error.to_string())]),
             );
@@ -173,8 +173,11 @@ pub(crate) fn segment_bar(workspace: &NebulaWorkspace, cx: &mut Context<NebulaWo
             .text_color(if selected { fg } else { muted })
             .when(selected, |item| item.bg(active_bg).shadow_xs())
             .child(label)
-            .on_click(cx.listener(move |this, _, _, cx| {
+            .on_click(cx.listener(move |this, _, window, cx| {
                 this.ceteris_sidebar_mut().segment = segment;
+                if segment == Segment::Remote && super::remote_setup::should_ask(cx) {
+                    super::remote_setup::ask(window, cx);
+                }
                 cx.notify();
             }))
     };

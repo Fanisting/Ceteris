@@ -18,6 +18,7 @@ pub mod extensions;
 pub mod name_commands;
 pub mod next_prompt;
 pub mod profile;
+pub mod remote;
 pub mod updates;
 
 use agent_titles::AgentTitleSettings;
@@ -39,6 +40,7 @@ pub struct CeterisSettings {
     pub updates: UpdateSettings,
     pub agent_notices: agent_notices::AgentNoticeSettings,
     pub extensions: ExtensionSettings,
+    pub remote: remote::RemoteSettings,
 }
 
 impl CeterisSettings {
@@ -54,6 +56,7 @@ impl CeterisSettings {
             updates: UpdateSettings::from_raw(raw),
             agent_notices: agent_notices::AgentNoticeSettings::from_raw(raw),
             extensions: ExtensionSettings::from_raw(raw),
+            remote: remote::RemoteSettings::from_raw(raw),
         }
     }
 }
@@ -95,6 +98,7 @@ pub(crate) fn ui_value_kind(key: &str) -> Option<UiValueKind> {
         .or_else(|| sidebar::ui_value_kind(key))
         .or_else(|| agent_notices::AgentNoticeSettings::ui_value_kind(key))
         .or_else(|| ExtensionSettings::kind(key))
+        .or_else(|| remote::RemoteSettings::kind(key))
 }
 
 #[cfg(test)]

@@ -32,7 +32,8 @@
 use std::time::{Duration, Instant};
 
 use gpui::{
-    Animation, AnimationExt as _, AnyElement, App, ElementId, Global, IntoElement,
+    Animation, AnimationExt as _, AnyElement, App, ElementId, Global, InteractiveElement as _,
+    IntoElement,
     ParentElement as _, RenderOnce, SharedString, Styled as _, Window, canvas, div, point, px,
 };
 use gpui_component::ActiveTheme as _;

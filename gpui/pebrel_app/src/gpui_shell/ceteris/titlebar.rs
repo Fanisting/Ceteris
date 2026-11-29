@@ -18,7 +18,7 @@
 use std::time::{Duration, Instant};
 
 use gpui::{
-    AnyElement, App, FontStyle, FontWeight, Hsla, InteractiveElement as _, IntoElement,
+    AnyElement, App, FontWeight, Hsla, InteractiveElement as _, IntoElement,
     ParentElement as _, RenderOnce, Rgba, StatefulInteractiveElement as _, Styled as _, Window,
     deferred, div, px,
 };
@@ -162,7 +162,7 @@ fn sparkles(age: Duration) -> Vec<AnyElement> {
                 .ml(px(dx * ease - 5.0))
                 .mt(px(dy * ease - 7.0))
                 .text_size(px(11.0))
-                .font_style(FontStyle::Normal)
+                .not_italic()
                 .text_color(color.opacity(1.0 - t * t))
                 .child(*glyph);
             Some(deferred(sparkle).with_priority(2).into_any_element())

@@ -76,7 +76,7 @@ pub(crate) fn rows(
 ) -> Vec<gpui::AnyElement> {
     use gpui::{IntoElement as _, ParentElement as _, Styled as _};
     use gpui_component::button::{Button, ButtonVariants as _};
-    use gpui_component::{IconName, h_flex};
+    use gpui_component::{Disableable as _, IconName, h_flex};
     use pebrel_settings::ceteris::look::{LINE_HEIGHT_RANGE, LookSettings};
 
     use crate::i18n::Message;
@@ -125,7 +125,8 @@ pub(crate) fn rows(
         |pane, _, cx| pane.persist(&[(LookSettings::LINE_HEIGHT_KEY, String::new())], cx),
         stepper,
         cx,
-    );
+    )
+    .into_any_element();
     vec![
         pane.group(language.text(Message::CeterisLookRowsTitle), cx)
             .child(row)

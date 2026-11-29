@@ -155,6 +155,11 @@ impl SshProfiles {
         Ok(())
     }
 
+    /// Every saved host, in list order.
+    pub(crate) fn profiles(&self) -> &[SshProfileAuth] {
+        &self.profiles
+    }
+
     pub fn for_destination(&self, destination: &str) -> SshProfileAuth {
         self.profiles
             .iter()

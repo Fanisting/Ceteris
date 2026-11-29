@@ -167,6 +167,28 @@ pub(crate) fn prelude(remote_cwd: &str, profile: &CeterisProfile, others_open: b
     }
 }
 
+/// The line typed into a remote shell to start an agent template: POSIX
+/// quoted, with the template's environment through `env`.
+pub(crate) fn remote_command_line(
+    command: &str,
+    args: &[String],
+    env: &std::collections::BTreeMap<String, String>,
+) -> String {
+    let plain = |arg: &str| {
+        !arg.is_empty() && arg.chars().all(|c| c.is_ascii_alphanumeric() || "-_./:=@%+,".contains(c))
+    };
+    let word = |arg: &str| if plain(arg) { arg.to_owned() } else { sh_quote(arg) };
+    let mut parts = Vec::new();
+    let env: Vec<_> = env.iter().filter(|(key, _)| !key.is_empty()).collect();
+    if !env.is_empty() {
+        parts.push("env".to_owned());
+        parts.extend(env.iter().map(|(key, value)| word(&format!("{key}={value}"))));
+    }
+    parts.push(word(command.trim()));
+    parts.extend(args.iter().map(|arg| word(arg)));
+    parts.join(" ")
+}
+
 /// Splits an OpenSSH `ProxyJump` value (`a,b,c`) into the hop nearest the
 /// target (`c`) and the chain that reaches that hop (`a,b`). OpenSSH connects
 /// to `a` first, so the last entry is the one that talks to the target.
@@ -237,6 +259,17 @@ mod tests {
         let decoded = base64::engine::general_purpose::STANDARD.decode(encoded).unwrap();
         assert_eq!(decoded, SMART_TMUX_SCRIPT.as_bytes());
         assert!(SMART_TMUX_SCRIPT.contains("tmux -L \"$socket\" new-session -s \"$base\""));
+    }
+
+    #[test]
+    fn remote_template_lines_use_posix_quoting() {
+        let env = std::collections::BTreeMap::from([("A".to_owned(), "x y".to_owned())]);
+        let args = vec!["--model".to_owned(), "it's".to_owned()];
+        assert_eq!(
+            remote_command_line("claude", &args, &env),
+            r"env 'A=x y' claude --model 'it'\''s'"
+        );
+        assert_eq!(remote_command_line("codex", &[], &Default::default()), "codex");
     }
 
     #[test]

@@ -54,6 +54,10 @@ pub(crate) mod extensions;
 pub(crate) mod folder_models;
 pub(crate) mod update_check;
 
+pub(crate) mod known_hosts_history;
+pub(crate) mod remote_access;
 pub(crate) mod remote_launch;
+pub(crate) mod remote_paste;
 pub(crate) mod remote_profile;
 pub(crate) mod remote_tabs;
+pub(crate) mod sftp_policy;

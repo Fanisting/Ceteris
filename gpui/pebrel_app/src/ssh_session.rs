@@ -570,6 +570,7 @@ impl ClientHandler {
         if let Err(error) = result {
             warn!("Could not save trusted SSH host key: {error}");
         }
+        crate::ceteris::known_hosts_history::seen(&self.host, self.port, key);
         true
     }
 
@@ -592,7 +593,10 @@ impl client::Handler for ClientHandler {
         server_public_key: &ssh_key::PublicKey,
     ) -> Result<bool, Self::Error> {
         match self.verify_host_key(server_public_key) {
-            Ok(true) => Ok(true),
+            Ok(true) => {
+                crate::ceteris::known_hosts_history::seen(&self.host, self.port, server_public_key);
+                Ok(true)
+            },
             Ok(false) => Ok(self
                 .confirm_unknown_key(
                     server_public_key,
@@ -602,6 +606,15 @@ impl client::Handler for ClientHandler {
                     ),
                 )
                 .await),
+            Err(russh::keys::Error::KeyChanged { line }) => {
+                warn!("SSH host key of {}:{} differs from known_hosts line {line}", self.host, self.port);
+                Err(crate::ceteris::known_hosts_history::changed_key_error(
+                    &self.host,
+                    self.port,
+                    server_public_key,
+                    line,
+                ))
+            },
             Err(err) => {
                 warn!("SSH 主机密钥验证失败: {err}");
                 // Return the verification error to the terminal/test status. A blocking

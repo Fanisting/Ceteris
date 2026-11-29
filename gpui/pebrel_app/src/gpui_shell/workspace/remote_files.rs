@@ -521,6 +521,17 @@ impl NebulaWorkspace {
             self.navigate_remote(row.path, cx);
             return;
         }
+        if open && row.kind == SftpEntryKind::File && let Some(pane) = self.remote_browser.pane {
+            // Ceteris: remote files open read only beside their terminal.
+            crate::gpui_shell::ceteris::remote_view::open(
+                pane,
+                self.remote_browser.destination.clone(),
+                row.path,
+                window,
+                cx,
+            );
+            return;
+        }
         if open && row.kind == SftpEntryKind::File {
             self.open_remote_document(
                 self.remote_browser.destination.clone(),
@@ -665,7 +676,7 @@ impl NebulaWorkspace {
                     .py(px(8.0))
                     .gap(px(2.0))
                     .flex_shrink_0()
-                    .child(upload)
+                    .when(crate::ceteris::sftp_policy::REMOTE_TREE_WRITES, |row| row.child(upload))
                     .child(
                         remote_button(
                             "remote-files-download",
@@ -694,7 +705,8 @@ impl NebulaWorkspace {
                             }),
                         ),
                     )
-                    .child(
+                    .when(crate::ceteris::sftp_policy::REMOTE_TREE_WRITES, |row| {
+                        row.child(
                         remote_button(
                             "remote-files-paste",
                             IconName::Inbox,
@@ -702,7 +714,8 @@ impl NebulaWorkspace {
                         )
                         .disabled(!ready || !has_clipboard || busy)
                         .on_click(cx.listener(|this, _, window, cx| this.remote_paste(window, cx))),
-                    )
+                        )
+                    })
                     .child(
                         h_flex()
                             .flex_1()

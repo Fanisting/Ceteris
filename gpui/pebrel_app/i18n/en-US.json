@@ -2347,6 +2347,26 @@
       "fintuner_description": "Opens your main agent in this folder as a Fintuner and types its brief. Nothing is sent until you press Enter.",
       "fintuner_button": "Set it up for me",
       "fintuner_brief": "You are this project's Fintuner. Read the recent agent chat history for this folder (Claude Code keeps it under ~/.claude/projects, Codex under ~/.codex/sessions, other agents in their own history folder) and look for three things: where time or tokens went to waste; which steps could be merged or handed to the Coordinator; and which questions keep coming back to me and could become rules. Give me a list of improvements ranked by payoff, each saying exactly what to change."
+    },
+    "remote": {
+      "folder_missing": "The folder {folder} is no longer in the list; it may have been removed in another window.",
+      "profiles_unreadable": "Could not read the saved SSH servers: {error}. Check ssh_profiles.json in the data folder.",
+      "profile_missing": "The SSH server {profile} of this folder is no longer saved. Add it again in Settings, SSH, then open the folder.",
+      "cannot_show": "{file} cannot be shown in Ceteris.",
+      "open_failed": "Could not open the remote file: {error}",
+      "read_only": "Remote folders are read only in Ceteris: no upload, copy or delete on the server.",
+      "host_key_changed": "WARNING: the host key of {host} changed. Before: {previous}. Now: {current}. Someone may be intercepting the connection. Ceteris did not connect. If the server was reinstalled and you checked the new fingerprint with its owner, delete line {line} of ~/.ssh/known_hosts and connect again.",
+      "segment_local": "Local",
+      "segment_remote": "Remote",
+      "picker_title": "Add a remote folder",
+      "picker_description": "Pick a server, then click through its folders. Add puts the folder shown in the list.",
+      "picker_add": "Add",
+      "picker_no_servers": "No SSH servers are saved yet. Add one in Settings, SSH.",
+      "picker_choose_server": "Choose a server:",
+      "picker_connecting": "Connecting to the server...",
+      "picker_type_path": "The server cannot be reached. You can still type the folder path (starting with / or ~) and add it.",
+      "picker_retry": "Try again",
+      "picker_empty": "No subfolders here."
     }
   },
   "ceteris_tabs": {

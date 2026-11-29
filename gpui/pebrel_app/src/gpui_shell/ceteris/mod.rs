@@ -36,5 +36,8 @@ pub(crate) mod next_prompt;
 pub(crate) mod openrouter;
 pub(crate) mod profile;
 pub(crate) mod prompts;
+pub(crate) mod remote_folders;
+pub(crate) mod remote_picker;
+pub(crate) mod remote_view;
 pub(crate) mod skills;
 pub(crate) mod update_notice;

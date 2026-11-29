@@ -1514,7 +1514,7 @@ mod tests {
             }
         }
         // Base64 for a small envelope; authentication is checked before delivery.
-        let frame = b"\x1b]777;ceteris-hook;0123456789abcdef0123456789abcdef;bmVidWxhLWhvb2svMSBzb3VyY2U9Y29kZXgKe30=\x07";
+        let frame = b"\x1b]777;ceteris-hook;0123456789abcdef0123456789abcdef;Y2V0ZXJpcy1ob29rLzEgc291cmNlPWNvZGV4Cnt9\x07";
         for token in [
             None,
             Some("ffffffffffffffffffffffffffffffff"),

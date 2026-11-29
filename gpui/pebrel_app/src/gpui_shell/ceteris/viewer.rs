@@ -44,6 +44,7 @@ use crate::i18n::Message;
 
 mod header;
 mod lint;
+mod pdf_mode;
 mod stata;
 
 /// Poll interval of the live refresh for local files.
@@ -324,6 +325,7 @@ pub(crate) struct FileViewer {
     contents_copied: Entity<CopyFeedback>,
     lint: lint::LintState,
     stata: stata::StataColours,
+    pdf_modes: pdf_mode::PdfModes,
     /// The shown file changed on disk while it has unsaved edits.
     changed_on_disk: bool,
     /// When the shown file was opened; the loader shows after 300 ms.
@@ -344,7 +346,7 @@ impl FileViewer {
         let editor = Self::observe_editor(&body, window, cx);
         let mut watch = RefreshWatch::default();
         watch.loaded(stamp(list.shown()));
-        Self {
+        let mut viewer = Self {
             pane_id,
             list,
             body,
@@ -354,12 +356,15 @@ impl FileViewer {
             contents_copied: cx.new(|_| CopyFeedback::new()),
             lint: Default::default(),
             stata: Default::default(),
+            pdf_modes: Default::default(),
             changed_on_disk: false,
             opened_at: std::time::Instant::now(),
             _loader: Self::spawn_loader(cx),
             _editor: editor,
             _poll: Self::spawn_poll(window, cx),
-        }
+        };
+        viewer.attach_pdf_mode(cx);
+        viewer
     }
 
     pub(crate) fn files(&self) -> &[PathBuf] {
@@ -450,6 +455,7 @@ impl FileViewer {
         self._editor = Self::observe_editor(&self.body, window, cx);
         self.lint.clear();
         self.clear_stata();
+        self.attach_pdf_mode(cx);
         self.watch.loaded(stamp(self.list.shown()));
         self.contents_copied.update(cx, |feedback, cx| feedback.clear(cx));
         cx.notify();

@@ -150,9 +150,23 @@ fn apply_writes_every_store_into_the_ceteris_dir_only() {
         .map(|entry| entry.unwrap().file_name().into_string().unwrap())
         .collect();
     written.sort();
-    assert_eq!(written, ["ceteris"], "nothing outside <data>/ceteris");
-    assert!(!source.path().join("ceteris").exists(), "the source folder is never written");
-    assert!(!data.path().join("ceteris").join("secrets.json").exists());
+    let mut expected = vec![
+        stores::BOOKMARKS,
+        stores::TEMPLATES,
+        stores::PROMPTS,
+        stores::SHELF,
+        stores::RESTORE,
+        stores::TEMPLATE_USAGE,
+        stores::ELECTRON_SETTINGS,
+    ];
+    expected.sort_unstable();
+    assert_eq!(written, expected, "only the named stores are written");
+    let mut source_files: Vec<_> = std::fs::read_dir(source.path())
+        .unwrap()
+        .map(|entry| entry.unwrap().file_name().into_string().unwrap())
+        .collect();
+    source_files.sort();
+    assert!(!source_files.iter().any(|name| name == stores::ELECTRON_SETTINGS));
 }
 
 #[test]

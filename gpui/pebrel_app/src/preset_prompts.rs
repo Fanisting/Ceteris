@@ -228,9 +228,144 @@ pub(crate) fn add_in(path: &Path, text: &str, name: Option<&str>) -> Result<Adde
     Ok(added)
 }
 
+/// Removes the prompt `id` from the store at `path` (the card's delete).
+/// Returns whether it was there. Saving the list, even when it becomes
+/// empty, keeps deleted samples from coming back.
+///
+/// # Errors
+/// The store cannot be read or written; the message names the file.
+pub(crate) fn remove_in(path: &Path, id: &str) -> Result<bool, String> {
+    let _guard = STORE_LOCK.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+    let mut items = load_from(path).map_err(|error| format!("Cannot read the prompts: {error}"))?;
+    let before = items.len();
+    items.retain(|item| item.id != id);
+    if items.len() == before {
+        return Ok(false);
+    }
+    let store = Store { version: STORE_VERSION, items };
+    let bytes = serde_json::to_vec_pretty(&store).expect("prompt list serializes");
+    crate::atomic_file::write(path, &bytes).map_err(|error| {
+        format!("Cannot save the prompts to {} ({error}); check the disk", path.display())
+    })?;
+    log::info!("preset prompt removed id={id}");
+    Ok(true)
+}
+
+fn save(path: &Path, items: Vec<PresetPrompt>) -> Result<(), String> {
+    let store = Store { version: STORE_VERSION, items };
+    let bytes = serde_json::to_vec_pretty(&store).expect("prompt list serializes");
+    crate::atomic_file::write(path, &bytes).map_err(|error| {
+        format!("Cannot save the prompts to {} ({error}); check the disk", path.display())
+    })
+}
+
+/// Replaces the name and text of prompt `id` (the card's pencil). An empty
+/// name is derived from the text again.
+///
+/// # Errors
+/// The prompt is gone, the new text or name is refused, or the store cannot
+/// be read or written.
+pub(crate) fn update_in(
+    path: &Path,
+    id: &str,
+    name: &str,
+    text: &str,
+) -> Result<PresetPrompt, String> {
+    let _guard = STORE_LOCK.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+    let mut items = load_from(path).map_err(|error| format!("Cannot read the prompts: {error}"))?;
+    let text = normalize_text(text);
+    let name = Some(normalize_name(name))
+        .filter(|name| !name.is_empty())
+        .unwrap_or_else(|| derive_name(&text));
+    if let Some(reason) = problem(&name, &text) {
+        return Err(reason);
+    }
+    if items.iter().any(|item| item.id != id && item.text == text) {
+        return Err("Another saved prompt already has this text.".into());
+    }
+    let item = items
+        .iter_mut()
+        .find(|item| item.id == id)
+        .ok_or_else(|| "This prompt was deleted meanwhile; add it again.".to_owned())?;
+    item.name = name;
+    item.text = text;
+    let updated = item.clone();
+    save(path, items)?;
+    log::info!("preset prompt updated id={id}");
+    Ok(updated)
+}
+
+/// Moves prompt `id` to position `to` (clamped), for drag to reorder.
+///
+/// # Errors
+/// The prompt is gone or the store cannot be read or written.
+pub(crate) fn move_in(path: &Path, id: &str, to: usize) -> Result<(), String> {
+    let _guard = STORE_LOCK.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+    let mut items = load_from(path).map_err(|error| format!("Cannot read the prompts: {error}"))?;
+    let from = items
+        .iter()
+        .position(|item| item.id == id)
+        .ok_or_else(|| "This prompt was deleted meanwhile.".to_owned())?;
+    let item = items.remove(from);
+    items.insert(to.min(items.len()), item);
+    save(path, items)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn update_and_move_keep_ids_and_refuse_duplicates() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("prompts.json");
+        let items = load_from(&path).unwrap();
+        let (a, b) = (items[0].id.clone(), items[1].id.clone());
+        let updated = update_in(
+            &path,
+            &a,
+            "",
+            "  Explain this
+slowly ",
+        )
+        .unwrap();
+        assert_eq!(
+            (updated.name.as_str(), updated.text.as_str()),
+            (
+                "Explain this",
+                "Explain this
+slowly"
+            )
+        );
+        assert!(
+            update_in(
+                &path,
+                &b,
+                "x",
+                "Explain this
+slowly"
+            )
+            .unwrap_err()
+            .contains("already")
+        );
+        assert!(update_in(&path, "gone", "x", "y").is_err());
+        move_in(&path, &a, 99).unwrap();
+        let items = load_from(&path).unwrap();
+        assert_eq!(items.last().unwrap().id, a);
+        assert_eq!(items[0].id, b);
+        move_in(&path, &a, 0).unwrap();
+        assert_eq!(load_from(&path).unwrap()[0].id, a);
+    }
+
+    #[test]
+    fn remove_keeps_samples_from_returning() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("prompts.json");
+        let first = load_from(&path).unwrap()[0].id.clone();
+        assert!(remove_in(&path, &first).unwrap());
+        assert!(!remove_in(&path, &first).unwrap());
+        assert!(load_from(&path).unwrap().iter().all(|p| p.id != first));
+    }
 
     #[test]
     fn add_derives_names_dedupes_and_refuses_bad_input() {

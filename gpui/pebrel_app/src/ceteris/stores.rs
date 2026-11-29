@@ -1,40 +1,37 @@
-//! Where Ceteris-only JSON stores live inside the data directory.
+//! Names of the Ceteris JSON stores in the data directory, gathered for the
+//! Electron import, the settings archive and the data bundle.
 //!
 //! Stores keep the Electron v1 schemas (see "Data folder layout" in
-//! `docs/gpui-port/ceteris-features.md`), so data imported from the Electron
-//! build and data written by the GPUI build share one format. Feature
-//! packages read and write their store through these names; do not invent a
-//! second location for the same data.
+//! `docs/gpui-port/ceteris-features.md`) and sit at the top of the data dir,
+//! like in the Electron build. The owning modules define the names; this file
+//! only points at them so the importers never write a second copy elsewhere.
 
 use std::path::{Path, PathBuf};
 
-/// Subdirectory of the data dir that holds every Ceteris store.
-pub const DIR: &str = "ceteris";
-
 /// Folder list and tag colours: `{version, paths: PersistedBookmark[], tagColors?}`.
-pub const BOOKMARKS: &str = "bookmarks.json";
+pub const BOOKMARKS: &str = super::folders::FILE_NAME;
 /// Launch templates: `{version, defaultTemplateId, templates: Template[]}`.
-pub const TEMPLATES: &str = "templates.json";
+pub const TEMPLATES: &str = super::templates::FILE_NAME;
 /// Preset prompts: `{version, items: PresetPrompt[]}` (Electron kept them in
 /// `settings.prompts.items`).
-pub const PROMPTS: &str = "prompts.json";
+pub const PROMPTS: &str = crate::preset_prompts::STORE_FILE;
 /// Shelved tabs: `{version, entries: ShelfEntry[]}`.
 pub const SHELF: &str = "shelf.json";
 /// Tabs to reopen at launch: `{version, savedAt, tabs: RestoreTab[]}`.
 pub const RESTORE: &str = "restore.json";
 /// New tab button click counts: `{version, entries}`.
-pub const TEMPLATE_USAGE: &str = "template-usage.json";
+pub const TEMPLATE_USAGE: &str = super::template_usage::FILE_NAME;
 /// The complete Electron `settings.json` as imported, for packages that own
 /// Electron settings without a Pebrel equivalent (agents, link, notifications).
 /// Read only; never written back after the import.
 pub const ELECTRON_SETTINGS: &str = "electron-settings.json";
 
-/// `<data dir>/ceteris`.
+/// The folder that holds the stores: the data dir itself.
 pub fn dir(data_dir: &Path) -> PathBuf {
-    data_dir.join(DIR)
+    data_dir.to_owned()
 }
 
-/// `<data dir>/ceteris/<name>`.
+/// `<data dir>/<name>`.
 pub fn path(data_dir: &Path, name: &str) -> PathBuf {
     dir(data_dir).join(name)
 }

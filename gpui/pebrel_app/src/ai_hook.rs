@@ -100,8 +100,9 @@ const HELPER_ARGS: [&str; 1] = ["claude"];
 
 /// Claude hook events we subscribe to. Session boundaries carry the id needed
 /// for resume/fork; PostToolUse lets a stale permission state return to working
-/// before the whole turn completes.
-const CLAUDE_EVENTS: [&str; 10] = [
+/// before the whole turn completes. Elicitation (an MCP server asks the user for
+/// input) blocks the turn like a permission prompt; ElicitationResult ends that wait.
+const CLAUDE_EVENTS: [&str; 12] = [
     "SessionStart",
     "UserPromptSubmit",
     "Notification",
@@ -112,6 +113,8 @@ const CLAUDE_EVENTS: [&str; 10] = [
     "Stop",
     "StopFailure",
     "SessionEnd",
+    "Elicitation",
+    "ElicitationResult",
 ];
 
 pub use local::{setup_ai_cli, spawn_config_guard};

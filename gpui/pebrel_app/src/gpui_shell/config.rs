@@ -105,8 +105,7 @@ pub struct Settings {
     /// 终端卡几何（圆角 / 卡缝 / 投影 / 竖线）。主题默认叠用户覆盖后的结果，
     /// 放在全局里是因为每帧都要用——`RuntimeSettings::load()` 每次都读磁盘。
     pub card: crate::gpui_shell::theme::PaneCardStyle,
-    /// Ceteris-only preferences (`pebrel_settings::ceteris`); read with
-    /// [`ceteris`].
+    /// Settings of Ceteris-only features, read every frame by their views.
     pub ceteris: pebrel_settings::ceteris::CeterisSettings,
 }
 
@@ -864,6 +863,12 @@ fn build_palette(raw: &RawColors) -> Palette {
     }
 
     palette
+}
+
+/// Ceteris feature settings from the in-memory snapshot (no disk I/O).
+/// `None` only before the shell registered [`Settings`].
+pub(crate) fn ceteris(cx: &App) -> Option<&pebrel_settings::ceteris::CeterisSettings> {
+    cx.try_global::<Settings>().map(|settings| &settings.ceteris)
 }
 
 #[cfg(test)]

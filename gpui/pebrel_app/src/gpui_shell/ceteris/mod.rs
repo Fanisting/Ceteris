@@ -10,14 +10,38 @@
 //!
 //! Put each feature's view code in its own submodule here, declared below.
 
-pub(crate) mod about;
 mod archive;
-pub(crate) mod behavior;
 mod data_bundle;
 mod electron_import;
+pub(crate) mod about;
+pub(crate) mod agent_notices_settings;
+pub(crate) mod agent_reload;
+pub(crate) mod agent_titles;
+pub(crate) mod agent_updates;
+pub(crate) mod agent_wave;
+pub(crate) mod behavior;
+pub(crate) mod celebration;
+pub(crate) mod choice_notice;
+pub(crate) mod cost_chart;
+pub(crate) mod folder_sidebar;
+pub(crate) mod folder_store;
+pub(crate) mod large_text;
+pub(crate) mod model_effort;
+pub(crate) mod name_commands;
+pub(crate) mod new_tab_page;
+pub(crate) mod next_prompt;
+pub(crate) mod openrouter;
 pub(crate) mod panels;
+pub(crate) mod pdf;
+pub(crate) mod profile;
+pub(crate) mod prompts;
 pub(crate) mod quit;
 pub(crate) mod settings;
+pub(crate) mod sidebar_bottom;
+pub(crate) mod skills;
+pub(crate) mod status_filter;
+pub(crate) mod update_notice;
+pub(crate) mod viewer;
 
 /// Hooks Ceteris features into the running app. Called once from
 /// `gpui_shell::init` after the settings global exists.

@@ -26,8 +26,19 @@ pub(crate) type RowsFn =
     fn(&mut SettingsPane, &mut Window, &mut Context<SettingsPane>) -> Vec<AnyElement>;
 
 /// Registered features, in page order. Append one entry per feature.
-static ROWS: &[RowsFn] =
-    &[behavior_rows, super::electron_import::rows, super::archive::rows, super::data_bundle::rows];
+static ROWS: &[RowsFn] = &[
+    super::next_prompt::rows,
+    super::agent_titles::rows,
+    super::name_commands::rows,
+    super::update_notice::rows,
+    super::agent_updates::rows,
+    super::profile::rows,
+    super::agent_notices_settings::rows,
+    behavior_rows,
+    super::electron_import::rows,
+    super::archive::rows,
+    super::data_bundle::rows,
+];
 
 /// The page is only listed when at least one feature has rows.
 pub(crate) fn has_rows() -> bool {
@@ -111,23 +122,41 @@ pub(crate) fn setting_override(
     current: &RuntimeSettings,
     defaults: &RuntimeSettings,
 ) -> Option<(bool, String)> {
-    let (cur, def) = (&current.ceteris, &defaults.ceteris);
-    let flag = |cur: bool, def: bool| Some((cur != def, String::from(if def { "1" } else { "0" })));
+    use pebrel_settings::ceteris::agent_titles::AgentTitleSettings;
+    use pebrel_settings::ceteris::name_commands::NameCommandSettings;
+    use pebrel_settings::ceteris::next_prompt::NextPromptSettings;
+    use pebrel_settings::ceteris::updates::UpdateSettings;
+    let (now, base) = (&current.ceteris, &defaults.ceteris);
+    let flag = |a: bool, b: bool| Some((a != b, (b as u8).to_string()));
     match key {
+        NextPromptSettings::NATIVE_KEY => flag(now.next_prompt.native, base.next_prompt.native),
+        AgentTitleSettings::AI_KEY => flag(now.agent_titles.ai, base.agent_titles.ai),
+        NameCommandSettings::ENABLED_KEY => {
+            flag(now.name_commands.enabled, base.name_commands.enabled)
+        },
+        UpdateSettings::CHECK_CETERIS_KEY => {
+            flag(now.updates.check_ceteris, base.updates.check_ceteris)
+        },
+        UpdateSettings::CHECK_AGENTS_KEY => {
+            flag(now.updates.check_agents, base.updates.check_agents)
+        },
+        UpdateSettings::AUTO_UPDATE_AGENTS_KEY => {
+            flag(now.updates.auto_update_agents, base.updates.auto_update_agents)
+        },
         RIGHT_CLICK_KEY => Some((
-            cur.behavior.right_click != def.behavior.right_click,
-            def.behavior.right_click.settings_value().to_owned(),
+            now.behavior.right_click != base.behavior.right_click,
+            base.behavior.right_click.settings_value().to_owned(),
         )),
-        BRACKETED_PASTE_KEY => flag(cur.behavior.bracketed_paste, def.behavior.bracketed_paste),
-        CONFIRM_ON_QUIT_KEY => flag(cur.behavior.confirm_on_quit, def.behavior.confirm_on_quit),
+        BRACKETED_PASTE_KEY => flag(now.behavior.bracketed_paste, base.behavior.bracketed_paste),
+        CONFIRM_ON_QUIT_KEY => flag(now.behavior.confirm_on_quit, base.behavior.confirm_on_quit),
         NEW_TERMINAL_SHELL_KEY => Some((
-            cur.behavior.new_terminal_shell != def.behavior.new_terminal_shell,
-            def.behavior.new_terminal_shell.settings_value().to_owned(),
+            now.behavior.new_terminal_shell != base.behavior.new_terminal_shell,
+            base.behavior.new_terminal_shell.settings_value().to_owned(),
         )),
         LOG_LEVEL_KEY => {
-            Some((cur.log_level != def.log_level, def.log_level.settings_value().to_owned()))
+            Some((now.log_level != base.log_level, base.log_level.settings_value().to_owned()))
         },
-        _ => None,
+        _ => super::agent_notices_settings::setting_override(key, current, defaults),
     }
 }
 
@@ -136,12 +165,20 @@ mod tests {
     use pebrel_settings::{RawSettings, RuntimeSettings};
 
     #[test]
-    fn reset_markers_follow_changed_ceteris_keys() {
+    fn page_is_listed_once_a_feature_registers_rows() {
+        assert!(super::has_rows());
+        let defaults = pebrel_settings::RuntimeSettings::from_raw(&Default::default());
+        assert_eq!(super::setting_override("theme", &defaults, &defaults), None);
+    }
+
+    #[test]
+    fn reset_markers_follow_changed_behavior_keys() {
         let defaults = RuntimeSettings::from_raw(&RawSettings::default());
         let changed = RuntimeSettings::from_raw(&RawSettings::from_text(
-            "ceteris_terminal_right_click=paste\nceteris_confirm_on_quit=0\n",
+            "ceteris_terminal_right_click=paste
+ceteris_confirm_on_quit=0
+",
         ));
-        assert!(super::has_rows());
         assert_eq!(super::setting_override("theme", &defaults, &defaults), None);
         assert_eq!(
             super::setting_override("ceteris_terminal_right_click", &changed, &defaults),

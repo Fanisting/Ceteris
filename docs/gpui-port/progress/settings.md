@@ -6,7 +6,7 @@ section H plus release-channels and i18n.
 | Feature | State |
 |---|---|
 | settings-model | Ceteris rows done (right click, bracketed paste, new terminal shell, ask before quitting, log level); mapping below |
-| electron-import | done: Ceteris page row, folder picker, summary dialog, writes `<data>/ceteris/` stores and maps settings |
+| electron-import | done: Ceteris page row, folder picker, summary dialog, writes the stores at the top of the data dir and maps settings |
 | settings-archive | done: export and import rows, Electron `ceteris-archive` v1 both ways |
 | data-bundle | done: export (archive, open tabs, chosen agent chats) and import (archive + chats); reopening bundled tabs left to the sessions package |
 | secrets | done: Pebrel credential store holds secrets; Electron OpenRouter key imported (DPAPI + AES-GCM) |
@@ -70,7 +70,7 @@ folder; nothing is read before that and the source is never written.
 - Reads `settings.json`, `bookmarks.json`, `templates.json`, `shelf.json`, `restore.json`,
   `template-usage.json` with Electron JsonStore rules: a broken file falls back to its `.bak`;
   only `version: 1` is accepted. A folder without settings, bookmarks or templates is refused.
-- Writes the stores into `<data>/ceteris/` (`crate::ceteris::stores`) in the Electron v1
+- Writes the stores at the top of the data dir, where the folder, template and prompt modules read them (`crate::ceteris::stores` points at their names), in the Electron v1
   schemas: bookmarks (SSH folders without a server dropped, like the Electron loader),
   templates, prompts (`{version, items}` from `settings.prompts.items`), shelf, restore,
   template usage, and the whole Electron settings as `electron-settings.json` for packages
@@ -155,7 +155,7 @@ Electron app typed `claude --continue` / `codex resume --last` into new tabs).
 ## Open items
 
 - Reopen bundled tabs and the imported `restore.json` / `shelf.json`: sessions package.
-- Read the imported stores (`<data>/ceteris/*.json`): sidebar (folders, tags), templates,
+- Read the imported stores (`<data>/*.json`): sidebar (folders, tags), templates,
   prompts, agents (OpenRouter key target), remote (SSH, Link).
 - `appearance.terminalLineHeight` and `uiZoom` have no mapping.
 - Two channels installed at once both own `ceteris-hook` entries in agent configs.

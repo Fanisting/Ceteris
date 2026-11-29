@@ -30,6 +30,7 @@ impl NebulaWorkspace {
                 Some(WorkspaceTab::Document { view, .. }) => view.read(cx).focus_handle(cx),
                 Some(WorkspaceTab::Code { view, .. }) => view.read(cx).focus_handle(cx),
                 Some(WorkspaceTab::Image { view }) => view.read(cx).focus_handle(cx),
+                Some(WorkspaceTab::Pdf { view }) => view.read(cx).focus_handle(cx),
                 None => return,
             }
         };
@@ -57,6 +58,7 @@ impl NebulaWorkspace {
             self.reveal_active_tab();
             self.focus_active(window, cx);
             self.sync_side_panel_to_active(true, cx);
+            self.ceteris_mark_active_seen(cx);
             cx.notify();
         }
     }

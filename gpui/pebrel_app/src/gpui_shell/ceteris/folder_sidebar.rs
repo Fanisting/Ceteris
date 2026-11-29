@@ -13,8 +13,9 @@
 //!   folders to tabs the sidebar did not open (first reported cwd), adds those
 //!   folders to the list (ADR-015), remembers the back chip history and
 //!   closes the new tab page when another tab becomes active.
-//! - Pebrel's TABS list below stays the window's tab strip; this section never
-//!   reorders or filters it.
+//! - Pebrel's TABS list below shows the selected folder's tabs, like the
+//!   Electron tab strip ([`tab_shown`]); with no folder selected it shows
+//!   them all. This section never reorders it.
 //!
 //! Do not add keyboard shortcuts here (red line: mouse first). Do not put file
 //! writes here; go through `folder_store::mutate`.
@@ -233,6 +234,29 @@ pub(crate) fn selected_folder(workspace: &NebulaWorkspace) -> Option<FolderId> {
         return Some(page.folder.clone());
     }
     workspace.ceteris_active_key().and_then(crate::ceteris::tab_folders::folder)
+}
+
+/// Which tab indexes the TABS list shows: those of the selected folder, plus
+/// tabs without a folder (documents, settings, tabs whose shell has not
+/// reported a folder yet) and the active tab. `None` shows every tab.
+pub(crate) fn shown_tabs(workspace: &NebulaWorkspace) -> Option<HashSet<usize>> {
+    let selected = selected_folder(workspace)?;
+    let keys = workspace.ceteris_terminal_keys();
+    let active = workspace.ceteris_active_key();
+    Some(
+        (0..workspace.ceteris_tab_count())
+            .filter(|ix| {
+                let Some((_, key)) = keys.iter().find(|(tab, _)| tab == ix) else { return true };
+                Some(*key) == active
+                    || crate::ceteris::tab_folders::folder(*key).is_none_or(|folder| folder == selected)
+            })
+            .collect(),
+    )
+}
+
+/// Whether the TABS list shows tab `ix` (see [`shown_tabs`]).
+pub(crate) fn tab_shown(shown: Option<&HashSet<usize>>, ix: usize) -> bool {
+    shown.is_none_or(|shown| shown.contains(&ix))
 }
 
 /// Tab facts for the filters, from the workspace's tab snapshots.

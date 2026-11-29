@@ -89,6 +89,7 @@ mod shell_picker;
 mod sidebar_resize;
 mod terminal_activity;
 use shell_picker::shell_palette_rows;
+mod extension_setup;
 mod settings_navigation;
 mod sidebar;
 mod ssh_dialog;

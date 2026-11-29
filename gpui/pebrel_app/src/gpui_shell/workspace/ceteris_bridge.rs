@@ -157,7 +157,7 @@ impl NebulaWorkspace {
         cx.notify();
     }
 
-    pub(crate) fn ceteris_tab_menu(
+    pub(crate) fn ceteris_open_tab_menu(
         &mut self,
         ix: usize,
         position: gpui::Point<Pixels>,

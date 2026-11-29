@@ -23,6 +23,7 @@ pub(crate) mod behavior;
 pub(crate) mod celebration;
 pub(crate) mod choice_notice;
 pub(crate) mod cost_chart;
+pub(crate) mod extensions;
 pub(crate) mod folder_sidebar;
 pub(crate) mod folder_store;
 pub(crate) mod large_text;

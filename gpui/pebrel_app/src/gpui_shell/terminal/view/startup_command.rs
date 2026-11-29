@@ -69,6 +69,9 @@ impl SessionRecovery {
 
 pub(super) struct PendingShellCommand {
     text: String,
+    /// False for text Ceteris only types for the user to read and run (extension setup):
+    /// no Enter, no agent bookkeeping.
+    submit: bool,
 }
 
 fn resolved_resume_command(
@@ -172,7 +175,17 @@ impl TerminalView {
         if text.is_empty() || self.exited.is_some() {
             return;
         }
-        self.pending_shell_command = Some(PendingShellCommand { text });
+        self.pending_shell_command = Some(PendingShellCommand { text, submit: true });
+        self.flush_pending_shell_command(cx);
+    }
+
+    /// Types `text` at the shell prompt once the shell is ready, without pressing Enter:
+    /// the user reads the line and runs it (Ceteris never presses Enter for the user).
+    pub fn type_command(&mut self, text: String, cx: &mut Context<Self>) {
+        if text.is_empty() || self.exited.is_some() {
+            return;
+        }
+        self.pending_shell_command = Some(PendingShellCommand { text, submit: false });
         self.flush_pending_shell_command(cx);
     }
 
@@ -372,6 +385,14 @@ impl TerminalView {
             return;
         }
         let pending = self.pending_shell_command.take().expect("checked above");
+        if !pending.submit {
+            if let Err(error) = self.runtime_prompt(pending.text.clone(), false, cx) {
+                log::warn!("Could not type the startup line: {error:?}");
+                self.pending_shell_command = Some(pending);
+            }
+            cx.notify();
+            return;
+        }
         let kind = crate::ai_agents::AgentKind::parse_command(&pending.text);
         // Retain the native command for session/recovery identity. Only its
         // submission gets the local launcher; installation runs in that process.

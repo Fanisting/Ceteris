@@ -27,6 +27,9 @@ use crate::i18n::Message;
 
 struct Marker;
 
+/// Wait after start before the first card, so the window it lands in exists.
+const CARD_DELAY: std::time::Duration = std::time::Duration::from_millis(1500);
+
 /// Agents offered as the main agent, in the order of the new tab page.
 const MAIN_AGENT_ORDER: &[&str] =
     &["claude-code", "codex", "gemini-cli", "opencode", "github-copilot"];
@@ -84,9 +87,13 @@ pub(crate) fn start(cx: &mut App) {
         return;
     }
     let scan = cx.background_executor().spawn(async { agent_versions::System::installed() });
+    let executor = cx.background_executor().clone();
     cx.spawn(async move |cx| {
         let installed: Vec<&'static str> =
             scan.await.into_iter().filter(|(_, on)| *on).map(|(id, _)| id).collect();
+        // Start runs while the first window is being built; show the card
+        // once that window is registered and drawn.
+        executor.timer(CARD_DELAY).await;
         cx.update(|cx| {
             if !profile.main_agent_asked && !installed.is_empty() {
                 main_agent_card(installed, !profile.user_name_asked, cx);
@@ -98,8 +105,10 @@ pub(crate) fn start(cx: &mut App) {
     .detach();
 }
 
+/// A workspace window: `cx.windows()` also lists hidden helper windows
+/// (residency, quick terminal) where a card would never be seen.
 fn first_window(cx: &mut App) -> Option<gpui::AnyWindowHandle> {
-    cx.active_window().or_else(|| cx.windows().first().copied())
+    super::agent_updates::active_workspace(cx).map(|(handle, _)| handle)
 }
 
 fn main_agent_card(installed: Vec<&'static str>, then_name: bool, cx: &mut App) {

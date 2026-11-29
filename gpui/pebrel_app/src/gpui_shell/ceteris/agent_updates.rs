@@ -268,7 +268,7 @@ fn schedule_auto_update(version: AgentVersion, cx: &mut App) {
                     || state(cx).cancelled.get(version.id) == Some(&latest);
                 let busy = agent_versions::find_spec(version.id)
                     .is_some_and(|spec| !agent_panes(spec, cx).is_empty());
-                let windowless = cx.windows().is_empty();
+                let windowless = NebulaWorkspace::ceteris_all(cx).is_empty();
                 (auto && !skipped && !busy && !windowless, !auto || skipped)
             });
             if give_up {

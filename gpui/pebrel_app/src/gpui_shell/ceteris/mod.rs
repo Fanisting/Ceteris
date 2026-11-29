@@ -19,6 +19,7 @@ pub(crate) mod folder_store;
 pub(crate) mod extensions;
 pub(crate) mod large_text;
 pub(crate) mod new_tab_page;
+pub(crate) mod onepage;
 pub(crate) mod panels;
 pub(crate) mod pdf;
 pub(crate) mod settings;

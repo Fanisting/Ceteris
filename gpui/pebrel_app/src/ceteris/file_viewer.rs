@@ -344,6 +344,12 @@ impl RefreshWatch {
         self.pending = None;
     }
 
+    /// Whether `stamp` differs from what the shown content was read from: the
+    /// file changed on disk (used while the user has unsaved edits).
+    pub fn changed_since_load(&self, stamp: Option<FileStamp>) -> bool {
+        stamp.is_some() && stamp != self.baseline
+    }
+
     /// Feed one poll. Returns true when the file should be reloaded now; the
     /// caller then calls [`Self::loaded`] with the stamp it read.
     pub fn poll(&mut self, stamp: Option<FileStamp>) -> bool {

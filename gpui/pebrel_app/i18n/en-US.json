@@ -2116,7 +2116,9 @@
       "lint_hide": "Hide",
       "lint_show": "Show",
       "rename": "Rename",
-      "rename_entry": "Rename {name}"
+      "rename_entry": "Rename {name}",
+      "draft_restored": "Unsaved edits from last time are back. Save to keep them, or undo to return to the file.",
+      "changed_on_disk": "This file changed on disk while you were editing. Saving will not overwrite it; copy your edits, then reopen the file."
     },
     "prompts": {
       "title": "Prompts",

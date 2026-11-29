@@ -60,6 +60,13 @@ pub(crate) fn masks(defaults: &[KeyBinding], app_shortcuts: bool) -> Vec<KeyBind
         .collect()
 }
 
+/// Test helper: set the switch in the loaded settings snapshot. Pebrel's own
+/// shortcut tests describe Pebrel's defaults, so they turn the switch on.
+#[cfg(test)]
+pub(crate) fn set_for_test(enabled: bool, cx: &mut App) {
+    cx.global_mut::<crate::gpui_shell::config::Settings>().ceteris.sessions.app_shortcuts = enabled;
+}
+
 /// Keys the terminal view lets bubble to workspace actions (Ctrl+Shift+T,
 /// Ctrl+Tab, Ctrl+Alt+arrows, ...). With the switch off they are encoded for
 /// the PTY like any other key.

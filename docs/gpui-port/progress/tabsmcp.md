@@ -35,3 +35,14 @@ Branch `gpui/tabsmcp`, worktree `D:/cgpui/tabsmcp`, cargo target `D:/ceteris-gpu
 - `cargo test --workspace` (sandboxed, through cargo-slot): fixed `settings_nav_*` (Ceteris page now listed) and the i18n payload budget (384 KiB).
 - Sidebar: TABS list shows the selected folder's tabs (all with none selected); other windows redraw when this window's tab rows change.
 - Remaining failures are not from merges: git based completion tests and one antigravity subagent test vary between runs (load and timing); `pebrel_terminal` ref tests miss the ignored `*.recording` fixtures and the ConPTY tests miss the ignored `assets/windows/conhost/` binaries (neither is in the base import); `bash_input` and `event_loop` hook frame tests failed once under load.
+
+## Handoff: sidebar leftovers (not started, 2026-11-29)
+
+The coordinator gave this agent six sidebar leftovers (spec: Electron dev-build, `D:/ceteris-wt-preview`). This agent's context is nearly full, so none is started. Branch `gpui/tabsmcp` at the 948589f merge (7129587) is clean. Pointers for whoever takes them:
+
+1. Template editor in Settings, Admin Shell, env per template. Electron: `src/renderer/components/SettingsView.tsx` (template editor), `src/main/templates-manager.ts`, `templates.json` shape in ceteris-features.md (launch-templates). GPUI data side: `pebrel_app/src/ceteris/templates.rs` (overrides and custom templates). Settings rows go through `gpui_shell/ceteris/settings.rs` `ROWS`; env values blurred until hover.
+2. Shelf grey box in the sidebar. Needs the sessions branch: `shelf_len` and the shelf `PANEL_ID` are not on rewrite/gpui 948589f yet (only `ceteris/tab_state.rs` mentions the shelf). Electron: ADR-036, sidebar grey box restores a shelved tab.
+3. Drag resize of the sidebar bottom card, saved per window: `gpui_shell/ceteris/sidebar_bottom.rs` has `CARD_HEIGHT = 280.0` fixed; per window state lives in `folder_sidebar::SidebarState`. Electron key `ceteris.sidebar.fileTreeHeight`.
+4. Main agent Change button and update dots on the new tab page: `gpui_shell/ceteris/new_tab_page.rs`; main agent from `gpui_shell/ceteris/profile.rs` (`ProfileSettings::MAIN_AGENT_KEY`, `persist`); versions from `ceteris/agent_versions.rs` (`status`, `System::installed`, the check in `gpui_shell/ceteris/agent_updates.rs`).
+5. Ghost quick launch row in top tabs mode: the sidebar version is `folder_sidebar/rows.rs::ghost_row`; top strip items per pebrel-map 3.5 (`workspace/top_tabs.rs`, `top_tab_action_slot`).
+6. Folder dropped onto the terminal area opens a tab there: Pebrel's drop handling is `gpui_shell/file_drop.rs`; opening a tab in a folder is `folder_sidebar::launch_default` / `open_new_tab_page`.

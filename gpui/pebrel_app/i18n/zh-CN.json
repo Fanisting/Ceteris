@@ -2089,6 +2089,19 @@
     "handover_unconfirmed": "运行中的 Ceteris 未确认打开请求，标签页或窗口可能已经创建。请先检查已有窗口，再决定是否重试；本次启动不会重复发送请求。"
   },
   "ceteris": {
+    "look": {
+      "opening": "正在打开…",
+      "starting": "正在启动…",
+      "rows_title": "外观",
+      "line_height_label": "终端行高",
+      "line_height_description": "终端行与行之间的距离,以字体高度的倍数表示。立即作用于已打开的终端;恢复后使用主题自己的行高。",
+      "line_height_natural": "默认",
+      "egg_found": "你发现我啦!",
+      "egg_got_me": "嘿嘿,被你点到了",
+      "egg_peekaboo": "躲猫猫失败 (つ﹏⊂)",
+      "egg_all_else_equal": "其他条件不变,见到你很开心",
+      "egg_poke_again": "再戳一下试试?"
+    },
     "files": {
       "copy_name": "复制文件名",
       "copy_contents": "复制内容",

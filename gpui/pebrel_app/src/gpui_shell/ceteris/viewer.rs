@@ -473,8 +473,32 @@ impl Render for FileViewer {
             // covering card.
             .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
             .child(header)
-            .child(div().flex_1().min_h_0().min_w_0().child(self.body.element()))
+            .child(
+                div()
+                    .relative()
+                    .flex_1()
+                    .min_h_0()
+                    .min_w_0()
+                    .child(self.body.element())
+                    .children(self.opening_loader(cx)),
+            )
             .children(self.render_lint(cx))
+    }
+}
+
+impl FileViewer {
+    /// Shape loader while a text file is still loading (ADR-054); it shows
+    /// nothing for the first 300 ms, so fast local files never flash it.
+    fn opening_loader(&self, cx: &App) -> Option<gpui::AnyElement> {
+        let loading = self.body.file_editor(cx).is_some_and(|editor| editor.read(cx).is_loading());
+        loading.then(|| {
+            use crate::gpui_shell::ceteris::shape_loader::{ShapeLoader, centered_overlay};
+            centered_overlay(
+                ShapeLoader::new(("ceteris-viewer-opening", self.pane_id), 48.0)
+                    .contained()
+                    .label(message(Message::CeterisLookOpening, cx)),
+            )
+        })
     }
 }
 

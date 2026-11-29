@@ -44,6 +44,8 @@ pub(crate) struct State {
     pub(super) title_task: Option<Task<()>>,
     /// Model and effort of the pane (`ceteris_model.rs`).
     pub(super) model: super::ceteris_model::PaneModel,
+    /// The pane printed something (`ceteris_first_output.rs`); sticky.
+    pub(super) first_output: std::cell::Cell<bool>,
 }
 
 impl TerminalView {
@@ -179,6 +181,7 @@ impl TerminalView {
     pub(super) fn ceteris_overlay(&self, cx: &mut Context<Self>) -> Vec<AnyElement> {
         // The model veil goes last so it covers the chip during a switch.
         let mut out: Vec<AnyElement> = self.next_prompt_chip(cx).into_iter().collect();
+        out.extend(self.ceteris_first_output_loader(cx));
         out.extend(self.ceteris_model_overlay(cx));
         out
     }

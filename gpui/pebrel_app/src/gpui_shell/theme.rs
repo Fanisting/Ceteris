@@ -937,6 +937,7 @@ fn apply_skin_tokens(chrome: &ResolvedTheme, cx: &mut App) {
     theme.font_family = ui_font_family.unwrap_or_else(|| default_ui_font.to_owned()).into();
     theme.radius = px(6.0);
     theme.radius_lg = px(12.0);
+    super::ceteris::look::apply_shape(theme);
 
     // 1.16 的 Button、Slider、Switch 等背景统一读取 ThemeTokens。Nebula 的
     // Skin 是纯色权威来源，因此在所有 ThemeColor 覆写完成后一次性解析，避免

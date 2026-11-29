@@ -154,7 +154,7 @@ pub(crate) fn render(
             .gap_1()
             .px_1()
             .py(px(2.0))
-            .rounded(px(6.0))
+            .rounded(crate::gpui_shell::ceteris::look::block_radius())
             .cursor_pointer()
             .hover(move |style| style.bg(hover))
             .text_xs()
@@ -187,7 +187,7 @@ pub(crate) fn render(
                     .pl(px(18.0))
                     .pr_1()
                     .py(px(2.0))
-                    .rounded(px(6.0))
+                    .rounded(crate::gpui_shell::ceteris::look::block_radius())
                     .cursor_pointer()
                     .hover(move |style| style.bg(hover))
                     .when(!tip.is_empty(), |row| {

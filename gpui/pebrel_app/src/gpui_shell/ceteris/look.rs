@@ -1,0 +1,155 @@
+//! Ceteris shape language on Pebrel's widgets (md3-look): one radius for every
+//! filled or outlined block, the Material 3 menu and dialog corners, and the
+//! label size of block titles.
+//!
+//! Hook: `theme.rs` calls [`apply_shape`] once after it sets Pebrel's own
+//! radii, so gpui-component buttons, inputs, selects and switches take the
+//! Ceteris block radius without any Pebrel widget being rewritten. Ceteris
+//! widgets read [`BLOCK_RADIUS`] instead of writing their own numbers.
+//!
+//! Pebrel's terminal card radius (`pane_card_radius`) and its title bar are not
+//! touched: they are layout geometry Pebrel already tunes per theme.
+//!
+//! Do not set colours here; the themes port owns colour tables.
+
+use gpui::{Pixels, px};
+
+/// `--block-radius` in the Electron build: every filled or outlined block
+/// (buttons, chips, rows, cards, fields, the split view button).
+pub(crate) const BLOCK_RADIUS: f32 = 8.0;
+/// `--md-shape-md`: menus, popovers and dropdowns (Pebrel's `radius_lg`).
+pub(crate) const MENU_RADIUS: f32 = 12.0;
+/// Text size of block labels and titles (13 px in the Electron build).
+pub(crate) const BLOCK_TEXT: f32 = 13.0;
+
+/// The block radius as GPUI pixels, for `.rounded(...)`.
+pub(crate) fn block_radius() -> Pixels {
+    px(BLOCK_RADIUS)
+}
+
+/// Ceteris notice card shape on Pebrel's toast layer (`toasts`): the block
+/// radius instead of the menu radius, and 13 px text. Called by
+/// `toast.rs::push_with_duration`, the single path every notice takes, so
+/// update, decision and agent notices all match. Colours, placement, the
+/// three card stack and Pebrel's slide motion stay Pebrel's.
+pub(crate) fn notice_shape(
+    note: gpui_component::notification::Notification,
+) -> gpui_component::notification::Notification {
+    use gpui::Styled as _;
+    note.rounded(px(BLOCK_RADIUS)).text_size(px(BLOCK_TEXT))
+}
+
+/// Puts the Ceteris radii on the component theme. Called from `theme.rs` after
+/// Pebrel's defaults so it wins; the same values on every theme.
+pub(crate) fn apply_shape(theme: &mut gpui_component::Theme) {
+    theme.radius = px(BLOCK_RADIUS);
+    theme.radius_lg = px(MENU_RADIUS);
+}
+
+/// The line height open terminals use now (setting, else theme), from the
+/// in-memory settings: render must not read the disk.
+fn shown_line_height(cx: &gpui::App) -> Option<f32> {
+    cx.try_global::<crate::gpui_shell::config::Settings>()
+        .and_then(|settings| settings.theme_line_height)
+}
+
+/// Line height chosen in one step of the stepper.
+const LINE_HEIGHT_STEP: f32 = 0.1;
+
+/// Next line height from the stepper: `current` (the theme's own when unset,
+/// 1.0 for the font's natural height) moved one step, rounded to a tenth and
+/// kept in range.
+fn stepped_line_height(current: Option<f32>, up: bool) -> f32 {
+    use pebrel_settings::ceteris::look::LINE_HEIGHT_RANGE;
+    let (low, high) = LINE_HEIGHT_RANGE;
+    let base = current.unwrap_or(1.0);
+    let next = if up { base + LINE_HEIGHT_STEP } else { base - LINE_HEIGHT_STEP };
+    ((next * 10.0).round() / 10.0).clamp(low, high)
+}
+
+/// Settings rows on the Ceteris page: the terminal line height stepper.
+/// Font family and sizes stay on Pebrel's Appearance page.
+pub(crate) fn rows(
+    pane: &mut crate::gpui_shell::settings_pane::SettingsPane,
+    _window: &mut gpui::Window,
+    cx: &mut gpui::Context<crate::gpui_shell::settings_pane::SettingsPane>,
+) -> Vec<gpui::AnyElement> {
+    use gpui::{IntoElement as _, ParentElement as _, Styled as _};
+    use gpui_component::button::{Button, ButtonVariants as _};
+    use gpui_component::{IconName, h_flex};
+    use pebrel_settings::ceteris::look::{LINE_HEIGHT_RANGE, LookSettings};
+
+    use crate::i18n::Message;
+
+    let language = crate::gpui_shell::config::ui_language(cx);
+    let chosen = pane.runtime.ceteris.look.terminal_line_height;
+    let shown = shown_line_height(cx);
+    let value = match shown {
+        Some(height) => format!("{height:.1}"),
+        None => language.text(Message::CeterisLookLineHeightNatural).to_owned(),
+    };
+    let step = |up: bool| {
+        move |pane: &mut crate::gpui_shell::settings_pane::SettingsPane,
+              _: &gpui::ClickEvent,
+              _: &mut gpui::Window,
+              cx: &mut gpui::Context<crate::gpui_shell::settings_pane::SettingsPane>| {
+            let shown = shown_line_height(cx);
+            let next = stepped_line_height(shown, up);
+            pane.persist(&[(LookSettings::LINE_HEIGHT_KEY, format!("{next:.1}"))], cx);
+        }
+    };
+    let (low, high) = LINE_HEIGHT_RANGE;
+    let current = shown.unwrap_or(1.0);
+    let stepper = h_flex()
+        .items_center()
+        .gap(px(4.0))
+        .child(
+            Button::new("ceteris-line-height-smaller")
+                .icon(IconName::Minus)
+                .ghost()
+                .disabled(current <= low)
+                .on_click(cx.listener(step(false))),
+        )
+        .child(gpui::div().w(px(64.0)).text_center().child(value))
+        .child(
+            Button::new("ceteris-line-height-larger")
+                .icon(IconName::Plus)
+                .ghost()
+                .disabled(current >= high)
+                .on_click(cx.listener(step(true))),
+        );
+    let row = pane.row_with_reset(
+        language.text(Message::CeterisLookLineHeightLabel),
+        language.text(Message::CeterisLookLineHeightDescription),
+        chosen.is_some(),
+        |pane, _, cx| pane.persist(&[(LookSettings::LINE_HEIGHT_KEY, String::new())], cx),
+        stepper,
+        cx,
+    );
+    vec![
+        pane.group(language.text(Message::CeterisLookRowsTitle), cx)
+            .child(row)
+            .into_any_element(),
+    ]
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn line_height_steps_by_a_tenth_from_the_shown_value_and_stays_in_range() {
+        use super::stepped_line_height;
+        assert_eq!(stepped_line_height(None, true), 1.1);
+        assert_eq!(stepped_line_height(Some(1.25), true), 1.4);
+        assert_eq!(stepped_line_height(Some(1.2), false), 1.1);
+        assert_eq!(stepped_line_height(Some(1.0), false), 1.0);
+        assert_eq!(stepped_line_height(Some(2.0), true), 2.0);
+    }
+
+    #[test]
+    fn component_theme_takes_the_block_and_menu_radius() {
+        let mut theme = gpui_component::Theme::default();
+        super::apply_shape(&mut theme);
+        assert_eq!(theme.radius, gpui::px(8.0));
+        assert_eq!(theme.radius_lg, gpui::px(12.0));
+    }
+}

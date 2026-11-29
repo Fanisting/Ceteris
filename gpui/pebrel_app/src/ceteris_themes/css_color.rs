@@ -37,8 +37,9 @@ impl Color {
         let a = self.alpha.clamp(0.0, 1.0);
         let mut out = [0u8; 3];
         for i in 0..3 {
-            out[i] = (self.rgb[i] * a + f64::from(backdrop[i]) * (1.0 - a)).round().clamp(0.0, 255.0)
-                as u8;
+            out[i] = (self.rgb[i] * a + f64::from(backdrop[i]) * (1.0 - a))
+                .round()
+                .clamp(0.0, 255.0) as u8;
         }
         out
     }

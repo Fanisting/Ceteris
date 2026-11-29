@@ -25,7 +25,8 @@ mod terminal_effect_tests;
 
 // The empty custom_theme keeps these Pebrel picker tests on the built-in Nord theme; an
 // absent key now means the Ceteris default theme.
-const TEST_SETTINGS: &str = "theme=Nord\ncustom_theme=\nfollow_system_theme=0\napp_icon=graphite-violet\nfont_size=15\n";
+const TEST_SETTINGS: &str =
+    "theme=Nord\ncustom_theme=\nfollow_system_theme=0\napp_icon=graphite-violet\nfont_size=15\n";
 
 #[derive(Clone, Debug, PartialEq)]
 struct RuntimeSnapshot {

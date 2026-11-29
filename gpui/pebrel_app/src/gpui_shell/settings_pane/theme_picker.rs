@@ -335,78 +335,76 @@ impl SettingsPane {
         let gap = if compact { 6.0 } else { 9.0 };
         let option_width = (grid_width - (columns - 1) as f32 * gap) / columns as f32;
         let mut card = |choice: AppearanceSelection, cx: &mut Context<Self>| {
-                let selected = draft == choice;
-                let sample = match choice {
-                    AppearanceSelection::Theme(name) => theme_sample_with_foreground(
-                        name,
-                        if selected { picker.foreground_override } else { None },
-                        false,
-                        compact,
-                    ),
-                    AppearanceSelection::Custom(index) => picker
-                        .custom_definitions
-                        .get(index)
-                        .map(|definition| {
-                            theme_definition_sample(
-                                definition,
-                                if selected { picker.foreground_override } else { None },
-                                false,
-                                compact,
-                            )
-                        })
-                        .unwrap_or_else(div),
-                    AppearanceSelection::Ceteris(index) => theme_definition_sample(
-                        &picker.ceteris.entries[index].definition,
-                        if selected { picker.foreground_override } else { None },
-                        false,
-                        compact,
-                    ),
-                    AppearanceSelection::Icon(_) => div(),
-                };
-                let content =
-                    v_flex().w_full().p(px(if compact { 6.0 } else { 8.0 })).child(sample).child(
-                        h_flex()
-                            .mt(px(8.0))
-                            .justify_between()
-                            .gap(px(3.0))
-                            .text_size(px(if compact { 10.0 } else { 11.5 }))
-                            .text_color(colors.ink)
-                            .font_medium()
-                            .when(selected, |caption| caption.font_semibold())
-                            .child(div().truncate().child(picker.choice_label(choice, language)))
-                            .child(if selected {
-                                Icon::new(IconName::Check)
-                                    .size(px(12.0))
-                                    .text_color(colors.primary)
-                                    .into_any_element()
-                            } else {
-                                let light = match choice {
-                                    AppearanceSelection::Theme(name) => name.term_theme().is_light,
-                                    AppearanceSelection::Custom(index) => picker
-                                        .custom_definitions
-                                        .get(index)
-                                        .is_some_and(|definition| definition.appearance.is_light()),
-                                    AppearanceSelection::Ceteris(index) => picker.ceteris.entries
-                                        [index]
-                                        .definition
-                                        .appearance
-                                        .is_light(),
-                                    AppearanceSelection::Icon(_) => false,
-                                };
-                                div()
-                                    .flex_shrink_0()
-                                    .text_size(px(10.0))
-                                    .text_color(colors.secondary)
-                                    .child(language.text(if light {
-                                        Message::ThemePickerLight
-                                    } else {
-                                        Message::ThemePickerDark
-                                    }))
-                                    .into_any_element()
-                            }),
-                    );
-                self.appearance_option(choice, option_width, content, window, cx)
+            let selected = draft == choice;
+            let sample = match choice {
+                AppearanceSelection::Theme(name) => theme_sample_with_foreground(
+                    name,
+                    if selected { picker.foreground_override } else { None },
+                    false,
+                    compact,
+                ),
+                AppearanceSelection::Custom(index) => picker
+                    .custom_definitions
+                    .get(index)
+                    .map(|definition| {
+                        theme_definition_sample(
+                            definition,
+                            if selected { picker.foreground_override } else { None },
+                            false,
+                            compact,
+                        )
+                    })
+                    .unwrap_or_else(div),
+                AppearanceSelection::Ceteris(index) => theme_definition_sample(
+                    &picker.ceteris.entries[index].definition,
+                    if selected { picker.foreground_override } else { None },
+                    false,
+                    compact,
+                ),
+                AppearanceSelection::Icon(_) => div(),
             };
+            let content =
+                v_flex().w_full().p(px(if compact { 6.0 } else { 8.0 })).child(sample).child(
+                    h_flex()
+                        .mt(px(8.0))
+                        .justify_between()
+                        .gap(px(3.0))
+                        .text_size(px(if compact { 10.0 } else { 11.5 }))
+                        .text_color(colors.ink)
+                        .font_medium()
+                        .when(selected, |caption| caption.font_semibold())
+                        .child(div().truncate().child(picker.choice_label(choice, language)))
+                        .child(if selected {
+                            Icon::new(IconName::Check)
+                                .size(px(12.0))
+                                .text_color(colors.primary)
+                                .into_any_element()
+                        } else {
+                            let light = match choice {
+                                AppearanceSelection::Theme(name) => name.term_theme().is_light,
+                                AppearanceSelection::Custom(index) => picker
+                                    .custom_definitions
+                                    .get(index)
+                                    .is_some_and(|definition| definition.appearance.is_light()),
+                                AppearanceSelection::Ceteris(index) => {
+                                    picker.ceteris.entries[index].definition.appearance.is_light()
+                                },
+                                AppearanceSelection::Icon(_) => false,
+                            };
+                            div()
+                                .flex_shrink_0()
+                                .text_size(px(10.0))
+                                .text_color(colors.secondary)
+                                .child(language.text(if light {
+                                    Message::ThemePickerLight
+                                } else {
+                                    Message::ThemePickerDark
+                                }))
+                                .into_any_element()
+                        }),
+                );
+            self.appearance_option(choice, option_width, content, window, cx)
+        };
         let mut grid = v_flex()
             .id("appearance-theme-grid")
             .debug_selector(|| "appearance-theme-grid".to_owned())
@@ -423,7 +421,8 @@ impl SettingsPane {
             if picker.ceteris.is_collapsed(group) {
                 continue;
             }
-            let mut row = h_flex().w_full().flex_wrap().items_start().gap_x(px(gap)).gap_y(px(12.0));
+            let mut row =
+                h_flex().w_full().flex_wrap().items_start().gap_x(px(gap)).gap_y(px(12.0));
             for choice in choices {
                 row = row.child(card(choice, cx));
             }

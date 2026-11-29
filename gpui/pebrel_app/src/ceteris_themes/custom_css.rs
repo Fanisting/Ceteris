@@ -144,7 +144,8 @@ fn find_root_block(css: &str) -> Option<&str> {
     let mut search = 0;
     let open = loop {
         let at = search + css[search..].find(":root")?;
-        let before_ok = at == 0 || matches!(bytes[at - 1], b' ' | b'\t' | b'\n' | b'\r' | b';' | b'}')
+        let before_ok = at == 0
+            || matches!(bytes[at - 1], b' ' | b'\t' | b'\n' | b'\r' | b';' | b'}')
             || bytes[at - 1].is_ascii_whitespace();
         let after = css[at + 5..].trim_start();
         if before_ok && after.starts_with('{') {
@@ -215,9 +216,7 @@ fn resolve_value(value: &str, decls: &HashMap<String, String>, depth: usize) -> 
     }
     match (decls.get(name), fallback) {
         (Some(target), _) => resolve_value(target, decls, depth + 1),
-        (None, Some(fallback)) if !fallback.is_empty() => {
-            resolve_value(fallback, decls, depth + 1)
-        },
+        (None, Some(fallback)) if !fallback.is_empty() => resolve_value(fallback, decls, depth + 1),
         _ => v.to_owned(),
     }
 }
@@ -294,7 +293,11 @@ pub(crate) fn parse(file: &str, text: &str) -> Option<CustomTheme> {
 
     let ansi = if dark { DARK_ANSI } else { LIGHT_ANSI };
     let background = get("--terminal-background").unwrap_or_else(|| {
-        if bg.is_empty() { (if dark { "#1e1e1e" } else { "#ffffff" }).to_owned() } else { bg.clone() }
+        if bg.is_empty() {
+            (if dark { "#1e1e1e" } else { "#ffffff" }).to_owned()
+        } else {
+            bg.clone()
+        }
     });
     let defaults: [String; 21] = std::array::from_fn(|slot| match slot {
         0 => background.clone(),
@@ -309,9 +312,27 @@ pub(crate) fn parse(file: &str, text: &str) -> Option<CustomTheme> {
     });
     // Last resort when even the default is not a colour (a broken --color-* value).
     let stock = |slot: usize| match slot {
-        0 | 3 => if dark { "#1e1e1e" } else { "#ffffff" },
-        1 | 2 => if dark { "#e6e6e6" } else { "#1f2328" },
-        4 => if dark { "#264f78" } else { "#add6ff" },
+        0 | 3 => {
+            if dark {
+                "#1e1e1e"
+            } else {
+                "#ffffff"
+            }
+        },
+        1 | 2 => {
+            if dark {
+                "#e6e6e6"
+            } else {
+                "#1f2328"
+            }
+        },
+        4 => {
+            if dark {
+                "#264f78"
+            } else {
+                "#add6ff"
+            }
+        },
         n => ansi[n - 5],
     };
     let terminal: [Color; 21] = std::array::from_fn(|slot| {
@@ -324,15 +345,19 @@ pub(crate) fn parse(file: &str, text: &str) -> Option<CustomTheme> {
         })
     });
 
-    let look = Look { dark, ui: interface(&decls, &mut warnings), terminal: TerminalLook {
-        background: terminal[0],
-        foreground: terminal[1],
-        cursor: terminal[2],
-        cursor_text: terminal[3],
-        selection: terminal[4],
-        ansi: std::array::from_fn(|i| terminal[5 + i]),
-        light_ramp: !dark,
-    } };
+    let look = Look {
+        dark,
+        ui: interface(&decls, &mut warnings),
+        terminal: TerminalLook {
+            background: terminal[0],
+            foreground: terminal[1],
+            cursor: terminal[2],
+            cursor_text: terminal[3],
+            selection: terminal[4],
+            ansi: std::array::from_fn(|i| terminal[5 + i]),
+            light_ramp: !dark,
+        },
+    };
     Some(CustomTheme { id, name, file: file.to_owned(), dark, look, warnings })
 }
 
@@ -388,10 +413,8 @@ pub(crate) fn list(dir: &Path) -> (Vec<CustomTheme>, Vec<String>) {
         }
         match std::fs::read_to_string(entry.path()) {
             Ok(text) => themes.extend(parse(&file, &text)),
-            Err(error) => errors.push(format!(
-                "Could not read theme file {}: {error}",
-                entry.path().display()
-            )),
+            Err(error) => errors
+                .push(format!("Could not read theme file {}: {error}", entry.path().display())),
         }
     }
     themes.sort_by(|a, b| a.name.cmp(&b.name).then_with(|| a.id.cmp(&b.id)));

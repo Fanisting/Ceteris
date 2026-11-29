@@ -138,7 +138,9 @@ impl CeterisPicker {
 
 pub(super) fn group_of(picker: &AppearancePicker, choice: AppearanceSelection) -> PickerGroup {
     match choice {
-        AppearanceSelection::Ceteris(index) => PickerGroup::Ceteris(picker.ceteris.entries[index].group),
+        AppearanceSelection::Ceteris(index) => {
+            PickerGroup::Ceteris(picker.ceteris.entries[index].group)
+        },
         _ => PickerGroup::Pebrel,
     }
 }
@@ -312,7 +314,12 @@ impl SettingsPane {
                     match accent {
                         Some(rgb) => h_flex()
                             .gap(px(6.0))
-                            .child(div().size(px(14.0)).rounded_full().bg(rgb_hsla(rgb[0], rgb[1], rgb[2])))
+                            .child(
+                                div()
+                                    .size(px(14.0))
+                                    .rounded_full()
+                                    .bg(rgb_hsla(rgb[0], rgb[1], rgb[2])),
+                            )
                             .child(div().text_size(px(10.5)).child(ceteris_themes::rgb_hex(rgb))),
                         None => h_flex().child(
                             div()
@@ -378,9 +385,13 @@ impl SettingsPane {
             _ => Vec::new(),
         };
         let language = crate::gpui_shell::config::ui_language(cx);
-        notes.extend(picker.ceteris.file_errors.iter().map(|error| {
-            language.format(Message::CeterisThemesFileError, &[("error", error)])
-        }));
+        notes.extend(
+            picker
+                .ceteris
+                .file_errors
+                .iter()
+                .map(|error| language.format(Message::CeterisThemesFileError, &[("error", error)])),
+        );
         if notes.is_empty() {
             return None;
         }
@@ -403,7 +414,8 @@ fn seed_presets() -> Vec<[u8; 3]> {
     let catalog = ceteris_themes::catalog();
     let mut seeds = vec![LiveParams::default().seed];
     for theme in &catalog.themes {
-        if let Some(seed) = theme.seed.as_deref().and_then(ceteris_themes::legado_live::parse_seed) {
+        if let Some(seed) = theme.seed.as_deref().and_then(ceteris_themes::legado_live::parse_seed)
+        {
             if !seeds.contains(&seed) {
                 seeds.push(seed);
             }

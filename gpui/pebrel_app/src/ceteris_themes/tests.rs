@@ -87,7 +87,10 @@ fn references_round_trip_and_reject_bad_values() {
         assert_eq!(Reference::parse(value).unwrap().format(), value);
     }
     let live = Reference::parse("ceteris:legado-md3-accent").unwrap();
-    assert_eq!(live.format(), "ceteris:legado-md3-accent;seed=3b608f;style=tonalSpot;contrast=standard");
+    assert_eq!(
+        live.format(),
+        "ceteris:legado-md3-accent;seed=3b608f;style=tonalSpot;contrast=standard"
+    );
     for bad in [
         "ceteris:nope",
         "ceteris:pearl-lapis;seed=ffffff",
@@ -112,7 +115,10 @@ fn electron_theme_ids_become_references() {
             .unwrap(),
         "ceteris:legado-md3-seed;seed=5cb67b;style=content;contrast=standard"
     );
-    assert_eq!(reference_for_electron_theme("custom:paper", None, None, None).unwrap(), "custom:paper");
+    assert_eq!(
+        reference_for_electron_theme("custom:paper", None, None, None).unwrap(),
+        "custom:paper"
+    );
     assert!(reference_for_electron_theme("solarized", None, None, None).is_err());
 }
 
@@ -166,7 +172,13 @@ const TERMINAL_KEYS: [&str; 21] = [
     "brightWhite",
 ];
 
-fn check_look(scheme: &legado_live::Md3, dark: bool, tokens: &BTreeMap<String, String>, terminal: &BTreeMap<String, String>, what: &str) {
+fn check_look(
+    scheme: &legado_live::Md3,
+    dark: bool,
+    tokens: &BTreeMap<String, String>,
+    terminal: &BTreeMap<String, String>,
+    what: &str,
+) {
     let ours = legado_live::tokens_for(scheme, dark);
     for (key, value) in tokens {
         match ours.colors.get(key.as_str()) {
@@ -184,7 +196,8 @@ fn check_look(scheme: &legado_live::Md3, dark: bool, tokens: &BTreeMap<String, S
 }
 
 fn md3_of(map: &BTreeMap<String, String>) -> legado_live::Md3 {
-    let reference = legado_live::md3_scheme([0x3b, 0x60, 0x8f], "tonalSpot", "standard", false).unwrap();
+    let reference =
+        legado_live::md3_scheme([0x3b, 0x60, 0x8f], "tonalSpot", "standard", false).unwrap();
     reference.keys().map(|role| (*role, hex3(&map[*role]))).collect()
 }
 
@@ -219,7 +232,12 @@ fn legado_palette_port_reproduces_the_fixed_legado_and_pili_themes() {
         assert_eq!(rgb_hex(look.terminal.background.rgb8()), terminal.background, "{}", theme.id);
         assert_eq!(rgb_hex(look.terminal.selection.rgb8()), terminal.selection, "{}", theme.id);
         for (index, ansi) in terminal.ansi.iter().enumerate() {
-            assert_eq!(rgb_hex(look.terminal.ansi[index].rgb8()), *ansi, "{} ansi {index}", theme.id);
+            assert_eq!(
+                rgb_hex(look.terminal.ansi[index].rgb8()),
+                *ansi,
+                "{} ansi {index}",
+                theme.id
+            );
         }
         checked += 1;
     }
@@ -303,7 +321,11 @@ fn custom_css_interface_falls_back_like_chromium() {
 #[test]
 fn custom_css_folder_lists_theme_files_and_reports_missing_ids() {
     let dir = tempfile::tempdir().unwrap();
-    std::fs::write(dir.path().join("b.css"), "/* @name Beta */ :root { --color-bg-primary: #111; }").unwrap();
+    std::fs::write(
+        dir.path().join("b.css"),
+        "/* @name Beta */ :root { --color-bg-primary: #111; }",
+    )
+    .unwrap();
     std::fs::write(dir.path().join("a.css"), ":root { --color-bg-primary: #eee; }").unwrap();
     std::fs::write(dir.path().join("_template.css"), ":root {}").unwrap();
     std::fs::write(dir.path().join("readme.txt"), "x").unwrap();

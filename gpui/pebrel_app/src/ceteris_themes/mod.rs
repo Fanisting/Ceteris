@@ -136,9 +136,9 @@ impl Reference {
         }
         let mut params = LiveParams::default();
         for part in parts {
-            let (key, raw) = part.split_once('=').ok_or_else(|| {
-                ReferenceError(format!("`{value}`: `{part}` is not key=value"))
-            })?;
+            let (key, raw) = part
+                .split_once('=')
+                .ok_or_else(|| ReferenceError(format!("`{value}`: `{part}` is not key=value")))?;
             match key {
                 "seed" => {
                     params.seed = legado_live::parse_seed(raw).ok_or_else(|| {
@@ -305,7 +305,11 @@ pub(crate) fn file_entries() -> (Vec<Entry>, Vec<String>) {
                 name: theme.name,
                 name_zh: None,
                 definition,
-                warnings: theme.warnings.into_iter().map(|w| format!("{}: {w}", theme.file)).collect(),
+                warnings: theme
+                    .warnings
+                    .into_iter()
+                    .map(|w| format!("{}: {w}", theme.file))
+                    .collect(),
             }),
             Err(error) => {
                 errors.push(format!("{}: {error}", theme.file));

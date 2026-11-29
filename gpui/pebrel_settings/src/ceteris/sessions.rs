@@ -50,6 +50,7 @@ impl SessionsSettings {
     }
 }
 
+#[cfg(test)]
 pub(crate) const KEYS: &[&str] = &[APP_SHORTCUTS_KEY, SHELVE_IDLE_HOURS_KEY, SSH_DROP_UPLOAD_KEY];
 
 pub(crate) fn ui_value_kind(key: &str) -> Option<UiValueKind> {

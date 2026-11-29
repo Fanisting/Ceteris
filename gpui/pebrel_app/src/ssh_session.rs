@@ -36,6 +36,8 @@ mod pane_connection;
 mod resume;
 mod route;
 mod sftp;
+mod spawn;
+pub use spawn::{SshStart, spawn_session, spawn_session_at, spawn_session_resuming};
 pub(crate) use forward::{LocalForward, open_local_forward};
 pub(crate) use integration::setup_cli as setup_ai_cli;
 pub use pane_connection::PaneConnection;
@@ -538,6 +540,8 @@ struct ClientHandler {
     host: String,
     port: u16,
     allow_prompt: bool,
+    /// russh calls the handler on its own task, so the caller's prompt origin is copied here.
+    origin: crate::ssh_prompt::PromptOrigin,
     handshake: lifecycle::Handshake,
     #[cfg(test)]
     known_hosts_path: Option<PathBuf>,
@@ -592,7 +596,10 @@ impl client::Handler for ClientHandler {
             Ok(false) => Ok(self
                 .confirm_unknown_key(
                     server_public_key,
-                    confirm_new_host(&self.host, self.port, server_public_key),
+                    crate::ssh_prompt::with_origin(
+                        self.origin,
+                        confirm_new_host(&self.host, self.port, server_public_key),
+                    ),
                 )
                 .await),
             Err(err) => {
@@ -656,57 +663,6 @@ impl PooledSession {
 fn connection_pool() -> &'static tokio::sync::Mutex<HashMap<String, PooledSession>> {
     static POOL: OnceLock<tokio::sync::Mutex<HashMap<String, PooledSession>>> = OnceLock::new();
     POOL.get_or_init(|| tokio::sync::Mutex::new(HashMap::new()))
-}
-
-/// 启动 SSH Pane。地址解析和认证在共享 Runtime 中执行，避免阻塞窗口线程。
-pub fn spawn_session<H: SshEventHost>(
-    destination: String,
-    initial_size: WindowSize,
-    terminal: Arc<FairMutex<Term<H>>>,
-    event_proxy: H,
-) -> io::Result<EventLoopSender> {
-    spawn_session_at(destination, None, initial_size, terminal, event_proxy)
-}
-
-/// Start an SSH pane and optionally move its fresh interactive shell to a
-/// known remote working directory. The directory is sent only after the shell
-/// channel is ready; it never participates in address parsing or authentication.
-pub fn spawn_session_at<H: SshEventHost>(
-    destination: String,
-    initial_remote_cwd: Option<String>,
-    initial_size: WindowSize,
-    terminal: Arc<FairMutex<Term<H>>>,
-    event_proxy: H,
-) -> io::Result<EventLoopSender> {
-    spawn_session_resuming(
-        destination,
-        initial_remote_cwd,
-        None,
-        initial_size,
-        terminal,
-        event_proxy,
-    )
-}
-
-pub fn spawn_session_resuming<H: SshEventHost>(
-    destination: String,
-    initial_remote_cwd: Option<String>,
-    resume_target: Option<ResumeTarget>,
-    initial_size: WindowSize,
-    terminal: Arc<FairMutex<Term<H>>>,
-    event_proxy: H,
-) -> io::Result<EventLoopSender> {
-    let (sender, receiver) = EventLoopSender::standalone()?;
-    runtime()?.spawn(lifecycle::run(
-        destination,
-        initial_remote_cwd,
-        resume_target,
-        initial_size,
-        terminal,
-        event_proxy,
-        receiver,
-    ));
-    Ok(sender)
 }
 
 /// Build one shell-safe `cd` command for a path learned from OSC 7 or SFTP.
@@ -878,6 +834,7 @@ async fn open_transport(
     let destination = &route.destination;
     let handshake = lifecycle::Handshake::default();
     let handler = ClientHandler {
+        origin: crate::ssh_prompt::current_origin(),
         host: destination.host.clone(),
         port: destination.port,
         allow_prompt: allow_host_key_prompt,
@@ -1233,6 +1190,7 @@ async fn run_test(request: SshTestRequest) -> SshTestResult {
             label: None,
             icon: None,
             connection: request.connection.clone(),
+            ceteris: Default::default(),
         };
         let route =
             resolve_connection_route(&resolved, &profile, 0, request.proxy_password.clone())

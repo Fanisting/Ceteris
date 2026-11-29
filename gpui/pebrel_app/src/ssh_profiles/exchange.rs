@@ -114,6 +114,7 @@ impl SshProfiles {
                 label: (!record.label.is_empty()).then(|| record.label.clone()),
                 icon: None,
                 connection: Default::default(),
+                ceteris: Default::default(),
             });
             updated.set_organization(&record.destination, record.organization.clone())?;
             if let Some(target) = &record.connect_to {

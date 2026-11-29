@@ -776,6 +776,7 @@ impl SettingsPane {
             label: Some(label),
             icon: editor.icon.clone(),
             connection: connection.clone(),
+            ceteris: profiles.for_destination(&destination).ceteris,
         });
         if let Err(error) = profiles.set_organization(&destination, organization) {
             self.ssh_status = Some(SshStatus::Error(error));

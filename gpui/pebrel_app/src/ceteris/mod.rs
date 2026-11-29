@@ -52,3 +52,7 @@ pub(crate) mod agent_usage;
 pub(crate) mod agent_versions;
 pub(crate) mod folder_models;
 pub(crate) mod update_check;
+
+pub(crate) mod remote_launch;
+pub(crate) mod remote_profile;
+pub(crate) mod remote_tabs;

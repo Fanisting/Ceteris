@@ -63,6 +63,12 @@ pub struct SshProfileAuth {
     pub icon: Option<String>,
     #[serde(default, skip_serializing_if = "SshConnectionOptions::is_default")]
     pub connection: SshConnectionOptions,
+    /// Ceteris profile id, default remote folder and tmux policy.
+    #[serde(
+        default,
+        skip_serializing_if = "crate::ceteris::remote_profile::CeterisProfile::is_default"
+    )]
+    pub ceteris: crate::ceteris::remote_profile::CeterisProfile,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -161,6 +167,7 @@ impl SshProfiles {
                 label: None,
                 icon: None,
                 connection: SshConnectionOptions::default(),
+                ceteris: Default::default(),
             })
     }
 
@@ -475,6 +482,7 @@ mod tests {
                 label: None,
                 icon,
                 connection: Default::default(),
+                ceteris: Default::default(),
             });
         }
         let json = serde_json::to_string(&profiles).expect("serialize");
@@ -501,6 +509,7 @@ mod tests {
                 label: Some(label),
                 icon: None,
                 connection: Default::default(),
+                ceteris: Default::default(),
             });
         }
         profiles.remove("root@10.0.0.1");
@@ -520,6 +529,7 @@ mod tests {
             label: Some("生产数据库".to_owned()),
             icon: None,
             connection: Default::default(),
+            ceteris: Default::default(),
         });
 
         assert_eq!(profiles.next_default_label("主机"), "主机 1");
@@ -537,6 +547,7 @@ mod tests {
             label: None,
             icon: None,
             connection: Default::default(),
+            ceteris: Default::default(),
         });
         profiles.save(&path).unwrap();
 
@@ -563,6 +574,7 @@ mod tests {
             label: None,
             icon: None,
             connection: Default::default(),
+            ceteris: Default::default(),
         });
 
         assert_eq!(
@@ -581,6 +593,7 @@ mod tests {
             label: None,
             icon: None,
             connection: Default::default(),
+            ceteris: Default::default(),
         });
 
         profiles.rename("old@example.com", "new@example.com");

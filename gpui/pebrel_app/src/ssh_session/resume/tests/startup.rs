@@ -21,7 +21,7 @@ fn vanished_target_or_attach_failure_runs_default_shell_and_cwd_is_never_input()
         let mut target = target.clone();
         target.identity = identity.into();
         let output = Command::new("sh")
-            .args(["-c", &startup(TOKEN, None, Some(&target), directory.path().to_str())])
+            .args(["-c", &startup(TOKEN, None, Some(&target), directory.path().to_str(), None)])
             .env("SHELL", &shell)
             .env("REJECT_SELECTION", reject)
             .output()
@@ -91,7 +91,7 @@ fn startup_reports_a_named_terminal_and_sends_no_marker_without_one() {
     // The JumpServer report shows tty failing during startup; null stdin reproduces that.
     for (stdin, tty) in [(Stdio::from(terminal), Some(name)), (Stdio::null(), None)] {
         let output = Command::new("sh")
-            .args(["-c", &startup(TOKEN, None, None, None)])
+            .args(["-c", &startup(TOKEN, None, None, None, None)])
             .env("SHELL", &shell)
             .stdin(stdin)
             .output()

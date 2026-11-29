@@ -107,9 +107,38 @@ fn a_changed_file_reloads_after_two_equal_polls(cx: &mut TestAppContext) {
 }
 
 #[test]
-fn pdfs_stay_outside_until_a_pdf_view_registers() {
-    assert!(PDF_VIEW.is_none());
-    assert!(!shows_in_app(Path::new("paper.pdf")));
+fn pdfs_show_in_app_exactly_when_a_pdf_view_is_registered() {
+    assert_eq!(shows_in_app(Path::new("paper.pdf")), PDF_VIEW.is_some());
     assert!(shows_in_app(Path::new("paper.tex")));
     assert!(!shows_in_app(Path::new("setup.exe")));
+}
+
+#[gpui::test]
+fn unsaved_edits_come_back_as_a_draft(cx: &mut TestAppContext) {
+    let dir = tempfile::tempdir().unwrap();
+    let paths = files(dir.path(), &[("draft-check.txt", "on disk")]);
+    let store = crate::ceteris::text_drafts::DraftStore::in_data_dir();
+    let mut window = window(cx);
+    window.update(|window, cx| open_beside(9, paths.clone(), window, cx));
+    window.run_until_parked();
+    let viewer = window.update(|_, cx| viewer_for(9, cx).unwrap());
+    let editor = window.update(|_, cx| viewer.read(cx).body.file_editor(cx).unwrap());
+    window.update(|window, cx| {
+        let input = editor.read(cx).editor_input().clone();
+        input.update(cx, |input, cx| input.replace_all("typed, not saved", window, cx));
+    });
+    window.run_until_parked();
+    window.update(|window, cx| viewer.update(cx, |viewer, cx| viewer.close(window, cx)));
+    assert_eq!(store.load(&paths[0]).unwrap().as_deref(), Some("typed, not saved"));
+    assert_eq!(std::fs::read_to_string(&paths[0]).unwrap(), "on disk");
+
+    window.update(|window, cx| open_beside(9, paths.clone(), window, cx));
+    window.run_until_parked();
+    let viewer = window.update(|_, cx| viewer_for(9, cx).unwrap());
+    let text = window.update(|_, cx| match viewer.read(cx).copy_contents_state(cx) {
+        CopyContents::Text(text) => text.to_string(),
+        _ => String::new(),
+    });
+    assert_eq!(text, "typed, not saved");
+    store.remove(&paths[0]).unwrap();
 }

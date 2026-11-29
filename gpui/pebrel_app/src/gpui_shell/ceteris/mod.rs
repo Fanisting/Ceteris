@@ -30,6 +30,7 @@ pub(crate) mod large_text;
 pub(crate) mod model_effort;
 pub(crate) mod name_commands;
 pub(crate) mod new_tab_page;
+pub(crate) mod onepage;
 pub(crate) mod next_prompt;
 pub(crate) mod openrouter;
 pub(crate) mod panels;
@@ -44,13 +45,23 @@ pub(crate) mod status_filter;
 pub(crate) mod update_notice;
 pub(crate) mod viewer;
 
+/// Ceteris settings for code that only runs once the shell is up.
+///
+/// # Panics
+/// Before `gpui_shell::init` registers the global `Settings`; every caller
+/// runs from a window or an observer installed after that.
+pub(crate) fn settings(cx: &gpui::App) -> &pebrel_settings::ceteris::CeterisSettings {
+    crate::gpui_shell::config::ceteris(cx)
+        .expect("Ceteris settings read before gpui_shell::init registered Settings")
+}
+
 /// Hooks Ceteris features into the running app. Called once from
 /// `gpui_shell::init` after the settings global exists.
 pub(crate) fn init(cx: &mut gpui::App) {
     // The log level setting applies at once, like every other setting.
-    let mut level = crate::gpui_shell::config::ceteris(cx).log_level;
+    let mut level = settings(cx).log_level;
     cx.observe_global::<crate::gpui_shell::config::Settings>(move |cx| {
-        let current = crate::gpui_shell::config::ceteris(cx).log_level;
+        let current = settings(cx).log_level;
         if current != level {
             level = current;
             crate::logging::set_ceteris_level(current);

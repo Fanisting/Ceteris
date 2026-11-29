@@ -59,4 +59,5 @@ pub(crate) mod agent_usage;
 pub(crate) mod agent_versions;
 pub(crate) mod extensions;
 pub(crate) mod folder_models;
+pub mod text_drafts;
 pub(crate) mod update_check;

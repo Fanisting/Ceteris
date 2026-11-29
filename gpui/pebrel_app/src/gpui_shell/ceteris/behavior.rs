@@ -14,15 +14,15 @@ use pebrel_settings::ceteris::behavior::{LAST_USED_SHELL_KEY, NewTerminalShell, 
 static LAST_USED_SHELL: Mutex<Option<String>> = Mutex::new(None);
 
 pub(crate) fn right_click(cx: &App) -> RightClickAction {
-    crate::gpui_shell::config::ceteris(cx).behavior.right_click
+    super::settings(cx).behavior.right_click
 }
 
 pub(crate) fn bracketed_paste(cx: &App) -> bool {
-    crate::gpui_shell::config::ceteris(cx).behavior.bracketed_paste
+    super::settings(cx).behavior.bracketed_paste
 }
 
 pub(crate) fn confirm_on_quit(cx: &App) -> bool {
-    crate::gpui_shell::config::ceteris(cx).behavior.confirm_on_quit
+    super::settings(cx).behavior.confirm_on_quit
 }
 
 /// Record the shell the user just launched. Persisted only while the
@@ -38,7 +38,7 @@ pub(crate) fn remember_shell(shell_id: &str, cx: &App) -> std::io::Result<()> {
     }
     *LAST_USED_SHELL.lock().unwrap_or_else(|poison| poison.into_inner()) =
         Some(shell_id.to_owned());
-    if crate::gpui_shell::config::ceteris(cx).behavior.new_terminal_shell
+    if super::settings(cx).behavior.new_terminal_shell
         != NewTerminalShell::LastUsed
     {
         return Ok(());

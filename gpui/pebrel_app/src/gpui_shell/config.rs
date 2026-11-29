@@ -113,14 +113,6 @@ impl Global for Settings {}
 
 /// GPUI 壳唯一的界面语言入口。应用初始化会先注册 [`Settings`]；测试或极早期
 /// 回调若尚未注册则回退英文，不能为取语言把磁盘 I/O 带进渲染路径。
-/// Ceteris-only preferences of the current settings snapshot.
-///
-/// # Panics
-/// Before `gpui_shell::init` installs the global `Settings`.
-pub(crate) fn ceteris(cx: &App) -> &pebrel_settings::ceteris::CeterisSettings {
-    &cx.global::<Settings>().ceteris
-}
-
 pub(crate) fn ui_language(cx: &App) -> UiLanguage {
     cx.try_global::<Settings>().map(|settings| settings.ui_language).unwrap_or(UiLanguage::EnUs)
 }

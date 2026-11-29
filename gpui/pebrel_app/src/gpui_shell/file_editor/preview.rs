@@ -201,8 +201,13 @@ fn fence_language(source: &str, start: usize, end: usize, language: &str) -> Opt
     Some(format!("{}{}{}", &source[..token_start], language, &source[token_end..]))
 }
 
-fn block_frame(index: usize, heading: Option<u8>) -> gpui::Stateful<gpui::Div> {
+fn block_frame(index: usize, heading: Option<u8>, cx: &gpui::App) -> gpui::Stateful<gpui::Div> {
     div()
+        // Ceteris OnePage look: each heading level has its own colour.
+        .when_some(heading, |frame, level| {
+            let dark = cx.theme().is_dark();
+            frame.text_color(crate::gpui_shell::ceteris::onepage::heading(level, dark))
+        })
         // Every virtual row needs its own identity scope, including structured
         // rows whose children reuse local cell/item numbers.
         .id(("markdown-document-block", index))
@@ -341,6 +346,9 @@ impl TextFileView {
             .h_full()
             .relative()
             .overflow_hidden()
+            // Ceteris OnePage look: warm page and text in the reader only.
+            .bg(crate::gpui_shell::ceteris::onepage::page(cx.theme().is_dark()))
+            .text_color(crate::gpui_shell::ceteris::onepage::text(cx.theme().is_dark()))
             .px(px(reader_presentation::PAGE_MARGIN))
             .pt(px(reader_presentation::TOP_MARGIN))
             .debug_selector(|| "markdown-preview-viewport".to_owned())
@@ -385,12 +393,12 @@ impl TextFileView {
                     if let Some(element) = owner.upgrade().and_then(|file| {
                         file.update(cx, |file, cx| file.render_structured_block(index, window, cx))
                     }) {
-                        return block_frame(index, heading).child(element).into_any_element();
+                        return block_frame(index, heading, cx).child(element).into_any_element();
                     }
                     if let Some(element) = owner.upgrade().and_then(|file| {
                         file.update(cx, |file, cx| file.render_live_block(index, cx))
                     }) {
-                        return block_frame(index, heading).child(element).into_any_element();
+                        return block_frame(index, heading, cx).child(element).into_any_element();
                     }
                     let cached = blocks.borrow().get(index).cloned().flatten();
                     let block = cached.unwrap_or_else(|| {
@@ -425,7 +433,7 @@ impl TextFileView {
                     let link_owner = owner.clone();
                     let hover_owner = owner.clone();
                     let hover_source = block.downgrade();
-                    block_frame(index, heading)
+                    block_frame(index, heading, cx)
                         .when(live_mode, |block| {
                             block.cursor_text().on_click(move |event, window, cx| {
                                 let _ = edit_owner.update(cx, |file, cx| {
@@ -573,10 +581,10 @@ mod tests {
     fn virtual_rows_scope_repeated_child_ids_to_their_own_block(cx: &mut gpui::TestAppContext) {
         struct Rows(Rc<RefCell<Vec<gpui::GlobalElementId>>>);
         impl Render for Rows {
-            fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+            fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
                 div().children((0..3).map(|index| {
                     let ids = self.0.clone();
-                    block_frame(index, None).min_h(px(20.0)).on_prepaint(move |_, window, _| {
+                    block_frame(index, None, cx).min_h(px(20.0)).on_prepaint(move |_, window, _| {
                         // Cell and task indices restart at zero in each block.
                         // Observe actual layout ancestry, as accessibility does.
                         window.with_global_id(("repeated-child", 0usize).into(), |id, _| {

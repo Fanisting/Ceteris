@@ -29,6 +29,7 @@ static ROWS: &[RowsFn] = &[
     super::profile::rows,
     super::agent_notices_settings::rows,
     super::sessions_settings::rows,
+    super::extensions::rows,
 ];
 
 /// The page is only listed when at least one feature has rows.

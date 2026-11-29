@@ -14,6 +14,7 @@ pub mod sidebar;
 use crate::{RawSettings, UiValueKind};
 
 pub mod agent_titles;
+pub mod extensions;
 pub mod name_commands;
 pub mod next_prompt;
 pub mod profile;
@@ -21,6 +22,7 @@ pub mod sessions;
 pub mod updates;
 
 use agent_titles::AgentTitleSettings;
+use extensions::ExtensionSettings;
 use name_commands::NameCommandSettings;
 use next_prompt::NextPromptSettings;
 use profile::ProfileSettings;
@@ -38,6 +40,7 @@ pub struct CeterisSettings {
     pub updates: UpdateSettings,
     pub agent_notices: agent_notices::AgentNoticeSettings,
     pub sessions: sessions::SessionsSettings,
+    pub extensions: ExtensionSettings,
 }
 
 impl CeterisSettings {
@@ -53,13 +56,14 @@ impl CeterisSettings {
             updates: UpdateSettings::from_raw(raw),
             agent_notices: agent_notices::AgentNoticeSettings::from_raw(raw),
             sessions: sessions::SessionsSettings::from_raw(raw),
+            extensions: ExtensionSettings::from_raw(raw),
         }
     }
 }
 
 /// Keys that "Restore defaults" removes. Append each feature's keys.
-/// Profile answers (user name, main agent) are not reset: they are asked
-/// once and are not preferences.
+/// Profile answers (user name, main agent) and the extension setup card
+/// answer are not reset: they are asked once and are not preferences.
 pub(crate) const RESET_KEYS: &[&str] = &[
     NextPromptSettings::NATIVE_KEY,
     AgentTitleSettings::AI_KEY,
@@ -97,6 +101,7 @@ pub(crate) fn ui_value_kind(key: &str) -> Option<UiValueKind> {
         .or_else(|| sidebar::ui_value_kind(key))
         .or_else(|| agent_notices::AgentNoticeSettings::ui_value_kind(key))
         .or_else(|| sessions::ui_value_kind(key))
+        .or_else(|| ExtensionSettings::kind(key))
 }
 
 #[cfg(test)]

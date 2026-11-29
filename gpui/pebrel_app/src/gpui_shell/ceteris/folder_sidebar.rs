@@ -83,6 +83,20 @@ pub(crate) struct SidebarState {
     pub(crate) bottom_panel: Option<crate::ceteris::PanelId>,
     /// That card, rendered in [`sync`] and taken by the sidebar render.
     pub(crate) bottom_card: std::cell::RefCell<Option<AnyElement>>,
+    /// What the other windows last saw of this window's tabs ([`TabSignature`]).
+    pub(crate) published: Vec<TabSignature>,
+}
+
+/// The parts of a tab row the other windows draw (they list this window's
+/// tabs under their folders). A change makes them redraw.
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) struct TabSignature {
+    key: u64,
+    folder: Option<FolderId>,
+    title: SharedString,
+    activity: crate::gpui_shell::terminal::view::SidebarActivity,
+    glyph: Option<&'static str>,
+    logo: bool,
 }
 
 impl SidebarState {
@@ -224,6 +238,38 @@ pub(crate) fn sync(
         }
     }
     super::sidebar_bottom::prepare(workspace, window, cx);
+    notify_other_windows(workspace, cx);
+}
+
+/// Other windows draw this window's tabs as faded rows, but a change here does
+/// not invalidate them. When the rows they draw changed, notify them.
+fn notify_other_windows(workspace: &mut NebulaWorkspace, cx: &mut Context<NebulaWorkspace>) {
+    let signature: Vec<TabSignature> = workspace
+        .ceteris_tabs(cx)
+        .into_iter()
+        .map(|tab| TabSignature {
+            key: tab.key,
+            folder: tab.folder,
+            title: tab.title,
+            activity: tab.activity,
+            glyph: tab.glyph,
+            logo: tab.logo.is_some(),
+        })
+        .collect();
+    let state = workspace.ceteris_sidebar_mut();
+    if state.published == signature {
+        return;
+    }
+    state.published = signature;
+    let me = cx.entity().entity_id();
+    // Deferred: this runs inside the workspace render.
+    cx.defer(move |cx| {
+        for other in
+            crate::gpui_shell::workspace::windowing::ceteris_windows::other_workspaces(cx, me)
+        {
+            other.update(cx, |_, cx| cx.notify());
+        }
+    });
 }
 
 /// The folder this window has selected: the new tab page's, else the active

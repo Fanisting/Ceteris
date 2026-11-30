@@ -65,9 +65,9 @@ const fn linted(language: &'static str, linter: Linter) -> CodeFileInfo {
 const PROSE: CodeFileInfo = CodeFileInfo { language: "text", linter: None, wrap: true };
 
 /// The Electron table of editable text types (`CODE_FILES`), keyed by lower
-/// case extension. Languages the component library has no grammar for (R,
-/// Julia, Stata, SAS, Fortran, GAMS, MATLAB) open as plain text until a
-/// grammar is added.
+/// case extension. R, SAS and MATLAB use the grammars in
+/// `gpui_shell/ceteris/grammars.rs`; Stata gets `ceteris::stata_highlight`;
+/// Julia, Fortran and GAMS open as plain text (no grammar approved).
 fn code_file(extension: &str) -> Option<CodeFileInfo> {
     Some(match extension {
         "txt" | "md" | "markdown" | "log" => PROSE,
@@ -75,9 +75,12 @@ fn code_file(extension: &str) -> Option<CodeFileInfo> {
         "rmd" | "qmd" => CodeFileInfo { language: "text", linter: Some(Linter::Lintr), wrap: true },
         "json" | "jsonl" | "ndjson" => code("json"),
         "py" | "pyi" => linted("python", Linter::Ruff),
-        "r" => linted("text", Linter::Lintr),
+        "r" => linted("r", Linter::Lintr),
         "sql" | "hive" => linted("sql", Linter::Sqlfluff),
-        "jl" | "do" | "ado" | "m" | "mod" | "sas" | "gms" | "f" | "f90" => code("text"),
+        "sas" => code("sas"),
+        "m" | "mod" => code("matlab"),
+        // Stata is coloured by ceteris::stata_highlight on top of plain text.
+        "jl" | "do" | "ado" | "gms" | "f" | "f90" => code("text"),
         "cpp" | "cc" | "cxx" | "hpp" | "hh" => code("cpp"),
         "c" | "h" => code("c"),
         "js" | "mjs" | "cjs" | "jsx" => code("javascript"),

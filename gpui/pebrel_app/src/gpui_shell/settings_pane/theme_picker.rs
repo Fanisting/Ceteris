@@ -678,6 +678,10 @@ impl SettingsPane {
             Some(notes) => preview.child(notes),
             None => preview,
         };
+        let preview = match self.ceteris_file_actions(cx) {
+            Some(actions) => preview.child(actions),
+            None => preview,
+        };
         if compact {
             v_flex().w(px(width)).gap(px(20.0)).child(preview).child(grid_column)
         } else {

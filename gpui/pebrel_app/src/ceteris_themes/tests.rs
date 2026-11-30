@@ -339,3 +339,72 @@ fn custom_css_folder_lists_theme_files_and_reports_missing_ids() {
     let (none, errors) = custom_css::list(&dir.path().join("absent"));
     assert!(none.is_empty() && errors.is_empty());
 }
+
+// ── Theme file template ──────────────────────────────────────────────────
+
+fn fixture_text(file: &str) -> String {
+    let cases: Vec<CssCase> =
+        serde_json::from_str(include_str!("fixtures/custom_css.json")).unwrap();
+    cases.into_iter().find(|case| case.file == file).expect("fixture file").text
+}
+
+fn ceteris_dark_template(name: &str) -> template::TemplateValues {
+    let look = super::look::catalog_look(catalog().theme("ceteris-dark").unwrap()).unwrap();
+    template::TemplateValues::from_look(name, &look)
+}
+
+#[test]
+fn template_text_matches_electron_build_theme_template() {
+    assert_eq!(template::build(&ceteris_dark_template("My Theme")), fixture_text("_template.css"));
+    // The generator's light sample: Ceteris Dark colours, light scheme, another paper.
+    let mut light = ceteris_dark_template("Paper Mint");
+    light.dark = false;
+    light.tokens[0] = Some("#f7fbf9".to_owned());
+    assert_eq!(template::build(&light), fixture_text("paper-mint.css"));
+}
+
+#[test]
+fn theme_files_are_created_once_numbered_and_read_back() {
+    let dir = tempfile::tempdir().unwrap();
+    let reference = ceteris_dark_template("My Theme");
+    template::ensure_folder(dir.path(), &reference).unwrap();
+    let template_path = dir.path().join(template::TEMPLATE_FILE_NAME);
+    std::fs::write(&template_path, "edited").unwrap();
+    template::ensure_folder(dir.path(), &reference).unwrap();
+    assert_eq!(std::fs::read_to_string(&template_path).unwrap(), "edited");
+
+    let values = ceteris_dark_template("My Ceteris Dark");
+    let first = template::create(dir.path(), &values).unwrap();
+    let second = template::create(dir.path(), &values).unwrap();
+    assert_eq!(first.file_name().unwrap(), "my-ceteris-dark.css");
+    assert_eq!(second.file_name().unwrap(), "my-ceteris-dark-2.css");
+    let (themes, errors) = custom_css::list(dir.path());
+    assert!(errors.is_empty(), "{errors:?}");
+    let names: Vec<&str> = themes.iter().map(|theme| theme.name.as_str()).collect();
+    assert_eq!(names, ["My Ceteris Dark", "My Ceteris Dark 2"]);
+    let original = builtin_definition(catalog().theme("ceteris-dark").unwrap()).unwrap();
+    let copy = themes[0].look.definition("copy").unwrap();
+    assert_eq!(copy.terminal, original.terminal);
+    // Material roles are not in the file; Electron derives them again, so compare the
+    // colours the file carries.
+    assert_eq!(
+        (copy.ui.background, copy.ui.shell, copy.ui.accent),
+        (original.ui.background, original.ui.shell, original.ui.accent)
+    );
+    assert!(themes[0].warnings.is_empty(), "{:?}", themes[0].warnings);
+}
+
+#[test]
+fn template_from_a_pebrel_definition_fills_what_pebrel_knows() {
+    let definition =
+        pebrel_settings::ThemeDefinition::from_builtin(pebrel_settings::ThemeName::Nord);
+    let values = template::TemplateValues::from_definition("My Nord", &definition);
+    assert!(values.dark);
+    assert_eq!(values.tokens[0].as_deref(), Some(rgb_hex(definition.ui.background).as_str()));
+    assert_eq!(values.tokens[2], None, "bg-elevated has no Pebrel colour");
+    let theme = custom_css::parse("my-nord.css", &template::build(&values)).unwrap();
+    assert_eq!(
+        theme.look.definition("x").unwrap().terminal.background,
+        definition.terminal.background
+    );
+}

@@ -20,14 +20,17 @@ mod css_color;
 pub(crate) mod custom_css;
 pub(crate) mod legado_live;
 mod look;
+pub(crate) mod template;
 
 #[cfg(test)]
 mod tests;
 
+use std::path::{Path, PathBuf};
+
 use pebrel_settings::ThemeDefinition;
 
 pub(crate) use catalog::{CatalogTheme, LiveSource, catalog};
-pub(crate) use look::rgb_hex;
+pub(crate) use look::{Look, rgb_hex};
 
 /// Reference prefix of built-in and live Ceteris themes.
 pub(crate) const PREFIX: &str = "ceteris:";
@@ -220,8 +223,31 @@ pub(crate) fn live_seed(id: &str, params: &LiveParams) -> [u8; 3] {
 
 pub(crate) fn live_definition(id: &str, params: &LiveParams) -> Result<ThemeDefinition, String> {
     let theme = catalog().theme(id).ok_or_else(|| format!("unknown live theme {id}"))?;
-    let seed = live_seed(id, params);
-    legado_live::look(seed, params.style, params.contrast, theme.dark)?.definition(&theme.name)
+    live_look(id, params)?.definition(&theme.name)
+}
+
+pub(crate) fn live_look(id: &str, params: &LiveParams) -> Result<Look, String> {
+    let theme = catalog().theme(id).ok_or_else(|| format!("unknown live theme {id}"))?;
+    legado_live::look(live_seed(id, params), params.style, params.contrast, theme.dark)
+}
+
+/// Values of the reference template: Ceteris Dark, named like Electron's template.
+fn reference_template() -> template::TemplateValues {
+    let theme = catalog().theme(&catalog().default_theme).expect("catalog has its default");
+    let look = look::catalog_look(theme).expect("default theme maps");
+    template::TemplateValues::from_look("My Theme", &look)
+}
+
+/// Create the themes folder and its `_template.css` when missing.
+pub(crate) fn ensure_theme_folder(dir: &Path) -> Result<(), String> {
+    template::ensure_folder(dir, &reference_template())
+}
+
+/// Write a new theme file from `values` into the themes folder; returns its path.
+pub(crate) fn create_theme_file(values: &template::TemplateValues) -> Result<PathBuf, String> {
+    let dir = custom_css::themes_dir();
+    ensure_theme_folder(&dir)?;
+    template::create(&dir, values)
 }
 
 /// One selectable Ceteris theme in picker order.
@@ -235,6 +261,10 @@ pub(crate) struct Entry {
     pub(crate) name: String,
     pub(crate) name_zh: Option<String>,
     pub(crate) definition: ThemeDefinition,
+    /// The Electron colours behind `definition`, for "New theme from current".
+    pub(crate) look: Look,
+    /// The theme file of a user theme.
+    pub(crate) file: Option<PathBuf>,
     /// Parse warnings of a user file.
     pub(crate) warnings: Vec<String>,
 }
@@ -270,22 +300,27 @@ pub(crate) fn builtin_entries(params: &LiveParams) -> Vec<Entry> {
         .themes
         .iter()
         .map(|theme| {
-            let (reference, definition) = match theme.live {
+            let (reference, look) = match theme.live {
                 Some(_) => (
                     Reference::Live { id: theme.id.as_str(), params: params.clone() },
-                    live_definition(&theme.id, params),
+                    live_look(&theme.id, params),
                 ),
-                None => (Reference::Builtin(theme.id.as_str()), builtin_definition(theme)),
+                None => (Reference::Builtin(theme.id.as_str()), look::catalog_look(theme)),
             };
+            let look = look.unwrap_or_else(|error| {
+                panic!("generated Ceteris theme {} does not map: {error}", theme.id)
+            });
             Entry {
                 reference,
                 group: Group::from_catalog(&theme.group),
                 label: theme.label.clone(),
                 name: theme.name.clone(),
                 name_zh: theme.name_zh.clone(),
-                definition: definition.unwrap_or_else(|error| {
+                definition: look.definition(&theme.name).unwrap_or_else(|error| {
                     panic!("generated Ceteris theme {} does not map: {error}", theme.id)
                 }),
+                look,
+                file: None,
                 warnings: Vec::new(),
             }
         })
@@ -294,7 +329,8 @@ pub(crate) fn builtin_entries(params: &LiveParams) -> Vec<Entry> {
 
 /// User theme files as entries, plus folder errors. Reads the disk.
 pub(crate) fn file_entries() -> (Vec<Entry>, Vec<String>) {
-    let (themes, mut errors) = custom_css::list(&custom_css::themes_dir());
+    let dir = custom_css::themes_dir();
+    let (themes, mut errors) = custom_css::list(&dir);
     let entries = themes
         .into_iter()
         .filter_map(|theme| match theme.look.definition(&theme.name) {
@@ -305,6 +341,8 @@ pub(crate) fn file_entries() -> (Vec<Entry>, Vec<String>) {
                 name: theme.name,
                 name_zh: None,
                 definition,
+                file: Some(dir.join(&theme.file)),
+                look: theme.look,
                 warnings: theme
                     .warnings
                     .into_iter()

@@ -44,7 +44,7 @@ pub(crate) const UI_TOKENS: [&str; 15] = [
 ];
 
 /// Terminal property for each slot, in [`TERMINAL_SLOTS`] order (xterm ITheme keys).
-const TERMINAL_PROPS: [&str; 21] = [
+pub(crate) const TERMINAL_PROPS: [&str; 21] = [
     "--terminal-background",
     "--terminal-foreground",
     "--terminal-cursor",
@@ -367,8 +367,10 @@ fn interface(file: &HashMap<String, String>, warnings: &mut Vec<String>) -> Hash
     let base = &catalog().custom_base;
     let mut merged = base.clone();
     merged.extend(file.iter().map(|(k, v)| (k.clone(), v.clone())));
-    REQUIRED_UI
+    // The 15 tokens feed "New theme from current"; the Material roles feed the mapping.
+    UI_TOKENS
         .iter()
+        .chain(REQUIRED_UI.iter().filter(|key| !UI_TOKENS.contains(key)))
         .map(|key| {
             let value = merged.get(*key).map(String::as_str).unwrap_or("");
             let color = css_color::evaluate(value, &merged).unwrap_or_else(|error| {

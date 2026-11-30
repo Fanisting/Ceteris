@@ -260,7 +260,9 @@ fn list_row(
                 .on_click(move |_, window, cx| confirm_delete(del.clone(), window, cx)),
         );
     }
+    let row_id = id.clone();
     h_flex()
+        .debug_selector(move || format!("ceteris-tpl-row-{row_id}"))
         .w_full()
         .px_4()
         .py_1p5()
@@ -339,6 +341,7 @@ fn env_block(editing: &Editing, language: crate::display::UiLanguage, cx: &App) 
         };
         div()
             .id("ceteris-tpl-env-masked")
+            .debug_selector(|| "ceteris-tpl-env-masked".into())
             .w_full()
             .min_h(px(64.0))
             .p_2()
@@ -361,7 +364,7 @@ fn env_block(editing: &Editing, language: crate::display::UiLanguage, cx: &App) 
                 .gap_2()
                 .items_center()
                 .child(div().flex_1().child(language.text(Message::CeterisTemplatesEnv)))
-                .child(toggle),
+                .child(div().debug_selector(|| "ceteris-tpl-env-reveal".into()).child(toggle)),
         )
         .child(
             div()
@@ -416,7 +419,7 @@ fn editor(
         .child(
             div().flex_1().text_sm().text_color(cx.theme().danger).children(editing.error.clone()),
         )
-        .child(save_button);
+        .child(div().debug_selector(|| "ceteris-tpl-save".into()).child(save_button));
     let group = pane
         .group(language.text(Message::CeterisTemplatesRowsTitle), cx)
         .child(header.into_any_element())
@@ -474,6 +477,25 @@ pub(crate) fn rows(
     for template in &templates {
         group = group.child(list_row(template, template.id == default_id, language, cx));
     }
-    group = group.child(h_flex().px_4().py_2().child(new_button).into_any_element());
+    group = group.child(
+        h_flex()
+            .px_4()
+            .py_2()
+            .child(div().debug_selector(|| "ceteris-tpl-new".into()).child(new_button))
+            .into_any_element(),
+    );
     vec![group.into_any_element()]
+}
+
+/// The open editor's inputs (name, icon, command, args, env), for GPUI tests.
+#[cfg(test)]
+pub(crate) fn editor_inputs(cx: &App) -> Option<[Entity<InputState>; 5]> {
+    let editing = cx.try_global::<EditorState>()?.editing.as_ref()?;
+    Some([
+        editing.name.clone(),
+        editing.icon.clone(),
+        editing.command.clone(),
+        editing.args.clone(),
+        editing.env.clone(),
+    ])
 }

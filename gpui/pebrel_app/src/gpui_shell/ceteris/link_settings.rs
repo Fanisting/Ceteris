@@ -43,7 +43,7 @@ impl Global for Slot {}
 
 fn form<'a>(window: &mut Window, cx: &'a mut Context<SettingsPane>) -> &'a mut Form {
     if cx.try_global::<Slot>().is_none() {
-        let input = |cx: &mut Context<SettingsPane>| cx.new(|cx| InputState::new(window, cx));
+        let mut input = |cx: &mut Context<SettingsPane>| cx.new(|cx| InputState::new(window, cx));
         let form = Form {
             port: input(cx),
             label: input(cx),

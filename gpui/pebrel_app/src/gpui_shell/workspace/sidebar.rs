@@ -963,7 +963,8 @@ impl NebulaWorkspace {
                             .on_click(cx.listener(|this, _, window, cx| {
                                 this.toggle_settings(window, cx);
                             })),
-                    ),
+                    )
+                    .child(crate::gpui_shell::ceteris::titlebar::app_name()),
             )
             .child(self.render_active_pane_title(cx))
             .child(

@@ -2089,6 +2089,18 @@
     "handover_unconfirmed": "The running Ceteris instance did not confirm the open request. It may already have opened the tab or window. Check the existing window before trying again; this launch will not retry."
   },
   "ceteris": {
+    "look": {
+      "starting": "Starting…",
+      "rows_title": "Look",
+      "line_height_label": "Terminal line height",
+      "line_height_description": "Space between terminal lines as a multiple of the font height. Applies to open terminals at once; reset to use the theme's own.",
+      "line_height_natural": "Default",
+      "egg_found": "You found me!",
+      "egg_got_me": "Hehe, you got me",
+      "egg_peekaboo": "Peekaboo, caught! (つ﹏⊂)",
+      "egg_all_else_equal": "All else equal, happy to see you",
+      "egg_poke_again": "Poke me again?"
+    },
     "files": {
       "copy_name": "Copy the name",
       "copy_contents": "Copy the contents",

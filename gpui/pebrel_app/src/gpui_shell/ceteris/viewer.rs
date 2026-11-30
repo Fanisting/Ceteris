@@ -40,6 +40,7 @@ use crate::gpui_shell::code_tab::{CodeTabView, CodeTabViewEvent};
 use crate::gpui_shell::copy_feedback::CopyFeedback;
 use crate::gpui_shell::doc_tabs::{DocTabView, DocTabViewEvent, ImageTabView};
 use crate::gpui_shell::prelude::*;
+use crate::gpui_shell::ceteris::shape_loader::{ShapeLoader, centered_overlay};
 use crate::i18n::Message;
 
 mod header;
@@ -558,17 +559,18 @@ impl Render for FileViewer {
                     .min_w_0()
                     .child(self.body.element())
                     .when(self.loading(cx) && self.opened_at.elapsed() >= LOADER_DELAY, |body| {
+                        // The viewer keeps its own delay (LOADER_DELAY), so the loader shows at once.
                         body.child(
-                            v_flex()
+                            div()
                                 .absolute()
                                 .inset_0()
-                                .items_center()
-                                .justify_center()
-                                .gap_2()
                                 .bg(crate::gpui_shell::theme::card_content_bg(cx))
-                                .text_color(cx.theme().muted_foreground)
-                                .child(Spinner::new())
-                                .child(message(Message::CeterisFilesOpening, cx)),
+                                .child(centered_overlay(
+                                    ShapeLoader::new(("ceteris-viewer-opening", self.pane_id), 48.0)
+                                        .contained()
+                                        .label(message(Message::CeterisFilesOpening, cx))
+                                        .delay(std::time::Duration::ZERO),
+                                )),
                         )
                     }),
             )

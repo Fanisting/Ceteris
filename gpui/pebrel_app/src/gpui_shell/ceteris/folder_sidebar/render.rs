@@ -273,7 +273,7 @@ fn header(
             .flex_shrink_0()
             .items_center()
             .justify_center()
-            .rounded_md()
+            .rounded(crate::gpui_shell::ceteris::look::block_radius())
             .cursor_pointer()
             .text_color(muted)
             .hover(move |b| b.bg(hover).text_color(fg))

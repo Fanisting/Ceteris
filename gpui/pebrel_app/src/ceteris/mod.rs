@@ -55,3 +55,5 @@ pub(crate) mod folder_models;
 pub mod text_drafts;
 pub(crate) mod update_check;
 pub mod stata_highlight;
+
+pub(crate) mod shape_loader;

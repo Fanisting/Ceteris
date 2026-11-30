@@ -28,6 +28,7 @@ static ROWS: &[RowsFn] = &[
     super::agent_updates::rows,
     super::profile::rows,
     super::agent_notices_settings::rows,
+    super::look::rows,
     super::extensions::rows,
 ];
 

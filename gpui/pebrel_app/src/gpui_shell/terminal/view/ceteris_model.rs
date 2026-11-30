@@ -20,11 +20,11 @@
 use std::rc::Rc;
 use std::time::Duration;
 
+use crate::gpui_shell::ceteris::shape_loader::ShapeLoader;
 use gpui::{
     AnyElement, AsyncWindowContext, Context, InteractiveElement as _, IntoElement as _,
     ParentElement as _, Styled as _, Task, WeakEntity, Window, div, px,
 };
-use gpui_component::spinner::Spinner;
 use gpui_component::{ActiveTheme as _, Sizable as _};
 
 use crate::ai_agents::AgentStatus;
@@ -345,7 +345,12 @@ impl TerminalView {
                 .text_color(theme.muted_foreground)
                 // The veil takes the clicks: nothing may reach the agent mid switch.
                 .occlude()
-                .child(Spinner::new().large())
+                .child(
+                    // Shows at once: a switch always takes seconds (ADR-054 option A).
+                    ShapeLoader::new("ceteris-model-veil-loader", 48.0)
+                        .contained()
+                        .delay(std::time::Duration::ZERO),
+                )
                 .child(div().text_sm().child(text));
             return vec![veil.into_any_element()];
         }

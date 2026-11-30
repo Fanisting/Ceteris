@@ -112,9 +112,7 @@ impl RemotePicker {
     }
 
     fn parent(&self) -> Option<String> {
-        let trimmed = self.path.trim_end_matches('/');
-        let (parent, _) = trimmed.rsplit_once('/')?;
-        Some(if parent.is_empty() { "/".into() } else { parent.into() })
+        parent_of(&self.path)
     }
 
     /// The server and folder the Add button adds: the folder shown, or the
@@ -128,6 +126,13 @@ impl RemotePicker {
         }
         (!self.loading && !self.path.is_empty()).then(|| (server.id.clone(), self.path.clone()))
     }
+}
+
+/// The folder above `path` on the server, `None` at the root.
+fn parent_of(path: &str) -> Option<String> {
+    let trimmed = path.trim_end_matches('/');
+    let (parent, _) = trimmed.rsplit_once('/')?;
+    Some(if parent.is_empty() { "/".into() } else { parent.into() })
 }
 
 fn row(id: SharedString, label: String, cx: &mut Context<RemotePicker>) -> gpui::Stateful<gpui::Div> {
@@ -266,23 +271,14 @@ pub(crate) fn open(window: &mut Window, cx: &mut gpui::App) {
     });
 }
 
-#[cfg(all(test, feature = "gpui-test-support"))]
+#[cfg(test)]
 mod tests {
     use super::*;
 
-    #[gpui::test]
-    fn parent_walks_up_to_the_root(cx: &mut gpui::TestAppContext) {
-        let (picker, cx) = cx.add_window_view(|window, cx| {
-            let mut picker = RemotePicker::new(Vec::new(), window, cx);
-            picker.path = "/srv/app".into();
-            picker
-        });
-        picker.update(cx, |picker, _| {
-            assert_eq!(picker.parent().as_deref(), Some("/srv"));
-            picker.path = "/srv".into();
-            assert_eq!(picker.parent().as_deref(), Some("/"));
-            picker.path = "/".into();
-            assert_eq!(picker.parent(), None);
-        });
+    #[test]
+    fn parent_walks_up_to_the_root() {
+        assert_eq!(parent_of("/srv/app").as_deref(), Some("/srv"));
+        assert_eq!(parent_of("/srv/").as_deref(), Some("/"));
+        assert_eq!(parent_of("/"), None);
     }
 }

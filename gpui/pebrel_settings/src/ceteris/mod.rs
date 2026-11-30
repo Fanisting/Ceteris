@@ -74,6 +74,7 @@ pub(crate) const RESET_KEYS: &[&str] = &[
     sidebar::RESET_KEYS[0],
     sidebar::RESET_KEYS[1],
     sidebar::RESET_KEYS[2],
+    sidebar::RESET_KEYS[3],
     agent_notices::NOTIFY_ENABLED,
     agent_notices::NOTIFY_ALL_AGENTS,
     agent_notices::VOICE_ENABLED,

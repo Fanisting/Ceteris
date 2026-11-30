@@ -85,6 +85,10 @@ pub(crate) struct SidebarState {
     pub(crate) bottom_card: std::cell::RefCell<Option<AnyElement>>,
     /// What the other windows last saw of this window's tabs ([`TabSignature`]).
     pub(crate) published: Vec<TabSignature>,
+    /// This window's dragged card height; `None` follows the saved setting.
+    pub(crate) card_height: Option<f32>,
+    /// The pending save of a dragged height (`sidebar_bottom.rs`).
+    pub(crate) card_save: Option<gpui::Task<()>>,
 }
 
 /// The parts of a tab row the other windows draw (they list this window's

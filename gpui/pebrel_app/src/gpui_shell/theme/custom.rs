@@ -246,6 +246,9 @@ impl ResolvedTheme {
 
 fn load_definition(reference: &str) -> Result<ThemeDefinition, String> {
     let reference = reference.trim();
+    if crate::ceteris_themes::is_reference(reference) {
+        return crate::ceteris_themes::resolve(reference);
+    }
     let document = if reference.starts_with('{') {
         crate::theme_library::ThemeDocument::from_json_bytes(reference.as_bytes())
             .map_err(|error| error.to_string())?

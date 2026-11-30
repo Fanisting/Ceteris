@@ -26,6 +26,7 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use gpui::AnimationExt as _;
+use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, AnyView, App, AppContext as _, ClipboardItem, Context, Entity, Global,
     InteractiveElement as _, IntoElement, MouseButton, ParentElement as _, Render, SharedString,
@@ -39,10 +40,12 @@ use crate::gpui_shell::code_tab::{CodeTabView, CodeTabViewEvent};
 use crate::gpui_shell::copy_feedback::CopyFeedback;
 use crate::gpui_shell::doc_tabs::{DocTabView, DocTabViewEvent, ImageTabView};
 use crate::gpui_shell::prelude::*;
+use crate::gpui_shell::ceteris::shape_loader::{ShapeLoader, centered_overlay};
 use crate::i18n::Message;
 
 mod header;
 mod lint;
+mod stata;
 
 /// Poll interval of the live refresh for local files.
 const REFRESH_POLL: Duration = Duration::from_millis(1500);
@@ -59,7 +62,8 @@ pub(crate) type PdfViewFactory = fn(PathBuf, &mut Window, &mut App) -> PdfViewHa
 
 /// Slot for the PDF view (MuPDF, `ceteris::pdf`). With `None`, PDFs would open in
 /// the system viewer like in Pebrel and never join the pills.
-pub(crate) static PDF_VIEW: Option<PdfViewFactory> = Some(crate::gpui_shell::ceteris::pdf::pdf_view);
+pub(crate) static PDF_VIEW: Option<PdfViewFactory> =
+    Some(crate::gpui_shell::ceteris::pdf::pdf_view);
 
 /// Whether the viewer can show `path` in the app. PDFs count only once a PDF
 /// view is registered.
@@ -118,6 +122,18 @@ pub(crate) fn follow_rename(from: &Path, to: &Path, window: &mut Window, cx: &mu
             }
             cx.notify();
         });
+    }
+}
+
+/// Write the unsaved edits of every viewer as drafts now (window close).
+pub(crate) fn flush_drafts(cx: &mut App) {
+    let Some(viewers) = cx.try_global::<Viewers>() else { return };
+    let viewers: Vec<_> = viewers.0.values().cloned().collect();
+    for viewer in viewers {
+        let editor = viewer.read(cx).body.file_editor(cx);
+        if let Some(editor) = editor {
+            editor.update(cx, |editor, cx| editor.ceteris_flush_draft(cx));
+        }
     }
 }
 
@@ -308,10 +324,19 @@ pub(crate) struct FileViewer {
     name_copied: Entity<CopyFeedback>,
     contents_copied: Entity<CopyFeedback>,
     lint: lint::LintState,
-    /// Watches the editor of the shown file for finished saves (lint).
+    stata: stata::StataColours,
+    /// The shown file changed on disk while it has unsaved edits.
+    changed_on_disk: bool,
+    /// When the shown file was opened; the loader shows after 300 ms.
+    opened_at: std::time::Instant,
+    _loader: Task<()>,
+    /// Watches the editor of the shown file (drafts, finished saves, lint).
     _editor: Option<Subscription>,
     _poll: Task<()>,
 }
+
+/// The "Opening" loader waits this long, so quick opens never flash it.
+const LOADER_DELAY: Duration = Duration::from_millis(300);
 
 impl FileViewer {
     fn new(pane_id: u64, paths: Vec<PathBuf>, window: &mut Window, cx: &mut Context<Self>) -> Self {
@@ -329,6 +354,10 @@ impl FileViewer {
             name_copied: cx.new(|_| CopyFeedback::new()),
             contents_copied: cx.new(|_| CopyFeedback::new()),
             lint: Default::default(),
+            stata: Default::default(),
+            changed_on_disk: false,
+            opened_at: std::time::Instant::now(),
+            _loader: Self::spawn_loader(cx),
             _editor: editor,
             _poll: Self::spawn_poll(window, cx),
         }
@@ -373,6 +402,7 @@ impl FileViewer {
 
     pub(super) fn close(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let pane_id = self.pane_id;
+        self.flush_draft(cx);
         // The global owns this entity; removing it inside our own update is
         // fine because the entity outlives the borrow until the update ends.
         close(pane_id, cx);
@@ -388,10 +418,39 @@ impl FileViewer {
         Some(cx.observe_in(&editor, window, |this, _, window, cx| this.editor_changed(window, cx)))
     }
 
+    fn flush_draft(&self, cx: &mut App) {
+        if let Some(editor) = self.body.file_editor(cx) {
+            editor.update(cx, |editor, cx| editor.ceteris_flush_draft(cx));
+        }
+    }
+
+    /// Re-render once the loader delay has passed, so a slow open shows it.
+    fn spawn_loader(cx: &mut Context<Self>) -> Task<()> {
+        cx.spawn(async move |this, cx| {
+            cx.background_executor().timer(LOADER_DELAY).await;
+            let _ = this.update(cx, |_, cx| cx.notify());
+        })
+    }
+
+    fn loading(&self, cx: &App) -> bool {
+        self.body.file_editor(cx).is_some_and(|editor| editor.read(cx).is_loading())
+    }
+
+    /// After the editor finished a save: the file on disk is ours again.
+    pub(super) fn saved(&mut self) {
+        self.watch.loaded(stamp(self.list.shown()));
+        self.changed_on_disk = false;
+    }
+
     fn show_current(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.flush_draft(cx);
         self.body = Body::new(self.list.shown(), window, cx);
+        self.changed_on_disk = false;
+        self.opened_at = std::time::Instant::now();
+        self._loader = Self::spawn_loader(cx);
         self._editor = Self::observe_editor(&self.body, window, cx);
         self.lint.clear();
+        self.clear_stata();
         self.watch.loaded(stamp(self.list.shown()));
         self.contents_copied.update(cx, |feedback, cx| feedback.clear(cx));
         cx.notify();
@@ -441,7 +500,15 @@ impl FileViewer {
                 };
                 let fresh = cx.background_executor().spawn(async move { stamp(&path) }).await;
                 let updated = this.update_in(cx, |this, window, cx| {
-                    if this.body.has_unsaved_edits(cx) || !this.watch.poll(fresh) {
+                    if this.body.has_unsaved_edits(cx) {
+                        // Never reload under unsaved edits; say the file changed.
+                        if !this.changed_on_disk && this.watch.changed_since_load(fresh) {
+                            this.changed_on_disk = true;
+                            cx.notify();
+                        }
+                        return;
+                    }
+                    if !this.watch.poll(fresh) {
                         return;
                     }
                     log::debug!(
@@ -473,6 +540,17 @@ impl Render for FileViewer {
             // covering card.
             .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
             .child(header)
+            .when(self.changed_on_disk, |viewer| {
+                viewer.child(
+                    div()
+                        .px_3()
+                        .py_1()
+                        .flex_shrink_0()
+                        .text_size(gpui::px(12.0))
+                        .text_color(cx.theme().warning)
+                        .child(message(Message::CeterisFilesChangedOnDisk, cx)),
+                )
+            })
             .child(
                 div()
                     .relative()
@@ -480,25 +558,23 @@ impl Render for FileViewer {
                     .min_h_0()
                     .min_w_0()
                     .child(self.body.element())
-                    .children(self.opening_loader(cx)),
+                    .when(self.loading(cx) && self.opened_at.elapsed() >= LOADER_DELAY, |body| {
+                        // The viewer keeps its own delay (LOADER_DELAY), so the loader shows at once.
+                        body.child(
+                            div()
+                                .absolute()
+                                .inset_0()
+                                .bg(crate::gpui_shell::theme::card_content_bg(cx))
+                                .child(centered_overlay(
+                                    ShapeLoader::new(("ceteris-viewer-opening", self.pane_id), 48.0)
+                                        .contained()
+                                        .label(message(Message::CeterisFilesOpening, cx))
+                                        .delay(std::time::Duration::ZERO),
+                                )),
+                        )
+                    }),
             )
             .children(self.render_lint(cx))
-    }
-}
-
-impl FileViewer {
-    /// Shape loader while a text file is still loading (ADR-054); it shows
-    /// nothing for the first 300 ms, so fast local files never flash it.
-    fn opening_loader(&self, cx: &App) -> Option<gpui::AnyElement> {
-        let loading = self.body.file_editor(cx).is_some_and(|editor| editor.read(cx).is_loading());
-        loading.then(|| {
-            use crate::gpui_shell::ceteris::shape_loader::{ShapeLoader, centered_overlay};
-            centered_overlay(
-                ShapeLoader::new(("ceteris-viewer-opening", self.pane_id), 48.0)
-                    .contained()
-                    .label(message(Message::CeterisLookOpening, cx)),
-            )
-        })
     }
 }
 

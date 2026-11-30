@@ -630,7 +630,8 @@ fn apply_shell_opacity(chrome: &ResolvedTheme, cx: &mut App) {
     // the explicit runtime preference. Reading the resolved visual value here
     // keeps chrome, terminal cards and native window effects on one contract.
     let opacity = crate::gpui_shell::wallpaper::chrome_surface_opacity(cx);
-    let mut shell = shell_color(chrome.chrome_palette());
+    let mut shell = super::ceteris::look::frame_color(chrome)
+        .unwrap_or_else(|| shell_color(chrome.chrome_palette()));
     shell.a *= opacity;
     let theme = Theme::global_mut(cx);
     theme.background = shell;

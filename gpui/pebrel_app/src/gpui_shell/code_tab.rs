@@ -66,11 +66,19 @@ fn language_for_extension(extension: &str) -> Option<&'static str> {
         "xml" => "xml",
         "json" | "jsonl" | "ndjson" => "json",
         "txt" | "log" | "text" => "text",
+        // Ceteris analysis languages (gpui_shell/ceteris/grammars.rs; Stata is
+        // coloured by the viewer, see ceteris::stata_highlight).
+        "r" => "r",
+        "sas" => "sas",
+        "m" | "mod" => "matlab",
+        "do" | "ado" => "text",
         _ => return None,
     })
 }
 
 pub(super) fn language_for_path(path: &str) -> &'static str {
+    // Ceteris grammars must be known before an editor asks for them.
+    crate::gpui_shell::ceteris::grammars::ensure_registered();
     Path::new(path)
         .extension()
         .and_then(|extension| extension.to_str())

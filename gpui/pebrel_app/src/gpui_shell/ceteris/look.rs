@@ -39,6 +39,32 @@ pub(crate) fn notice_shape(
     note.rounded(px(BLOCK_RADIUS)).text_size(px(BLOCK_TEXT))
 }
 
+/// Window frame colour (title bar, sidebar, tab strip) of a theme that names
+/// its own: the `shell` anchor of a custom theme definition with explicit UI
+/// colours. Ceteris themes map `--color-bg-secondary` there, so Pearl Lapis
+/// gets its tinted frame (#bccfed) instead of the panel colour (#f3f8ff).
+///
+/// Why a hook: Pebrel composes the frame as `panel` over `shell_bg`, and a
+/// custom theme's panel is opaque, so `shell` never showed. `None` (built-in
+/// Pebrel themes, derived custom themes) keeps Pebrel's composition. Called by
+/// `theme.rs::apply_shell_opacity`; the caller applies the opacity.
+pub(crate) fn frame_color(chrome: &crate::gpui_shell::theme::ResolvedTheme) -> Option<gpui::Hsla> {
+    let definition = chrome.definition()?;
+    if definition.ui.derive {
+        return None;
+    }
+    let [r, g, b] = definition.ui.shell;
+    Some(
+        gpui::Rgba {
+            r: f32::from(r) / 255.0,
+            g: f32::from(g) / 255.0,
+            b: f32::from(b) / 255.0,
+            a: 1.0,
+        }
+        .into(),
+    )
+}
+
 /// Puts the Ceteris radii on the component theme. Called from `theme.rs` after
 /// Pebrel's defaults so it wins; the same values on every theme.
 pub(crate) fn apply_shape(theme: &mut gpui_component::Theme) {
@@ -133,6 +159,25 @@ pub(crate) fn rows(
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn explicit_shell_of_a_custom_theme_is_the_frame_and_derived_themes_keep_pebrels() {
+        use crate::gpui_shell::theme::ResolvedTheme;
+        use pebrel_settings::{ThemeDefinition, ThemeName};
+        let mut definition = ThemeDefinition::from_builtin(ThemeName::SilverLight);
+        definition.ui.derive = false;
+        definition.ui.shell = [0xbc, 0xcf, 0xed];
+        definition.ui.background = [0xf3, 0xf8, 0xff];
+        let frame = super::frame_color(&ResolvedTheme::custom(definition.clone(), None, None))
+            .expect("explicit custom theme has a frame colour");
+        let (got, want) = (gpui::Rgba::from(frame), gpui::rgb(0xbccfed));
+        for (a, b) in [(got.r, want.r), (got.g, want.g), (got.b, want.b)] {
+            assert!((a - b).abs() < 1.0 / 255.0, "{got:?} vs {want:?}");
+        }
+        definition.ui.derive = true;
+        assert!(super::frame_color(&ResolvedTheme::custom(definition, None, None)).is_none());
+        assert!(super::frame_color(&ResolvedTheme::builtin(ThemeName::Nord, None)).is_none());
+    }
+
     #[test]
     fn line_height_steps_by_a_tenth_from_the_shown_value_and_stays_in_range() {
         use super::stepped_line_height;

@@ -64,6 +64,8 @@ impl FileViewer {
     /// Called whenever the editor notifies: a finished save starts lint.
     pub(super) fn editor_changed(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let Some(editor) = self.body.file_editor(cx) else { return };
+        editor.update(cx, |editor, cx| editor.ceteris_sync_draft(window, cx));
+        self.refresh_stata(cx);
         let (saving, dirty) = {
             let editor = editor.read(cx);
             (editor.is_saving(), editor.is_dirty())
@@ -71,6 +73,7 @@ impl FileViewer {
         let finished = self.lint.was_saving && !saving && !dirty;
         self.lint.was_saving = saving;
         if finished {
+            self.saved();
             self.start_lint(window, cx);
         }
     }

@@ -65,7 +65,8 @@ fn model_effort_row(
 }
 const TAB_INDENT: f32 = 26.0;
 
-/// Drag payload of a folder row, for reordering the list.
+/// Drag payload of a folder row, for reordering the list and for opening a
+/// tab when dropped on the tab area ([`folder_drop_target`]).
 #[derive(Clone)]
 pub(crate) struct FolderDrag {
     pub id: String,
@@ -219,6 +220,27 @@ pub(super) fn select_folder(
         None => open_new_tab_page(workspace, folder.to_owned(), cx),
     }
     cx.notify();
+}
+
+/// Wraps the tab area so a folder row dropped on it opens a tab in that
+/// folder with its launch template (Electron `MainPane` path drop). Explorer
+/// drops are the terminal's own (they type the paths) and pass through.
+pub(crate) fn folder_drop_target(
+    content: AnyElement,
+    cx: &mut Context<NebulaWorkspace>,
+) -> AnyElement {
+    let ring = cx.theme().ring;
+    div()
+        .id("ceteris-folder-drop-target")
+        .size_full()
+        .drag_over::<FolderDrag>(move |style, _, _, _| style.border_2().border_color(ring))
+        .on_drop(cx.listener(|this, drag: &FolderDrag, window, cx| {
+            cx.stop_propagation();
+            log::info!("ceteris folder dropped on the tab area folder={}", drag.id);
+            launch_default(this, &drag.id, window, cx);
+        }))
+        .child(content)
+        .into_any_element()
 }
 
 /// Double click: launch the folder's template, else the default template.

@@ -42,6 +42,7 @@ pub(crate) mod skills;
 pub(crate) mod update_notice;
 
 pub(crate) mod look;
+pub(crate) mod pebble;
 pub(crate) mod shape_loader;
 pub(crate) mod titlebar;
 pub(crate) mod template_editor;

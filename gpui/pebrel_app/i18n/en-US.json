@@ -2197,6 +2197,8 @@
       "settings_all_agents_description": "Also notify every finished turn and every question of any agent tab, bell or not. Off keeps notifications to belled tabs.",
       "settings_celebrations_label": "Celebrate finished turns",
       "settings_celebrations_description": "A small burst on the done dot when an agent finishes in a tab you are not watching. Off with reduced motion.",
+      "settings_pebble_label": "Pebble in the title bar",
+      "settings_pebble_description": "A small pebble beside the window buttons naps while agents are idle, opens its eyes while one works and smiles when one finishes. Needs celebrations on.",
       "bell_menu": "Notify when done",
       "go_to_tab": "Go to tab",
       "choice_waiting": "{tab} is waiting for your decision",

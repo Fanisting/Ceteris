@@ -2093,13 +2093,13 @@
       "starting": "正在启动…",
       "rows_title": "外观",
       "line_height_label": "终端行高",
-      "line_height_description": "终端行与行之间的距离,以字体高度的倍数表示。立即作用于已打开的终端;恢复后使用主题自己的行高。",
+      "line_height_description": "终端行与行之间的距离，以字体高度的倍数表示。立即作用于已打开的终端；恢复后使用主题自己的行高。",
       "line_height_natural": "默认",
-      "egg_found": "你发现我啦!",
-      "egg_got_me": "嘿嘿,被你点到了",
+      "egg_found": "你发现我啦！",
+      "egg_got_me": "嘿嘿，被你点到了",
       "egg_peekaboo": "躲猫猫失败 (つ﹏⊂)",
-      "egg_all_else_equal": "其他条件不变,见到你很开心",
-      "egg_poke_again": "再戳一下试试?"
+      "egg_all_else_equal": "其他条件不变，见到你很开心",
+      "egg_poke_again": "再戳一下试试？"
     },
     "files": {
       "copy_name": "复制文件名",
@@ -2197,6 +2197,8 @@
       "settings_all_agents_description": "不论有没有开铃铛，任何 agent 标签完成或提问都发系统通知。关闭时只通知开了铃铛的标签。",
       "settings_celebrations_label": "完成时小庆祝",
       "settings_celebrations_description": "你没在看的标签里 agent 完成时，完成圆点上冒出一小簇粒子。系统要求减少动画时不显示。",
+      "settings_pebble_label": "标题栏小石子",
+      "settings_pebble_description": "窗口按钮旁的小石子：agent 都空闲时打盹，有 agent 干活时睁眼，有 agent 跑完时笑一下。需要同时打开“完成时小庆祝”。",
       "bell_menu": "完成时通知",
       "go_to_tab": "前往标签",
       "choice_waiting": "{tab} 在等你决定",

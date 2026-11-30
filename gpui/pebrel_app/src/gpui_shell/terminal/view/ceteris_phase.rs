@@ -65,6 +65,7 @@ impl TerminalView {
             .map_or(0, |elapsed| elapsed.as_millis() as u64);
         let was_blocked = self.ceteris_phase.phase() == Some(AgentPhase::Blocked);
         changed |= self.ceteris_phase.observe(status, screen.as_deref(), now_ms);
+        crate::gpui_shell::ceteris::pebble::observe(self.pane_id, self.ceteris_phase.phase(), cx);
         if was_blocked && self.ceteris_phase.phase() != Some(AgentPhase::Blocked) {
             let pane_id = self.pane_id;
             cx.defer(move |cx| crate::gpui_shell::ceteris::choice_notice::dismiss_pane(pane_id, cx));

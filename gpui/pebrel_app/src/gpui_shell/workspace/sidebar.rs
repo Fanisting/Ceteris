@@ -969,6 +969,7 @@ impl NebulaWorkspace {
             .child(self.render_active_pane_title(cx))
             .child(
                 window_titlebar::title_bar_right_controls()
+                    .children(crate::gpui_shell::ceteris::pebble::title_pebble(cx))
                     .when_some(broadcast_button, |controls, button| controls.child(button))
                     .child(self.render_terminal_find_button(settings_active, cx))
                     .child(

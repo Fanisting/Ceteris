@@ -15,7 +15,7 @@
 
 use std::path::PathBuf;
 
-use gpui::{App, Context, Window};
+use gpui::{App, Context, IntoElement as _, ParentElement as _, Styled as _, Window};
 
 use crate::gpui_shell::prelude::*;
 use crate::i18n::{Message, UiLanguage};

@@ -1126,10 +1126,11 @@ fn hung_channel_does_not_lock_reuse_and_fresh_connection_can_retry() {
         let fixture = Fixture::new(Mode::HangFirstConnection).await;
         let acquired = fixture.connect().await;
         let events = Events::default();
+        let start = crate::ssh_session::SshStart::default();
         let opening = open_shell_with_budget(
             &acquired,
             size(),
-            &Default::default(),
+            &start,
             &events,
             Duration::from_millis(100),
         );

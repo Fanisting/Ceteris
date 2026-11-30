@@ -197,6 +197,10 @@ fn main_agent_card(installed: Vec<&'static str>, then_name: bool, cx: &mut App) 
                         .into_any_element()
                 });
         crate::gpui_shell::toast::push_notification(window, cx, note, None);
+        log::info!(
+            "profile: card pushed; window now holds {} notices",
+            gpui_component::WindowExt::notifications(window, cx).len()
+        );
     });
 }
 
@@ -254,6 +258,10 @@ fn user_name_card(cx: &mut App) {
                     .into_any_element()
             });
         crate::gpui_shell::toast::push_notification(window, cx, note, None);
+        log::info!(
+            "profile: card pushed; window now holds {} notices",
+            gpui_component::WindowExt::notifications(window, cx).len()
+        );
     });
 }
 

@@ -26,7 +26,7 @@ pub(crate) const PANEL: crate::gpui_shell::ceteris::panels::PanelSpec =
     crate::gpui_shell::ceteris::panels::PanelSpec {
         id: PANEL_ID,
         render,
-        icon: IconName::FolderClosed,
+        icon: IconName::Inbox,
         title: Message::CeterisSessionsShelfTitle,
     };
 

@@ -72,6 +72,7 @@ impl TerminalView {
     /// Called about once a second. When the agent goes from working to done
     /// or idle, asks for a guess of the next prompt (once per screen).
     pub(crate) fn ceteris_tick(&mut self, cx: &mut Context<Self>) {
+        self.ceteris_model_tick(cx);
         let status = self.agent_activity.status();
         let previous = std::mem::replace(&mut self.ceteris_prompting.last_status, status);
         if previous != status {

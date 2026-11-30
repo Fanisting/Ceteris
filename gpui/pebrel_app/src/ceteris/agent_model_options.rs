@@ -52,10 +52,15 @@ impl Options {
     }
 }
 
-/// Label of a model id: the capitalised alias for Claude, the id otherwise.
+/// Label of a model id: the capitalised alias for Claude (also for a full
+/// id the agent reports, such as `claude-opus-5-5`), the id otherwise.
 pub(crate) fn model_label(agent: ModelAgent, model: &str) -> String {
+    let lower = model.to_lowercase();
     if agent == ModelAgent::Claude
-        && let Some(alias) = CLAUDE_MODELS.iter().find(|alias| alias.eq_ignore_ascii_case(model))
+        && let Some(alias) = CLAUDE_MODELS
+            .iter()
+            .find(|alias| lower == **alias)
+            .or_else(|| CLAUDE_MODELS.iter().find(|alias| lower.contains(*alias)))
     {
         let mut chars = alias.chars();
         return chars.next().map(|c| c.to_ascii_uppercase()).into_iter().chain(chars).collect();

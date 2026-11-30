@@ -157,12 +157,15 @@ pub(crate) type OnPick = Rc<dyn Fn(Field, String, &mut Window, &mut App)>;
 
 fn shown(
     value: &str,
+    reported: &str,
     own: &str,
     label: impl Fn(&str) -> String,
     language: crate::i18n::UiLanguage,
 ) -> (String, bool) {
     if !value.is_empty() {
         (label(value), false)
+    } else if !reported.is_empty() {
+        (label(reported), false)
     } else if !own.is_empty() {
         (label(own), true)
     } else {
@@ -171,12 +174,15 @@ fn shown(
 }
 
 /// Two bracket buttons `[model] [effort]` with menus. `pick` is what
-/// Ceteris sets (empty follows the agent, drawn grey with the agent's own
-/// value). `id` keeps element ids unique per place.
+/// Ceteris sets; where it is empty the button shows what the agent reported
+/// it runs (`reported`, from its transcript), else the agent's own setting
+/// in grey. `id` keeps element ids unique per place.
+#[allow(clippy::too_many_arguments)]
 pub(crate) fn pick_buttons(
     id: SharedString,
     agent: ModelAgent,
     pick: &ModelEffort,
+    reported: &ModelEffort,
     options: &Options,
     enabled: bool,
     on_pick: OnPick,
@@ -184,10 +190,15 @@ pub(crate) fn pick_buttons(
 ) -> AnyElement {
     let language = crate::gpui_shell::config::ui_language(cx);
     let muted = cx.theme().muted_foreground;
-    let (model_text, model_grey) =
-        shown(&pick.model, &options.own.model, |v| model_label(agent, v), language);
+    let (model_text, model_grey) = shown(
+        &pick.model,
+        &reported.model,
+        &options.own.model,
+        |v| model_label(agent, v),
+        language,
+    );
     let (effort_text, effort_grey) =
-        shown(&pick.effort, &options.own.effort, str::to_owned, language);
+        shown(&pick.effort, &reported.effort, &options.own.effort, str::to_owned, language);
     let follow = |own: &str| {
         let own = if own.is_empty() {
             language.text(Message::CeterisModelDefault).to_owned()
@@ -294,7 +305,16 @@ pub(crate) fn folder_row(folder: &str, agents: &[ModelAgent], cx: &mut App) -> A
                 .gap_2()
                 .items_center()
                 .child(div().w(px(22.0)).text_xs().text_color(muted).child(tag))
-                .child(pick_buttons(id, agent, &pick, &options, true, on_pick, cx))
+                .child(pick_buttons(
+                    id,
+                    agent,
+                    &pick,
+                    &ModelEffort::default(),
+                    &options,
+                    true,
+                    on_pick,
+                    cx,
+                ))
                 .into_any_element(),
         );
     }

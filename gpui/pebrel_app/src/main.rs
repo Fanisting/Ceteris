@@ -49,6 +49,8 @@ mod backup_remote;
 mod bearer_token;
 mod brand;
 mod ceteris;
+#[cfg(feature = "gpui-shell")]
+mod ceteris_themes;
 mod chemistry;
 mod cli;
 mod clipboard;

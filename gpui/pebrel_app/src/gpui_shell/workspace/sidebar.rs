@@ -215,8 +215,13 @@ impl NebulaWorkspace {
         // 行的确定宽度：侧栏宽 − 侧栏 p_2 两边 − 列表右侧滚动条留白。
         // 与下面 `label_avail` 同一份减法口径，两者不能各算一套。
         let row_w = (self.sidebar_width - 16.0 - tab_scroll::TAB_SCROLL_GUTTER).max(1.0);
+        // Ceteris: only the selected folder's tabs (folder_sidebar::shown_tabs).
+        let ceteris_shown = crate::gpui_shell::ceteris::folder_sidebar::shown_tabs(self);
         let items = (0..self.tabs.len())
             .filter(|&ix| tab_scroll::index_visible(ix, tabs_scroll, tabs_show))
+            .filter(|&ix| {
+                crate::gpui_shell::ceteris::folder_sidebar::tab_shown(ceteris_shown.as_ref(), ix)
+            })
             .map(|ix| {
                 let active = ix == self.active;
                 let TabPresentation {

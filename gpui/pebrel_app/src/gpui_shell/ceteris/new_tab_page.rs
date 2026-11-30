@@ -29,6 +29,12 @@ use crate::i18n::Message;
 
 const HOP: Duration = Duration::from_millis(2400);
 
+/// Built-in templates that go in the Shell section (Electron
+/// `SHELL_TEMPLATE_IDS`); every other template, custom ones included, is
+/// listed under Agents.
+const SHELL_SECTION: &[&str] =
+    &[crate::ceteris::templates::SHELL_ID, crate::ceteris::templates::ADMIN_SHELL_ID];
+
 /// The page for this window's open launch page, replacing the tab content.
 pub(crate) fn content_override(
     workspace: &NebulaWorkspace,
@@ -121,16 +127,23 @@ fn render(
     let agents: Vec<crate::ceteris::templates::Template> = store
         .templates
         .visible()
-        .filter(|t| !t.is_shell())
+        .filter(|t| !SHELL_SECTION.contains(&t.id.as_str()))
         .filter(|t| installed.as_ref().is_some_and(|ids| ids.contains(&t.id)))
         .cloned()
         .collect();
+    let admin_shell = store
+        .templates
+        .visible()
+        .find(|t| t.id == crate::ceteris::templates::ADMIN_SHELL_ID)
+        .filter(|t| installed.as_ref().is_some_and(|ids| ids.contains(&t.id)))
+        .cloned();
     let shell_template = store.templates.get(crate::ceteris::templates::SHELL_ID).cloned();
     let usage = store.usage.clone();
     let shells = crate::shell_detect::detect_shells();
     let visible_keys: Vec<String> = shells
         .iter()
         .map(|s| format!("shell:{}", s.id))
+        .chain(admin_shell.iter().map(|t| t.id.clone()))
         .chain(agents.iter().map(|t| t.id.clone()))
         .collect();
     let tiers = usage.frequent(&visible_keys, crate::ceteris::folders::now_ms());
@@ -207,6 +220,32 @@ fn render(
                     );
                 })),
         );
+    }
+    if let Some(template) = admin_shell {
+        let (tier, hop) = tier_of(&template.id);
+        let icon = template_icon(workspace, &template, 18.0, cx);
+        let folder_id = folder.to_owned();
+        shell_grid = shell_grid.child(with_hop(
+            launch_button(
+                "ceteris-ntp-admin-shell".into(),
+                icon,
+                template.name.clone().into(),
+                tier,
+                cx,
+            )
+            .on_click(cx.listener(move |this, _, window, cx| {
+                launch_template(
+                    this,
+                    &folder_id,
+                    crate::ceteris::templates::ADMIN_SHELL_ID,
+                    window,
+                    cx,
+                );
+            })),
+            tier,
+            hop,
+            cx,
+        ));
     }
     column = column
         .child(section_title(language.text(Message::CeterisNewTabPageShells), cx))

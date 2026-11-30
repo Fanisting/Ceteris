@@ -2116,7 +2116,9 @@
       "lint_hide": "收起",
       "lint_show": "展开",
       "rename": "重命名",
-      "rename_entry": "重命名 {name}"
+      "rename_entry": "重命名 {name}",
+      "draft_restored": "上次未保存的修改已恢复。保存即可保留，撤销可回到文件内容。",
+      "changed_on_disk": "编辑期间此文件在磁盘上已被修改。保存不会覆盖它；请先复制你的修改，再重新打开文件。"
     },
     "prompts": {
       "title": "提示词",
@@ -2386,6 +2388,21 @@
     "worker": "Worker",
     "fintuner": "Fintuner",
     "role": "角色"
+  },
+  "ceteris_themes": {
+    "group_custom": "自定义",
+    "group_pebrel": "Pebrel",
+    "expand": "展开 {group} 主题",
+    "collapse": "收起 {group} 主题",
+    "seed": "种子色",
+    "accent": "强调色",
+    "style": "风格",
+    "contrast": "对比度",
+    "contrast_standard": "标准",
+    "contrast_medium": "中",
+    "contrast_high": "高",
+    "no_accent": "读不到系统强调色,正在用默认种子色",
+    "file_error": "主题文件:{error}"
   },
   "ceteris_extensions": {
     "card_title": "一次装好 agent 扩展",

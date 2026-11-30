@@ -135,4 +135,7 @@ fn refresh_waits_for_two_equal_stamps() {
     assert!(!watch.poll(Some(done)));
     assert!(watch.poll(Some(done)));
     assert!(!watch.poll(Some(done)));
+    assert!(!watch.changed_since_load(Some(done)));
+    assert!(watch.changed_since_load(Some(read)));
+    assert!(!watch.changed_since_load(None));
 }

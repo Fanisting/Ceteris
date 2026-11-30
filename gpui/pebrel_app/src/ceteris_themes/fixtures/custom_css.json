@@ -1,0 +1,182 @@
+[
+ {
+  "file": "_template.css",
+  "text": "/*\n * @name My Theme\n *\n * A Ceteris theme. Edit the colours below and save: open windows update right away.\n *\n * How it works\n *   Each .css file in this folder is one theme, listed under \"Custom\" in\n *   Settings > Appearance > Theme. The file name becomes the theme id, so renaming\n *   the file means picking the theme again. The @name line above is the menu label.\n *   Files whose names start with an underscore are skipped (like _template.css).\n *\n *   Colours can be any CSS colour: #hex, rgb(), hsl(), or var(--another-property).\n *   The terminal reads only #hex values and var() links, so keep those as hex.\n */\n\n:root {\n  /* Light or dark. Sets native scroll bars and menus, and which stock terminal\n     colours fill any terminal property you delete. */\n  color-scheme: dark;\n\n  /* Interface colours. Every built-in theme defines these 15. */\n  --color-bg-primary: #0e1514;                /* Main background: terminal area, settings page */\n  --color-bg-secondary: #1a2121;              /* Side bar, title bar, tab strip */\n  --color-bg-elevated: #242b2b;               /* Menus, dialogs, cards */\n  --color-bg-hover: #1f2626;                  /* Row under the mouse */\n  --color-bg-active: #2f3636;                 /* Selected row or tab */\n  --color-bg-strong: #3f4948;                 /* Scroll bar thumb, strong fills */\n  --color-text-primary: #dde4e3;              /* Main text */\n  --color-text-secondary: #bec9c8;            /* Secondary text, subtitles */\n  --color-text-muted: #889392;                /* Hints, placeholders, counts */\n  --color-danger: #ffb4ab;                    /* Errors, close buttons */\n  --color-warning: #e9c46a;                   /* Warnings */\n  --color-success: #8bd6a3;                   /* Running and success states */\n  --color-info: #a8c8ff;                      /* Links and information */\n  --color-accent-secondary: #b3c8e8;          /* Second accent */\n  --color-accent-special: #80d5d4;            /* Main accent: buttons, focus rings, selection */\n\n  /* Terminal colours. Delete any line to fall back: background, text, cursor and\n     selection follow the interface colours above, the 16 ANSI colours use a stock set. */\n  --terminal-background: #0e1514;\n  --terminal-foreground: #dde4e3;\n  --terminal-cursor: #80d5d4;\n  --terminal-cursor-text: #0e1514;\n  --terminal-selection: #004f4f;\n  --terminal-black: #2f3636;\n  --terminal-red: #ffb4ab;\n  --terminal-green: #8bd6a3;\n  --terminal-yellow: #e9c46a;\n  --terminal-blue: #a8c8ff;\n  --terminal-magenta: #d3bbff;\n  --terminal-cyan: #80d5d4;\n  --terminal-white: #dde4e3;\n  --terminal-bright-black: #889392;\n  --terminal-bright-red: #ffdad6;\n  --terminal-bright-green: #a6f2be;\n  --terminal-bright-yellow: #ffe08e;\n  --terminal-bright-blue: #d3e4ff;\n  --terminal-bright-magenta: #eaddff;\n  --terminal-bright-cyan: #9cf1f0;\n  --terminal-bright-white: #ffffff;\n\n  /* Optional: the interface font. */\n  /* --ui-font-family: 'Segoe UI', system-ui, sans-serif; */\n}\n\n/*\n * Optional: any other CSS rules. They apply only while this theme is selected.\n * Example, square tabs:\n *\n * .tab { border-radius: 0; }\n */\n",
+  "expected": null
+ },
+ {
+  "file": "My Theme.css",
+  "text": "/*\n * @name My Theme\n *\n * A Ceteris theme. Edit the colours below and save: open windows update right away.\n *\n * How it works\n *   Each .css file in this folder is one theme, listed under \"Custom\" in\n *   Settings > Appearance > Theme. The file name becomes the theme id, so renaming\n *   the file means picking the theme again. The @name line above is the menu label.\n *   Files whose names start with an underscore are skipped (like _template.css).\n *\n *   Colours can be any CSS colour: #hex, rgb(), hsl(), or var(--another-property).\n *   The terminal reads only #hex values and var() links, so keep those as hex.\n */\n\n:root {\n  /* Light or dark. Sets native scroll bars and menus, and which stock terminal\n     colours fill any terminal property you delete. */\n  color-scheme: dark;\n\n  /* Interface colours. Every built-in theme defines these 15. */\n  --color-bg-primary: #0e1514;                /* Main background: terminal area, settings page */\n  --color-bg-secondary: #1a2121;              /* Side bar, title bar, tab strip */\n  --color-bg-elevated: #242b2b;               /* Menus, dialogs, cards */\n  --color-bg-hover: #1f2626;                  /* Row under the mouse */\n  --color-bg-active: #2f3636;                 /* Selected row or tab */\n  --color-bg-strong: #3f4948;                 /* Scroll bar thumb, strong fills */\n  --color-text-primary: #dde4e3;              /* Main text */\n  --color-text-secondary: #bec9c8;            /* Secondary text, subtitles */\n  --color-text-muted: #889392;                /* Hints, placeholders, counts */\n  --color-danger: #ffb4ab;                    /* Errors, close buttons */\n  --color-warning: #e9c46a;                   /* Warnings */\n  --color-success: #8bd6a3;                   /* Running and success states */\n  --color-info: #a8c8ff;                      /* Links and information */\n  --color-accent-secondary: #b3c8e8;          /* Second accent */\n  --color-accent-special: #80d5d4;            /* Main accent: buttons, focus rings, selection */\n\n  /* Terminal colours. Delete any line to fall back: background, text, cursor and\n     selection follow the interface colours above, the 16 ANSI colours use a stock set. */\n  --terminal-background: #0e1514;\n  --terminal-foreground: #dde4e3;\n  --terminal-cursor: #80d5d4;\n  --terminal-cursor-text: #0e1514;\n  --terminal-selection: #004f4f;\n  --terminal-black: #2f3636;\n  --terminal-red: #ffb4ab;\n  --terminal-green: #8bd6a3;\n  --terminal-yellow: #e9c46a;\n  --terminal-blue: #a8c8ff;\n  --terminal-magenta: #d3bbff;\n  --terminal-cyan: #80d5d4;\n  --terminal-white: #dde4e3;\n  --terminal-bright-black: #889392;\n  --terminal-bright-red: #ffdad6;\n  --terminal-bright-green: #a6f2be;\n  --terminal-bright-yellow: #ffe08e;\n  --terminal-bright-blue: #d3e4ff;\n  --terminal-bright-magenta: #eaddff;\n  --terminal-bright-cyan: #9cf1f0;\n  --terminal-bright-white: #ffffff;\n\n  /* Optional: the interface font. */\n  /* --ui-font-family: 'Segoe UI', system-ui, sans-serif; */\n}\n\n/*\n * Optional: any other CSS rules. They apply only while this theme is selected.\n * Example, square tabs:\n *\n * .tab { border-radius: 0; }\n */\n",
+  "expected": {
+   "id": "custom:my-theme",
+   "name": "My Theme",
+   "dark": true,
+   "terminal": {
+    "background": "#0e1514",
+    "foreground": "#dde4e3",
+    "cursor": "#80d5d4",
+    "cursorAccent": "#0e1514",
+    "selectionBackground": "#004f4f",
+    "black": "#2f3636",
+    "red": "#ffb4ab",
+    "green": "#8bd6a3",
+    "yellow": "#e9c46a",
+    "blue": "#a8c8ff",
+    "magenta": "#d3bbff",
+    "cyan": "#80d5d4",
+    "white": "#dde4e3",
+    "brightBlack": "#889392",
+    "brightRed": "#ffdad6",
+    "brightGreen": "#a6f2be",
+    "brightYellow": "#ffe08e",
+    "brightBlue": "#d3e4ff",
+    "brightMagenta": "#eaddff",
+    "brightCyan": "#9cf1f0",
+    "brightWhite": "#ffffff"
+   },
+   "warnings": 0
+  }
+ },
+ {
+  "file": "paper-mint.css",
+  "text": "/*\n * @name Paper Mint\n *\n * A Ceteris theme. Edit the colours below and save: open windows update right away.\n *\n * How it works\n *   Each .css file in this folder is one theme, listed under \"Custom\" in\n *   Settings > Appearance > Theme. The file name becomes the theme id, so renaming\n *   the file means picking the theme again. The @name line above is the menu label.\n *   Files whose names start with an underscore are skipped (like _template.css).\n *\n *   Colours can be any CSS colour: #hex, rgb(), hsl(), or var(--another-property).\n *   The terminal reads only #hex values and var() links, so keep those as hex.\n */\n\n:root {\n  /* Light or dark. Sets native scroll bars and menus, and which stock terminal\n     colours fill any terminal property you delete. */\n  color-scheme: light;\n\n  /* Interface colours. Every built-in theme defines these 15. */\n  --color-bg-primary: #f7fbf9;                /* Main background: terminal area, settings page */\n  --color-bg-secondary: #1a2121;              /* Side bar, title bar, tab strip */\n  --color-bg-elevated: #242b2b;               /* Menus, dialogs, cards */\n  --color-bg-hover: #1f2626;                  /* Row under the mouse */\n  --color-bg-active: #2f3636;                 /* Selected row or tab */\n  --color-bg-strong: #3f4948;                 /* Scroll bar thumb, strong fills */\n  --color-text-primary: #dde4e3;              /* Main text */\n  --color-text-secondary: #bec9c8;            /* Secondary text, subtitles */\n  --color-text-muted: #889392;                /* Hints, placeholders, counts */\n  --color-danger: #ffb4ab;                    /* Errors, close buttons */\n  --color-warning: #e9c46a;                   /* Warnings */\n  --color-success: #8bd6a3;                   /* Running and success states */\n  --color-info: #a8c8ff;                      /* Links and information */\n  --color-accent-secondary: #b3c8e8;          /* Second accent */\n  --color-accent-special: #80d5d4;            /* Main accent: buttons, focus rings, selection */\n\n  /* Terminal colours. Delete any line to fall back: background, text, cursor and\n     selection follow the interface colours above, the 16 ANSI colours use a stock set. */\n  --terminal-background: #0e1514;\n  --terminal-foreground: #dde4e3;\n  --terminal-cursor: #80d5d4;\n  --terminal-cursor-text: #0e1514;\n  --terminal-selection: #004f4f;\n  --terminal-black: #2f3636;\n  --terminal-red: #ffb4ab;\n  --terminal-green: #8bd6a3;\n  --terminal-yellow: #e9c46a;\n  --terminal-blue: #a8c8ff;\n  --terminal-magenta: #d3bbff;\n  --terminal-cyan: #80d5d4;\n  --terminal-white: #dde4e3;\n  --terminal-bright-black: #889392;\n  --terminal-bright-red: #ffdad6;\n  --terminal-bright-green: #a6f2be;\n  --terminal-bright-yellow: #ffe08e;\n  --terminal-bright-blue: #d3e4ff;\n  --terminal-bright-magenta: #eaddff;\n  --terminal-bright-cyan: #9cf1f0;\n  --terminal-bright-white: #ffffff;\n\n  /* Optional: the interface font. */\n  /* --ui-font-family: 'Segoe UI', system-ui, sans-serif; */\n}\n\n/*\n * Optional: any other CSS rules. They apply only while this theme is selected.\n * Example, square tabs:\n *\n * .tab { border-radius: 0; }\n */\n",
+  "expected": {
+   "id": "custom:paper-mint",
+   "name": "Paper Mint",
+   "dark": false,
+   "terminal": {
+    "background": "#0e1514",
+    "foreground": "#dde4e3",
+    "cursor": "#80d5d4",
+    "cursorAccent": "#0e1514",
+    "selectionBackground": "#004f4f",
+    "black": "#2f3636",
+    "red": "#ffb4ab",
+    "green": "#8bd6a3",
+    "yellow": "#e9c46a",
+    "blue": "#a8c8ff",
+    "magenta": "#d3bbff",
+    "cyan": "#80d5d4",
+    "white": "#dde4e3",
+    "brightBlack": "#889392",
+    "brightRed": "#ffdad6",
+    "brightGreen": "#a6f2be",
+    "brightYellow": "#ffe08e",
+    "brightBlue": "#d3e4ff",
+    "brightMagenta": "#eaddff",
+    "brightCyan": "#9cf1f0",
+    "brightWhite": "#ffffff"
+   },
+   "warnings": 0
+  }
+ },
+ {
+  "file": "partial.css",
+  "text": "/* @name Only Three */\n:root {\n  --color-bg-primary: #fdf6e3;\n  --color-text-primary: #073642;\n  --color-accent-special: var(--brand, #268bd2);\n  --terminal-red: var(--color-accent-special);\n}\n.tab { border-radius: 0; }\n",
+  "expected": {
+   "id": "custom:partial",
+   "name": "Only Three",
+   "dark": false,
+   "terminal": {
+    "background": "#fdf6e3",
+    "foreground": "#073642",
+    "cursor": "#268bd2",
+    "cursorAccent": "#fdf6e3",
+    "selectionBackground": "#add6ff",
+    "black": "#1f2328",
+    "red": "#268bd2",
+    "green": "#1a7f37",
+    "yellow": "#8a6100",
+    "blue": "#0b5cc4",
+    "magenta": "#8e3fb5",
+    "cyan": "#0f7480",
+    "white": "#6e7781",
+    "brightBlack": "#57606a",
+    "brightRed": "#a0111f",
+    "brightGreen": "#116329",
+    "brightYellow": "#6c4a00",
+    "brightBlue": "#0a4699",
+    "brightMagenta": "#6e2b91",
+    "brightCyan": "#0a5a63",
+    "brightWhite": "#24292f"
+   },
+   "warnings": 1
+  }
+ },
+ {
+  "file": "no-root.css",
+  "text": ".tab { color: red; }\n",
+  "expected": {
+   "id": "custom:no-root",
+   "name": "no-root",
+   "dark": true,
+   "terminal": {
+    "background": "#1e1e1e",
+    "foreground": "#e6e6e6",
+    "cursor": "#e6e6e6",
+    "cursorAccent": "#1e1e1e",
+    "selectionBackground": "#264f78",
+    "black": "#0c0c0c",
+    "red": "#e74856",
+    "green": "#16c60c",
+    "yellow": "#f9f1a5",
+    "blue": "#3b78ff",
+    "magenta": "#b4009e",
+    "cyan": "#61d6d6",
+    "white": "#cccccc",
+    "brightBlack": "#767676",
+    "brightRed": "#ff6b77",
+    "brightGreen": "#5be35b",
+    "brightYellow": "#fff8c4",
+    "brightBlue": "#78a6ff",
+    "brightMagenta": "#e05ad0",
+    "brightCyan": "#9ff1f1",
+    "brightWhite": "#f2f2f2"
+   },
+   "warnings": 1
+  }
+ },
+ {
+  "file": "dark-by-scheme.css",
+  "text": ":root { color-scheme: dark; --color-bg-primary: #fafafa; }\n",
+  "expected": {
+   "id": "custom:dark-by-scheme",
+   "name": "dark-by-scheme",
+   "dark": true,
+   "terminal": {
+    "background": "#fafafa",
+    "foreground": "#e6e6e6",
+    "cursor": "#e6e6e6",
+    "cursorAccent": "#fafafa",
+    "selectionBackground": "#264f78",
+    "black": "#0c0c0c",
+    "red": "#e74856",
+    "green": "#16c60c",
+    "yellow": "#f9f1a5",
+    "blue": "#3b78ff",
+    "magenta": "#b4009e",
+    "cyan": "#61d6d6",
+    "white": "#cccccc",
+    "brightBlack": "#767676",
+    "brightRed": "#ff6b77",
+    "brightGreen": "#5be35b",
+    "brightYellow": "#fff8c4",
+    "brightBlue": "#78a6ff",
+    "brightMagenta": "#e05ad0",
+    "brightCyan": "#9ff1f1",
+    "brightWhite": "#f2f2f2"
+   },
+   "warnings": 1
+  }
+ },
+ {
+  "file": "notes.txt",
+  "text": ":root { --color-bg-primary: #000; }",
+  "expected": null
+ },
+ {
+  "file": "中文.css",
+  "text": ":root { --color-bg-primary: #000; }",
+  "expected": null
+ }
+]

@@ -362,41 +362,16 @@ impl NebulaWorkspace {
                     .px(px(2.0))
                     .overflow_hidden()
                     .aria_label(label)
-                    .tooltip(if current {
-                        language.text(Message::FilesPathEdit).to_owned()
-                    } else {
-                        target.clone()
-                    })
+                    .tooltip(target.clone())
                     .on_click(cx.listener(move |this, _, window, cx| {
-                        if current {
-                            if this.file_tree_path_origin() == click_origin {
-                                this.begin_file_tree_path_edit(window, cx);
-                            }
-                        } else {
+                        // Ceteris never makes the user type a path (red line 13.2):
+                        // the current crumb does not open a path field.
+                        if !current {
                             // 可见目录和折叠列表共用后台校验及旧结果隔离。
                             this.navigate_file_tree_breadcrumb(target.clone(), &click_origin, window, cx);
                         }
                     })),
                 );
-            }
-            if count == 0 {
-                bar =
-                    bar.child(
-                        color_feedback_button(
-                            "file-tree-path",
-                            language.text(Message::FilesPathChoose),
-                            theme.muted_foreground,
-                            hover_ink,
-                        )
-                        .debug_selector(|| "file-tree-path".into())
-                        .small()
-                        .h(px(28.0))
-                        .px(px(2.0))
-                        .aria_label(language.text(Message::FilesPathChoose))
-                        .on_click(cx.listener(|this, _, window, cx| {
-                            this.begin_file_tree_path_edit(window, cx)
-                        })),
-                    );
             }
             return bar.into_any_element();
         };

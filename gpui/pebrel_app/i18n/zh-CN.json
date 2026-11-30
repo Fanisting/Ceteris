@@ -2289,6 +2289,20 @@
       "error_builtin_delete": "内置模板不能删除,可以隐藏它。",
       "error_hidden_default": "\"{name}\" 是默认模板,不能隐藏。请先把别的模板设为默认。"
     },
+    "agent_dots": {
+      "change": "更换",
+      "change_tip": "换一个主 agent",
+      "current": "{version} 已是最新",
+      "outdated": "有新版本:{from} → {to}",
+      "installed": "已安装 {version}",
+      "latest_unknown": "查不到最新版本",
+      "missing": "PATH 上没找到这个命令",
+      "method": "用 {method} 安装:{path}",
+      "other_copy": "PATH 上另有一份 (不会运行):{path}",
+      "click": "点击运行:{command}",
+      "lagging": "{method} 可能还没收录 {version}",
+      "unknown_method": "认不出安装方式,请用安装时的方式升级"
+    },
     "new_tab_page": {
       "title": "新建终端",
       "shells": "Shell",

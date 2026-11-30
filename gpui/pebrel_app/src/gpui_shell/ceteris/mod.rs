@@ -41,3 +41,4 @@ pub(crate) mod prompts;
 pub(crate) mod skills;
 pub(crate) mod update_notice;
 pub(crate) mod template_editor;
+pub(crate) mod new_tab_extras;

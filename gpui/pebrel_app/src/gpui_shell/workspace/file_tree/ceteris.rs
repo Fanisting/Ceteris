@@ -37,6 +37,28 @@ use crate::i18n::{Message, UiLanguage};
 #[derive(Default)]
 pub(in crate::gpui_shell::workspace) struct TreeState {
     new_file: Option<NewFile>,
+    /// Last single click on a row, for the slow double click rename.
+    last_click: Option<(PathBuf, std::time::Instant)>,
+}
+
+/// A second click on the selected row within this window renames it (like
+/// File Explorer): faster is a double click, slower is a new click.
+const SLOW_CLICK: std::ops::RangeInclusive<std::time::Duration> =
+    std::time::Duration::from_millis(500)..=std::time::Duration::from_millis(1500);
+
+/// Whether a click is the slow second click that starts a rename.
+pub(super) fn is_slow_second_click(
+    previous: Option<&(PathBuf, std::time::Instant)>,
+    path: &Path,
+    was_selected: bool,
+    click_count: usize,
+    now: std::time::Instant,
+) -> bool {
+    was_selected
+        && click_count == 1
+        && previous.is_some_and(|(last, at)| {
+            last == path && SLOW_CLICK.contains(&now.saturating_duration_since(*at))
+        })
 }
 
 struct NewFile {
@@ -146,6 +168,32 @@ impl NebulaWorkspace {
             _subscription: subscription,
         });
         cx.notify();
+    }
+
+    /// Track single clicks on rows; returns true (and starts the rename) for a
+    /// slow second click on the selected row.
+    pub(super) fn ceteris_slow_click(
+        &mut self,
+        path: &Path,
+        was_selected: bool,
+        click_count: usize,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> bool {
+        let now = std::time::Instant::now();
+        let slow = is_slow_second_click(
+            self.ceteris_tree.last_click.as_ref(),
+            path,
+            was_selected,
+            click_count,
+            now,
+        );
+        self.ceteris_tree.last_click =
+            (click_count == 1 && !slow).then(|| (path.to_path_buf(), now));
+        if slow {
+            self.ceteris_start_rename(path.to_path_buf(), window, cx);
+        }
+        slow
     }
 
     /// Show the name row to rename `path`, the stem selected.
@@ -448,4 +496,27 @@ pub(super) fn menu_items(
             },
         ),
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use std::path::{Path, PathBuf};
+    use std::time::{Duration, Instant};
+
+    use super::is_slow_second_click;
+
+    #[test]
+    fn only_a_slow_single_click_on_the_selected_row_renames() {
+        let start = Instant::now();
+        let last = (PathBuf::from("a.md"), start);
+        let at = |ms| start + Duration::from_millis(ms);
+        let a = Path::new("a.md");
+        assert!(is_slow_second_click(Some(&last), a, true, 1, at(800)));
+        assert!(!is_slow_second_click(Some(&last), a, true, 1, at(200)), "double click speed");
+        assert!(!is_slow_second_click(Some(&last), a, true, 1, at(3000)), "a new click");
+        assert!(!is_slow_second_click(Some(&last), a, false, 1, at(800)), "not selected");
+        assert!(!is_slow_second_click(Some(&last), a, true, 2, at(800)), "double click");
+        assert!(!is_slow_second_click(Some(&last), Path::new("b.md"), true, 1, at(800)));
+        assert!(!is_slow_second_click(None, a, true, 1, at(800)));
+    }
 }

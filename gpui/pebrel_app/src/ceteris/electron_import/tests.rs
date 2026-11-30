@@ -14,6 +14,7 @@ const SETTINGS: &str = r#"{
     "language": "zh-CN",
     "terminalFontFamily": "'Cascadia Mono', 'JetBrains Mono', monospace",
     "terminalFontSize": 15,
+    "terminalLineHeight": 1.25,
     "uiFontFamily": "system-ui, 'Segoe UI'",
     "uiZoom": 1
   },
@@ -97,6 +98,7 @@ fn plan_counts_everything_and_maps_settings() {
     assert_eq!(settings["language"], "zh-CN");
     assert_eq!(settings["font_family"], "Cascadia Mono");
     assert_eq!(settings["font_size"], "15");
+    assert_eq!(settings["ceteris_terminal_line_height"], "1.25");
     assert_eq!(settings["ui_font_family"], "Segoe UI");
     assert_eq!(settings["copy_on_select"], "1");
     assert_eq!(settings["restore_session"], "0");

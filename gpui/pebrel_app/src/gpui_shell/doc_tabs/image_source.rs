@@ -226,6 +226,14 @@ fn read_error(error: io::Error) -> (Message, String) {
 
 /// All allocations and decoding happen on the background executor, including prefixes.
 fn decode_bytes(bytes: &[u8]) -> Result<Arc<RenderImage>, (Message, String)> {
+    if super::svg_image::is_svg(bytes) {
+        let mut rgba = super::svg_image::rasterize(bytes)
+            .map_err(|error| (Message::ImageDecodeFailed, error))?;
+        for pixel in rgba.chunks_exact_mut(4) {
+            pixel.swap(0, 2);
+        }
+        return Ok(Arc::new(RenderImage::new([image::Frame::new(rgba)])));
+    }
     let decode = || -> Result<_, Box<dyn std::error::Error>> {
         let mut reader = image::ImageReader::new(Cursor::new(bytes)).with_guessed_format()?;
         let mut limits = image::Limits::default();

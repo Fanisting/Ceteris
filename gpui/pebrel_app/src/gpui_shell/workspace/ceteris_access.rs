@@ -111,9 +111,16 @@ impl NebulaWorkspace {
 }
 
 impl NebulaWorkspace {
-    /// Every open window with its workspace.
+    /// Every open workspace window with its workspace. The quick terminal
+    /// window is a workspace too but stays hidden most of the time, so it is
+    /// left out: a notice there would never be seen.
     pub(crate) fn ceteris_all(cx: &mut gpui::App) -> Vec<(gpui::AnyWindowHandle, Entity<Self>)> {
-        cx.windows()
+        let handles: Vec<gpui::AnyWindowHandle> = cx
+            .windows()
+            .into_iter()
+            .filter(|handle| !super::windowing::is_quick_terminal_window(*handle, cx))
+            .collect();
+        handles
             .into_iter()
             .filter_map(|handle| {
                 handle

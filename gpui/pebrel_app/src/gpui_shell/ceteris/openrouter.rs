@@ -19,7 +19,7 @@ pub(crate) fn running(cx: &App) -> bool {
 }
 
 fn notice(kind: ToastKind, text: String, cx: &mut App) {
-    if let Some(handle) = cx.active_window().or_else(|| cx.windows().first().copied()) {
+    if let Some((handle, _)) = super::agent_updates::active_workspace(cx) {
         let _ = handle
             .update(cx, |_, window, cx| crate::gpui_shell::toast::toast(window, cx, kind, text));
     }

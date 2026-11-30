@@ -314,6 +314,10 @@ fn settings_updates(settings: &Value, skipped: &mut Vec<Skipped>) -> Vec<(&'stat
     if let Some(size) = appearance["terminalFontSize"].as_f64().filter(|size| *size > 0.0) {
         updates.push(("font_size", size.to_string()));
     }
+    // The GPUI setting clamps to its own range when read, like a hand edited value.
+    if let Some(height) = appearance["terminalLineHeight"].as_f64().filter(|h| *h > 0.0) {
+        updates.push((pebrel_settings::ceteris::look::LookSettings::LINE_HEIGHT_KEY, height.to_string()));
+    }
     if let Some(family) = appearance["uiFontFamily"].as_str().and_then(first_font_family) {
         updates.push(("ui_font_family", family));
     }

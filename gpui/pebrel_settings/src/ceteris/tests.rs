@@ -24,6 +24,14 @@ fn every_reset_key_has_a_value_kind_and_profile_answers_survive_reset() {
         UpdateSettings::KEYS,
         &sidebar::RESET_KEYS,
         agent_notices::KEYS,
+        look::LookSettings::KEYS,
+        &[
+            behavior::RIGHT_CLICK_KEY,
+            behavior::CONFIRM_ON_QUIT_KEY,
+            behavior::BRACKETED_PASTE_KEY,
+            behavior::NEW_TERMINAL_SHELL_KEY,
+            logs::LOG_LEVEL_KEY,
+        ],
     ]
     .concat();
     assert_eq!(all, RESET_KEYS);

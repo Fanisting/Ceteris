@@ -438,7 +438,7 @@ fn push_with_duration(
     if ai_toast && !super::config::ai_toasts_enabled(cx) {
         return;
     }
-    let note = notification.autohide(false);
+    let note = super::ceteris::look::notice_shape(notification.autohide(false));
     if window.root::<Root>().flatten().is_some() {
         window.push_notification(note, cx);
         finish_notification_insertion(window, cx, default_timeout);

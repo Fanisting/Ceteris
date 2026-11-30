@@ -208,6 +208,30 @@ impl NebulaWorkspace {
         pane_id
     }
 
+    /// [`Self::ceteris_open_tab`] with a launch template's environment
+    /// variables on the shell process (`crate::ceteris::template_env`).
+    ///
+    /// # Errors
+    /// Variables the shell launch refuses; nothing is opened then.
+    pub(crate) fn ceteris_open_tab_with_env(
+        &mut self,
+        folder: &FolderId,
+        command: Option<String>,
+        env: &std::collections::BTreeMap<String, String>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Result<u64, String> {
+        let cwd = std::path::PathBuf::from(folder);
+        let launch = crate::ceteris::template_env::with_env(
+            shell_launch::configured_at(cx, Some(&cwd)),
+            env,
+        )?;
+        self.ceteris_sidebar.close_launch_page();
+        let pane_id = self.add_terminal_with(launch, Some(cwd), command, window, cx);
+        crate::ceteris::tab_folders::set_folder(pane_id, folder.clone());
+        Ok(pane_id)
+    }
+
     /// Opens a detected shell (PowerShell, cmd, Git Bash, a WSL distro) in
     /// `folder`, the way Pebrel's shell picker launches it.
     pub(crate) fn ceteris_open_shell(

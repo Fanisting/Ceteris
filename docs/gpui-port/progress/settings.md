@@ -28,7 +28,7 @@ Ceteris settings page (`gpui_shell/ceteris/settings.rs`, keys in
 | appearance.windowStyle, macOSTrafficLightHoverSymbols | not ported (Windows only, GPUI title bar) |
 | appearance.language | Pebrel `language` (system / zh-CN / en-US and more) |
 | appearance.terminalFontFamily, terminalFontSize | Pebrel `font_family`, `font_size` |
-| appearance.terminalLineHeight | not mapped yet (no Pebrel line height setting; open question) |
+| appearance.terminalLineHeight | `ceteris_terminal_line_height` (look package), clamped to 1.0 to 2.0 when read |
 | appearance.uiFontFamily | Pebrel `ui_font_family` |
 | appearance.uiZoom | Pebrel `ui_font_size` is a size, not a factor; the import does not map zoom |
 | appearance.hideTopTabBar | Pebrel tab position setting (sidebar or top); not mapped by the import |
@@ -159,5 +159,5 @@ Electron app typed `claude --continue` / `codex resume --last` into new tabs).
 - Folders, templates, template usage and prompts are read by their modules from the same
   top level files the import writes. The imported OpenRouter key uses the
   provider store. Still to check: SSH profiles and Link pairings once remote and Link land.
-- `appearance.terminalLineHeight` and `uiZoom` have no mapping.
+- `appearance.uiZoom` has no mapping.
 - Two channels installed at once both own `ceteris-hook` entries in agent configs.

@@ -76,6 +76,7 @@ fn claude_options_list_aliases_with_labels() {
     assert_eq!(errors.len(), 1, "a bad file is reported, the models still listed");
     assert_eq!(options.models.len(), CLAUDE_MODELS.len());
     assert_eq!(model_label(ModelAgent::Claude, "opus"), "Opus");
+    assert_eq!(model_label(ModelAgent::Claude, "claude-sonnet-5-5"), "Sonnet");
     assert_eq!(model_label(ModelAgent::Codex, "gpt-x"), "gpt-x");
     std::fs::remove_dir_all(&dir).unwrap();
 }

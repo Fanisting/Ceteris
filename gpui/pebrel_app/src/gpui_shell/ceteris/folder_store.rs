@@ -154,6 +154,32 @@ pub(crate) fn mutate(
     true
 }
 
+/// Applies `change` to the launch templates, saves `templates.json` and
+/// redraws every window. A refused change returns its error and changes
+/// nothing; a failed save shows a toast and keeps the change in memory.
+///
+/// # Errors
+/// The error `change` returned.
+pub(crate) fn mutate_templates<T>(
+    window: &mut Window,
+    cx: &mut App,
+    change: impl FnOnce(&mut Templates) -> Result<T, crate::ceteris::template_edits::EditError>,
+) -> Result<T, crate::ceteris::template_edits::EditError> {
+    ensure(cx);
+    let store = cx.global_mut::<FolderStore>();
+    let mut next = store.templates.clone();
+    let value = change(&mut next)?;
+    store.templates = next;
+    if let Err(error) = store.templates.save(&store.dir) {
+        log::error!("ceteris templates: {error}");
+        toast(window, cx, ToastKind::Warning, error);
+    }
+    // A changed command may be installed or not: scan again.
+    rescan(cx);
+    cx.refresh_windows();
+    Ok(value)
+}
+
 /// Counts one click on a new tab page button.
 pub(crate) fn record_usage(cx: &mut App, key: &str) {
     ensure(cx);

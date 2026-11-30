@@ -81,11 +81,17 @@ pub(crate) fn main_agent(installed: &[&'static str], cx: &App) -> Option<String>
 /// Shows the cards that were not asked yet. Call once per process.
 pub(crate) fn start(cx: &mut App) {
     let Some(profile) = crate::gpui_shell::config::ceteris(cx).map(|c| c.profile.clone()) else {
+        log::warn!("profile: settings are not loaded yet; first start cards skipped");
         return;
     };
     if profile.main_agent_asked && profile.user_name_asked {
         return;
     }
+    log::info!(
+        "profile: first start cards pending (main agent asked={}, name asked={})",
+        profile.main_agent_asked,
+        profile.user_name_asked
+    );
     let scan = cx.background_executor().spawn(async { agent_versions::System::installed() });
     let executor = cx.background_executor().clone();
     cx.spawn(async move |cx| {
@@ -113,7 +119,11 @@ fn first_window(cx: &mut App) -> Option<gpui::AnyWindowHandle> {
 
 fn main_agent_card(installed: Vec<&'static str>, then_name: bool, cx: &mut App) {
     let language = crate::gpui_shell::config::ui_language(cx);
-    let Some(handle) = first_window(cx) else { return };
+    let Some(handle) = first_window(cx) else {
+        log::warn!("profile: no workspace window for the main agent card");
+        return;
+    };
+    log::info!("profile: main agent card with {installed:?}");
     let mut choices: Vec<&'static str> =
         MAIN_AGENT_ORDER.iter().copied().filter(|id| installed.contains(id)).collect();
     choices.extend(installed.iter().copied().filter(|id| !MAIN_AGENT_ORDER.contains(id)));
@@ -203,7 +213,11 @@ fn save_name(raw: &str, cx: &mut App) {
 
 fn user_name_card(cx: &mut App) {
     let language = crate::gpui_shell::config::ui_language(cx);
-    let Some(handle) = first_window(cx) else { return };
+    let Some(handle) = first_window(cx) else {
+        log::warn!("profile: no workspace window for the user name card");
+        return;
+    };
+    log::info!("profile: user name card");
     let _ = handle.update(cx, |_, window, cx| {
         let input = cx.new(|cx| InputState::new(window, cx).default_value(os_user_name()));
         let note = Notification::info(language.text(Message::CeterisProfileNameTitle).to_owned())

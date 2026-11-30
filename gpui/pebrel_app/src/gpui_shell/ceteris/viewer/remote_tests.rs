@@ -83,3 +83,64 @@ fn refresh_failures_show_and_clear_and_leave_with_the_pill(cx: &mut TestAppConte
     assert!(window.update(|_, cx| viewer_for(22, cx).is_none()), "the last pill closes the viewer");
 }
 
+/// A one page PDF with computed xref offsets.
+fn tiny_pdf(text: &str) -> Vec<u8> {
+    let content = format!("BT /F1 18 Tf 72 700 Td ({text}) Tj ET");
+    let objects = [
+        "<< /Type /Catalog /Pages 2 0 R >>".to_owned(),
+        "<< /Type /Pages /Kids [4 0 R] /Count 1 >>".to_owned(),
+        "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>".to_owned(),
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R >> >> /Contents 5 0 R >>".to_owned(),
+        format!("<< /Length {} >>\nstream\n{content}\nendstream", content.len()),
+    ];
+    let mut out = String::from("%PDF-1.4\n");
+    let mut offsets = Vec::new();
+    for (index, object) in objects.iter().enumerate() {
+        offsets.push(out.len());
+        out += &format!("{} 0 obj\n{object}\nendobj\n", index + 1);
+    }
+    let xref = out.len();
+    out += &format!("xref\n0 {}\n0000000000 65535 f \n", objects.len() + 1);
+    for offset in offsets {
+        out += &format!("{offset:010} 00000 n \n");
+    }
+    out += &format!(
+        "trailer\n<< /Size {} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n",
+        objects.len() + 1
+    );
+    out.into_bytes()
+}
+
+#[gpui::test]
+fn a_recopied_remote_pdf_keeps_its_view_so_page_and_zoom_stay(cx: &mut TestAppContext) {
+    let dir = tempfile::tempdir().unwrap();
+    let copy = dir.path().join("paper.pdf");
+    std::fs::write(&copy, tiny_pdf("first")).unwrap();
+    let mut window = window(cx);
+    let pdf_origin = RemoteOrigin { server: "me@box".into(), path: "/srv/paper.pdf".into() };
+    window
+        .update(|window, cx| open_remote_beside(23, copy.clone(), pdf_origin.clone(), window, cx));
+    window.run_until_parked();
+    let viewer = viewer(23, &mut window);
+    let view_id = |window: &mut VisualTestContext| {
+        window.update(|_, cx| match &viewer.read(cx).body {
+            super::super::Body::Pdf { handle } => handle.view.entity_id(),
+            _ => panic!("a PDF body"),
+        })
+    };
+    let before = view_id(&mut window);
+    // A recopy replaces the file whole, then the remote view reopens nothing
+    // new: the viewer's poll and a repeated open must both keep the view.
+    let part = dir.path().join(".paper.pdf.part");
+    std::fs::write(&part, tiny_pdf("second, longer")).unwrap();
+    std::fs::rename(&part, &copy).unwrap();
+    for _ in 0..2 {
+        window
+            .executor()
+            .advance_clock(super::super::REFRESH_POLL + std::time::Duration::from_millis(10));
+        window.run_until_parked();
+    }
+    window.update(|window, cx| open_remote_beside(23, copy.clone(), pdf_origin, window, cx));
+    window.run_until_parked();
+    assert_eq!(view_id(&mut window), before, "the PDF view must survive a recopy");
+}

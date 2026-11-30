@@ -132,8 +132,9 @@ This build keeps secrets in Windows Credential Manager through Pebrel's
 The Electron build used `safeStorage`; `crate::ceteris::electron_secrets` reads it during the
 Electron import: `Local State` `os_crypt.encrypted_key` (`DPAPI` + DPAPI blob, unwrapped with
 `platform::dpapi`) gives the AES-256 key, and `secrets.json` `nextPromptKey` is `v10` + nonce
-+ AES-GCM. The decrypted OpenRouter key is stored as `CeterisNext/Ceteris/OpenRouter` after
-the user confirms; the agents package (next prompt) reads that target. A folder from another
++ AES-GCM. After the user confirms, the decrypted OpenRouter key goes through
+`gpui_shell::ceteris::openrouter::adopt_key`, the same path as the browser sign in: it is
+saved on the OpenRouter provider and selected for next prompt suggestions. A folder from another
 user or PC cannot be unwrapped; the dialog lists the key as not imported. SSH passwords are not
 imported because SSH servers are not (owner: remote). `ImportPlan` holds the key in
 `SecretText`, whose `Debug` never prints it.
@@ -155,7 +156,8 @@ Electron app typed `claude --continue` / `codex resume --last` into new tabs).
 ## Open items
 
 - Reopen bundled tabs and the imported `restore.json` / `shelf.json`: sessions package.
-- Read the imported stores (`<data>/*.json`): sidebar (folders, tags), templates,
-  prompts, agents (OpenRouter key target), remote (SSH, Link).
+- Folders, templates, template usage and prompts are read by their modules from the same
+  top level files the import writes. The imported OpenRouter key uses the
+  provider store. Still to check: SSH profiles and Link pairings once remote and Link land.
 - `appearance.terminalLineHeight` and `uiZoom` have no mapping.
 - Two channels installed at once both own `ceteris-hook` entries in agent configs.

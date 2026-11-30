@@ -10,19 +10,19 @@
 //!
 //! Put each feature's view code in its own submodule here, declared below.
 
-mod archive;
-mod data_bundle;
-mod electron_import;
 pub(crate) mod about;
 pub(crate) mod agent_notices_settings;
 pub(crate) mod agent_reload;
 pub(crate) mod agent_titles;
 pub(crate) mod agent_updates;
 pub(crate) mod agent_wave;
+mod archive;
 pub(crate) mod behavior;
 pub(crate) mod celebration;
 pub(crate) mod choice_notice;
 pub(crate) mod cost_chart;
+mod data_bundle;
+mod electron_import;
 pub(crate) mod extensions;
 pub(crate) mod folder_sidebar;
 pub(crate) mod folder_store;

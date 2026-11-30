@@ -38,9 +38,7 @@ pub(crate) fn remember_shell(shell_id: &str, cx: &App) -> std::io::Result<()> {
     }
     *LAST_USED_SHELL.lock().unwrap_or_else(|poison| poison.into_inner()) =
         Some(shell_id.to_owned());
-    if super::settings(cx).behavior.new_terminal_shell
-        != NewTerminalShell::LastUsed
-    {
+    if super::settings(cx).behavior.new_terminal_shell != NewTerminalShell::LastUsed {
         return Ok(());
     }
     pebrel_settings::persist_keys(&[(LAST_USED_SHELL_KEY, shell_id.to_owned())])

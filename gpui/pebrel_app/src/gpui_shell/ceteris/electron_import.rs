@@ -146,15 +146,13 @@ pub(super) fn confirm(
                         .map(|(key, value)| (key.as_str(), value.clone()))
                         .collect();
                     pane.ceteris_persist(&updates, cx);
-                    let stored = plan.openrouter_key.as_ref().map(|key| {
-                        crate::platform::credentials::store(
-                            crate::ceteris::electron_secrets::OPENROUTER_TARGET,
-                            key.0.as_bytes(),
-                        )
-                    });
+                    let stored = plan
+                        .openrouter_key
+                        .as_ref()
+                        .map(|key| super::openrouter::adopt_key(&key.0, cx));
                     if let Some(Err(error)) = stored {
                         log::warn!("import: storing the OpenRouter key failed: {error}");
-                        toast(window, cx, ToastKind::Warning, error.to_string());
+                        toast(window, cx, ToastKind::Warning, error);
                     }
                     toast(window, cx, ToastKind::Info, language.text(Message::CeterisImportDone));
                 },

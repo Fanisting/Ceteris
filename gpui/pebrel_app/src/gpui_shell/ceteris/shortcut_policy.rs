@@ -29,6 +29,10 @@ const KEY_TABLE_ACTIONS: &[&str] = &[
 /// Whether Pebrel's in-app shortcuts are on. Without a settings snapshot
 /// (unit tests that never load settings) Pebrel's registration stays as is.
 pub(crate) fn app_shortcuts(cx: &App) -> bool {
+    #[cfg(test)]
+    if let Some(enabled) = TEST_OVERRIDE.with(std::cell::Cell::get) {
+        return enabled;
+    }
     cx.try_global::<crate::gpui_shell::config::Settings>()
         .is_none_or(|settings| settings.ceteris.sessions.app_shortcuts)
 }
@@ -60,11 +64,17 @@ pub(crate) fn masks(defaults: &[KeyBinding], app_shortcuts: bool) -> Vec<KeyBind
         .collect()
 }
 
-/// Test helper: set the switch in the loaded settings snapshot. Pebrel's own
-/// shortcut tests describe Pebrel's defaults, so they turn the switch on.
 #[cfg(test)]
-pub(crate) fn set_for_test(enabled: bool, cx: &mut App) {
-    cx.global_mut::<crate::gpui_shell::config::Settings>().ceteris.sessions.app_shortcuts = enabled;
+thread_local! {
+    static TEST_OVERRIDE: std::cell::Cell<Option<bool>> = const { std::cell::Cell::new(None) };
+}
+
+/// Test helper: force the switch for this test thread, whatever settings
+/// snapshot the test loads later. Pebrel's own shortcut tests describe
+/// Pebrel's defaults, so they turn the switch on.
+#[cfg(test)]
+pub(crate) fn set_for_test(enabled: bool, _cx: &mut App) {
+    TEST_OVERRIDE.with(|cell| cell.set(Some(enabled)));
 }
 
 /// Keys the terminal view lets bubble to workspace actions (Ctrl+Shift+T,

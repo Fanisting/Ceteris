@@ -204,6 +204,7 @@ impl Fixture {
                 label: None,
                 icon: None,
                 connection: Default::default(),
+                ceteris: Default::default(),
             },
             destination,
             transport: RouteTransport::Direct,

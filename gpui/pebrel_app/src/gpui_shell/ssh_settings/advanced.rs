@@ -289,6 +289,7 @@ impl SettingsPane {
 
     pub(super) fn ssh_editor_advanced(&self, window: &Window, cx: &mut Context<Self>) -> gpui::Div {
         let language = crate::gpui_shell::config::ui_language(cx);
+        let tmux = self.ceteris_tmux_section(cx);
         let editor = self.ssh_editor.as_ref().expect("open SSH editor");
         let theme = cx.theme();
         let custom_proxy = matches!(
@@ -548,6 +549,7 @@ impl SettingsPane {
                         "The network proxy connects to the first SSH host; the jump host forwards to the target.",
                     ), cx).mt_3()),
             )
+            .child(tmux)
             .child(
                 v_flex().mt_5().p_3().gap_2().rounded_md().bg(theme.group_box)
                     .child(div().text_xs().font_medium().child(language.pick("连接规则预览", "Connection rule preview")))

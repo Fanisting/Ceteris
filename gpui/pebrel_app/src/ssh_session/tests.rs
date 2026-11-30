@@ -72,6 +72,7 @@ fn unknown_host_needs_explicit_trust_and_changed_keys_remain_rejected() {
     let key = PrivateKey::random(&mut rand::rng(), Algorithm::Ed25519).unwrap();
     let changed = PrivateKey::random(&mut rand::rng(), Algorithm::Ed25519).unwrap();
     let mut handler = super::ClientHandler {
+        origin: Default::default(),
         host: "fixture.example".into(),
         port: 2200,
         allow_prompt: false,

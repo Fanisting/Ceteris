@@ -31,6 +31,7 @@ static ROWS: &[RowsFn] = &[
     super::look::rows,
     super::extensions::rows,
     super::template_editor::rows,
+    super::remote_setup::rows,
 ];
 
 /// The page is only listed when at least one feature has rows.

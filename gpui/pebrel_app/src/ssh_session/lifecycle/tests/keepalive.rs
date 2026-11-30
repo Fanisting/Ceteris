@@ -76,7 +76,7 @@ fn idle_shell_survives(silence: Duration) -> bool {
                     .unwrap();
                 let events = Events::default();
                 let (channel, token) =
-                    open_shell(&acquired, size(), None, None, &events).await.unwrap();
+                    open_shell(&acquired, size(), &Default::default(), &events).await.unwrap();
                 (acquired, channel, token, events)
             })
             .await

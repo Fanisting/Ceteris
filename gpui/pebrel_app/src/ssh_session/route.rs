@@ -18,6 +18,9 @@ pub(super) enum RouteTransport {
     Jump(Box<ResolvedRoute>),
 }
 
+/// Hops a route may pass through, counting a `ProxyJump a,b,c` chain as three.
+const MAX_JUMP_DEPTH: u8 = 8;
+
 #[derive(Clone)]
 enum NetworkOverride {
     Direct,
@@ -173,12 +176,21 @@ fn build_route(
             }),
     };
     let transport = if let Some(spec) = jump {
-        crate::ssh_profiles::validate_ssh_destination(&spec)
-            .map_err(|_| "跳板地址无效，仅支持单个 SSH 别名或 user@host:port".to_owned())?;
-        if depth >= 2 {
-            return Err("跳板链过深，最多支持 2 级跳板".to_owned());
+        // OpenSSH `ProxyJump a,b,c`: the target is reached through c, c
+        // through b, b through a. Recurse on the nearest hop and hand it the
+        // rest of the chain, ignoring that hop's own jump setting as ssh -J does.
+        let (nearest, rest) = crate::ceteris::remote_launch::split_jump_chain(&spec)
+            .ok_or_else(|| "跳板地址为空".to_owned())?;
+        crate::ssh_profiles::validate_ssh_destination(&nearest)
+            .map_err(|_| format!("跳板地址 {nearest} 无效，请填写 SSH 别名或 user@host:port"))?;
+        if depth >= MAX_JUMP_DEPTH {
+            return Err(format!("跳板链过深，最多支持 {MAX_JUMP_DEPTH} 级跳板"));
         }
-        let (jump_destination, jump_profile) = resolve_host(&spec)?;
+        let (jump_destination, mut jump_profile) = resolve_host(&nearest)?;
+        if let Some(rest) = rest {
+            jump_profile.connection.jump_mode = SshHostJumpMode::Host;
+            jump_profile.connection.jump_host = rest;
+        }
         RouteTransport::Jump(Box::new(build_route(
             jump_destination,
             jump_profile,

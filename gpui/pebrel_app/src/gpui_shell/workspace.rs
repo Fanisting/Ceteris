@@ -109,6 +109,7 @@ mod window_titlebar;
 pub(crate) mod windowing;
 mod ceteris_bridge;
 mod ceteris_font_sync;
+mod ceteris_remote;
 pub(crate) use ceteris_bridge::{CeterisTab, SidebarMetrics};
 
 // 调用点分散在设置页与窗口层，原样再导出以免拆分波及它们。

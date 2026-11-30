@@ -13,7 +13,7 @@ async fn open(
     let mut channel = lifecycle::own_channel(session.channel_open_session().await.unwrap());
     channel.request_pty(true, "xterm-256color", 80, 24, 640, 384, &[]).await.unwrap();
     lifecycle::wait_request_success(&mut channel, "PTY").await.unwrap();
-    channel.exec(true, startup(&token, bootstrap, target, None)).await.unwrap();
+    channel.exec(true, startup(&token, bootstrap, target, None, None)).await.unwrap();
     let identity = Arc::new(Mutex::new(None));
     let mut filter = IdentityInput::new(&token, identity.clone());
     while identity.lock().unwrap().is_none() {
@@ -57,6 +57,7 @@ fn isolated_openssh_reconnect_preserves_pooled_pane_targets() {
     runtime.block_on(async {
         tokio::time::timeout(Duration::from_secs(45), async {
             let handler = ClientHandler {
+                origin: Default::default(),
                 host: "127.0.0.1".into(), port, allow_prompt: false,
                 handshake: lifecycle::Handshake::default(), known_hosts_path: Some(root.join("known_hosts")),
             };

@@ -83,6 +83,8 @@ pub(crate) struct SidebarState {
     pub(crate) bottom_panel: Option<crate::ceteris::PanelId>,
     /// That card, rendered in [`sync`] and taken by the sidebar render.
     pub(crate) bottom_card: std::cell::RefCell<Option<AnyElement>>,
+    /// Local or remote folders (`remote_folders.rs`).
+    pub(crate) segment: super::remote_folders::Segment,
     /// What the other windows last saw of this window's tabs ([`TabSignature`]).
     pub(crate) published: Vec<TabSignature>,
     /// This window's dragged card height; `None` follows the saved setting.
@@ -193,9 +195,20 @@ pub(crate) fn sync(
     folder_store::ensure(cx);
     // Folders for tabs opened outside the sidebar: the first cwd they report.
     let mut new_folders = Vec::new();
+    let mut new_remote = Vec::new();
     for (ix, key) in workspace.ceteris_terminal_keys() {
         if crate::ceteris::tab_folders::folder(key).is_some() {
             continue;
+        }
+        match super::remote_folders::folder_of_tab(workspace, ix, cx) {
+            Some(Ok((profile, cwd))) => {
+                let id = crate::ceteris::folders::ssh_folder_id(&profile, &cwd);
+                crate::ceteris::tab_folders::set_folder(key, id);
+                new_remote.push((profile, cwd));
+                continue;
+            },
+            Some(Err(())) => continue,
+            None => {},
         }
         let Some(cwd) = workspace.ceteris_first_pane_cwd(ix, cx) else { continue };
         match crate::ceteris::folders::local_folder_id(&cwd) {
@@ -206,11 +219,14 @@ pub(crate) fn sync(
             Err(error) => log::warn!("ceteris sidebar: tab {key} cwd {cwd:?}: {error}"),
         }
     }
-    if !new_folders.is_empty() {
+    if !new_folders.is_empty() || !new_remote.is_empty() {
         let now = crate::ceteris::folders::now_ms();
         folder_store::mutate(window, cx, |folders| {
             for id in &new_folders {
                 folders.ensure_local(std::path::Path::new(id), now)?;
+            }
+            for (profile, cwd) in &new_remote {
+                folders.ensure_remote(profile, cwd, now)?;
             }
             Ok(())
         });
@@ -341,13 +357,7 @@ pub(crate) fn launch_template(
     cx: &mut Context<NebulaWorkspace>,
 ) {
     if folder.starts_with("ssh:") {
-        let language = crate::gpui_shell::config::ui_language(cx);
-        crate::gpui_shell::toast::toast(
-            window,
-            cx,
-            crate::gpui_shell::toast::ToastKind::Info,
-            language.text(crate::i18n::Message::CeterisNewTabPageRemote),
-        );
+        super::remote_folders::launch(workspace, folder, template_id, window, cx);
         return;
     }
     let store = folder_store::get(cx);

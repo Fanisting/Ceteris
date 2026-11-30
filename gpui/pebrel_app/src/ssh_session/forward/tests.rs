@@ -101,6 +101,7 @@ impl Fixture {
             Arc::new(client::Config::default()),
             client_io,
             super::super::ClientHandler {
+                origin: Default::default(),
                 host: "forward.test".into(),
                 port: 22,
                 allow_prompt: false,

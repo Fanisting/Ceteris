@@ -65,7 +65,8 @@ fn model_effort_row(
 }
 const TAB_INDENT: f32 = 26.0;
 
-/// Drag payload of a folder row, for reordering the list.
+/// Drag payload of a folder row, for reordering the list and for opening a
+/// tab when dropped on the tab area ([`folder_drop_target`]).
 #[derive(Clone)]
 pub(crate) struct FolderDrag {
     pub id: String,
@@ -219,6 +220,27 @@ pub(super) fn select_folder(
         None => open_new_tab_page(workspace, folder.to_owned(), cx),
     }
     cx.notify();
+}
+
+/// Wraps the tab area so a folder row dropped on it opens a tab in that
+/// folder with its launch template (Electron `MainPane` path drop). Explorer
+/// drops are the terminal's own (they type the paths) and pass through.
+pub(crate) fn folder_drop_target(
+    content: AnyElement,
+    cx: &mut Context<NebulaWorkspace>,
+) -> AnyElement {
+    let ring = cx.theme().ring;
+    div()
+        .id("ceteris-folder-drop-target")
+        .size_full()
+        .drag_over::<FolderDrag>(move |style, _, _, _| style.border_2().border_color(ring))
+        .on_drop(cx.listener(|this, drag: &FolderDrag, window, cx| {
+            cx.stop_propagation();
+            log::info!("ceteris folder dropped on the tab area folder={}", drag.id);
+            launch_default(this, &drag.id, window, cx);
+        }))
+        .child(content)
+        .into_any_element()
 }
 
 /// Double click: launch the folder's template, else the default template.
@@ -505,16 +527,19 @@ pub(crate) fn template_icon(
     }
 }
 
-/// The dashed quick launch row under the selected folder's tabs.
-fn ghost_row(
+/// The dashed quick launch strip for `folder`: one icon per quick launch
+/// agent and a + for the new tab page; right click picks the agents. Shared
+/// by the sidebar row and the top tab strip ([`top_ghost`]). Returns the
+/// strip and how many agent icons it shows.
+pub(crate) fn ghost_strip(
     workspace: &NebulaWorkspace,
-    frame: &Frame,
     folder: &str,
+    height: f32,
+    language: crate::display::UiLanguage,
     cx: &mut Context<NebulaWorkspace>,
-) -> AnyElement {
+) -> (gpui::Stateful<gpui::Div>, usize) {
     let store = folder_store::get(cx);
     let installed = store.installed.clone();
-    let tip_seen = store.settings.quick_launch_tip_seen;
     let templates: Vec<crate::ceteris::templates::Template> = store
         .settings
         .quick_launch
@@ -525,13 +550,10 @@ fn ghost_row(
     let theme = cx.theme();
     let (border, muted, hover, fg) =
         (theme.border, theme.muted_foreground, theme.list_hover, theme.foreground);
-    let m = frame.metrics;
-    let language = frame.language;
     let mut row = h_flex()
         .id("ceteris-ghost-tab")
         .debug_selector(|| "ceteris-ghost-tab".into())
-        .ml(px(TAB_INDENT - 4.0))
-        .h(px(m.row_height * 0.82))
+        .h(px(height))
         .px_1()
         .gap_1()
         .items_center()
@@ -584,10 +606,48 @@ fn ghost_row(
             }))
             .child(Icon::new(IconName::Plus).small()),
     );
-    if tip_seen || templates.is_empty() {
+    let shown = templates.len();
+    (row, shown)
+}
+
+/// The ghost tab at the end of the top tab strip (tabs on top hide the
+/// folder sidebar, so this is the quick launch there). It launches in the
+/// selected folder: the open new tab page's, else the active tab's. `None`
+/// when no folder is selected. Carries the quick launch menu, which the
+/// sidebar would otherwise draw.
+pub(crate) fn top_ghost(
+    workspace: &NebulaWorkspace,
+    height: f32,
+    cx: &mut Context<NebulaWorkspace>,
+) -> Option<AnyElement> {
+    let folder = super::selected_folder(workspace)?;
+    let language = crate::gpui_shell::config::ui_language(cx);
+    let (strip, _) = ghost_strip(workspace, &folder, height, language, cx);
+    Some(
+        strip
+            .debug_selector(|| "ceteris-top-ghost-tab".into())
+            .mx_1()
+            .children(menus::render_menu(workspace.ceteris_sidebar()))
+            .into_any_element(),
+    )
+}
+
+/// The dashed quick launch row under the selected folder's tabs.
+fn ghost_row(
+    workspace: &NebulaWorkspace,
+    frame: &Frame,
+    folder: &str,
+    cx: &mut Context<NebulaWorkspace>,
+) -> AnyElement {
+    let (row, shown) =
+        ghost_strip(workspace, folder, frame.metrics.row_height * 0.82, frame.language, cx);
+    let row = row.ml(px(TAB_INDENT - 4.0));
+    let tip_seen = folder_store::get(cx).settings.quick_launch_tip_seen;
+    let hover = cx.theme().list_hover;
+    let language = frame.language;
+    if tip_seen || shown == 0 {
         return row.into_any_element();
-    }
-    v_flex()
+    }    v_flex()
         .gap_1()
         .child(row)
         .child(

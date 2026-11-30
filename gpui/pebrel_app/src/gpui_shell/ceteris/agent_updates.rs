@@ -50,6 +50,8 @@ struct State {
     updating: Option<&'static str>,
     /// Auto update countdowns that the user cancelled.
     cancelled: HashMap<&'static str, String>,
+    /// The new tab page asked for its first check (`ensure_checked`).
+    page_asked: bool,
 }
 impl Global for State {}
 
@@ -108,6 +110,19 @@ pub(crate) fn start(cx: &mut App) {
         }
     })
     .detach();
+}
+
+/// Runs the first check at once when the new tab page needs its version
+/// dots and none ran yet, instead of waiting for [`FIRST_CHECK_AFTER`].
+/// Does nothing while checks are off.
+pub(crate) fn ensure_checked(cx: &mut App) {
+    let enabled = settings(cx).0;
+    let shared = state(cx);
+    if !enabled || shared.page_asked || shared.checking || !shared.versions.is_empty() {
+        return;
+    }
+    shared.page_asked = true;
+    check_now(cx);
 }
 
 /// Checks every installed built-in agent now (settings page button).

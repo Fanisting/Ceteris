@@ -44,3 +44,5 @@ pub(crate) mod update_notice;
 pub(crate) mod look;
 pub(crate) mod shape_loader;
 pub(crate) mod titlebar;
+pub(crate) mod template_editor;
+pub(crate) mod new_tab_extras;

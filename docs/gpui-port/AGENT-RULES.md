@@ -46,6 +46,10 @@ The Electron source of truth for behaviour is the dev-build checkout at `D:/cete
   agent starts. Test launches with a Shell template, or through unit tests with a fake pane.
 * Kill only processes you started, matched by PID and full exe path.
 * Screenshots: capture only your own window (PrintWindow on your process), never the screen.
+  Call user32 `SetProcessDPIAware()` before the first GetWindowRect: the display runs at 150%,
+  and a DPI-unaware PowerShell gets a scaled-down rect, so the shot is a top-left crop that
+  misses notices at the bottom right. Posted click coordinates are then full size. Example:
+  D:/cgpui/look-tmp/look-run.ps1.
 
 ## Code style
 * Fail loud. No swallowed errors, no fabricated defaults, no defensive null checks for

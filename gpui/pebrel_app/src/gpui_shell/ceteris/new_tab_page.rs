@@ -5,8 +5,8 @@
 //! star; the order never changes, so muscle memory holds.
 //!
 //! The greeting (user name, ADR-052) and the main agent card (ADR-042) read
-//! the profile settings those features save. Not here yet: the main agent
-//! Change button and the yellow update dots (agent-updates feature).
+//! the profile settings those features save. The main agent's Change button
+//! and the version dots come from `new_tab_extras.rs`.
 //!
 //! Do not launch anything without a click, and never install an agent (red
 //! line); a missing agent is simply not listed.
@@ -28,6 +28,12 @@ use crate::gpui_shell::workspace::NebulaWorkspace;
 use crate::i18n::Message;
 
 const HOP: Duration = Duration::from_millis(2400);
+
+/// Built-in templates that go in the Shell section (Electron
+/// `SHELL_TEMPLATE_IDS`); every other template, custom ones included, is
+/// listed under Agents.
+const SHELL_SECTION: &[&str] =
+    &[crate::ceteris::templates::SHELL_ID, crate::ceteris::templates::ADMIN_SHELL_ID];
 
 /// The page for this window's open launch page, replacing the tab content.
 pub(crate) fn content_override(
@@ -121,16 +127,23 @@ fn render(
     let agents: Vec<crate::ceteris::templates::Template> = store
         .templates
         .visible()
-        .filter(|t| !t.is_shell())
+        .filter(|t| !SHELL_SECTION.contains(&t.id.as_str()))
         .filter(|t| installed.as_ref().is_some_and(|ids| ids.contains(&t.id)))
         .cloned()
         .collect();
+    let admin_shell = store
+        .templates
+        .visible()
+        .find(|t| t.id == crate::ceteris::templates::ADMIN_SHELL_ID)
+        .filter(|t| installed.as_ref().is_some_and(|ids| ids.contains(&t.id)))
+        .cloned();
     let shell_template = store.templates.get(crate::ceteris::templates::SHELL_ID).cloned();
     let usage = store.usage.clone();
     let shells = crate::shell_detect::detect_shells();
     let visible_keys: Vec<String> = shells
         .iter()
         .map(|s| format!("shell:{}", s.id))
+        .chain(admin_shell.iter().map(|t| t.id.clone()))
         .chain(agents.iter().map(|t| t.id.clone()))
         .collect();
     let tiers = usage.frequent(&visible_keys, crate::ceteris::folders::now_ms());
@@ -208,6 +221,32 @@ fn render(
                 })),
         );
     }
+    if let Some(template) = admin_shell {
+        let (tier, hop) = tier_of(&template.id);
+        let icon = template_icon(workspace, &template, 18.0, cx);
+        let folder_id = folder.to_owned();
+        shell_grid = shell_grid.child(with_hop(
+            launch_button(
+                "ceteris-ntp-admin-shell".into(),
+                icon,
+                template.name.clone().into(),
+                tier,
+                cx,
+            )
+            .on_click(cx.listener(move |this, _, window, cx| {
+                launch_template(
+                    this,
+                    &folder_id,
+                    crate::ceteris::templates::ADMIN_SHELL_ID,
+                    window,
+                    cx,
+                );
+            })),
+            tier,
+            hop,
+            cx,
+        ));
+    }
     column = column
         .child(section_title(language.text(Message::CeterisNewTabPageShells), cx))
         .child(shell_grid);
@@ -247,8 +286,21 @@ fn render(
             let main = agents.remove(at);
             agents.insert(0, main);
         }
+        let installed_names: Vec<(String, String)> =
+            agents.iter().map(|t| (t.id.clone(), t.name.clone())).collect();
         for template in agents {
             let is_main = template.id == main_agent;
+            let dot = super::new_tab_extras::version_dot(&template.id, cx);
+            let change = is_main
+                .then(|| {
+                    super::new_tab_extras::main_change(
+                        installed_names.clone(),
+                        &main_agent,
+                        dot.is_some(),
+                        cx,
+                    )
+                })
+                .flatten();
             let (tier, hop) = tier_of(&template.id);
             let icon = template_icon(workspace, &template, 18.0, cx);
             let (folder_id, id) = (folder.to_owned(), template.id.clone());
@@ -261,6 +313,8 @@ fn render(
                 cx,
             )
             .debug_selector(move || selector.clone())
+            .when(dot.is_some(), |button| button.pr(px(34.0)))
+            .when(change.is_some(), |button| button.pr(px(110.0)))
             .when(is_main, |button| {
                 button.w_full().child(
                     div()
@@ -272,7 +326,20 @@ fn render(
             .on_click(cx.listener(move |this, _, window, cx| {
                 launch_template(this, &folder_id, &id, window, cx);
             }));
-            grid = grid.child(with_hop(button, tier, hop, cx));
+            let button = with_hop(button, tier, hop, cx);
+            if dot.is_none() && change.is_none() {
+                grid = grid.child(button);
+            } else {
+                // Extras sit over the button and occlude it (new_tab_extras.rs).
+                grid = grid.child(
+                    div()
+                        .relative()
+                        .when(is_main, |wrap| wrap.w_full())
+                        .child(button)
+                        .children(change)
+                        .children(dot),
+                );
+            }
         }
         column = column.child(grid);
     }

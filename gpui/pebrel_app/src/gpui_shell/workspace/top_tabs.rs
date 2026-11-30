@@ -142,6 +142,12 @@ impl NebulaWorkspace {
                 self.ceteris_tab_decor(ix, active, window, cx)
             })
             .collect();
+        // Ceteris: the ghost tab (quick launch) at the end of the strip.
+        let ceteris_ghost = crate::gpui_shell::ceteris::folder_sidebar::rows::top_ghost(
+            self,
+            super::tab_scroll::tab_row_height(self.density) * 0.78,
+            cx,
+        );
         let theme = cx.theme();
         let muted = theme.muted_foreground;
         let active_bg = theme.sidebar_accent;
@@ -656,6 +662,7 @@ impl NebulaWorkspace {
                             ),
                         )
                     })
+                    .children(ceteris_ghost.map(|ghost| top_tab_action_slot(row_height, ghost)))
                     .child(
                         top_tab_action_slot(row_height, top_new_tab_control(language, cx.listener(
                             |this, _, window, cx| {

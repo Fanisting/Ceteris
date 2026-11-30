@@ -18,9 +18,8 @@
 use std::time::{Duration, Instant};
 
 use gpui::{
-    AnyElement, App, FontWeight, Hsla, InteractiveElement as _, IntoElement,
-    ParentElement as _, RenderOnce, Rgba, StatefulInteractiveElement as _, Styled as _, Window,
-    deferred, div, px,
+    AnyElement, App, FontWeight, Hsla, InteractiveElement as _, IntoElement, ParentElement as _,
+    RenderOnce, Rgba, StatefulInteractiveElement as _, Styled as _, Window, deferred, div, px,
 };
 use gpui_component::ActiveTheme as _;
 
@@ -153,8 +152,8 @@ fn sparkles(age: Duration) -> Vec<AnyElement> {
             }
             let ease = crate::motion::Easing::EaseOutQuad.sample(t);
             let (dx, dy) = sparkle_offset(index);
-            let color: Hsla = Rgba::from(gpui::rgb(SPARKLE_COLORS[index % SPARKLE_COLORS.len()]))
-                .into();
+            let color: Hsla =
+                Rgba::from(gpui::rgb(SPARKLE_COLORS[index % SPARKLE_COLORS.len()])).into();
             let sparkle = div()
                 .absolute()
                 .left(gpui::relative(0.5))

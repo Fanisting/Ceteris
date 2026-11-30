@@ -20,11 +20,11 @@
 use std::rc::Rc;
 use std::time::Duration;
 
+use crate::gpui_shell::ceteris::shape_loader::ShapeLoader;
 use gpui::{
     AnyElement, AsyncWindowContext, Context, InteractiveElement as _, IntoElement as _,
     ParentElement as _, Styled as _, Task, WeakEntity, Window, div, px,
 };
-use crate::gpui_shell::ceteris::shape_loader::ShapeLoader;
 use gpui_component::{ActiveTheme as _, Sizable as _};
 
 use crate::ai_agents::AgentStatus;

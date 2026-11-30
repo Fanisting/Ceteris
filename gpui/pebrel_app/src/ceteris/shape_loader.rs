@@ -124,7 +124,8 @@ pub(crate) fn frame(since_start: Duration, scale: f32, still: bool) -> Vec<(f32,
     // The morph itself does not bounce; the overshoot shows as a little extra
     // turn and size.
     let p = x.clamp(0.0, 1.0);
-    let spin = if still { 0.0 } else { (x * 90.0 + turned + spin_ms / TURN_MS * 360.0).to_radians() };
+    let spin =
+        if still { 0.0 } else { (x * 90.0 + turned + spin_ms / TURN_MS * 360.0).to_radians() };
     let r0 = 0.5 * scale * if still { 1.0 } else { 1.0 + (x - p) * 0.25 };
     let (a, b) = (&shapes[from], &shapes[to]);
     (0..POINTS)
@@ -160,8 +161,11 @@ mod tests {
             for &scale in &[CONTAINED_SCALE, BARE_SCALE] {
                 let frame = frame(Duration::from_millis(ms), scale, false);
                 assert_eq!(frame.len(), POINTS);
-                assert!(frame.iter().all(|&(x, y)| (0.0..=1.0).contains(&x)
-                    && (0.0..=1.0).contains(&y)));
+                assert!(
+                    frame
+                        .iter()
+                        .all(|&(x, y)| (0.0..=1.0).contains(&x) && (0.0..=1.0).contains(&y))
+                );
             }
         }
     }

@@ -118,20 +118,17 @@ pub(crate) fn rows(
                 .disabled(current >= high)
                 .on_click(cx.listener(step(true))),
         );
-    let row = pane.row_with_reset(
-        language.text(Message::CeterisLookLineHeightLabel),
-        language.text(Message::CeterisLookLineHeightDescription),
-        chosen.is_some(),
-        |pane, _, cx| pane.persist(&[(LookSettings::LINE_HEIGHT_KEY, String::new())], cx),
-        stepper,
-        cx,
-    )
-    .into_any_element();
-    vec![
-        pane.group(language.text(Message::CeterisLookRowsTitle), cx)
-            .child(row)
-            .into_any_element(),
-    ]
+    let row = pane
+        .row_with_reset(
+            language.text(Message::CeterisLookLineHeightLabel),
+            language.text(Message::CeterisLookLineHeightDescription),
+            chosen.is_some(),
+            |pane, _, cx| pane.persist(&[(LookSettings::LINE_HEIGHT_KEY, String::new())], cx),
+            stepper,
+            cx,
+        )
+        .into_any_element();
+    vec![pane.group(language.text(Message::CeterisLookRowsTitle), cx).child(row).into_any_element()]
 }
 
 #[cfg(test)]

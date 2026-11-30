@@ -191,8 +191,11 @@ impl PdfView {
                 .label(t(label))
                 .on_click(cx.listener(move |view, _, _, cx| view.switch_mode(mode, cx)))
         };
-        let modes = h_flex().p(px(2.0)).rounded(crate::gpui_shell::ceteris::look::block_radius()).bg(theme.muted).child(
-            crate::gpui_shell::widgets::segmented::SegmentedRow::new(
+        let modes = h_flex()
+            .p(px(2.0))
+            .rounded(crate::gpui_shell::ceteris::look::block_radius())
+            .bg(theme.muted)
+            .child(crate::gpui_shell::widgets::segmented::SegmentedRow::new(
                 "ceteris-pdf-mode",
                 usize::from(slides),
                 h_flex().h(px(22.0)).children([
@@ -208,8 +211,7 @@ impl PdfView {
                     ),
                 ]),
                 div().rounded(px(6.0)).bg(theme.background),
-            ),
-        );
+            ));
         let counter = (total > 0).then(|| {
             language.format(
                 Message::CeterisPdfPageCount,
@@ -350,11 +352,14 @@ impl PdfView {
         (self.doc.is_none() && slow).then(|| {
             // The view keeps its own delay (OPENING_NOTICE_DELAY), so the loader shows at once.
             centered(
-                crate::gpui_shell::ceteris::shape_loader::ShapeLoader::new("ceteris-pdf-opening", 48.0)
-                    .contained()
-                    .label(language.text(Message::CeterisPdfOpening))
-                    .delay(std::time::Duration::ZERO)
-                    .into_any_element(),
+                crate::gpui_shell::ceteris::shape_loader::ShapeLoader::new(
+                    "ceteris-pdf-opening",
+                    48.0,
+                )
+                .contained()
+                .label(language.text(Message::CeterisPdfOpening))
+                .delay(std::time::Duration::ZERO)
+                .into_any_element(),
             )
             .into_any_element()
         })

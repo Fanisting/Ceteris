@@ -1,8 +1,8 @@
 use std::time::Duration;
 
 use gpui::{
-    AppContext as _, Context, IntoElement, ParentElement as _, Render, Styled as _,
-    TestAppContext, VisualTestContext, Window, div, px,
+    AppContext as _, Context, IntoElement, ParentElement as _, Render, Styled as _, TestAppContext,
+    VisualTestContext, Window, div, px,
 };
 
 use super::ShapeLoader;
@@ -16,7 +16,8 @@ struct Host {
 impl Render for Host {
     fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
         div().size(px(200.0)).children(
-            self.waiting.then(|| ShapeLoader::new("test-loader", 48.0).contained().delay(self.delay)),
+            self.waiting
+                .then(|| ShapeLoader::new("test-loader", 48.0).contained().delay(self.delay)),
         )
     }
 }

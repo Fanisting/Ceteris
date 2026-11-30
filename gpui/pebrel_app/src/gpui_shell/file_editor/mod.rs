@@ -178,6 +178,8 @@ pub struct TextFileView {
     _input_subscription: Subscription,
     source_cursor: (u32, u32),
     _cursor_subscription: Subscription,
+    /// Ceteris: a copy of a remote file is shown read only (see `ceteris.rs`).
+    ceteris_read_only: bool,
 }
 
 impl EventEmitter<TextFileEvent> for TextFileView {}
@@ -331,6 +333,7 @@ impl TextFileView {
             _input_subscription: subscription,
             source_cursor: (0, 0),
             _cursor_subscription: cursor_subscription,
+            ceteris_read_only: false,
         };
         this.reload(window, cx);
         this
@@ -484,7 +487,7 @@ impl TextFileView {
             cx.notify();
             return Task::ready(false);
         }
-        if self.saving || self.loading {
+        if self.saving || self.loading || self.ceteris_read_only {
             return Task::ready(false);
         }
         if !self.dirty {
@@ -663,7 +666,9 @@ impl Render for TextFileView {
         self.restore_edit_cursor(window, cx);
         let language = super::config::ui_language(cx);
         let muted = cx.theme().muted_foreground;
-        let editable = !self.loading && self.document.as_ref().is_some_and(|doc| !doc.read_only);
+        let editable = !self.loading
+            && !self.ceteris_read_only
+            && self.document.as_ref().is_some_and(|doc| !doc.read_only);
         let mut notice = if let Some((message, error)) = &self.notice {
             Some(language.format(*message, &[("error", error.as_deref().unwrap_or_default())]))
         } else if self.loading {

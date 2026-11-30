@@ -94,6 +94,9 @@ impl TextFileView {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        if self.ceteris_read_only {
+            return;
+        }
         let part = self
             .outline
             .structures

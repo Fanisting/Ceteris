@@ -136,3 +136,22 @@ impl TextFileView {
         cx.notify();
     }
 }
+
+impl TextFileView {
+    /// Show the file read only: no typing, no block or object edits, no save.
+    /// Used for local copies of remote files, which are never written back.
+    pub(in crate::gpui_shell) fn set_ceteris_read_only(
+        &mut self,
+        read_only: bool,
+        cx: &mut gpui::Context<Self>,
+    ) {
+        if self.ceteris_read_only != read_only {
+            self.ceteris_read_only = read_only;
+            cx.notify();
+        }
+    }
+
+    pub(in crate::gpui_shell) fn is_ceteris_read_only(&self) -> bool {
+        self.ceteris_read_only
+    }
+}

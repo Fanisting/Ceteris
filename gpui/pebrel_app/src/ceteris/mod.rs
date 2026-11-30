@@ -66,3 +66,4 @@ pub(crate) mod remote_paste;
 pub(crate) mod remote_profile;
 pub(crate) mod remote_tabs;
 pub(crate) mod sftp_policy;
+pub mod remote_entry;

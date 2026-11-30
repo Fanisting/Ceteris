@@ -99,6 +99,7 @@ impl FileViewer {
             .when_some(self.render_copy_contents(copy_contents, cx), |header, button| {
                 header.child(button)
             })
+            .children(self.render_remote_chip(cx))
             .child(div().flex_1())
             .when(is_image, |header| header.children(self.render_zoom(cx)))
             .child(

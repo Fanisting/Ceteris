@@ -35,6 +35,7 @@ pub(super) struct ObjectEdit {
 impl TextFileView {
     pub(super) fn object_editable(&self) -> bool {
         self.markdown
+            && !self.ceteris_read_only
             && self.render_active
             && self.preview
             && !self.loading

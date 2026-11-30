@@ -23,6 +23,8 @@ pub(crate) mod session_restore;
 pub(crate) mod shelf;
 pub(crate) mod tab_folders;
 pub(crate) mod tab_state;
+pub(crate) mod template_edits;
+pub(crate) mod template_env;
 pub(crate) mod template_usage;
 pub(crate) mod templates;
 
@@ -57,3 +59,5 @@ pub(crate) mod folder_models;
 pub mod text_drafts;
 pub(crate) mod update_check;
 pub mod stata_highlight;
+
+pub(crate) mod shape_loader;

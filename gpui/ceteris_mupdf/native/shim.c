@@ -326,3 +326,95 @@ void cm_free_chars(cm_char *chars)
 {
 	free(chars);
 }
+
+/* Same layout as ffi::RawLink in src/ffi.rs. page is the 0 based target page of an
+ * internal link and -1 for an external one; uri holds the link text (truncated to fit). */
+typedef struct
+{
+	float x, y, w, h;
+	int page;
+	char uri[1024];
+} cm_link;
+
+/* Links of a page in display points; free *out with cm_free_links (NULL when count is 0). */
+int cm_links(cm_doc *d, int index, cm_link **out, size_t *count, cm_err *err)
+{
+	fz_context *ctx = d->ctx;
+	fz_page *page = NULL;
+	fz_link *links = NULL;
+	cm_link *items = NULL;
+	size_t n = 0;
+	*out = NULL;
+	*count = 0;
+	fz_var(page);
+	fz_var(links);
+	fz_var(items);
+	fz_var(n);
+	fz_try(ctx)
+	{
+		fz_link *link;
+		fz_rect b;
+		size_t total = 0;
+		page = fz_load_page(ctx, d->doc, index);
+		b = fz_bound_page(ctx, page);
+		links = fz_load_links(ctx, page);
+		for (link = links; link; link = link->next)
+			total++;
+		if (total)
+		{
+			items = (cm_link *)fz_malloc(ctx, total * sizeof(cm_link));
+			for (link = links; link; link = link->next)
+			{
+				cm_link *l = &items[n++];
+				const char *uri = link->uri ? link->uri : "";
+				size_t len = strlen(uri);
+				l->x = link->rect.x0 - b.x0;
+				l->y = link->rect.y0 - b.y0;
+				l->w = link->rect.x1 - link->rect.x0;
+				l->h = link->rect.y1 - link->rect.y0;
+				if (len >= sizeof(l->uri))
+					len = sizeof(l->uri) - 1;
+				memcpy(l->uri, uri, len);
+				l->uri[len] = 0;
+				l->page = -1;
+				if (link->uri && !fz_is_external_link(ctx, link->uri))
+				{
+					float xp, yp;
+					fz_location loc = fz_resolve_link(ctx, d->doc, link->uri, &xp, &yp);
+					l->page = fz_page_number_from_location(ctx, d->doc, loc);
+				}
+			}
+		}
+	}
+	fz_always(ctx)
+	{
+		fz_drop_link(ctx, links);
+		fz_drop_page(ctx, page);
+	}
+	fz_catch(ctx)
+	{
+		fz_free(ctx, items);
+		set_err(err, fz_caught_message(ctx));
+		return CM_ERR_PAGE;
+	}
+	/* Copied out of MuPDF's allocator so cm_free_links needs no context. */
+	if (n)
+	{
+		*out = (cm_link *)malloc(n * sizeof(cm_link));
+		if (!*out)
+		{
+			fz_free(ctx, items);
+			set_err(err, "malloc of the link array failed");
+			return CM_ERR_ENGINE;
+		}
+		memcpy(*out, items, n * sizeof(cm_link));
+		*count = n;
+	}
+	fz_free(ctx, items);
+	return CM_OK;
+}
+
+void cm_free_links(cm_link *links)
+{
+	free(links);
+}

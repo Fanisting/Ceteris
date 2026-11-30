@@ -2,6 +2,7 @@
 //! Image zoom/pan continues to use the existing tested ImageView geometry.
 
 mod image_source;
+mod svg_image;
 mod viewer_zoom;
 
 use std::cell::RefCell;

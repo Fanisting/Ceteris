@@ -85,6 +85,10 @@ pub(crate) struct SidebarState {
     pub(crate) bottom_card: std::cell::RefCell<Option<AnyElement>>,
     /// What the other windows last saw of this window's tabs ([`TabSignature`]).
     pub(crate) published: Vec<TabSignature>,
+    /// This window's dragged card height; `None` follows the saved setting.
+    pub(crate) card_height: Option<f32>,
+    /// The pending save of a dragged height (`sidebar_bottom.rs`).
+    pub(crate) card_save: Option<gpui::Task<()>>,
 }
 
 /// The parts of a tab row the other windows draw (they list this window's
@@ -294,7 +298,8 @@ pub(crate) fn shown_tabs(workspace: &NebulaWorkspace) -> Option<HashSet<usize>> 
             .filter(|ix| {
                 let Some((_, key)) = keys.iter().find(|(tab, _)| tab == ix) else { return true };
                 Some(*key) == active
-                    || crate::ceteris::tab_folders::folder(*key).is_none_or(|folder| folder == selected)
+                    || crate::ceteris::tab_folders::folder(*key)
+                        .is_none_or(|folder| folder == selected)
             })
             .collect(),
     )
@@ -363,7 +368,29 @@ pub(crate) fn launch_template(
     let now = crate::ceteris::folders::now_ms();
     let path = std::path::PathBuf::from(folder);
     folder_store::mutate(window, cx, move |folders| folders.ensure_local(&path, now).map(|_| ()));
-    let pane_id = workspace.ceteris_open_tab(folder, template.command_line(), window, cx);
+    let pane_id = if template.env.is_empty() {
+        workspace.ceteris_open_tab(folder, template.command_line(), window, cx)
+    } else {
+        match workspace.ceteris_open_tab_with_env(
+            folder,
+            template.command_line(),
+            &template.env,
+            window,
+            cx,
+        ) {
+            Ok(pane_id) => pane_id,
+            Err(error) => {
+                log::warn!("ceteris launch template={template_id}: {error}");
+                crate::gpui_shell::toast::toast(
+                    window,
+                    cx,
+                    crate::gpui_shell::toast::ToastKind::Warning,
+                    error,
+                );
+                return;
+            },
+        }
+    };
     crate::tab_control::set_template(pane_id, template_id);
 }
 

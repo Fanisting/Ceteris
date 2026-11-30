@@ -9,6 +9,9 @@
 //! place (`layout::Anchor`). Slides turn pages with the mouse only: a plain click on the
 //! left or right half, one wheel notch, the strip or the toolbar arrows.
 //!
+//! Links: a plain click on a link opens it (http and https in the browser) or shows the
+//! linked page; it wins over the Slides half page turn.
+//!
 //! Do not: add keys that turn pages (mouse first, features/pdf-slides-view.md).
 
 use std::time::Instant;
@@ -17,6 +20,8 @@ use gpui::{
     ClipboardItem, Context, MouseDownEvent, MouseMoveEvent, MouseUpEvent, Pixels, Point,
     ScrollWheelEvent, Window, px,
 };
+
+use ceteris_mupdf::LinkTarget;
 
 use super::document;
 use super::{Drag, PdfView, PdfViewEvent, PdfViewMode};
@@ -179,9 +184,54 @@ impl PdfView {
         cx.notify();
     }
 
+    /// Follow the link under a body point, if any. External links open in the browser
+    /// (http and https only); internal links show their page. Returns whether one was hit.
+    fn follow_link(&mut self, x: f32, y: f32, cx: &mut Context<Self>) -> bool {
+        let Some((point, _)) = self.page_point(x, y) else { return false };
+        let Some(link) = self.page_text(point.page).and_then(|text| text.link_at(point.x, point.y))
+        else {
+            return false;
+        };
+        match link.target.clone() {
+            LinkTarget::Page(page) => {
+                log::info!("ceteris pdf link to page {}", page + 1);
+                match self.mode {
+                    PdfViewMode::Slides => self.go_to_slide(page, cx),
+                    PdfViewMode::Scroll => {
+                        let (_, height) = self.body_size();
+                        if let Some(layout) = self.scroll_layout() {
+                            self.scroll_y = layout.scroll_to_page(page, height);
+                        }
+                        self.clamp_scroll();
+                        self.emit_page(cx);
+                    },
+                }
+            },
+            LinkTarget::Uri(uri) => {
+                let lower = uri.to_ascii_lowercase();
+                if lower.starts_with("http://") || lower.starts_with("https://") {
+                    log::info!("ceteris pdf link opens {uri}");
+                    cx.open_url(&uri);
+                } else {
+                    log::info!("ceteris pdf link ignored (not http or https): {uri}");
+                }
+            },
+        }
+        true
+    }
+
     /// Mouse release anywhere in the window (registered at paint).
     pub(super) fn on_window_up(&mut self, event: &MouseUpEvent, cx: &mut Context<Self>) {
         let Some(drag) = self.drag.take() else { return };
+        // A plain click (no drag) on a link follows it, before any page turn.
+        if let Drag::Select { moved: false, turn: true } = drag {
+            let (x, y) = self.to_body(event.position);
+            if self.follow_link(x, y, cx) {
+                self.selection.clear();
+                cx.notify();
+                return;
+            }
+        }
         if let Drag::Select { moved: false, turn: true } = drag
             && self.mode == PdfViewMode::Slides
         {

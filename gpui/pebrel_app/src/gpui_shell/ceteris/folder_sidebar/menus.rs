@@ -26,7 +26,7 @@ use crate::ceteris::folder_tags::TAG_COLORS;
 use crate::gpui_shell::workspace::NebulaWorkspace;
 use crate::i18n::Message;
 
-pub(super) fn render_menu(state: &SidebarState) -> Option<AnyElement> {
+pub(crate) fn render_menu(state: &SidebarState) -> Option<AnyElement> {
     let menu = state.menu.as_ref()?;
     Some(
         deferred(

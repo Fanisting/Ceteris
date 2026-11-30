@@ -69,6 +69,13 @@ impl Render for NebulaWorkspace {
         } else {
             crate::gpui_shell::ceteris::new_tab_page::content_override(self, window, cx).or(content)
         };
+        // Ceteris: a folder row dropped on the tab area opens a tab there.
+        let content = match content {
+            Some(content) if !self.settings_open => {
+                Some(crate::gpui_shell::ceteris::folder_sidebar::rows::folder_drop_target(content, cx))
+            },
+            content => content,
+        };
         let settings_active = self.settings_open;
         let settings_content = settings_active
             || matches!(self.tabs.get(self.active), Some(WorkspaceTab::Settings { .. }));

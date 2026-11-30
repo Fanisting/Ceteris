@@ -82,7 +82,44 @@ const BUILTIN: &[(&str, &str, &str, &str)] = &[
     ("codebuddy", "CodeBuddy", "🤝", "codebuddy"),
     ("qoder", "Qoder CLI", "🧭", "qodercli"),
     ("letta", "Letta Code", "🧠", "letta"),
+    ("antigravity", "Antigravity CLI", "🚀", "agy"),
+    (ADMIN_SHELL_ID, "Admin Shell", "🛡️", "powershell.exe"),
 ];
+
+pub(crate) const ADMIN_SHELL_ID: &str = "admin-shell";
+
+/// Opens an administrator shell in the tab's folder (Electron
+/// `ADMIN_SHELL_SCRIPT`). Ceteris runs unelevated and Windows will not let it
+/// host an elevated process, so Windows sudo in inline mode (Enabled = 3)
+/// is the one way to get one inside the tab; without it the shell opens in
+/// its own window after the usual UAC prompt.
+const ADMIN_SHELL_SCRIPT: &str = r#"$dir = (Get-Location).Path
+$shell = (Get-Command pwsh -ErrorAction SilentlyContinue).Source
+if (-not $shell) { $shell = 'powershell.exe' }
+$key = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Sudo'
+$sudo = (Get-ItemProperty $key -ErrorAction SilentlyContinue).Enabled
+if ($sudo -eq 3) { & sudo $shell -NoLogo; exit }
+$enter = "Set-Location -LiteralPath '" + $dir.Replace("'", "''") + "'"
+$encoded = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($enter))
+try {
+  Start-Process $shell -Verb RunAs -ErrorAction Stop -ArgumentList '-NoExit', '-NoLogo', '-EncodedCommand', $encoded
+  Write-Host 'Administrator window opened.'
+} catch {
+  Write-Host 'Administrator window was not opened.'
+}"#;
+
+/// The Admin Shell arguments: the script goes as `-EncodedCommand` (UTF-16LE
+/// base64) so no layer between here and PowerShell can break its quotes.
+fn admin_shell_args() -> Vec<String> {
+    use base64::Engine as _;
+    let bytes: Vec<u8> = ADMIN_SHELL_SCRIPT.encode_utf16().flat_map(u16::to_le_bytes).collect();
+    let encoded = base64::engine::general_purpose::STANDARD.encode(bytes);
+    ["-NoProfile", "-NoLogo", "-EncodedCommand"]
+        .into_iter()
+        .map(str::to_owned)
+        .chain([encoded])
+        .collect()
+}
 
 pub(crate) fn builtins() -> Vec<Template> {
     BUILTIN
@@ -93,7 +130,7 @@ pub(crate) fn builtins() -> Vec<Template> {
             icon: (*icon).into(),
             is_builtin: true,
             command: (*command).into(),
-            args: Vec::new(),
+            args: if *id == ADMIN_SHELL_ID { admin_shell_args() } else { Vec::new() },
             env: Default::default(),
             shell_first: true,
             post_exit_action: if *id == SHELL_ID { "close_session".into() } else { keep_shell() },
@@ -275,7 +312,7 @@ mod tests {
     #[test]
     fn builtins_keep_the_electron_ids_and_commands() {
         let list = builtins();
-        assert_eq!(list.len(), 23, "shell plus 22 agents");
+        assert_eq!(list.len(), 25, "shell, 23 agents and the Admin Shell");
         assert_eq!(list[0].id, SHELL_ID);
         assert!(list[0].is_shell());
         let ids: Vec<_> = list.iter().map(|t| t.id.as_str()).collect();
@@ -301,7 +338,21 @@ mod tests {
         let mine = templates.get("mine").unwrap();
         assert!(!mine.is_builtin);
         assert_eq!(mine.command_line().as_deref(), Some("'my tool' 'a b' 'it''s'"));
-        assert_eq!(templates.templates.len(), 24);
+        assert_eq!(templates.templates.len(), 26);
+    }
+
+    #[test]
+    fn admin_shell_sends_its_script_encoded() {
+        use base64::Engine as _;
+        let admin = builtins().into_iter().find(|t| t.id == ADMIN_SHELL_ID).unwrap();
+        assert_eq!(admin.args[..3], ["-NoProfile", "-NoLogo", "-EncodedCommand"]);
+        let bytes = base64::engine::general_purpose::STANDARD.decode(&admin.args[3]).unwrap();
+        let units: Vec<u16> =
+            bytes.chunks_exact(2).map(|pair| u16::from_le_bytes([pair[0], pair[1]])).collect();
+        let script = String::from_utf16(&units).unwrap();
+        assert!(script.contains("-Verb RunAs") && script.contains(r"HKLM:\SOFTWARE"));
+        let line = admin.command_line().unwrap();
+        assert!(line.starts_with("powershell.exe -NoProfile -NoLogo -EncodedCommand "), "{line}");
     }
 
     #[test]

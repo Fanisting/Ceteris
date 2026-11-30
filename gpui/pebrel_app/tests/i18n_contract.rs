@@ -104,7 +104,10 @@ fn translation_lookup_fits_a_small_stack() {
 
 #[test]
 fn embedded_translations_stay_within_the_initial_payload_budget() {
-    assert!(i18n::TRANSLATED_BYTES < 256 * 1024);
+    // Pebrel's budget was 256 KiB; the Ceteris feature strings (en-US and zh-CN
+    // for every ported feature) took the tables to about 268 KB, so the budget is
+    // 384 KiB. Do not trim strings to fit.
+    assert!(i18n::TRANSLATED_BYTES < 384 * 1024);
     assert!(i18n::MESSAGE_COUNT >= 200);
 }
 

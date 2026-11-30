@@ -11,18 +11,20 @@ pub(super) enum AppearanceSelection {
     /// to one dialog session, so the selection remains Copy without storing
     /// filesystem strings inside every focus callback.
     Custom(usize),
+    /// Index into the picker's Ceteris entries (built-in, live and user files).
+    Ceteris(usize),
     Icon(AppIconName),
 }
 
 impl AppearanceSelection {
     pub(super) fn is_theme(self) -> bool {
-        matches!(self, Self::Theme(_) | Self::Custom(_))
+        matches!(self, Self::Theme(_) | Self::Custom(_) | Self::Ceteris(_))
     }
 
     pub(super) fn label(self, language: crate::display::UiLanguage) -> &'static str {
         match self {
             Self::Theme(theme) => chrome_theme(theme).short_label(),
-            Self::Custom(_) => language.text(Message::ThemePickerCustomize),
+            Self::Custom(_) | Self::Ceteris(_) => language.text(Message::ThemePickerCustomize),
             Self::Icon(icon) => super::app_icon::icon_name(icon, language),
         }
     }
@@ -32,14 +34,14 @@ impl AppearanceSelection {
             Self::Theme(theme) => {
                 crate::gpui_shell::theme::theme_card_persist_updates(theme).to_vec()
             },
-            Self::Custom(_) => Vec::new(),
+            Self::Custom(_) | Self::Ceteris(_) => Vec::new(),
             Self::Icon(icon) => vec![("app_icon", icon.settings_value().to_owned())],
         }
     }
 
     pub(super) fn choices(self, filter: usize) -> Vec<Self> {
         match self {
-            Self::Theme(_) | Self::Custom(_) => super::theme_picker::THEME_ORDER
+            Self::Theme(_) | Self::Custom(_) | Self::Ceteris(_) => super::theme_picker::THEME_ORDER
                 .into_iter()
                 .filter(|theme| match filter {
                     1 => chrome_theme(*theme).palette().is_light,
@@ -81,6 +83,7 @@ pub(super) struct AppearancePicker {
     pub(super) initial_foreground_override: Option<pebrel_settings::Rgb8>,
     /// Created on the first visit to the Community filter, dropped with the picker.
     pub(super) community: Option<super::theme_community::Community>,
+    pub(super) ceteris: super::ceteris_picker::CeterisPicker,
 }
 
 impl AppearancePicker {
@@ -105,7 +108,38 @@ impl AppearancePicker {
         index
     }
 
+    /// Visible choices in display order: grouped, folded groups left out.
     pub(super) fn choices(&self) -> Vec<AppearanceSelection> {
+        if !self.draft.is_theme() {
+            return self.draft.choices(self.filter);
+        }
+        super::ceteris_picker::grouped_choices(self)
+            .into_iter()
+            .filter(|(group, _)| !self.ceteris.is_collapsed(*group))
+            .flat_map(|(_, choices)| choices)
+            .collect()
+    }
+
+    pub(super) fn mark_touched(&mut self) {
+        self.draft_touched = true;
+        self.error = None;
+    }
+
+    /// Focus handles follow the visible choices; call after folding or reloading.
+    pub(super) fn refresh_options(&mut self, cx: &mut Context<SettingsPane>) {
+        let choices = self.choices();
+        let mut options = std::mem::take(&mut self.options);
+        options.retain(|(choice, _)| choices.contains(choice));
+        for choice in choices {
+            if !options.iter().any(|(option, _)| *option == choice) {
+                options.push((choice, cx.focus_handle()));
+            }
+        }
+        self.options = options;
+    }
+
+    /// Pebrel's built-in themes and its theme library, the last group of the picker.
+    pub(super) fn pebrel_choices(&self) -> Vec<AppearanceSelection> {
         let mut choices = self.draft.choices(self.filter);
         if self.draft.is_theme() {
             choices.extend(
@@ -135,6 +169,7 @@ impl AppearancePicker {
                 .get(index)
                 .map(|document| document.name().to_owned())
                 .unwrap_or_else(|| language.text(Message::ThemePickerCustomize).to_owned()),
+            AppearanceSelection::Ceteris(index) => self.ceteris.entries[index].caption(),
             _ => choice.label(language).to_owned(),
         }
     }
@@ -157,6 +192,9 @@ impl AppearancePicker {
             AppearanceSelection::Theme(theme) => Some(super::theme_picker::theme_foreground(theme)),
             AppearanceSelection::Custom(index) => {
                 self.custom_definitions.get(index).map(|definition| definition.terminal.foreground)
+            },
+            AppearanceSelection::Ceteris(index) => {
+                Some(self.ceteris.entries[index].definition.terminal.foreground)
             },
             AppearanceSelection::Icon(_) => None,
         }
@@ -239,15 +277,28 @@ impl SettingsPane {
         self.close_background_picker(cx);
         self.appearance_picker_seq = self.appearance_picker_seq.wrapping_add(1);
         let load_seq = self.appearance_picker_seq;
-        let draft = if theme {
+        let mut ceteris =
+            super::ceteris_picker::CeterisPicker::open(self.runtime.custom_theme.as_deref());
+        let ceteris_draft = self
+            .runtime
+            .custom_theme
+            .as_deref()
+            .and_then(|value| ceteris.index_of(value))
+            .filter(|_| theme);
+        let draft = if let Some(index) = ceteris_draft {
+            ceteris.fold_except(Some(super::ceteris_picker::PickerGroup::Ceteris(
+                ceteris.entries[index].group,
+            )));
+            AppearanceSelection::Ceteris(index)
+        } else if theme {
+            ceteris.fold_except(Some(super::ceteris_picker::PickerGroup::Pebrel));
             AppearanceSelection::Theme(crate::gpui_shell::theme::effective_theme_name(cx))
         } else {
             AppearanceSelection::Icon(crate::app_icon::selected())
         };
         let foreground_override = if theme { self.runtime.theme_foreground } else { None };
         let focus = cx.focus_handle();
-        let choices = draft.choices(0);
-        let options = choices.into_iter().map(|choice| (choice, cx.focus_handle())).collect();
+        let options = Vec::new();
         let foreground_focus = (0..4).map(|_| cx.focus_handle()).collect();
         window.focus(&focus, cx);
         self.appearance_picker = Some(AppearancePicker {
@@ -272,10 +323,14 @@ impl SettingsPane {
             foreground_override,
             initial_foreground_override: foreground_override,
             community: None,
+            ceteris,
         });
+        if let Some(picker) = self.appearance_picker.as_mut() {
+            picker.refresh_options(cx);
+        }
         let executor = cx.background_executor().clone();
         cx.spawn(async move |this, cx| {
-            let (result, revision) = executor
+            let (result, revision, files) = executor
                 .spawn(async move {
                     let revision = crate::theme_library::preferences::load()
                         .map_err(|error| error.to_string());
@@ -287,10 +342,18 @@ impl SettingsPane {
                     } else {
                         Ok(Vec::new())
                     };
-                    (result, revision)
+                    let files = theme.then(crate::ceteris_themes::file_entries);
+                    (result, revision, files)
                 })
                 .await;
             let _ = this.update(cx, |this, cx| {
+                if let (Some(picker), Some((files, errors))) =
+                    (this.appearance_picker.as_mut(), files)
+                {
+                    if picker.custom_load_seq == load_seq {
+                        picker.ceteris.adopt_files(files, errors);
+                    }
+                }
                 this.finish_custom_theme_load(load_seq, result, revision, cx);
             });
         })
@@ -332,11 +395,7 @@ impl SettingsPane {
                         }
                     }
                 }
-                picker.options = picker
-                    .choices()
-                    .into_iter()
-                    .map(|choice| (choice, cx.focus_handle()))
-                    .collect();
+                picker.refresh_options(cx);
             },
             Err(error) => {
                 picker.custom_load_error = Some(error.clone());
@@ -418,6 +477,10 @@ impl SettingsPane {
             return;
         };
         let updates = match draft {
+            AppearanceSelection::Ceteris(index) => {
+                let picker = self.appearance_picker.as_ref().expect("picker is open");
+                super::ceteris_picker::updates(&picker.ceteris.entries[index], foreground_override)
+            },
             AppearanceSelection::Custom(index) => {
                 let Some(document) = self
                     .appearance_picker

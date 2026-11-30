@@ -252,7 +252,7 @@ fn defaults_when_file_content_is_absent_or_junk() {
     assert_eq!(settings.opacity, 1.0);
     assert_eq!(settings.background, None);
     assert_eq!(settings.theme_foreground, None);
-    assert_eq!(settings.custom_theme, None);
+    assert_eq!(settings.custom_theme.as_deref(), Some(CETERIS_DEFAULT_THEME));
     assert!(settings.panel_resize);
     assert!(!RuntimeSettings::from_raw(&RawSettings::from_text("panel_resize=0\n")).panel_resize);
     assert_eq!(settings.sidebar_width, DEFAULT_SIDEBAR_WIDTH);

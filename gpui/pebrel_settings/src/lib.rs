@@ -57,7 +57,7 @@ pub use scrolling::{
 mod themes;
 pub use language::{LanguageInfo, LanguagePref};
 pub use quick_terminal::{QuickTerminalMode, QuickTerminalSize};
-pub use themes::{FreshPalette, ReviewedPalette};
+pub use themes::{CETERIS_DEFAULT_THEME, FreshPalette, ReviewedPalette};
 mod reset;
 pub use reset::restore_default_settings;
 mod paths;
@@ -1308,7 +1308,7 @@ impl RuntimeSettings {
             blur_explicit,
             background: raw.value("background").and_then(parse_hex_rgb),
             theme_foreground: raw.value("theme_foreground").and_then(parse_hex_rgb),
-            custom_theme: raw.value("custom_theme").map(str::to_owned),
+            custom_theme: Some(themes::custom_theme(raw)),
             background_image: raw
                 .value("background_image")
                 .map(str::trim)

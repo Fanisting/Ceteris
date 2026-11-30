@@ -40,3 +40,4 @@ pub(crate) mod profile;
 pub(crate) mod prompts;
 pub(crate) mod skills;
 pub(crate) mod update_notice;
+pub(crate) mod template_editor;

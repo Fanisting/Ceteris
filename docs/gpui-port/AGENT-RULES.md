@@ -16,6 +16,10 @@ The Electron source of truth for behaviour is the dev-build checkout at `D:/cete
 * Cargo: run from `<worktree>/gpui` with `CARGO_TARGET_DIR=D:/ceteris-gpui-target/<your name>`
   (given in your prompt; it is pre-seeded with a full debug build, so the first build is
   incremental). Toolchain comes from `gpui/rust-toolchain.toml` (1.97.1).
+* Once per worktree, fetch the bundled ConPTY (Pebrel keeps it out of git):
+  `pwsh -File gpui/scripts/prepare-windows-runtime.ps1 -Destination <absolute worktree path>/gpui/assets/windows/conhost`.
+  Also init the MuPDF submodules as build.rs tells you, and set
+  `CETERIS_MUPDF_CACHE_DIR=D:/ceteris-gpui-target/mupdf/ceteris-mupdf`.
 * App build: `cargo build -p pebrel --bin pebrel --features pebrel/gpui-shell` (after the
   rebrand the binary may be `ceteris`; check `pebrel_app/Cargo.toml`). Tests:
   `cargo test -p <crate>` for crates you touched. Run every cargo build, check or test through

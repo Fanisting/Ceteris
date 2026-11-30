@@ -1,6 +1,19 @@
 //! Static built-in theme catalog, shared by terminal and chrome adapters.
 use crate::{ExactTermColors, Rgb8, TermTheme, ThemeName};
 
+/// `custom_theme` value used while the key is absent: Ceteris Dark, the default theme of the
+/// Electron build. The app resolves `ceteris:` references (pebrel_app `ceteris_themes`); an
+/// explicitly empty value still selects the built-in `theme`, so restore defaults returns
+/// here and choosing a Pebrel theme keeps working.
+pub const CETERIS_DEFAULT_THEME: &str = "ceteris:ceteris-dark";
+
+/// The `custom_theme` value: absent means [`CETERIS_DEFAULT_THEME`], while a present but
+/// empty value (written when a built-in theme is chosen) stays empty. `RawSettings::value`
+/// hides empty values, so the raw map is read directly.
+pub(crate) fn custom_theme(raw: &crate::RawSettings) -> String {
+    raw.values.get("custom_theme").map_or(CETERIS_DEFAULT_THEME, String::as_str).to_owned()
+}
+
 #[derive(Clone, Copy, Debug)]
 pub struct FreshPalette {
     pub shell: Rgb8,
@@ -484,6 +497,16 @@ mod tests {
         assert_eq!(ThemeName::default(), ThemeName::Nord);
         assert!(ThemeName::BUILTIN.contains(&ThemeName::NordLight));
         assert!(ThemeName::NordLight.term_theme().is_light);
+    }
+
+    #[test]
+    fn absent_custom_theme_is_ceteris_dark_and_empty_keeps_the_builtin() {
+        let theme = |text: &str| {
+            crate::RuntimeSettings::from_raw(&crate::RawSettings::from_text(text)).custom_theme
+        };
+        assert_eq!(theme("theme=Nord\n").as_deref(), Some(CETERIS_DEFAULT_THEME));
+        assert_eq!(theme("custom_theme=\n").as_deref(), Some(""));
+        assert_eq!(theme("custom_theme=ceteris:meizi\n").as_deref(), Some("ceteris:meizi"));
     }
 
     #[test]

@@ -2381,6 +2381,21 @@
     "fintuner": "Fintuner",
     "role": "Role"
   },
+  "ceteris_themes": {
+    "group_custom": "Custom",
+    "group_pebrel": "Pebrel",
+    "expand": "Show {group} themes",
+    "collapse": "Hide {group} themes",
+    "seed": "Seed colour",
+    "accent": "Accent colour",
+    "style": "Style",
+    "contrast": "Contrast",
+    "contrast_standard": "Standard",
+    "contrast_medium": "Medium",
+    "contrast_high": "High",
+    "no_accent": "No system accent colour found; using the default seed",
+    "file_error": "Theme files: {error}"
+  },
   "ceteris_extensions": {
     "card_title": "Set up agent extensions",
     "card_body": "Tick what you use and press Set up. Ceteris writes the Codex entry itself. The Claude Code commands are typed into a new terminal and run only when you press Enter. Settings, Ceteris lets you change everything later.",

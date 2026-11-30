@@ -71,6 +71,11 @@ impl NebulaWorkspace {
 
     /// First pane id of each terminal tab, with its index. Other tab kinds
     /// (documents, images, settings) belong to no folder.
+    /// Number of tabs in this window, terminal or not.
+    pub(crate) fn ceteris_tab_count(&self) -> usize {
+        self.tabs.len()
+    }
+
     pub(crate) fn ceteris_terminal_keys(&self) -> Vec<(usize, u64)> {
         self.tabs
             .iter()

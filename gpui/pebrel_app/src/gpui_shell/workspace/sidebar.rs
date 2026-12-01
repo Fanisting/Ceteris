@@ -658,7 +658,8 @@ impl NebulaWorkspace {
             .collect::<Vec<_>>();
 
         let header_group: SharedString = "sidebar-tabs-header-hover".into();
-        let count: SharedString = self.tabs.len().to_string().into();
+        // Ceteris: the tabs the list shows (selected folder, role tabs in their row).
+        let count: SharedString = self.ceteris_tabs_list_count().to_string().into();
 
         let sidebar = v_flex()
             .w(px(self.sidebar_width))

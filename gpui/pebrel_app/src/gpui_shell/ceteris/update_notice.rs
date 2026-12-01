@@ -132,7 +132,7 @@ fn notify_windows(release: &Release, cx: &mut App) {
         let (text, download) = (text.clone(), download.clone());
         let weak = workspace.downgrade();
         let shown = handle.update(cx, |_, window, cx| {
-            let note = Notification::info(text.clone())
+            let note = Notification::info(text)
                 .id1::<State>("ceteris-update")
                 .autohide(false)
                 .content(move |_, _, cx| {
@@ -158,11 +158,9 @@ fn notify_windows(release: &Release, cx: &mut App) {
                                 });
                             }
                         }));
-                    v_flex()
-                        .gap_2()
-                        .child(div().text_sm().child(text.clone()))
-                        .child(h_flex().gap_2().justify_end().child(details).child(get))
-                        .into_any_element()
+                    // The message line shows the text; the content adds only
+                    // the buttons (both render).
+                    h_flex().gap_2().justify_end().child(details).child(get).into_any_element()
                 });
             crate::gpui_shell::toast::push_notification(window, cx, note, None);
         });

@@ -19,11 +19,11 @@ use std::time::Duration;
 
 use gpui::{
     App, AppContext as _, Entity, Global, IntoElement as _, ParentElement as _, Styled as _,
-    WeakEntity, div,
+    WeakEntity,
 };
 use gpui_component::button::{Button, ButtonVariants as _};
 use gpui_component::notification::Notification;
-use gpui_component::{Disableable as _, Sizable as _, h_flex, v_flex};
+use gpui_component::{Disableable as _, Sizable as _, h_flex};
 
 use crate::ceteris::agent_versions::{self, AgentVersion, Spec, Status};
 use crate::gpui_shell::terminal::view::TerminalView;
@@ -205,7 +205,7 @@ fn notify(version: &AgentVersion, cx: &mut App) {
     for handle in cx.windows() {
         let (text, latest) = (text.clone(), latest.clone());
         let _ = handle.update(cx, |_, window, cx| {
-            let note = Notification::info(text.clone())
+            let note = Notification::info(text)
                 .id1::<State>(format!("agent-update-{id}"))
                 .autohide(false)
                 .content(move |_, _, cx| {
@@ -240,17 +240,13 @@ fn notify(version: &AgentVersion, cx: &mut App) {
                                 cx.defer(move |cx| super::agent_reload::ask(id, cx));
                             }))
                     });
-                    v_flex()
+                    // The message line shows the text; content holds only the buttons.
+                    h_flex()
                         .gap_2()
-                        .child(div().text_sm().child(text.clone()))
-                        .child(
-                            h_flex()
-                                .gap_2()
-                                .justify_end()
-                                .children(reload)
-                                .child(skip)
-                                .child(update),
-                        )
+                        .justify_end()
+                        .children(reload)
+                        .child(skip)
+                        .child(update)
                         .into_any_element()
                 });
             crate::gpui_shell::toast::push_notification(window, cx, note, None);

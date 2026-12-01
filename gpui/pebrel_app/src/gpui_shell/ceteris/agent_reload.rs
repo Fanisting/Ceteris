@@ -8,10 +8,10 @@
 //! Rules (resume flags, lines) live in `crate::ceteris::agent_reload`; the
 //! update itself in `agent_updates::run_update_then`.
 
-use gpui::{AnyWindowHandle, App, Entity, IntoElement as _, ParentElement as _, Styled as _, div};
+use gpui::{AnyWindowHandle, App, Entity, IntoElement as _, ParentElement as _, Styled as _};
 use gpui_component::button::{Button, ButtonVariants as _};
 use gpui_component::notification::Notification;
-use gpui_component::{Sizable as _, h_flex, v_flex};
+use gpui_component::{Sizable as _, h_flex};
 
 use crate::ai_agents::AgentStatus;
 use crate::ceteris::agent_reload::{self as rules, CONTINUE_TEXT, ClosedTab};
@@ -34,7 +34,7 @@ pub(crate) fn ask(id: &'static str, cx: &mut App) {
     }
     let Some((handle, _)) = super::agent_updates::active_workspace(cx) else { return };
     let _ = handle.update(cx, |_, window, cx| {
-        let note = Notification::warning(text.clone())
+        let note = Notification::warning(text)
             .id1::<Marker>(format!("agent-reload-{id}"))
             .autohide(false)
             .content(move |_, _, cx| {
@@ -59,10 +59,13 @@ pub(crate) fn ask(id: &'static str, cx: &mut App) {
                     .ghost()
                     .label(language.text(Message::CommonCancel))
                     .on_click(cx.listener(|note, _, window, cx| note.dismiss(window, cx)));
-                v_flex()
+                // The message line shows the text; content holds only the buttons.
+                h_flex()
                     .gap_2()
-                    .child(div().text_sm().child(text.clone()))
-                    .child(h_flex().gap_2().justify_end().child(cancel).child(update).child(reload))
+                    .justify_end()
+                    .child(cancel)
+                    .child(update)
+                    .child(reload)
                     .into_any_element()
             });
         crate::gpui_shell::toast::push_notification(window, cx, note, None);

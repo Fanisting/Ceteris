@@ -99,9 +99,10 @@ pub(super) fn confirm(
                 Skipped::DefaultShell(shell) => {
                     language.format(Message::CeterisImportSkippedItemsShell, &[("shell", shell)])
                 },
-                Skipped::AutoStart => {
-                    language.text(Message::CeterisImportSkippedItemsAutoStart).to_owned()
-                },
+                Skipped::NextPromptAddress(address) => language.format(
+                    Message::CeterisImportSkippedItemsNextPromptAddress,
+                    &[("address", address)],
+                ),
                 Skipped::OpenRouterKey => {
                     language.text(Message::CeterisImportSkippedItemsOpenRouter).to_owned()
                 },
@@ -146,6 +147,10 @@ pub(super) fn confirm(
                         .map(|(key, value)| (key.as_str(), value.clone()))
                         .collect();
                     pane.ceteris_persist(&updates, cx);
+                    if plan.auto_start {
+                        // The Startup shortcut, through the same path as the switch.
+                        pane.ceteris_toggle("launch_at_login", true, window, cx);
+                    }
                     let stored = plan
                         .openrouter_key
                         .as_ref()

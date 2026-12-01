@@ -35,14 +35,18 @@ const HOP: Duration = Duration::from_millis(2400);
 const SHELL_SECTION: &[&str] =
     &[crate::ceteris::templates::SHELL_ID, crate::ceteris::templates::ADMIN_SHELL_ID];
 
-/// The page for this window's open launch page, replacing the tab content.
+/// The page for this window's open launch page, replacing the tab content,
+/// with the file opened over it, if any (`viewer/page.rs`).
 pub(crate) fn content_override(
     workspace: &NebulaWorkspace,
     window: &mut Window,
     cx: &mut Context<NebulaWorkspace>,
 ) -> Option<AnyElement> {
+    let key = super::viewer::page::page_key(cx.entity_id());
+    super::viewer::page::sync(workspace, key, cx);
     let folder = workspace.ceteris_sidebar().launch_page.as_ref()?.folder.clone();
-    Some(render(workspace, &folder, window, cx))
+    let page = render(workspace, &folder, window, cx);
+    Some(super::viewer::place(key, crate::ceteris::file_viewer::Placement::Full, page, cx))
 }
 
 fn section_title(text: impl Into<SharedString>, cx: &Context<NebulaWorkspace>) -> gpui::Div {

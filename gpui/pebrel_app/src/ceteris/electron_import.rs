@@ -16,6 +16,7 @@ use std::fmt;
 use std::io;
 use std::path::{Path, PathBuf};
 
+use pebrel_settings::ceteris::name_commands::{self, NameCommand, NameCommandSettings};
 use serde_json::{Value, json};
 
 use super::stores;
@@ -102,8 +103,9 @@ pub(crate) enum Skipped {
     OrphanSshFolders(usize),
     /// Electron shell ids do not match this build's detected shells.
     DefaultShell(String),
-    /// Start at sign in is a Startup shortcut, not a stored setting.
-    AutoStart,
+    /// Next prompt used its own address; this build sends predictions
+    /// through a provider chosen in Settings.
+    NextPromptAddress(String),
     /// `secrets.json`: encrypted for the Electron app only.
     OpenRouterKey,
     /// `ssh-profiles.json`: SSH servers and their saved passwords.
@@ -123,6 +125,9 @@ pub(crate) struct ImportPlan {
     /// The decrypted OpenRouter key, stored in the credential store by the
     /// caller after the import is confirmed.
     pub openrouter_key: Option<SecretText>,
+    /// Electron started at sign in. That is a Startup shortcut, not a stored
+    /// setting, so the caller turns it on after the import is confirmed.
+    pub auto_start: bool,
 }
 
 /// A secret held in memory only; `Debug` never prints it.
@@ -153,6 +158,7 @@ pub(crate) fn plan(source: &Path) -> Result<ImportPlan, ImportError> {
         summary: Summary::default(),
         skipped: Vec::new(),
         openrouter_key: None,
+        auto_start: false,
     };
 
     if let Some(bookmarks) = bookmarks {
@@ -229,7 +235,46 @@ pub(crate) fn add_settings(plan: &mut ImportPlan, settings: Value) {
         .map(|(key, value)| (key.to_owned(), value))
         .collect();
     plan.summary.settings = plan.settings.len();
+    plan.auto_start = settings["behavior"]["autoStart"] == json!(true);
+    let bookmarks = plan.stores.iter().find(|(name, _)| *name == stores::BOOKMARKS);
+    if let Some(models) = folder_models(&settings, bookmarks.map(|(_, value)| value)) {
+        plan.stores.push((stores::FOLDER_MODELS, models));
+    }
     plan.stores.push((stores::ELECTRON_SETTINGS, settings));
+}
+
+/// Electron `agents.folderDefaults[]` as the GPUI folder model store. Electron
+/// named each folder by its bookmark id; this build names it by folder id, so
+/// entries whose bookmark is not imported, or whose values are not safe flag
+/// values, are left out. `None` when nothing is left.
+fn folder_models(settings: &Value, bookmarks: Option<&Value>) -> Option<Value> {
+    let entries = settings["agents"]["folderDefaults"].as_array()?;
+    let folders: std::collections::HashMap<String, String> = bookmarks?["paths"]
+        .as_array()?
+        .iter()
+        .filter_map(|path| {
+            let bookmark: super::folders::Bookmark = serde_json::from_value(path.clone()).ok()?;
+            Some((bookmark.id.clone(), bookmark.folder_id()))
+        })
+        .collect();
+    let safe = |value: &Value| {
+        let value = value.as_str()?;
+        (value.is_empty() || super::agent_model::is_safe_value(value)).then(|| value.to_owned())
+    };
+    let items: Vec<Value> = entries
+        .iter()
+        .filter_map(|entry| {
+            let folder = folders.get(entry["pathId"].as_str()?)?;
+            let agent @ ("claude-code" | "codex") = entry["agent"].as_str()? else { return None };
+            Some(json!({
+                "folder": folder,
+                "agent": agent,
+                "model": safe(&entry["model"])?,
+                "effort": safe(&entry["effort"])?,
+            }))
+        })
+        .collect();
+    (!items.is_empty()).then(|| json!({ "version": 1, "items": items }))
 }
 
 /// Write the planned stores into `<data_dir>/ceteris/`, each atomically.
@@ -360,11 +405,91 @@ fn settings_updates(settings: &Value, skipped: &mut Vec<Skipped>) -> Vec<(&'stat
     if let Some(shell) = settings["shell"]["defaultShellId"].as_str().filter(|id| !id.is_empty()) {
         skipped.push(Skipped::DefaultShell(shell.to_owned()));
     }
-    if behavior["autoStart"] == json!(true) {
-        skipped.push(Skipped::AutoStart);
+    updates.extend(profile_updates(behavior));
+    updates.extend(ai_updates(&settings["ai"], skipped));
+    let colon = &settings["extensions"]["colonCommands"];
+    if let Some(value) = flag(&colon["enabled"]) {
+        updates.push((NameCommandSettings::ENABLED_KEY, value));
+    }
+    if let Some(list) = colon["commands"].as_array() {
+        let commands: Vec<NameCommand> = list
+            .iter()
+            .filter_map(|item| {
+                Some(NameCommand {
+                    name: item["name"].as_str()?.to_owned(),
+                    command: item["command"].as_str()?.to_owned(),
+                })
+            })
+            .collect();
+        // A list the settings would refuse keeps this build's defaults.
+        if let Ok(value) = name_commands::format_commands(&commands) {
+            updates.push((NameCommandSettings::COMMANDS_KEY, value));
+        }
     }
     updates
 }
+
+/// Main agent and user name (ADR-042, ADR-052), with their asked flags.
+fn profile_updates(behavior: &Value) -> Vec<(&'static str, String)> {
+    use pebrel_settings::ceteris::profile::{ProfileSettings, clean_user_name};
+    let mut updates = Vec::new();
+    let flag = |value: &Value| value.as_bool().map(|on| String::from(if on { "1" } else { "0" }));
+    if let Some(agent) = behavior["mainAgent"]
+        .as_str()
+        .filter(|id| !id.is_empty() && id.chars().all(|c| c.is_ascii_graphic()))
+    {
+        updates.push((ProfileSettings::MAIN_AGENT_KEY, agent.to_owned()));
+    }
+    if let Some(asked) = flag(&behavior["mainAgentAsked"]) {
+        updates.push((ProfileSettings::MAIN_AGENT_ASKED_KEY, asked));
+    }
+    if let Some(name) = behavior["userName"].as_str().and_then(clean_user_name) {
+        updates.push((ProfileSettings::USER_NAME_KEY, name));
+    }
+    if let Some(asked) = flag(&behavior["userNameAsked"]) {
+        updates.push((ProfileSettings::USER_NAME_ASKED_KEY, asked));
+    }
+    updates
+}
+
+/// AI tab titles (ADR-029) and next prompt. Next prompt's OpenRouter key is
+/// imported separately (`secrets.json`); a custom address is reported.
+fn ai_updates(ai: &Value, skipped: &mut Vec<Skipped>) -> Vec<(&'static str, String)> {
+    use pebrel_settings::PromptSuggestions;
+    use pebrel_settings::ceteris::agent_titles::{AgentTitleSettings, MAX_GUIDE_CHARS};
+    let mut updates = Vec::new();
+    let flag = |value: &Value| value.as_bool().map(|on| String::from(if on { "1" } else { "0" }));
+    let titles = &ai["tabTitles"];
+    if let Some(value) = flag(&titles["enabled"]) {
+        updates.push((AgentTitleSettings::AI_KEY, value));
+    }
+    if let Some(guide) = titles["guide"].as_str().filter(|guide| !guide.is_empty()) {
+        let guide: String = guide.chars().take(MAX_GUIDE_CHARS).collect();
+        // Settings values are one line each; the guide keeps its words.
+        updates.push((AgentTitleSettings::GUIDE_KEY, guide.replace(['\r', '\n'], " ")));
+    }
+    if let Some(max) = titles["maxChars"].as_f64().filter(|max| max.is_finite() && *max > 0.0) {
+        updates.push((AgentTitleSettings::MAX_CHARS_KEY, max.round().to_string()));
+    }
+    let next = &ai["nextPrompt"];
+    if let Some(address) = next["baseURL"].as_str().map(str::trim).filter(|a| !a.is_empty()) {
+        skipped.push(Skipped::NextPromptAddress(address.to_owned()));
+        return updates;
+    }
+    if let Some(value) = flag(&next["enabled"]) {
+        updates.push((PromptSuggestions::ENABLED_KEY, value));
+    }
+    let model = next["model"].as_str().map(str::trim).filter(|model| !model.is_empty());
+    if let Some(model) = model.or(Some(NEXT_PROMPT_DEFAULT_MODEL).filter(|_| next.is_object()))
+        && PromptSuggestions::valid_value(model)
+    {
+        updates.push((PromptSuggestions::MODEL_KEY, model.to_owned()));
+    }
+    updates
+}
+
+/// Electron's model when `ai.nextPrompt.model` was left empty.
+const NEXT_PROMPT_DEFAULT_MODEL: &str = "meta-llama/llama-3.1-8b-instruct";
 
 /// First concrete family of a CSS font stack: `'Cascadia Mono', monospace`
 /// gives `Cascadia Mono`. Generic families are not font names.

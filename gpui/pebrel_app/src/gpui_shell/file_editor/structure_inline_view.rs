@@ -177,12 +177,10 @@ impl TextFileView {
                             image_base: self.path.parent().map(std::sync::Arc::from),
                             highlight_theme: cx.theme().highlight_theme.clone(),
                             is_dark: cx.theme().is_dark(),
-                            inline_code: gpui::HighlightStyle {
-                                background_color: Some(
-                                    super::super::theme::inline_code_background(cx),
-                                ),
-                                ..Default::default()
-                            },
+                            // Ceteris OnePage look: inline code pills.
+                            inline_code: crate::gpui_shell::ceteris::onepage::inline_code(
+                                cx.theme().is_dark(),
+                            ),
                             inline_code_radius: px(reader_presentation::INLINE_CODE_RADIUS),
                             ..Default::default()
                         })

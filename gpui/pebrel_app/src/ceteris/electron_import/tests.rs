@@ -115,10 +115,90 @@ fn plan_counts_everything_and_maps_settings() {
         [
             Skipped::OrphanSshFolders(1),
             Skipped::DefaultShell("pwsh".to_owned()),
-            Skipped::AutoStart,
             Skipped::OpenRouterKey,
         ]
     );
+    assert!(plan.auto_start, "start at sign in is turned on by the caller");
+    assert_eq!(settings["ceteris_user_name"], "Ada");
+}
+
+fn empty_plan() -> ImportPlan {
+    ImportPlan {
+        source: PathBuf::new(),
+        stores: Vec::new(),
+        settings: Vec::new(),
+        summary: Summary::default(),
+        skipped: Vec::new(),
+        openrouter_key: None,
+        auto_start: false,
+    }
+}
+
+#[test]
+fn profile_ai_name_commands_and_folder_models_are_imported() {
+    let mut plan = empty_plan();
+    add_bookmarks(&mut plan, serde_json::from_str(BOOKMARKS).unwrap());
+    let settings = json!({
+        "version": 1,
+        "behavior": {
+            "mainAgent": "codex", "mainAgentAsked": true,
+            "userName": "  Ada\u{7} ", "userNameAsked": true, "autoStart": false
+        },
+        "ai": {
+            "tabTitles": { "enabled": true, "guide": "Short.\nNo emoji.", "maxChars": 30 },
+            "nextPrompt": { "enabled": true, "keySaved": true, "baseURL": "", "model": "" }
+        },
+        "extensions": { "colonCommands": { "enabled": true, "commands": [
+            { "name": "n", "command": "/name" }, { "name": "c", "command": "/compact" }
+        ] } },
+        "agents": { "folderDefaults": [
+            { "pathId": "c:/work/a", "agent": "claude-code", "model": "opus", "effort": "high" },
+            { "pathId": "c:/work/a", "agent": "codex", "model": "bad value;", "effort": "" },
+            { "pathId": "missing", "agent": "codex", "model": "o3", "effort": "" },
+            { "pathId": "c:/work/b", "agent": "pi", "model": "x", "effort": "" }
+        ] }
+    });
+    add_settings(&mut plan, settings);
+    let map: std::collections::HashMap<_, _> =
+        plan.settings.iter().map(|(key, value)| (key.as_str(), value.as_str())).collect();
+    assert_eq!(map["ceteris_main_agent"], "codex");
+    assert_eq!(map["ceteris_main_agent_asked"], "1");
+    assert_eq!(map["ceteris_user_name"], "Ada");
+    assert_eq!(map["ceteris_user_name_asked"], "1");
+    assert_eq!(map["ceteris_tab_titles_ai"], "1");
+    assert_eq!(map["ceteris_tab_titles_guide"], "Short. No emoji.");
+    assert_eq!(map["ceteris_tab_titles_max_chars"], "30");
+    assert_eq!(map["prompt_suggestions_enabled"], "1");
+    assert_eq!(map["prompt_suggestions_model"], NEXT_PROMPT_DEFAULT_MODEL);
+    assert_eq!(map["ceteris_name_commands_enabled"], "1");
+    assert_eq!(map["ceteris_name_commands"], "n=/name;c=/compact");
+    assert!(!plan.auto_start);
+    let models = &plan.stores.iter().find(|(name, _)| *name == stores::FOLDER_MODELS).unwrap().1;
+    let items = models["items"].as_array().unwrap();
+    assert_eq!(items.len(), 1, "unsafe values, unknown folders and agents are left out");
+    assert_eq!(items[0]["agent"], "claude-code");
+    assert_eq!(items[0]["model"], "opus");
+    assert_eq!(
+        items[0]["folder"],
+        json!(
+            crate::ceteris::folders::normalize_local("C:/work/a")
+                .unwrap_or_else(|_| "C:/work/a".to_owned())
+        )
+    );
+}
+
+#[test]
+fn a_custom_next_prompt_address_is_reported_not_imported() {
+    let mut plan = empty_plan();
+    add_settings(
+        &mut plan,
+        json!({ "version": 1, "ai": { "nextPrompt": {
+            "enabled": true, "baseURL": "http://localhost:1234/v1", "model": "local"
+        } } }),
+    );
+    assert!(plan.settings.iter().all(|(key, _)| !key.starts_with("prompt_suggestions")));
+    assert_eq!(plan.skipped, [Skipped::NextPromptAddress("http://localhost:1234/v1".into())]);
+    assert!(plan.stores.iter().all(|(name, _)| *name != stores::FOLDER_MODELS));
 }
 
 #[test]

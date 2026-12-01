@@ -9,8 +9,7 @@
 //!   field is added to `NebulaWorkspace`.
 //! - The body reuses Pebrel's views: `TextFileView` (Markdown, rendered
 //!   first), `CodeTabView` (text, code and data files) and `ImageTabView`.
-//!   PDFs go to [`PDF_VIEW`] once a PDF view registers there; until then they
-//!   open in the system viewer exactly as Pebrel does.
+//!   PDFs go to [`PDF_VIEW`], the MuPDF view of `gpui_shell/ceteris/pdf`.
 //! - Placement (`ceteris::file_viewer::Placement`): beside a lone terminal the
 //!   viewer takes the left half; in split panes it covers its own pane. The
 //!   workspace side of that lives in `workspace/ceteris_viewer.rs`.
@@ -45,6 +44,7 @@ use crate::i18n::Message;
 
 mod header;
 mod lint;
+pub(crate) mod page;
 mod pdf_mode;
 mod stata;
 
@@ -146,6 +146,23 @@ pub(crate) fn close(pane_id: u64, cx: &mut App) {
     }
     // Every pane close passes here, so the pane's last answer page goes too.
     crate::ceteris::last_answer::forget(&std::env::temp_dir(), pane_id);
+}
+
+/// Move the viewer of `from` to pane `to`, which has none (a file over the
+/// new tab page staying on screen beside the terminal that opened there).
+///
+/// # Panics
+/// When `from` has no viewer or `to` already has one: the caller checks both.
+pub(crate) fn rekey(from: u64, to: u64, cx: &mut App) {
+    let viewer = cx.global_mut::<Viewers>().0.remove(&from).unwrap_or_else(|| {
+        panic!("ceteris viewer rekey: no viewer under {from}; check viewer_for first")
+    });
+    viewer.update(cx, |viewer, cx| {
+        viewer.pane_id = to;
+        cx.notify();
+    });
+    let replaced = cx.global_mut::<Viewers>().0.insert(to, viewer);
+    assert!(replaced.is_none(), "ceteris viewer rekey: pane {to} already had a viewer");
 }
 
 /// Lay out a pane's terminal element with its viewer, if it has one.

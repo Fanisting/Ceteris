@@ -69,6 +69,18 @@ impl SettingsPane {
 
     /// Persist Ceteris preference updates and refresh every window, exactly
     /// like a Pebrel row does.
+    /// A switch of the settings page set from Ceteris code (the import
+    /// turning on start at sign in), with the switch's own side effects.
+    pub(crate) fn ceteris_toggle(
+        &mut self,
+        key: &'static str,
+        value: bool,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.toggle(key, value, window, cx);
+    }
+
     pub(crate) fn ceteris_persist(&mut self, updates: &[(&str, String)], cx: &mut Context<Self>) {
         self.persist(updates, cx);
     }

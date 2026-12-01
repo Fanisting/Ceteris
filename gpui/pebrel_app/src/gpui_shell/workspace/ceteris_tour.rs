@@ -74,9 +74,10 @@ fn texts(step: TourStep) -> (Message, Message) {
         TourStep::FintunerOpen => {
             (Message::CeterisTourFintunerOpenTitle, Message::CeterisTourFintunerOpenBody)
         },
-        TourStep::FintunerRightClick => {
-            (Message::CeterisTourFintunerRightClickTitle, Message::CeterisTourFintunerRightClickBody)
-        },
+        TourStep::FintunerRightClick => (
+            Message::CeterisTourFintunerRightClickTitle,
+            Message::CeterisTourFintunerRightClickBody,
+        ),
         TourStep::FintunerPick => {
             (Message::CeterisTourFintunerPickTitle, Message::CeterisTourFintunerPickBody)
         },
@@ -87,7 +88,9 @@ fn texts(step: TourStep) -> (Message, Message) {
 fn persist_seen(cx: &mut App) {
     let key = pebrel_settings::ceteris::tour::TourSettings::SEEN_KEY;
     if let Err(error) = crate::gpui_shell::ceteris::profile::persist(&[(key, "1".to_owned())], cx) {
-        log::warn!("coordinator tour: cannot save {key}: {error}; the tour will open again next launch");
+        log::warn!(
+            "coordinator tour: cannot save {key}: {error}; the tour will open again next launch"
+        );
     }
 }
 
@@ -136,7 +139,8 @@ impl NebulaWorkspace {
                 if !state.briefed.insert(pane) {
                     return;
                 }
-                let zh = crate::gpui_shell::config::ui_language(cx) == crate::i18n::UiLanguage::ZhCn;
+                let zh =
+                    crate::gpui_shell::config::ui_language(cx) == crate::i18n::UiLanguage::ZhCn;
                 let brief = if zh { FINTUNER_PROMPT.zh } else { FINTUNER_PROMPT.en };
                 if let Some(view) = self.ceteris_pane_view(pane) {
                     view.update(cx, |view, cx| view.type_saved_prompt(brief, cx));
@@ -181,10 +185,11 @@ impl NebulaWorkspace {
             (theme.popover, theme.border, theme.muted_foreground, theme.primary);
         let index = STEPS.iter().position(|s| *s == step).unwrap_or(0);
         let dots = h_flex().gap_1().children(STEPS.iter().enumerate().map(|(at, _)| {
-            div()
-                .size(px(6.0))
-                .rounded_full()
-                .bg(if at <= index { primary } else { muted.opacity(0.4) })
+            div().size(px(6.0)).rounded_full().bg(if at <= index {
+                primary
+            } else {
+                muted.opacity(0.4)
+            })
         }));
 
         let next = |label: Message, id: &'static str, change: fn(&mut TourState, usize)| {
@@ -205,19 +210,22 @@ impl NebulaWorkspace {
         let mut actions = h_flex().gap_2().justify_end().items_center();
         match step {
             TourStep::Intro => {
-                actions = actions.child(next(Message::CeterisTourNext, "ceteris-tour-next", |s, _| {
-                    s.intro_seen = true
-                }))
+                actions =
+                    actions.child(next(Message::CeterisTourNext, "ceteris-tour-next", |s, _| {
+                        s.intro_seen = true
+                    }))
             },
             TourStep::Row => {
-                actions = actions.child(next(Message::CeterisTourNext, "ceteris-tour-next", |s, _| {
-                    s.row_seen = true
-                }))
+                actions =
+                    actions.child(next(Message::CeterisTourNext, "ceteris-tour-next", |s, _| {
+                        s.row_seen = true
+                    }))
             },
             TourStep::Worker => {
-                actions = actions.child(next(Message::CeterisTourNext, "ceteris-tour-next", |s, _| {
-                    s.worker_seen = true
-                }))
+                actions =
+                    actions.child(next(Message::CeterisTourNext, "ceteris-tour-next", |s, _| {
+                        s.worker_seen = true
+                    }))
             },
             TourStep::Plugin => {
                 actions = actions
@@ -238,30 +246,36 @@ impl NebulaWorkspace {
                         s.plugin_skipped = true
                     }))
             },
-            TourStep::Start => {
-                actions = actions
-                    .child(
-                        Button::new("ceteris-tour-paste-job")
-                            .label(language.text(Message::CeterisTourPasteExample))
-                            .ghost()
-                            .small()
-                            .on_click(cx.listener(move |this, _, _, cx| {
-                                let job = if zh { COORDINATOR_JOB_PROMPT.zh } else { COORDINATOR_JOB_PROMPT.en };
-                                let coordinator = (0..this.tabs.len())
-                                    .find(|&ix| this.tab_role(ix) == Role::Coordinator)
-                                    .and_then(|ix| this.tab_terminal_panes(ix).first().copied())
-                                    .and_then(|pane| this.ceteris_pane_view(pane));
-                                match coordinator {
-                                    Some(view) => view.update(cx, |view, cx| view.type_saved_prompt(job, cx)),
-                                    None => log::warn!("coordinator tour: no Coordinator tab to paste the example into"),
-                                }
-                            })),
-                    )
-                    .child(next(Message::CeterisTourNext, "ceteris-tour-next", |s, tabs| {
-                        s.start_seen = true;
-                        s.fintuner_baseline = Some(tabs);
-                    }))
-            },
+            TourStep::Start => actions = actions
+                .child(
+                    Button::new("ceteris-tour-paste-job")
+                        .label(language.text(Message::CeterisTourPasteExample))
+                        .ghost()
+                        .small()
+                        .on_click(cx.listener(move |this, _, _, cx| {
+                            let job = if zh {
+                                COORDINATOR_JOB_PROMPT.zh
+                            } else {
+                                COORDINATOR_JOB_PROMPT.en
+                            };
+                            let coordinator = (0..this.tabs.len())
+                                .find(|&ix| this.tab_role(ix) == Role::Coordinator)
+                                .and_then(|ix| this.tab_terminal_panes(ix).first().copied())
+                                .and_then(|pane| this.ceteris_pane_view(pane));
+                            match coordinator {
+                                Some(view) => {
+                                    view.update(cx, |view, cx| view.type_saved_prompt(job, cx))
+                                },
+                                None => log::warn!(
+                                    "coordinator tour: no Coordinator tab to paste the example into"
+                                ),
+                            }
+                        })),
+                )
+                .child(next(Message::CeterisTourNext, "ceteris-tour-next", |s, tabs| {
+                    s.start_seen = true;
+                    s.fintuner_baseline = Some(tabs);
+                })),
             TourStep::Finish => {
                 actions = actions.child(
                     Button::new("ceteris-tour-done")
@@ -330,8 +344,12 @@ impl NebulaWorkspace {
                                 .font_weight(gpui::FontWeight::SEMIBOLD)
                                 .child(language.text(title)),
                         )
-                        .child(div().text_size(px(13.0)).text_color(muted).child(language.text(body)))
-                        .child(h_flex().justify_between().items_center().child(later).child(actions)),
+                        .child(
+                            div().text_size(px(13.0)).text_color(muted).child(language.text(body)),
+                        )
+                        .child(
+                            h_flex().justify_between().items_center().child(later).child(actions),
+                        ),
                 )
                 .into_any_element(),
         )

@@ -66,7 +66,9 @@ impl NebulaWorkspace {
                 let dot = match presentation.activity {
                     SidebarActivity::Running | SidebarActivity::Paused => Some(primary),
                     SidebarActivity::Attention | SidebarActivity::WaitingInput => Some(warning),
-                    SidebarActivity::Done | SidebarActivity::Completed => Some(primary.opacity(0.6)),
+                    SidebarActivity::Done | SidebarActivity::Completed => {
+                        Some(primary.opacity(0.6))
+                    },
                     SidebarActivity::CommandFailed | SidebarActivity::Failed => Some(danger),
                     SidebarActivity::Idle => None,
                 };

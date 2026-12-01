@@ -153,7 +153,10 @@ mod tests {
     fn plugin_step_drops_out_once_installed_or_unsupported() {
         let input = TourInput { plugin_installed: None, ..seen() };
         assert_eq!(tour_step(input), TourStep::Plugin);
-        assert_eq!(tour_step(TourInput { plugin_installed: Some(false), ..seen() }), TourStep::Plugin);
+        assert_eq!(
+            tour_step(TourInput { plugin_installed: Some(false), ..seen() }),
+            TourStep::Plugin
+        );
         let other_agent = TourInput { control_supported: false, plugin_installed: None, ..seen() };
         assert_eq!(tour_step(TourInput { start_seen: false, ..other_agent }), TourStep::Start);
     }

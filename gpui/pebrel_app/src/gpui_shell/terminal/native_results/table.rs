@@ -188,7 +188,7 @@ impl NativeResult {
             .w(table_width)
             .h(header_height)
             .bg(cx.theme().foreground.opacity(0.035))
-            .rounded(px(6.0))
+            .rounded(crate::gpui_shell::ceteris::look::block_radius())
             .border_b_1()
             .border_color(line);
         for &column in &layout.order {

@@ -54,6 +54,10 @@ pub(crate) struct Draft {
     pub command: String,
     pub args: String,
     pub env: String,
+    /// Shell first (type the command) or run the command directly.
+    pub shell_first: bool,
+    /// `keep_shell`, `close_session` or `hold` (`template_launch`).
+    pub post_exit_action: String,
 }
 
 impl Draft {
@@ -64,16 +68,23 @@ impl Draft {
             command: template.command.clone(),
             args: args_text(&template.args),
             env: env_text(&template.env),
+            shell_first: template.shell_first,
+            post_exit_action: template.post_exit_action.clone(),
         }
     }
 
     /// A blank custom template, as the Electron "New custom template" opens.
     pub(crate) fn new_custom() -> Self {
-        Self { icon: "🔧".into(), ..Self::default() }
+        Self {
+            icon: "🔧".into(),
+            shell_first: true,
+            post_exit_action: super::template_launch::KEEP_SHELL.into(),
+            ..Self::default()
+        }
     }
 
-    /// `base` with this draft's fields; keeps id, built-in flag, launch mode,
-    /// after exit action and hidden flag.
+    /// `base` with this draft's fields; keeps id, built-in flag and hidden
+    /// flag.
     ///
     /// # Errors
     /// An empty name or an env line that is not a valid `KEY=VALUE`.
@@ -88,6 +99,8 @@ impl Draft {
             command: self.command.trim().to_owned(),
             args: parse_args(&self.args),
             env: parse_env(&self.env)?,
+            shell_first: self.shell_first,
+            post_exit_action: self.post_exit_action.clone(),
             ..base
         })
     }
@@ -307,11 +320,15 @@ mod tests {
         let mut draft = Draft::from_template(templates.get("codex").unwrap());
         draft.args = "--full-auto".into();
         draft.env = "OPENAI_BASE_URL=http://localhost".into();
+        draft.shell_first = false;
+        draft.post_exit_action = "hold".into();
         templates.edit("codex", &draft).unwrap();
         let codex = templates.get("codex").unwrap();
         assert!(codex.is_builtin);
         assert_eq!(codex.command_line().as_deref(), Some("codex --full-auto"));
         assert_eq!(codex.env.len(), 1);
+        assert!(!codex.shell_first);
+        assert_eq!(codex.post_exit_action, "hold");
         draft.name = "  ".into();
         assert_eq!(templates.edit("codex", &draft), Err(EditError::EmptyName));
         assert_eq!(templates.edit("gone", &draft), Err(EditError::NotFound("gone".into())));

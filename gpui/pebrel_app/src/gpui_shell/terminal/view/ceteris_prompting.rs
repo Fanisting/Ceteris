@@ -44,6 +44,8 @@ pub(crate) struct State {
     pub(super) title_task: Option<Task<()>>,
     /// Model and effort of the pane (`ceteris_model.rs`).
     pub(super) model: super::ceteris_model::PaneModel,
+    /// A decision panel answer is typing into this pane (`ceteris_choice.rs`).
+    pub(super) choice_busy: bool,
     /// The pane printed something (`ceteris_first_output.rs`); sticky.
     pub(super) first_output: std::cell::Cell<bool>,
 }

@@ -3,7 +3,7 @@
 //! (`panels.rs`, for example preset prompts and skills) and the file tree
 //! button. A panel button opens that panel as a card above the buttons; only
 //! one card is open at a time, as in Electron. The file tree button opens
-//! Pebrel's own Files drawer, which already follows the active tab.
+//! the file tree as such a card (`workspace/file_tree/card.rs`).
 //!
 //! Key design:
 //! - The card's top edge drags to resize it, double click goes back to the
@@ -114,6 +114,12 @@ pub(crate) fn prepare(
     window: &mut Window,
     cx: &mut Context<NebulaWorkspace>,
 ) {
+    workspace.ceteris_sync_files_card(cx);
+    if workspace.ceteris_files_panel_open() {
+        let card = workspace.ceteris_render_files_card(window, cx);
+        workspace.ceteris_sidebar().bottom_card.replace(Some(card));
+        return;
+    }
     let Some(id) = workspace.ceteris_sidebar().bottom_panel else {
         workspace.ceteris_sidebar().bottom_card.replace(None);
         return;
@@ -139,6 +145,7 @@ pub(crate) fn render(workspace: &NebulaWorkspace, cx: &mut Context<NebulaWorkspa
             .debug_selector(move || format!("ceteris-bottom-{}", id.0))
             .tooltip(move |window, cx| gpui_component::tooltip::Tooltip::new(tip).build(window, cx))
             .on_click(cx.listener(move |this, _, _, cx| {
+                this.ceteris_close_files_card(cx);
                 let state = this.ceteris_sidebar_mut();
                 state.bottom_panel = (state.bottom_panel != Some(id)).then_some(id);
                 cx.notify();

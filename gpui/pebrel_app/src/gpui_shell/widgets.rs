@@ -112,7 +112,7 @@ pub(crate) fn settings_button(button: Button, outlined: bool, cx: &App) -> Butto
         .when(outlined, |button| button.border_1().border_color(cx.theme().border))
         .h(settings_control_height(cx))
         .px(px(12.0))
-        .rounded(px(6.0))
+        .rounded(crate::gpui_shell::ceteris::look::block_radius())
 }
 
 /// Icon-only actions keep a square hit area without text-button side padding.
@@ -132,7 +132,7 @@ pub(crate) fn settings_select_frame(
     div()
         .id(id)
         .h(settings_control_height(cx))
-        .rounded(px(6.0))
+        .rounded(crate::gpui_shell::ceteris::look::block_radius())
         .border_1()
         .border_color(cx.theme().border)
         .text_color(cx.theme().foreground)
@@ -186,7 +186,7 @@ pub(crate) fn device_icon_container(cx: &App) -> gpui::Div {
     div()
         .size(px(36.0))
         .flex_shrink_0()
-        .rounded(px(6.0))
+        .rounded(crate::gpui_shell::ceteris::look::block_radius())
         .border_1()
         .border_color(cx.theme().border)
         .bg(cx.theme().secondary)

@@ -56,7 +56,10 @@ impl NebulaWorkspace {
             TerminalViewEvent::Exited => {
                 if let Some((tab_ix, pane_id)) = self.locate_pane(view.entity_id()) {
                     self.runtime_hub.record_pane_exited(self.runtime_window_id, pane_id);
-                    if view.read(cx).local_session_failed() {
+                    // Ceteris: a template's "hold" keeps the ended tab open.
+                    if view.read(cx).local_session_failed()
+                        || crate::ceteris::template_launch::take_hold(pane_id)
+                    {
                         cx.notify();
                     } else {
                         self.close_pane(tab_ix, pane_id, window, cx);

@@ -689,8 +689,10 @@ fn mark_tip_seen(window: &mut Window, cx: &mut gpui::App) {
     );
 }
 
-/// Pebble view: folders as outlined capsules that wrap like words. A click
-/// opens that folder's tabs under a back row.
+/// Pebble view: folders as outlined capsules that wrap like words, each as
+/// wide as its name (cut only at the sidebar width). A click opens that
+/// folder's tabs under a back row; a drag onto another pebble reorders the
+/// list (saved in bookmarks.json), like dragging folder rows.
 pub(super) fn blocks(
     workspace: &NebulaWorkspace,
     frame: &Frame,
@@ -703,8 +705,8 @@ pub(super) fn blocks(
         return open_block(workspace, frame, shown, &open, window, cx);
     }
     let theme = cx.theme();
-    let (border, primary, muted, hover) =
-        (theme.border, theme.primary, theme.muted_foreground, theme.list_hover);
+    let (border, primary, muted, hover, drop_bg) =
+        (theme.border, theme.primary, theme.muted_foreground, theme.list_hover, theme.drop_target);
     let colors = folder_store::get(cx).folders.tag_colors().clone();
     let mut wrap = h_flex()
         .id("ceteris-folder-blocks")
@@ -722,13 +724,16 @@ pub(super) fn blocks(
             .get(&folder.id)
             .map(|b| b.tags.clone())
             .unwrap_or_default();
-        let (open_id, menu_id) = (folder.id.clone(), folder.id.clone());
+        let (open_id, menu_id, drop_id) = (folder.id.clone(), folder.id.clone(), folder.id.clone());
+        let drag = FolderDrag { id: folder.id.clone(), name: name.clone() };
         let dots = status_dots(frame, &folder.id, cx);
         wrap = wrap.child(
             h_flex()
                 .id(("ceteris-pebble", position))
                 .debug_selector(move || format!("ceteris-pebble-{position}"))
                 .h(px(26.0))
+                .max_w_full()
+                .min_w_0()
                 .px_3()
                 .gap_1()
                 .items_center()
@@ -740,6 +745,20 @@ pub(super) fn blocks(
                 .cursor_pointer()
                 .hover(move |s| s.bg(hover))
                 .when(folder.temporary, |p| p.opacity(0.6))
+                .when(!folder.temporary, |pebble| {
+                    pebble
+                        .on_drag(drag, |drag, _, _, cx| {
+                            cx.new(|_| FolderDragPreview(drag.name.clone()))
+                        })
+                        .drag_over::<FolderDrag>(move |style, _, _, _| style.bg(drop_bg))
+                        .on_drop(cx.listener(move |_, drag: &FolderDrag, window, cx| {
+                            let (moving, target) = (drag.id.clone(), drop_id.clone());
+                            log::info!("ceteris pebble dropped folder={moving} onto={target}");
+                            folder_store::mutate(window, cx, move |folders| {
+                                folders.move_onto(&moving, &target)
+                            });
+                        }))
+                })
                 .on_click(cx.listener(move |this, _, window, cx| {
                     this.ceteris_sidebar_mut().block_open = Some(open_id.clone());
                     select_folder(this, &open_id, window, cx);
@@ -752,7 +771,7 @@ pub(super) fn blocks(
                     }),
                 )
                 .child(tag_dots(&tags, &colors))
-                .child(div().max_w(px(160.0)).truncate().child(name))
+                .child(div().min_w_0().truncate().child(name))
                 .children(dots),
         );
     }

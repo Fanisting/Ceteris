@@ -2,6 +2,9 @@ use super::*;
 use crate::i18n::Message;
 
 impl NebulaWorkspace {
+    /// Close a pane at once, even with a busy process: Ceteris sessions are
+    /// cheap and a busy tab can come back from the shelf, so there is no
+    /// confirmation (user decision 2026-12-01).
     pub(super) fn request_close_pane(
         &mut self,
         tab_ix: usize,
@@ -9,72 +12,17 @@ impl NebulaWorkspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let Some(process) = self.busy_process_in_tab(tab_ix, Some(pane_id), cx) else {
-            self.close_pane(tab_ix, pane_id, window, cx);
-            return;
-        };
-        let language = crate::gpui_shell::config::ui_language(cx);
-        let body: SharedString =
-            language.format(Message::WorkspaceCloseRunningProcess, &[("process", &process)]).into();
-        let workspace = cx.entity().downgrade();
-        window.open_dialog(cx, move |dialog, window, _cx| {
-            let workspace = workspace.clone();
-            confirm_dialog(
-                dialog,
-                window,
-                language.text(Message::WorkspaceClosePaneTitle),
-                body.clone(),
-                language.text(Message::CommonClose),
-                language.text(Message::CommonCancel),
-                ButtonVariant::Danger,
-            )
-            .on_ok(move |_, window, cx| {
-                let _ = workspace.update(cx, |workspace, cx| {
-                    if let Some(current) = workspace.tab_of_pane(pane_id) {
-                        workspace.close_pane(current, pane_id, window, cx);
-                    }
-                });
-                true
-            })
-        });
+        self.close_pane(tab_ix, pane_id, window, cx);
     }
 
+    /// Close a tab at once, even with a busy process (see `request_close_pane`).
     pub(super) fn request_close_tab(
         &mut self,
         tab_ix: usize,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let Some(process) = self.busy_process_in_tab(tab_ix, None, cx) else {
-            self.close_tab(tab_ix, window, cx);
-            return;
-        };
-        let tab_id = self.tab_meta[tab_ix].runtime_id.clone();
-        let language = crate::gpui_shell::config::ui_language(cx);
-        let body: SharedString =
-            language.format(Message::WorkspaceCloseRunningProcess, &[("process", &process)]).into();
-        let workspace = cx.entity().downgrade();
-        window.open_dialog(cx, move |dialog, window, _cx| {
-            let workspace = workspace.clone();
-            let tab_id = tab_id.clone();
-            confirm_dialog(
-                dialog,
-                window,
-                language.text(Message::WorkspaceCloseTabTitle),
-                body.clone(),
-                language.text(Message::CommonClose),
-                language.text(Message::CommonCancel),
-                ButtonVariant::Danger,
-            )
-            .on_ok(move |_, window, cx| {
-                let _ = workspace.update(cx, |workspace, cx| {
-                    if let Ok(current) = workspace.runtime_tab_index(&tab_id.0) {
-                        workspace.close_tab(current, window, cx);
-                    }
-                });
-                true
-            })
-        });
+        self.close_tab(tab_ix, window, cx);
     }
 
     /// GPUI 的 should-close 回调必须同步返回：无繁忙进程时直接允许系统关闭；

@@ -17,7 +17,7 @@ impl Render for NebulaWorkspace {
         // 「各写一份」，主题在这一帧中途换掉就会出现半旧半新的卡缝。
         let card_style = crate::gpui_shell::theme::PaneCardStyle::current(cx);
         let window_backdrop = self.window_backdrop.clone();
-        let draw_file_divider = self.side_panel.open;
+        let draw_file_divider = self.side_panel.open && !self.ceteris_files_in_card();
         let sidebar_logo_target_px =
             (TAB_LABEL_ICON_SIZE * window.scale_factor()).round().max(1.0) as u32;
         if let Some(images) = logos::poll_sidebar_logo_images(self, sidebar_logo_target_px, cx) {
@@ -73,6 +73,13 @@ impl Render for NebulaWorkspace {
         let content = match content {
             Some(content) if !self.settings_open => {
                 Some(crate::gpui_shell::ceteris::folder_sidebar::rows::folder_drop_target(content, cx))
+            },
+            content => content,
+        };
+        // Ceteris: split layout picker (1, 2, 3, 4 panes) on terminal tabs.
+        let content = match content {
+            Some(content) if !self.settings_open => {
+                Some(self.with_ceteris_layout_picker(content, cx))
             },
             content => content,
         };
@@ -496,12 +503,12 @@ impl Render for NebulaWorkspace {
             .when(self.command_manager_open, |root| {
                 root.child(self.render_command_manager(window, cx))
             })
-            .when_some(self.render_file_tree_context_menu(), |root, menu| {
+            .when_some(self.render_file_tree_context_menu(cx), |root, menu| {
                 root.child(menu)
             })
-            .when_some(self.render_tab_context_menu(), |root, menu| root.child(menu))
-            .when_some(self.render_launcher_context_menu(), |root, menu| root.child(menu))
-            .when_some(self.render_selection_context_menu(), |root, menu| {
+            .when_some(self.render_tab_context_menu(cx), |root, menu| root.child(menu))
+            .when_some(self.render_launcher_context_menu(cx), |root, menu| root.child(menu))
+            .when_some(self.render_selection_context_menu(cx), |root, menu| {
                 root.child(menu)
             })
             // 组件库的模态/通知层不会自己上屏：`Root::render` 只画宿主视图，
@@ -516,6 +523,10 @@ impl Render for NebulaWorkspace {
             .children(crate::gpui_shell::toast::render_layer(window, cx).map(|layer| {
                 gpui::deferred(layer).with_priority(11)
             }))
+            .children(self.render_ceteris_tour(cx).map(|tour| gpui::deferred(tour).with_priority(9)))
+            .children(crate::gpui_shell::ceteris::choice_panel::render_layer(window, cx).map(
+                |layer| gpui::deferred(layer).with_priority(12),
+            ))
             .children(theme_transition)
     }
 }

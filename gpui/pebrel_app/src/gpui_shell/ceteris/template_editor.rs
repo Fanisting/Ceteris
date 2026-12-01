@@ -23,7 +23,9 @@ use gpui::{
 };
 use gpui_component::button::{Button, ButtonVariant, ButtonVariants as _};
 use gpui_component::input::{Input, InputState};
-use gpui_component::{ActiveTheme as _, Sizable as _, WindowExt as _, h_flex, v_flex};
+use gpui_component::{
+    ActiveTheme as _, Selectable as _, Sizable as _, WindowExt as _, h_flex, v_flex,
+};
 
 use super::folder_store;
 use crate::ceteris::template_edits::{Draft, EditError};
@@ -41,6 +43,8 @@ struct Editing {
     command: Entity<InputState>,
     args: Entity<InputState>,
     env: Entity<InputState>,
+    shell_first: bool,
+    post_exit: String,
     reveal: bool,
     error: Option<String>,
 }
@@ -113,6 +117,8 @@ fn open_editor(template: Option<Template>, window: &mut Window, cx: &mut App) {
         command,
         args,
         env,
+        shell_first: draft.shell_first,
+        post_exit: draft.post_exit_action.clone(),
         reveal: false,
         error: None,
     });
@@ -129,6 +135,8 @@ fn save(window: &mut Window, cx: &mut App) {
         command: editing.command.read(cx).value().to_string(),
         args: editing.args.read(cx).value().to_string(),
         env: editing.env.read(cx).value().to_string(),
+        shell_first: editing.shell_first,
+        post_exit_action: editing.post_exit.clone(),
     };
     let id = editing.id.clone();
     let saved = folder_store::mutate_templates(window, cx, |templates| match &id {
@@ -304,6 +312,76 @@ fn field(
     pane.row(language.text(label), help, Input::new(input).small(), cx).into_any_element()
 }
 
+/// A row of option buttons; `pick` stores the clicked one in the editor.
+fn options<T: Clone + PartialEq + 'static>(
+    id: &'static str,
+    current: &T,
+    choices: Vec<(T, &'static str)>,
+    pick: fn(&mut Editing, T),
+) -> AnyElement {
+    let mut row = h_flex().gap_1().flex_wrap().justify_end();
+    for (ix, (value, label)) in choices.into_iter().enumerate() {
+        let selected = &value == current;
+        row = row.child(div().debug_selector(move || format!("{id}-{ix}")).child(
+            Button::new((id, ix)).xsmall().outline().selected(selected).label(label).on_click(
+                move |_, window, cx| {
+                    if let Some(editing) = state(cx).editing.as_mut() {
+                        pick(editing, value.clone());
+                    }
+                    window.refresh();
+                },
+            ),
+        ));
+    }
+    row.into_any_element()
+}
+
+/// Launch mode and what happens after the command exits
+/// (`crate::ceteris::template_launch`).
+fn launch_rows(
+    pane: &SettingsPane,
+    editing: &Editing,
+    language: crate::display::UiLanguage,
+    cx: &Context<SettingsPane>,
+) -> [AnyElement; 2] {
+    use crate::ceteris::template_launch::{CLOSE_SESSION, HOLD, KEEP_SHELL};
+    let mode = options(
+        "ceteris-tpl-mode",
+        &editing.shell_first,
+        vec![
+            (true, language.text(Message::CeterisTemplatesShellFirst)),
+            (false, language.text(Message::CeterisTemplatesDirect)),
+        ],
+        |editing, value| editing.shell_first = value,
+    );
+    let after = options(
+        "ceteris-tpl-after",
+        &editing.post_exit,
+        vec![
+            (KEEP_SHELL.to_owned(), language.text(Message::CeterisTemplatesKeepShell)),
+            (CLOSE_SESSION.to_owned(), language.text(Message::CeterisTemplatesCloseSession)),
+            (HOLD.to_owned(), language.text(Message::CeterisTemplatesHold)),
+        ],
+        |editing, value| editing.post_exit = value,
+    );
+    [
+        pane.row(
+            language.text(Message::CeterisTemplatesLaunchMode),
+            language.text(Message::CeterisTemplatesLaunchModeHelp),
+            mode,
+            cx,
+        )
+        .into_any_element(),
+        pane.row(
+            language.text(Message::CeterisTemplatesAfterExit),
+            language.text(Message::CeterisTemplatesAfterExitHelp),
+            after,
+            cx,
+        )
+        .into_any_element(),
+    ]
+}
+
 /// The env block: masked names until Show, then the editable text.
 fn env_block(editing: &Editing, language: crate::display::UiLanguage, cx: &App) -> AnyElement {
     let theme = cx.theme();
@@ -345,7 +423,7 @@ fn env_block(editing: &Editing, language: crate::display::UiLanguage, cx: &App) 
             .w_full()
             .min_h(px(64.0))
             .p_2()
-            .rounded_md()
+            .rounded(crate::gpui_shell::ceteris::look::block_radius())
             .border_1()
             .border_color(theme.border)
             .font_family(theme.mono_font_family.clone())
@@ -442,6 +520,7 @@ fn editor(
             cx,
         ))
         .child(env_block(editing, language, cx))
+        .children(launch_rows(pane, editing, language, cx))
         .child(footer.into_any_element());
     group.into_any_element()
 }

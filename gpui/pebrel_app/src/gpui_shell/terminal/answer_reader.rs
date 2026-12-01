@@ -514,10 +514,16 @@ impl Render for AnswerReader {
                                 let message = match result {
                                     Some(Ok(())) => return,
                                     Some(Err(error)) => error.localized_message(language),
-                                    None if crate::file_uri::is_web_or_protocol_uri(&url) => {
+                                    // Ceteris security-shell: only http(s) reaches the browser.
+                                    None if crate::ceteris::link_policy::opens_in_browser(&url) => {
                                         cx.open_url(&url);
                                         return;
                                     },
+                                    None if crate::file_uri::is_web_or_protocol_uri(&url) => language
+                                        .format(
+                                            crate::i18n::Message::CeterisLinksRefused,
+                                            &[("target", &url)],
+                                        ),
                                     None => language.format(
                                         crate::i18n::Message::CommonLinkUnrecognized,
                                         &[("target", &url)],

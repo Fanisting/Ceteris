@@ -598,10 +598,17 @@ fn try_hand_over_to_resident(options: &Options) -> bool {
     // Explorer 右键「在 Nebula 中打开」带着 --working-directory 走到这里。
     // 带目录、无 -e 命令的启动优先并入驻留实例——ATTACH 恢复窗口，再在
     // 其中打开定目录标签；没有驻留实例时照旧独立启动。
-    if let Some(dir) = launch_dir
-        && runtime_api::try_open_directory_existing(&dir, shell_id.as_deref())
-    {
-        return true;
+    if let Some(dir) = launch_dir {
+        // Ceteris explorer-menu: a new window by default, else a tab in the
+        // most recent window (`ceteris_explorer_new_window`).
+        let opened = if settings.ceteris.explorer.open_in_new_window {
+            runtime_api::try_open_window_existing(Some(dir.as_path()), shell_id.as_deref())
+        } else {
+            runtime_api::try_open_directory_existing(&dir, shell_id.as_deref())
+        };
+        if opened {
+            return true;
+        }
     }
     false
 }

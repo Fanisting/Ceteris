@@ -273,7 +273,7 @@ impl NebulaWorkspace {
         cx.notify();
     }
 
-    pub(super) fn render_selection_context_menu(&self) -> Option<AnyElement> {
+    pub(super) fn render_selection_context_menu(&self, cx: &App) -> Option<AnyElement> {
         let state = self.selection_context_menu.as_ref()?;
         Some(
             deferred(
@@ -284,7 +284,7 @@ impl NebulaWorkspace {
                     .child(
                         div()
                             .debug_selector(|| "terminal-selection-context-menu".to_owned())
-                            .child(state.menu.clone()),
+                            .child(crate::gpui_shell::ceteris::look::menu_enter("selection-menu", state.menu.clone(), cx)),
                     ),
             )
             .with_priority(1)

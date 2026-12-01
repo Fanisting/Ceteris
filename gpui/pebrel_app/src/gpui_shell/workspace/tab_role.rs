@@ -25,7 +25,7 @@ fn role_label(role: Role) -> Message {
 
 impl NebulaWorkspace {
     /// Terminal pane ids of the tab at `ix`; empty for document and settings tabs.
-    fn tab_terminal_panes(&self, ix: usize) -> Vec<u64> {
+    pub(super) fn tab_terminal_panes(&self, ix: usize) -> Vec<u64> {
         match self.tabs.get(ix) {
             Some(WorkspaceTab::Terminal { panes, .. }) => {
                 panes.iter().map(|pane| pane.id).collect()
@@ -60,6 +60,7 @@ impl NebulaWorkspace {
             apply_role_name(meta, role);
         }
         log::info!("tab role: tab={ix} panes={panes:?} role={role:?}");
+        self.ceteris_tour_role_set(ix, role, cx);
         cx.notify();
     }
 

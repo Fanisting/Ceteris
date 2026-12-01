@@ -1,0 +1,89 @@
+//! Ceteris tab menu items about the session itself: Copy initial path,
+//! Copy PID and Show in Explorer (Electron `sessionContextMenu.ts`).
+//!
+//! Facts are read when the menu opens; the click only copies or opens. The
+//! Explorer command comes from `platform::file_manager`, never built here.
+//!
+//! Do not add items that act on other tabs here.
+
+use super::*;
+use crate::i18n::Message;
+use gpui_component::menu::PopupMenuItem;
+
+/// What the menu needs from the focused pane of a terminal tab.
+#[derive(Clone)]
+pub(super) struct SessionItems {
+    initial_cwd: Option<String>,
+    cwd: Option<String>,
+    pid: Option<u32>,
+}
+
+impl NebulaWorkspace {
+    /// `None` for tabs without a terminal (settings, documents).
+    pub(super) fn ceteris_session_items(&self, ix: usize, cx: &App) -> Option<SessionItems> {
+        let view = self.tabs.get(ix)?.focused_view()?.read(cx);
+        let initial = view.ceteris_initial_cwd();
+        Some(SessionItems {
+            initial_cwd: (!initial.is_empty()).then(|| initial.to_owned()),
+            cwd: view.working_directory().map(str::to_owned),
+            pid: view.ceteris_shell_pid(),
+        })
+    }
+}
+
+fn copied(text: String, toast: String, window: &mut Window, cx: &mut App) {
+    cx.write_to_clipboard(ClipboardItem::new_string(text));
+    crate::gpui_shell::toast::toast(window, cx, crate::display::ToastKind::Info, toast);
+}
+
+impl SessionItems {
+    pub(super) fn append(self, menu: PopupMenu, language: crate::i18n::UiLanguage) -> PopupMenu {
+        let initial = self.initial_cwd.clone();
+        let pid = self.pid;
+        let folder = self.cwd.clone().or(self.initial_cwd.clone());
+        menu.item(
+            PopupMenuItem::new(language.text(Message::CeterisSessionsCopyInitialPath))
+                .icon(IconName::Folder)
+                .disabled(initial.is_none())
+                .on_click(move |_, window, cx| {
+                    if let Some(path) = initial.clone() {
+                        let toast = language.text(Message::CeterisSessionsInitialPathCopied);
+                        copied(path, toast.to_owned(), window, cx);
+                    }
+                }),
+        )
+        .item(
+            PopupMenuItem::new(language.text(Message::CeterisSessionsCopyPid))
+                .icon(IconName::Copy)
+                .disabled(pid.is_none())
+                .on_click(move |_, window, cx| {
+                    if let Some(pid) = pid {
+                        let toast = language
+                            .format(Message::CeterisSessionsPidCopied, &[("pid", &pid.to_string())]);
+                        copied(pid.to_string(), toast, window, cx);
+                    }
+                }),
+        )
+        .item(
+            PopupMenuItem::new(language.text(Message::CeterisSessionsShowInExplorer))
+                .icon(IconName::FolderOpen)
+                .disabled(folder.is_none())
+                .on_click(move |_, window, cx| {
+                    let Some(path) = folder.clone() else { return };
+                    if let Err(error) = crate::platform::file_manager::open(Path::new(&path)) {
+                        log::warn!("ceteris tab menu: open {path} in Explorer failed: {error}");
+                        crate::gpui_shell::toast::toast(
+                            window,
+                            cx,
+                            crate::display::ToastKind::Warning,
+                            language.format(
+                                Message::CeterisSessionsExplorerFailed,
+                                &[("path", &path), ("error", &error.to_string())],
+                            ),
+                        );
+                    }
+                }),
+        )
+        .separator()
+    }
+}

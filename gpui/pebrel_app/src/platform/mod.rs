@@ -12,6 +12,8 @@
 #[cfg(feature = "gpui-shell")]
 pub(crate) mod accent_color;
 #[cfg(feature = "gpui-shell")]
+pub(crate) mod explorer_menu;
+#[cfg(feature = "gpui-shell")]
 pub(crate) mod acrylic;
 pub(crate) mod agent_launch;
 pub(crate) mod ai_session_identity;

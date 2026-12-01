@@ -403,7 +403,7 @@ impl SettingsPane {
                     div()
                         .id(SharedString::from(format!("bg-swatch-{index}")))
                         .size(px(CELL))
-                        .rounded(px(6.0))
+                        .rounded(crate::gpui_shell::ceteris::look::block_radius())
                         .border_1()
                         .border_color(if selected { accent } else { hairline })
                         .when(selected, |cell| {

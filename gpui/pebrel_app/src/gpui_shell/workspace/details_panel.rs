@@ -158,13 +158,18 @@ impl NebulaWorkspace {
         disabled: bool,
         cx: &mut Context<Self>,
     ) -> Button {
-        let visible = self.side_panel.open && !self.reader_focus_active(cx);
+        let visible = self.side_panel.open
+            && !self.ceteris_files_in_card()
+            && !self.reader_focus_active(cx);
         toolbar_button("toggle-right-sidebar", IconName::PanelRight, disabled)
             .debug_selector(|| "toggle-right-sidebar".to_owned())
             .selected(visible)
             .when(visible, |button| button.bg(cx.theme().secondary))
             .tooltip(crate::gpui_shell::config::ui_language(cx).text(Message::EditorRightSidebar))
             .on_click(cx.listener(|this, _, _, cx| {
+                if this.ceteris_files_card_to_drawer(cx) {
+                    return;
+                }
                 if this.reader_focus_active(cx) {
                     this.clear_reader_focus(cx);
                     if !this.side_panel.open {
@@ -343,6 +348,11 @@ impl NebulaWorkspace {
         if !self.side_panel_anim_armed && !self.side_panel.open {
             return div().into_any_element();
         }
+        if self.ceteris_files_in_card() {
+            // Ceteris: the Files view is the sidebar bottom card (file_tree/card.rs).
+            self.side_panel_anim_armed = false;
+            return div().into_any_element();
+        }
         let active = self.details_tab(cx);
         if self.details_panel.tab != Some(active) {
             self.details_panel.previous_tab = self.details_panel.tab;
@@ -425,7 +435,11 @@ impl NebulaWorkspace {
         window: &Window,
         cx: &mut Context<Self>,
     ) -> Option<gpui::AnyElement> {
-        if !self.side_panel.open || self.reader_focus_active(cx) || self.settings_open {
+        if !self.side_panel.open
+            || self.ceteris_files_in_card()
+            || self.reader_focus_active(cx)
+            || self.settings_open
+        {
             return None;
         }
         let width = if self.details_panel.resize.is_some() {

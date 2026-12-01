@@ -45,6 +45,7 @@ mod appearance_picker;
 mod background_color;
 mod background_shader;
 mod backup;
+mod ceteris_fonts;
 mod ceteris_picker;
 mod ceteris_rows;
 mod command_history;

@@ -45,6 +45,7 @@ mod appearance_picker;
 mod background_color;
 mod background_shader;
 mod backup;
+mod ceteris_fonts;
 mod ceteris_picker;
 mod ceteris_rows;
 mod command_history;
@@ -746,7 +747,7 @@ impl SettingsPane {
             };
             crate::gpui_shell::widgets::settings_select_frame(
                 SharedString::from(format!("settings-select-{key}")),
-                Select::new(&state).appearance(false).h_full().rounded(px(6.0)),
+                Select::new(&state).appearance(false).h_full().rounded(crate::gpui_shell::ceteris::look::block_radius()),
                 cx,
             )
             .debug_selector(move || format!("settings-select-{key}"))
@@ -763,7 +764,7 @@ impl SettingsPane {
             help("shell", language),
             crate::gpui_shell::widgets::settings_select_frame(
                 "settings-shell-select",
-                Select::new(&self.shell_select).appearance(false).h_full().rounded(px(6.0)),
+                Select::new(&self.shell_select).appearance(false).h_full().rounded(crate::gpui_shell::ceteris::look::block_radius()),
                 cx,
             )
             .w(px(SETTINGS_SELECT_WIDTH))
@@ -1506,7 +1507,7 @@ impl SettingsPane {
                     .flex()
                     .items_center()
                     .gap(px(8.0))
-                    .rounded_md()
+                    .rounded(crate::gpui_shell::ceteris::look::block_radius())
                     .cursor_pointer()
                     .text_color(muted)
                     .hover(move |item| item.bg(hover_bg).text_color(foreground))
@@ -1540,7 +1541,7 @@ impl SettingsPane {
                     .flex()
                     .items_center()
                     .gap(px(10.0))
-                    .rounded_md()
+                    .rounded(crate::gpui_shell::ceteris::look::block_radius())
                     .cursor_pointer()
                     // 选中态同时改变底色、墨色和字重，余光扫过也能确认当前位置。
                     .font_weight(if active {
@@ -1600,7 +1601,12 @@ impl Render for SettingsPane {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         crate::gpui_shell::theme::sync_component_focus_ring(window, cx);
         let nav = self.render_nav(window, cx);
-        let content = self.section_content(window, cx);
+        // Ceteris md3-look: content fades in when the page changes.
+        let content = crate::gpui_shell::ceteris::look::page_enter(
+            ("settings-page", self.active_section),
+            self.section_content(window, cx),
+            cx,
+        );
         // 设置页复用 UI 西文与本机中文回退，终端字体不参与表单排版。
         let base_px = self.font_size_px(cx);
         let font_picker_open = self.font_picker_open;

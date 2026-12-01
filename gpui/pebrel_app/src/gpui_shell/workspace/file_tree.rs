@@ -620,6 +620,11 @@ impl NebulaWorkspace {
         let root_dir = self.side_panel.root().map(std::path::Path::to_path_buf);
         let row_count = self.side_panel.file_rows().len();
         let empty = self.file_tree_empty_state(cx);
+        // Ceteris shape-loader (ADR-054): the folder list is still being read.
+        // The loader shows nothing for 300 ms, so fast local folders never flash it.
+        let reading = self.side_panel.snapshot_pending()
+            && !self.side_panel.file_rows().iter().any(|row| !row.is_parent);
+        let empty = empty.filter(|_| !reading);
         let scroll_handle = self.file_tree_scroll.clone();
 
         v_flex()
@@ -734,6 +739,24 @@ impl NebulaWorkspace {
                             .w(px(16.0))
                             .child(gpui_component::scroll::Scrollbar::vertical(&scroll_handle)),
                     )
+                    .when(reading, |list| {
+                        list.child(
+                            div()
+                                .debug_selector(|| "file-tree-loading".into())
+                                .w_full()
+                                .pt_4()
+                                .flex()
+                                .justify_center()
+                                .text_sm()
+                                .child(
+                                    crate::gpui_shell::ceteris::shape_loader::ShapeLoader::new(
+                                        "file-tree-loading",
+                                        18.0,
+                                    )
+                                    .label(language.text(crate::i18n::Message::CeterisLookReadingFolder)),
+                                ),
+                        )
+                    })
                     .when_some(empty, |list, empty| {
                         list.child(
                             v_flex()
@@ -867,7 +890,7 @@ impl NebulaWorkspace {
         cx.notify();
     }
 
-    pub(super) fn render_file_tree_context_menu(&self) -> Option<gpui::AnyElement> {
+    pub(super) fn render_file_tree_context_menu(&self, cx: &gpui::App) -> Option<gpui::AnyElement> {
         let state = self.file_tree_menu.as_ref()?;
         Some(
             deferred(
@@ -875,7 +898,7 @@ impl NebulaWorkspace {
                     .position(state.position)
                     .snap_to_window_with_margin(px(8.0))
                     .anchor(Anchor::TopLeft)
-                    .child(state.menu.clone()),
+                    .child(crate::gpui_shell::ceteris::look::menu_enter("file-tree-menu", state.menu.clone(), cx)),
             )
             .with_priority(1)
             .into_any_element(),

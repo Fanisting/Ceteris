@@ -43,6 +43,7 @@ static ROWS: &[(RowsFn, Message)] = &[
     (super::agent_notices_settings::rows, Message::CeterisSearchAgentNotices),
     (super::sessions_settings::rows, Message::CeterisSearchSessions),
     (super::look::rows, Message::CeterisSearchLook),
+    (super::explorer_menu::rows, Message::CeterisSearchExplorerMenu),
     (super::extensions::rows, Message::CeterisSearchExtensions),
     (super::template_editor::rows, Message::CeterisSearchTemplates),
     (behavior_rows, Message::CeterisSearchBehavior),

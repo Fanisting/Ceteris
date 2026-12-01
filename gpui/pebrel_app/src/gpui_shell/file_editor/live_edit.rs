@@ -428,7 +428,7 @@ impl TextFileView {
                             .top(px(-28.0))
                             .right_0()
                             .gap_1()
-                            .rounded_md()
+                            .rounded(crate::gpui_shell::ceteris::look::block_radius())
                             .bg(cx.theme().background)
                             .when(edit.projection.rich, |tools| {
                                 tools

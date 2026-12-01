@@ -769,7 +769,7 @@ impl NebulaWorkspace {
                                         this.add_terminal(window, cx);
                                     }),
                                 )
-                                    .rounded_md()
+                                    .rounded(crate::gpui_shell::ceteris::look::block_radius())
                                     .text_color(muted)
                                     .hover(|button| button.bg(hover_bg).text_color(theme.foreground))
                                     .tooltip(|window, cx| {
@@ -791,7 +791,7 @@ impl NebulaWorkspace {
                                     .flex_shrink_0()
                                     .items_center()
                                     .justify_center()
-                                    .rounded_md()
+                                    .rounded(crate::gpui_shell::ceteris::look::block_radius())
                                     .cursor_pointer()
                                     .text_color(muted)
                                     .hover(|button| button.bg(hover_bg).text_color(theme.foreground))

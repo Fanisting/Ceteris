@@ -98,7 +98,7 @@ impl SettingsPane {
             .gap_3()
             .border_1()
             .border_color(gpui::transparent_black())
-            .rounded_md()
+            .rounded(crate::gpui_shell::ceteris::look::block_radius())
             .focus(|style| style.border_color(cx.theme().ring))
             .on_mouse_down(
                 MouseButton::Left,

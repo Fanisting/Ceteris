@@ -319,6 +319,11 @@ fn resolve_hint_command(
             return Err(language
                 .format(crate::i18n::Message::CommonLinkUnrecognized, &[("target", target)]));
         }
+        // Ceteris security-shell: terminal output may hand only http(s) to the system.
+        if !crate::ceteris::link_policy::opens_in_browser(target) {
+            return Err(language
+                .format(crate::i18n::Message::CeterisLinksRefused, &[("target", target)]));
+        }
         target
     } else {
         text

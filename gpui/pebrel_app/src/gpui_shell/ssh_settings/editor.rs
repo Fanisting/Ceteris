@@ -246,7 +246,7 @@ impl SettingsPane {
                                                     .p_3()
                                                     .gap_2()
                                                     .items_start()
-                                                    .rounded_md()
+                                                    .rounded(crate::gpui_shell::ceteris::look::block_radius())
                                                     .bg(color.opacity(0.08))
                                                     .text_color(color)
                                                     .child(if status_connecting {
@@ -532,7 +532,7 @@ impl SettingsPane {
                         .px_2()
                         .gap_2()
                         .items_center()
-                        .rounded_md()
+                        .rounded(crate::gpui_shell::ceteris::look::block_radius())
                         .border_1()
                         .border_color(theme.border)
                         .child(

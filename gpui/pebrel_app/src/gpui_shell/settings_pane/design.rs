@@ -119,7 +119,7 @@ impl SettingsPane {
                 .custom(ButtonCustomVariant::new(cx).foreground(cx.theme().muted_foreground))
                 .size(px(32.0))
                 .px_0()
-                .rounded(px(6.0))
+                .rounded(crate::gpui_shell::ceteris::look::block_radius())
                 .cursor_pointer()
                 .aria_label(action)
                 .tooltip(action)
@@ -130,7 +130,7 @@ impl SettingsPane {
                         .w(px(30.0))
                         .h(px(26.0))
                         .justify_center()
-                        .rounded(px(6.0))
+                        .rounded(crate::gpui_shell::ceteris::look::block_radius())
                         .group_hover(id, move |style| style.bg(hover).text_color(ink))
                         .active(move |style| style.bg(ink.opacity(0.12)))
                         .child(Icon::new(IconName::Undo2).size(px(12.0))),

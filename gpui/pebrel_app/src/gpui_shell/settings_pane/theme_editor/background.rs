@@ -341,7 +341,7 @@ impl SettingsPane {
                         .debug_selector(move || selector.to_owned())
                         .w_full()
                         .border_1()
-                        .rounded(px(6.0))
+                        .rounded(crate::gpui_shell::ceteris::look::block_radius())
                         .border_color(if entity.read(cx).focus_handle(cx).is_focused(window) {
                             colors.primary
                         } else {

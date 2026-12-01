@@ -70,5 +70,7 @@ pub mod stata_highlight;
 
 pub(crate) mod choice_prompt;
 pub(crate) mod coordinator_tour;
+pub(crate) mod link_policy;
+pub(crate) mod recommended_fonts;
 pub(crate) mod pebble;
 pub(crate) mod shape_loader;

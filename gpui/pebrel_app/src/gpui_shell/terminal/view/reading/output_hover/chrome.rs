@@ -71,7 +71,7 @@ impl TerminalView {
                 .right(px(12.0))
                 .max_w(geometry.region.size.width)
                 .occlude()
-                .rounded_md()
+                .rounded(crate::gpui_shell::ceteris::look::block_radius())
                 .bg(cx.theme().popover)
                 .child(
                     Button::new(("terminal-output-copy-button", target.id))

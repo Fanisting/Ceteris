@@ -196,7 +196,7 @@ impl SettingsPane {
     }
 
     /// 加号始终把字体追加到组尾；与候选行的 WT 式末段补全是两个独立动作。
-    fn append_font_family(&mut self, family: String, window: &mut Window, cx: &mut Context<Self>) {
+    pub(super) fn append_font_family(&mut self, family: String, window: &mut Window, cx: &mut Context<Self>) {
         let current = self.picker_font_chain(cx);
         let next = crate::font_install::append_font_fallback(&current, &family);
         self.set_font_family_input(next.clone(), window, cx);
@@ -208,7 +208,7 @@ impl SettingsPane {
     }
 
     /// 候选点击替换最后一个逗号段；要追加 fallback 时先在输入末尾键入逗号。
-    fn select_font_family(&mut self, family: String, window: &mut Window, cx: &mut Context<Self>) {
+    pub(super) fn select_font_family(&mut self, family: String, window: &mut Window, cx: &mut Context<Self>) {
         let raw = self.picker_input().read(cx).value().to_string();
         let next = crate::font_install::complete_font_family_input(&raw, &family);
         let current = self.picker_font_chain(cx);
@@ -262,7 +262,7 @@ impl SettingsPane {
         let edge = cx.theme().muted_foreground.opacity(0.65);
         let control = div()
             .id(if cjk { "font-family-cjk-input-shell" } else { "font-family-input-shell" })
-            .rounded(px(6.0))
+            .rounded(crate::gpui_shell::ceteris::look::block_radius())
             .border_1()
             .border_color(if focused { cx.theme().ring } else { cx.theme().border })
             .hover(move |frame| {
@@ -410,7 +410,7 @@ impl SettingsPane {
                     .px_1()
                     .gap_1()
                     .items_center()
-                    .rounded_md()
+                    .rounded(crate::gpui_shell::ceteris::look::block_radius())
                     .bg(selected_bg)
                     .when_some(glass, |row, glass| glass.apply(row))
                     .child(
@@ -493,7 +493,7 @@ impl SettingsPane {
                     .px_2()
                     .gap_1()
                     .items_center()
-                    .rounded_md()
+                    .rounded(crate::gpui_shell::ceteris::look::block_radius())
                     .cursor_pointer()
                     .hover(|row| row.bg(hover_bg))
                     .child(
@@ -548,6 +548,7 @@ impl SettingsPane {
             })
             .collect();
         let available_empty = available_rows.is_empty();
+        let recommended_rows = self.ceteris_recommended_font_rows(&families, cx);
 
         v_flex()
             // The menu needs room for family names and ordering actions; the trigger
@@ -603,6 +604,7 @@ impl SettingsPane {
                                 .child(language.text(crate::i18n::Message::SettingsFontCurrentOrder)),
                         )
                         .children(selected_rows)
+                        .children(recommended_rows)
                         .child(
                             div()
                                 .mt_2()

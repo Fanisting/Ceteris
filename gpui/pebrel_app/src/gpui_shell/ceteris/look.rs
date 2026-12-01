@@ -27,6 +27,61 @@ pub(crate) fn block_radius() -> Pixels {
     px(BLOCK_RADIUS)
 }
 
+/// MD3 emphasized decelerate, `cubic-bezier(0.05, 0.7, 0.1, 1)`: things that
+/// enter the screen (menus, a new settings page).
+fn decelerate(t: f32) -> f32 {
+    crate::motion::cubic_bezier(0.05, 0.7, 0.1, 1.0, t)
+}
+
+/// A context menu growing in (`md-menu-in`, 200 ms, fade only: a scale would
+/// change the size the anchored menu measures for edge snapping). The fade
+/// element is new each time a menu opens, so every opening fades.
+/// Reduced motion shows the menu at once.
+pub(crate) fn menu_enter(
+    id: &'static str,
+    menu: impl gpui::IntoElement + 'static,
+    cx: &gpui::App,
+) -> gpui::AnyElement {
+    use gpui::{AnimationExt as _, IntoElement as _, ParentElement as _, Styled as _};
+    let body = gpui::div().child(menu);
+    if cx.reduce_motion() {
+        return body.into_any_element();
+    }
+    body.with_animation(
+        id,
+        gpui::Animation::new(std::time::Duration::from_millis(MENU_FADE_MS))
+            .with_easing(decelerate),
+        |body, t| body.opacity(t),
+    )
+    .into_any_element()
+}
+
+/// The settings page content fading in when the page changes (150 ms). `id`
+/// carries the page, so a new page starts a new fade. Never used on the
+/// terminal: its focus and output must not wait for motion.
+pub(crate) fn page_enter(
+    id: impl Into<gpui::ElementId>,
+    content: gpui::AnyElement,
+    cx: &gpui::App,
+) -> gpui::AnyElement {
+    use gpui::{AnimationExt as _, IntoElement as _, ParentElement as _, Styled as _};
+    let body = gpui::div().size_full().child(content);
+    if cx.reduce_motion() {
+        return body.into_any_element();
+    }
+    body.with_animation(
+        id,
+        gpui::Animation::new(std::time::Duration::from_millis(PAGE_FADE_MS))
+            .with_easing(decelerate),
+        |body, t| body.opacity(t),
+    )
+    .into_any_element()
+}
+
+/// `--md-duration-medium` for menus, `--md-duration-short3` for page content.
+const MENU_FADE_MS: u64 = 200;
+const PAGE_FADE_MS: u64 = 150;
+
 /// Ceteris notice card shape on Pebrel's toast layer (`toasts`): the block
 /// radius instead of the menu radius, and 13 px text. Called by
 /// `toast.rs::push_with_duration`, the single path every notice takes, so

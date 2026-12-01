@@ -203,7 +203,7 @@ impl Render for RecipeLibrary {
                                 cx.notify();
                             })),
                     ),
-                div().rounded(px(6.0)).bg(cx.theme().secondary),
+                div().rounded(crate::gpui_shell::ceteris::look::block_radius()).bg(cx.theme().secondary),
             ))
             .child(
                 h_flex()
@@ -255,7 +255,7 @@ impl Render for RecipeLibrary {
                             .w_full()
                             .gap_2()
                             .p_2()
-                            .rounded_md()
+                            .rounded(crate::gpui_shell::ceteris::look::block_radius())
                             .border_1()
                             .border_color(cx.theme().border)
                             .child(

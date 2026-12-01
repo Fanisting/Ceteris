@@ -275,7 +275,7 @@ impl NebulaWorkspace {
 pub(super) struct CeterisTabMenu {
     view: Option<gpui::Entity<crate::gpui_shell::terminal::view::TerminalView>>,
     bell: bool,
-    /// The agent reported a final answer this pane can show (show-last-answer).
+    /// A last answer can be shown: a Stop hook answer or a transcript (show-last-answer).
     answer: bool,
 }
 

@@ -59,6 +59,8 @@ const CETERIS_ICONS: &[(&str, &[u8])] = icons![
     "credit-card",
     "clock",
     "download",
+    "bell-ring",
+    "bell-off",
 ];
 
 const COMPRESSED_ICONS: &[(&str, &[u8])] = icons![
@@ -159,6 +161,8 @@ pub mod nav {
     pub const TRASH: &str = "icons/nebula-trash-2.svg";
     pub const REFRESH: &str = "icons/nebula-refresh.svg";
     pub const PHONE: &str = "icons/nebula-phone.svg";
+    pub const BELL_RING: &str = "icons/nebula-bell-ring.svg";
+    pub const BELL_OFF: &str = "icons/nebula-bell-off.svg";
     /// Lucide puzzle：设置页的插件分区。
     pub const PUZZLE: &str = "icons/nebula-puzzle.svg";
     /// IDEA Commit 工具窗口同语义的“基线 + 提交节点”：工作区变更入口。

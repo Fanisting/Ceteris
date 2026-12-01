@@ -15,6 +15,7 @@
 
 pub(crate) mod client;
 pub(crate) mod frequent;
+pub(crate) mod recommended;
 pub(crate) mod usage;
 
 use std::sync::LazyLock;

@@ -142,11 +142,10 @@ fn profile_ai_name_commands_and_folder_models_are_imported() {
         "version": 1,
         "behavior": {
             "mainAgent": "codex", "mainAgentAsked": true,
-            "userName": "  Ada ", "userNameAsked": true, "autoStart": false
+            "userName": "  Ada\u{7} ", "userNameAsked": true, "autoStart": false
         },
         "ai": {
-            "tabTitles": { "enabled": true, "guide": "Short.
-    No emoji.", "maxChars": 30 },
+            "tabTitles": { "enabled": true, "guide": "Short.\nNo emoji.", "maxChars": 30 },
             "nextPrompt": { "enabled": true, "keySaved": true, "baseURL": "", "model": "" }
         },
         "extensions": { "colonCommands": { "enabled": true, "commands": [

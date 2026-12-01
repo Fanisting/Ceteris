@@ -13,10 +13,15 @@ All cargo and app runs set `CETERIS_CONFIG_DIR`, `PEBREL_CONFIG_DIR`, `CLAUDE_CO
 
 Debug builds read `CETERIS_UPDATE_FEED_FILE` (a JSON file shaped like the GitHub `releases/latest` reply) instead of GitHub, for sandbox runs. Tests never touch the network.
 
+## Second round (user decisions)
+
+- Installer identity: AppId `{FEF1D54D...}` (Ceteris only since the rebrand, never Pebrel's), `Software\CeterisNext`, `Programs\CeterisNext` (`CeterisNext Beta`, `CeterisNext Dev`). `installer-migration.iss` keeps only the PATH and WSL menu helpers; nothing discovers, migrates or removes Pebrel or Nebula Terminal. `installer.tests.ps1` checks the Ceteris names and the absence of any Pebrel key, folder or migration step.
+- Hooks per channel: helper `ceteris-hook.exe`, `ceteris-beta-hook.exe`, `ceteris-dev-hook.exe`; agent config files `ceteris.js` / `ceteris-beta.js` and so on, and the Antigravity group. Each channel heals and removes only entries of its own helper (`ai_hook::local::channel_tests`).
+- Release feed: a release without `<brand>-v*-windows-<arch>-setup.exe` for this channel raises nothing (no notice, no dot, no release page). Unit tests plus a sandbox run with an Electron-only fake feed (`D:/cgpui/shots/updates-5-electron-feed.png`).
+
 ## Not done
 
-- Remote and Link do not read the table yet: `remote_launch::TMUX_SOCKET` (gpui/remote) and `link::DEFAULT_PORT` (gpui/link) should become `channel::current().tmux_socket()` and `link_port()` after those branches merge.
-- The installer was not compiled (no ISCC on this machine). `scripts/tests/installer.tests.ps1` and `package-release.tests.ps1` already failed before this branch: the first still expects Pebrel names, the second needs a release build.
-- `installer-migration.iss` still points at Pebrel's uninstall key (`{61022144...}`) and `Software\Pebrel` for every channel, and the stable default folder is `Programs\Pebrel`. That belongs to the installer rebrand.
-- Agent hooks: two installed channels both write `ceteris-hook` entries into the same agent configs (see `progress/settings.md`).
-- The Electron releases on Fanisting/Ceteris use `Ceteris-Setup-<v>-x64.exe`; the GPUI check ignores those and offers the release page until GPUI installers are published.
+- Remote and Link do not read the table yet: `remote_launch::TMUX_SOCKET` (gpui/remote) and `link::DEFAULT_PORT` (gpui/link) should become `channel::current().tmux_socket()` and `link_port()`; the remote hook helper (`ai_hook/remote.rs`, `ceteris-hook` on SSH hosts) is not per channel yet.
+- The installer was never compiled (no ISCC on this machine); `installer.tests.ps1` passes its pattern checks and then needs a release build for `-ValidateOnly`, as before.
+- A cargo build of beta or dev finds no hook helper unless `ceteris-hook.exe` is copied as `ceteris-beta-hook.exe` (or `-dev-`) next to the exe; packaging does the rename.
+- Codex has one notify slot: the first channel to wrap it keeps it, and the others do not wrap a Ceteris wrapper.

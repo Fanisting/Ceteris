@@ -274,14 +274,6 @@ impl NebulaWorkspace {
         pane_id
     }
 
-    pub(crate) fn ceteris_toggle_files_panel(&mut self, cx: &mut Context<Self>) {
-        self.toggle_file_tree(cx);
-    }
-
-    pub(crate) fn ceteris_files_panel_open(&self) -> bool {
-        self.side_panel.open && self.side_panel.view == crate::display::side_panel::PanelView::Files
-    }
-
     pub(crate) fn ceteris_logo(
         &self,
         logo: crate::display::AiLogo,

@@ -23,6 +23,7 @@ use crate::i18n::Message;
 
 use super::NebulaWorkspace;
 
+mod card;
 mod ceteris;
 mod path_bar;
 mod sticky;

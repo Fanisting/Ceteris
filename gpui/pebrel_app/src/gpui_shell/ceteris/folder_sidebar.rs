@@ -81,6 +81,8 @@ pub(crate) struct SidebarState {
     pub(crate) section_collapsed: bool,
     /// The panel open as a card at the sidebar bottom (`sidebar_bottom.rs`).
     pub(crate) bottom_panel: Option<crate::ceteris::PanelId>,
+    /// The file tree is open as the bottom card (`workspace/file_tree/card.rs`).
+    pub(crate) files_card: bool,
     /// That card, rendered in [`sync`] and taken by the sidebar render.
     pub(crate) bottom_card: std::cell::RefCell<Option<AnyElement>>,
     /// What the other windows last saw of this window's tabs ([`TabSignature`]).

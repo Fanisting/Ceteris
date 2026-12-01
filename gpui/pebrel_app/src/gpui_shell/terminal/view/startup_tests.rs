@@ -59,6 +59,13 @@ impl TerminalView {
     }
 }
 
+/// The Ceteris "New Tab" label in the test's UI language.
+fn ceteris_new_tab(cx: &gpui::App) -> String {
+    crate::gpui_shell::config::ui_language(cx)
+        .text(crate::i18n::Message::CeterisAgentTitlesNewTab)
+        .to_owned()
+}
+
 pub(in crate::gpui_shell::terminal) fn open(
     cx: &mut TestAppContext,
 ) -> (Entity<TerminalView>, &mut VisualTestContext, Receiver<Msg>) {
@@ -926,14 +933,12 @@ fn ssh_tab_name_and_hover_preserve_host_identity_across_remote_titles(cx: &mut T
 fn ai_tab_name_shows_reported_task_and_restores_directory_on_exit(cx: &mut TestAppContext) {
     let (view, window, _) = open(cx);
     view.update(window, |view, cx| {
+        // Ceteris (ADR-029): an agent tab without a task reads "New Tab".
+        let new_tab = ceteris_new_tab(cx);
         view.process_event(Event::CwdReport("/home/test/很长的项目目录".into()), cx);
         for program in ["codex", "claude", "pi", "opencode", "qoder"] {
             view.running_program = Some(program.into());
-            assert_eq!(
-                view.tab_label(cx),
-                "很长的项目目录",
-                "a new task must not inherit an old title"
-            );
+            assert_eq!(view.tab_label(cx), new_tab, "a new task must not inherit an old title");
             view.process_event(Event::Title("修复 SSH 标签名称".into()), cx);
             assert_eq!(view.tab_label(cx), "修复 SSH 标签名称", "{program}");
             let hover = view.tab_tooltip(&view.tab_label(cx));
@@ -982,10 +987,13 @@ fn ai_task_name_preserves_remote_identity_in_hover_and_shell_fallback(cx: &mut T
         view.ssh_label = Some("SG-1 新加坡".into());
         view.cwd = "/srv/project".into();
         view.running_program = Some("claude".into());
+        // Ceteris (ADR-029): until the agent names a task the tab reads "New
+        // Tab"; the host stays in the hover and returns once the agent exits.
+        let new_tab = ceteris_new_tab(cx);
         for title in ["", "shell", "claude", "Claude Code", "/srv/project", "root@192.0.2.10:2222"]
         {
             view.process_event(Event::Title(title.into()), cx);
-            assert_eq!(view.tab_label(cx), "SG-1 新加坡", "{title}");
+            assert_eq!(view.tab_label(cx), new_tab, "{title}");
         }
         view.process_event(Event::Title("修复登录失败".into()), cx);
         assert_eq!(view.tab_label(cx), "修复登录失败");

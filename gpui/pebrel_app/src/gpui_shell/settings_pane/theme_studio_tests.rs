@@ -290,8 +290,9 @@ fn click_point(point: gpui::Point<gpui::Pixels>, cx: &mut VisualTestContext) {
 }
 
 fn click_first_theme_option(cx: &mut VisualTestContext) {
-    let bounds = cx.debug_bounds("appearance-theme-grid").expect("theme option grid hitbox");
-    click_point(gpui::point(bounds.origin.x + px(8.0), bounds.origin.y + px(8.0)), cx);
+    // The grid opens with a group header; the first card sits right below it.
+    let header = cx.debug_bounds("theme-group-header-0").expect("first theme group header");
+    click_point(gpui::point(header.origin.x + px(8.0), header.bottom() + px(18.0)), cx);
 }
 
 fn press(key: &str, cx: &mut VisualTestContext) {
@@ -1796,7 +1797,12 @@ fn theme_list_scroll_keeps_preview_visible_and_narrow_picker_accessible(cx: &mut
     window.simulate_resize(size(px(900.0), px(590.0)));
     draw(&mut window);
     click("open-theme-picker", &mut window);
-    click_first_theme_option(&mut window);
+    // A Pebrel card, so End stays inside Pebrel's group and keeps the same preview kind
+    // (Ceteris and library themes preview as a compact sample). Folding the open Ceteris
+    // group first brings Pebrel's header into view.
+    click("theme-group-header-0", &mut window);
+    let pebrel = window.debug_bounds("theme-group-header-6").expect("Pebrel theme group header");
+    click_point(gpui::point(pebrel.origin.x + px(8.0), pebrel.bottom() + px(18.0)), &mut window);
     let preview_before = window.debug_bounds("theme-picker-terminal-preview").unwrap();
     let grid_before = window.debug_bounds("appearance-theme-grid").unwrap();
     let list = window.debug_bounds("appearance-theme-list-scroll").unwrap();

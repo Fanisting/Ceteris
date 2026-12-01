@@ -75,6 +75,7 @@ pub(super) fn init(cx: &mut App) {
         );
         return;
     }
+    // Runs until the app drops the ThemeFolderWatch global, which owns this task.
     let poll = cx.spawn(async move |cx| {
         loop {
             cx.background_executor().timer(POLL).await;

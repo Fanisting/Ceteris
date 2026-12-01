@@ -27,7 +27,22 @@ use crate::gpui_shell::terminal::view::SidebarActivity;
 use crate::i18n::Message;
 use crate::tab_control::Role;
 
+/// How many of `len` tabs the TABS list shows, given which ones it lists.
+fn listed_count(len: usize, listed: impl Fn(usize) -> bool) -> usize {
+    (0..len).filter(|&ix| listed(ix)).count()
+}
+
 impl NebulaWorkspace {
+    /// The TABS count chip: the tabs the list shows, which are the selected
+    /// folder's (`folder_sidebar::shown_tabs`) minus the role tabs in this row.
+    pub(super) fn ceteris_tabs_list_count(&self) -> usize {
+        let shown = crate::gpui_shell::ceteris::folder_sidebar::shown_tabs(self);
+        listed_count(self.tabs.len(), |ix| {
+            crate::gpui_shell::ceteris::folder_sidebar::tab_shown(shown.as_ref(), ix)
+                && !self.ceteris_in_coordinator_row(ix)
+        })
+    }
+
     /// Whether tab `ix` shows in the coordinator row instead of the TABS list.
     pub(super) fn ceteris_in_coordinator_row(&self, ix: usize) -> bool {
         self.tab_role(ix) != Role::Worker
@@ -120,5 +135,16 @@ impl NebulaWorkspace {
                 .children(pills)
                 .into_any_element(),
         )
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn count_follows_the_listed_tabs_only() {
+        assert_eq!(super::listed_count(0, |_| true), 0);
+        assert_eq!(super::listed_count(4, |_| true), 4);
+        // Tab 1 sits in the coordinator row, tab 3 belongs to another folder.
+        assert_eq!(super::listed_count(4, |ix| ix != 1 && ix != 3), 2);
     }
 }

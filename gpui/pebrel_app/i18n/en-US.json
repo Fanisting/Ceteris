@@ -2161,6 +2161,7 @@
       "busy": "Still sending the last answer."
     },
     "look": {
+      "reading_folder": "Reading the folder…",
       "starting": "Starting…",
       "rows_title": "Look",
       "line_height_label": "Terminal line height",

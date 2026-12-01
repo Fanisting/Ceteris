@@ -2161,6 +2161,7 @@
       "busy": "上一个回答还在发送。"
     },
     "look": {
+      "reading_folder": "正在读取文件夹…",
       "starting": "正在启动…",
       "rows_title": "外观",
       "line_height_label": "终端行高",

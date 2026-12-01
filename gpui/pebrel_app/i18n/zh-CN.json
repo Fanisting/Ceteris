@@ -2393,6 +2393,9 @@
       "archive": "导出 导入 设置存档 备份",
       "data_bundle": "数据包 换电脑 迁移到另一台电脑 导出 导入 对话"
     },
+    "shelf_box": {
+      "tip": "收纳盒里有 {count} 个标签,点开可以拿回来。"
+    },
     "new_tab_page": {
       "title": "新建终端",
       "shells": "Shell",

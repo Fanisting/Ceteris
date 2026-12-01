@@ -2393,6 +2393,9 @@
       "archive": "export import settings archive backup",
       "data_bundle": "data bundle move to another pc export import chats transfer"
     },
+    "shelf_box": {
+      "tip": "{count} tabs in the shelf. Click to see them and bring one back."
+    },
     "new_tab_page": {
       "title": "New terminal",
       "shells": "Shell",

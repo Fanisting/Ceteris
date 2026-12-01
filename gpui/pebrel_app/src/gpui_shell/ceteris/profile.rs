@@ -310,13 +310,15 @@ pub(crate) fn set_up_fintuner(cx: &mut App) {
                 match opened {
                     Ok(view) => {
                         let pane_id = view.read(cx).pane_id;
-                        // The role names the tab "Fintuner" and lets its agent use the tab tools.
+                        // The role names the tab "Fintuner" and lets its agent use the tab
+                        // tools. The tour must not paste the brief a second time.
                         workspace.update(cx, |w, cx| {
+                            w.ceteris_tour_mark_briefed(pane_id, cx);
                             w.set_pane_tab_role(pane_id, crate::tab_control::Role::Fintuner, cx)
                         });
                         let brief = fintuner_brief(language).to_owned();
                         view.update(cx, |view, cx| {
-                            view.type_when_agent_ready(command.to_owned(), brief, false, window, cx)
+                            view.type_brief_when_agent_ready(command.to_owned(), brief, window, cx)
                         });
                     },
                     Err(error) => log::warn!("profile: Fintuner tab: {error}"),

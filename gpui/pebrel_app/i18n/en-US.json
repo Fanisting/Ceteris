@@ -2623,6 +2623,7 @@
       "fintuner_label": "Fintuner",
       "fintuner_description": "Opens your main agent in this folder as a Fintuner and types its brief. Nothing is sent until you press Enter.",
       "fintuner_button": "Set it up for me",
+      "fintuner_brief_copied": "The agent did not start in time, so the Fintuner brief is on the clipboard. Paste it into the tab when it is ready.",
       "fintuner_brief": "You are this project's Fintuner. Read the recent agent chat history for this folder (Claude Code keeps it under ~/.claude/projects, Codex under ~/.codex/sessions, other agents in their own history folder) and look for three things: where time or tokens went to waste; which steps could be merged or handed to the Coordinator; and which questions keep coming back to me and could become rules. Give me a list of improvements ranked by payoff, each saying exactly what to change."
     },
     "quit": {

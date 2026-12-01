@@ -2623,6 +2623,7 @@
       "fintuner_label": "Fintuner",
       "fintuner_description": "在这个文件夹里以 Fintuner 身份打开你的主智能体并填入任务说明。按回车前不会发送。",
       "fintuner_button": "帮我设置",
+      "fintuner_brief_copied": "智能体没有及时启动，Fintuner 的说明已复制到剪贴板。等它准备好后粘贴进去。",
       "fintuner_brief": "你是这个项目的 Fintuner。读这个文件夹最近的 agent 对话记录（Claude Code 在 ~/.claude/projects，Codex 在 ~/.codex/sessions，其他 agent 看它自己的历史目录），找出三类问题：哪里浪费了时间或 token；哪些步骤可以合并，或交给 Coordinator 自动做；哪些问题反复来问我，其实可以定成规则。给我一份按收益排序的改进清单，每条写清楚具体怎么改。"
     },
     "quit": {

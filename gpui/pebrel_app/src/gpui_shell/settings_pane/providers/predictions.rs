@@ -287,3 +287,11 @@ mod tests {
         assert!(available(&provider));
     }
 }
+
+impl SettingsPane {
+    /// Drops the prediction draft so the page rebuilds it from the saved
+    /// settings; used after a Ceteris row saved the provider and model.
+    pub(in crate::gpui_shell::settings_pane) fn forget_prediction_draft(&mut self) {
+        self.provider_ui.predictions = None;
+    }
+}

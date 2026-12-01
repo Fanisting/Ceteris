@@ -25,7 +25,7 @@ use gpui::{
     AnyElement, AsyncWindowContext, Context, InteractiveElement as _, IntoElement as _,
     ParentElement as _, Styled as _, Task, WeakEntity, Window, div, px,
 };
-use gpui_component::{ActiveTheme as _, Sizable as _};
+use gpui_component::{ActiveTheme as _, Sizable as _, h_flex};
 
 use crate::ai_agents::AgentStatus;
 use crate::ceteris::agent_model::ModelAgent;
@@ -326,9 +326,12 @@ impl TerminalView {
         .detach();
     }
 
-    /// The bracket buttons (top right) and, during a switch, the veil.
+    /// The bracket buttons and the done bell (top right) and, during a
+    /// switch, the veil. Agents without model buttons still get the bell.
     pub(super) fn ceteris_model_overlay(&self, cx: &mut Context<Self>) -> Vec<AnyElement> {
-        let Some(agent) = self.ceteris_model_agent() else { return Vec::new() };
+        let Some(agent) = self.ceteris_model_agent() else {
+            return self.ceteris_bell_button(cx).map(top_right).into_iter().collect();
+        };
         let state = &self.ceteris_prompting.model;
         if let Some(text) = state.switching.clone() {
             let theme = cx.theme();
@@ -372,8 +375,13 @@ impl TerminalView {
             on_pick,
             cx,
         );
-        vec![div().absolute().top(px(6.0)).right(px(14.0)).child(buttons).into_any_element()]
+        let bell = self.ceteris_bell_button(cx);
+        vec![top_right(h_flex().gap_1().child(buttons).children(bell).into_any_element())]
     }
+}
+
+fn top_right(element: AnyElement) -> AnyElement {
+    div().absolute().top(px(6.0)).right(px(14.0)).child(element).into_any_element()
 }
 
 fn target_label(agent: ModelAgent, pick: &ModelEffort, cx: &gpui::App) -> String {

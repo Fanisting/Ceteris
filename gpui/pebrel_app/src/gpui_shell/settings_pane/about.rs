@@ -73,8 +73,8 @@ impl SettingsPane {
         let muted = theme.muted_foreground;
         let ink = theme.foreground;
         let base_px = self.font_size_px(cx);
-        // Ceteris has no update feed yet, so the page shows the version and
-        // project links only; no update check, no channel, no sponsor page.
+        // Ceteris shows its own update card (`ceteris/about.rs`) and no
+        // sponsor page.
         let identity =
             h_flex()
                 .w_full()
@@ -154,6 +154,7 @@ impl SettingsPane {
                 .items_start()
                 .gap_4()
                 .child(actions)
+                .child(crate::gpui_shell::ceteris::about::update_card(cx))
                 .child(crate::gpui_shell::ceteris::about::data_card(cx)),
         )
     }

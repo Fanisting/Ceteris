@@ -299,4 +299,7 @@ fn a_known_update_marks_settings_and_opens_about(cx: &mut TestAppContext) {
     let _ = tab_bounds("top-tab-0", &mut cx);
     workspace.read_with(&cx, |workspace, _| assert!(workspace.ceteris_settings_open()));
     assert!(cx.debug_bounds("about-data-dir").is_some(), "the button opens About");
+    assert!(cx.debug_bounds("about-update-status").is_some());
+    assert!(cx.debug_bounds("about-update-download").is_some(), "About offers the download");
+    assert!(cx.debug_bounds("about-update-notes").is_some());
 }

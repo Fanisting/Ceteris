@@ -2233,7 +2233,9 @@
       "status_available_installer": "v{version} is available (you have v{current}). Download gets the installer for this computer.",
       "status_available_page": "v{version} is available (you have v{current}). Download opens the release page.",
       "status_failed": "The last check failed: {error}.",
-      "status_current": "Up to date (v{current})."
+      "status_current": "Up to date (v{current}).",
+      "about_title": "Updates",
+      "release_notes": "Release notes"
     },
     "name_commands": {
       "rows_title": "name: commands",

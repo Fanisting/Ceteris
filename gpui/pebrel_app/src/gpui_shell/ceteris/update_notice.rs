@@ -248,6 +248,7 @@ pub(crate) fn action_buttons(id: &'static str, cx: &App) -> AnyElement {
         status.release.as_ref().map(|release| {
             let url = Status::download_url(release).to_owned();
             Button::new(gpui::ElementId::Name(format!("{id}-download").into()))
+                .debug_selector(move || format!("{id}-download"))
                 .small()
                 .primary()
                 .label(language.format(

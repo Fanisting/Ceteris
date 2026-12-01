@@ -52,7 +52,9 @@ pub(crate) fn classify(error: &str) -> FailureKind {
         FailureKind::LoginRequired
     } else if lower.contains("sftp subsystem") {
         FailureKind::MissingSubsystem
-    } else if lower.contains("host key") || lower.contains("server key") || lower.contains("known_hosts")
+    } else if lower.contains("host key")
+        || lower.contains("server key")
+        || lower.contains("known_hosts")
     {
         FailureKind::HostKey
     } else if error.contains("认证") || error.contains("私钥") || lower.contains("authentication")
@@ -85,7 +87,12 @@ pub(crate) struct FailureCache {
 impl FailureCache {
     /// Checks `server` before connecting. A user action clears the entry and
     /// proceeds; background work waits for the user or the network retry.
-    pub(crate) fn admit(&mut self, server: &str, asker: Asker, now: Instant) -> Result<(), Blocked> {
+    pub(crate) fn admit(
+        &mut self,
+        server: &str,
+        asker: Asker,
+        now: Instant,
+    ) -> Result<(), Blocked> {
         let Some((kind, error, at)) = self.failures.get(server) else { return Ok(()) };
         let expired = !kind.needs_user() && now.duration_since(*at) >= NETWORK_RETRY;
         if asker == Asker::User || expired {
@@ -139,7 +146,10 @@ mod tests {
     #[test]
     fn errors_sort_into_kinds() {
         assert_eq!(classify("服务器拒绝了所有可用的 SSH 认证方式"), FailureKind::Auth);
-        assert_eq!(classify("SSH server rejected the SFTP subsystem"), FailureKind::MissingSubsystem);
+        assert_eq!(
+            classify("SSH server rejected the SFTP subsystem"),
+            FailureKind::MissingSubsystem
+        );
         assert_eq!(classify("The host key changed at line 3"), FailureKind::HostKey);
         assert_eq!(classify(crate::ssh_prompt::LOGIN_REQUIRED), FailureKind::LoginRequired);
         assert_eq!(classify("connection timed out"), FailureKind::Network);
@@ -151,7 +161,10 @@ mod tests {
         let mut cache = FailureCache::default();
         cache.record("box", "服务器拒绝了密码认证", start);
         let later = start + Duration::from_secs(3600);
-        assert_eq!(cache.admit("box", Asker::Background, later).unwrap_err().kind, FailureKind::Auth);
+        assert_eq!(
+            cache.admit("box", Asker::Background, later).unwrap_err().kind,
+            FailureKind::Auth
+        );
         assert!(cache.admit("box", Asker::User, later).is_ok());
         assert!(cache.admit("box", Asker::Background, later).is_ok());
         assert!(cache.admit("other", Asker::Background, later).is_ok());
@@ -178,6 +191,9 @@ mod tests {
         assert!(clock.expired(start + Duration::from_secs(299)).is_empty());
         assert_eq!(clock.expired(start + SFTP_IDLE), vec!["a".to_owned()]);
         assert!(clock.expired(start + SFTP_IDLE).is_empty());
-        assert_eq!(clock.expired(start + SFTP_IDLE + Duration::from_secs(120)), vec!["b".to_owned()]);
+        assert_eq!(
+            clock.expired(start + SFTP_IDLE + Duration::from_secs(120)),
+            vec!["b".to_owned()]
+        );
     }
 }

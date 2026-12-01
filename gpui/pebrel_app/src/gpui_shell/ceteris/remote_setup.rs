@@ -45,7 +45,9 @@ pub(crate) fn prompt(role: Role, guide: &str, language: UiLanguage) -> String {
     let path = guide.replace('"', "");
     if language == UiLanguage::ZhCn {
         let goal = match role {
-            Role::Host => "帮我把这台电脑设置成可以用 SSH 连进来的主机,让我的其他电脑能在这里开终端。",
+            Role::Host => {
+                "帮我把这台电脑设置成可以用 SSH 连进来的主机,让我的其他电脑能在这里开终端。"
+            },
             Role::Client => "帮我把这台电脑通过 SSH 连到另一台电脑,好在 Ceteris 里打开它的终端。",
         };
         return format!(
@@ -81,12 +83,16 @@ fn write_guide(dir: &std::path::Path, role: Role) -> std::io::Result<PathBuf> {
 
 /// Whether the one-time question should come up now.
 pub(crate) fn should_ask(cx: &mut App) -> bool {
-    let seen = crate::gpui_shell::config::ceteris(cx).map(|ceteris| ceteris.remote.setup_guide_seen);
+    let seen =
+        crate::gpui_shell::config::ceteris(cx).map(|ceteris| ceteris.remote.setup_guide_seen);
     if seen != Some(false) {
         return false;
     }
-    let has_remote_folder =
-        super::folder_store::get(cx).folders.bookmarks().iter().any(|bookmark| bookmark.is_remote());
+    let has_remote_folder = super::folder_store::get(cx)
+        .folders
+        .bookmarks()
+        .iter()
+        .any(|bookmark| bookmark.is_remote());
     let path = crate::display::nebula_data_dir().join("ssh_profiles.json");
     let has_host = match crate::ssh_profiles::SshProfiles::load(&path) {
         Ok(profiles) => !profiles.profiles().is_empty(),
@@ -129,8 +135,16 @@ pub(crate) fn ask(window: &mut Window, cx: &mut App) {
         .child(
             h_flex()
                 .gap_2()
-                .child(pick(Role::Client, "ceteris-remote-setup-client", Message::CeterisRemoteSetupClient))
-                .child(pick(Role::Host, "ceteris-remote-setup-host", Message::CeterisRemoteSetupHost)),
+                .child(pick(
+                    Role::Client,
+                    "ceteris-remote-setup-client",
+                    Message::CeterisRemoteSetupClient,
+                ))
+                .child(pick(
+                    Role::Host,
+                    "ceteris-remote-setup-host",
+                    Message::CeterisRemoteSetupHost,
+                )),
         )
         .on_ok(|_, _, cx| {
             mark_seen(cx);
@@ -150,9 +164,9 @@ pub(crate) fn start(role: Role, cx: &mut App) {
         },
     };
     let text = prompt(role, &guide.to_string_lossy(), language);
-    let scan = cx.background_executor().spawn(async {
-        crate::ceteris::agent_versions::System::installed()
-    });
+    let scan = cx
+        .background_executor()
+        .spawn(async { crate::ceteris::agent_versions::System::installed() });
     cx.spawn(async move |cx| {
         let installed: Vec<&'static str> =
             scan.await.into_iter().filter(|(_, on)| *on).map(|(id, _)| id).collect();
@@ -167,7 +181,12 @@ pub(crate) fn start(role: Role, cx: &mut App) {
             let _ = handle.update(cx, |_, window, cx| {
                 let Some(command) = command else {
                     let message = language.text(Message::CeterisRemoteSetupNoAgent);
-                    crate::gpui_shell::toast::toast(window, cx, crate::gpui_shell::toast::ToastKind::Warning, message);
+                    crate::gpui_shell::toast::toast(
+                        window,
+                        cx,
+                        crate::gpui_shell::toast::ToastKind::Warning,
+                        message,
+                    );
                     return;
                 };
                 let folder = workspace
@@ -178,7 +197,13 @@ pub(crate) fn start(role: Role, cx: &mut App) {
                     w.ceteris_open_terminal(folder.clone(), Some(command.to_owned()), window, cx)
                 }) {
                     Ok(view) => view.update(cx, |view, cx| {
-                        view.type_when_agent_ready(command.to_owned(), text.clone(), false, window, cx)
+                        view.type_when_agent_ready(
+                            command.to_owned(),
+                            text.clone(),
+                            false,
+                            window,
+                            cx,
+                        )
                     }),
                     Err(error) => log::warn!("remote setup: cannot open the agent tab: {error}"),
                 }
@@ -219,7 +244,11 @@ pub(crate) fn rows(
             cx,
         )
         .into_any_element();
-    vec![pane.group(language.text(Message::CeterisRemoteSetupGroup), cx).child(row).into_any_element()]
+    vec![
+        pane.group(language.text(Message::CeterisRemoteSetupGroup), cx)
+            .child(row)
+            .into_any_element(),
+    ]
 }
 
 #[cfg(test)]

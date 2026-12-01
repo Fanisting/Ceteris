@@ -13,8 +13,8 @@
 
 use gpui::{
     AppContext as _, Context, Entity, InteractiveElement as _, IntoElement, MouseButton,
-    ParentElement as _, Render, SharedString, StatefulInteractiveElement as _, Styled as _,
-    Window, div, px,
+    ParentElement as _, Render, SharedString, StatefulInteractiveElement as _, Styled as _, Window,
+    div, px,
 };
 
 use super::folder_store;
@@ -135,7 +135,11 @@ fn parent_of(path: &str) -> Option<String> {
     Some(if parent.is_empty() { "/".into() } else { parent.into() })
 }
 
-fn row(id: SharedString, label: String, cx: &mut Context<RemotePicker>) -> gpui::Stateful<gpui::Div> {
+fn row(
+    id: SharedString,
+    label: String,
+    cx: &mut Context<RemotePicker>,
+) -> gpui::Stateful<gpui::Div> {
     let hover = cx.theme().list_hover;
     div()
         .id(id)
@@ -157,44 +161,71 @@ impl Render for RemotePicker {
         let danger = cx.theme().danger;
         let mut body = div().w_full().flex().flex_col().gap_2();
         if self.servers.is_empty() {
-            return body.child(div().text_color(muted).child(language.text(Message::CeterisRemotePickerNoServers)));
+            return body.child(
+                div().text_color(muted).child(language.text(Message::CeterisRemotePickerNoServers)),
+            );
         }
         let Some(index) = self.server else {
-            body = body.child(div().text_color(muted).child(language.text(Message::CeterisRemotePickerChooseServer)));
-            let mut list = div().id("ceteris-remote-servers").flex().flex_col().max_h(px(320.0)).overflow_y_scroll();
+            body = body.child(
+                div()
+                    .text_color(muted)
+                    .child(language.text(Message::CeterisRemotePickerChooseServer)),
+            );
+            let mut list = div()
+                .id("ceteris-remote-servers")
+                .flex()
+                .flex_col()
+                .max_h(px(320.0))
+                .overflow_y_scroll();
             for (index, server) in self.servers.iter().enumerate() {
                 let label = format!("{}  ·  {}", server.label, server.destination);
-                list = list.child(row(format!("ceteris-remote-server-{index}").into(), label, cx).on_mouse_down(
-                    MouseButton::Left,
-                    cx.listener(move |picker, _, _, cx| picker.pick_server(index, cx)),
-                ));
+                list = list.child(
+                    row(format!("ceteris-remote-server-{index}").into(), label, cx).on_mouse_down(
+                        MouseButton::Left,
+                        cx.listener(move |picker, _, _, cx| picker.pick_server(index, cx)),
+                    ),
+                );
             }
             return body.child(list);
         };
         let server = &self.servers[index];
-        body = body.child(
-            div()
-                .text_sm()
-                .text_color(muted)
-                .child(format!("{}  ·  {}", server.label, if self.path.is_empty() { "~" } else { &self.path })),
-        );
+        body = body.child(div().text_sm().text_color(muted).child(format!(
+            "{}  ·  {}",
+            server.label,
+            if self.path.is_empty() { "~" } else { &self.path }
+        )));
         if self.loading {
-            return body.child(div().text_color(muted).child(language.text(Message::CeterisRemotePickerConnecting)));
+            return body.child(
+                div()
+                    .text_color(muted)
+                    .child(language.text(Message::CeterisRemotePickerConnecting)),
+            );
         }
         if let Some(error) = &self.error {
             let start = server.start.clone();
             return body
                 .child(div().text_color(danger).child(error.clone()))
-                .child(div().text_color(muted).child(language.text(Message::CeterisRemotePickerTypePath)))
+                .child(
+                    div()
+                        .text_color(muted)
+                        .child(language.text(Message::CeterisRemotePickerTypePath)),
+                )
                 .child(Input::new(&self.typed).w_full())
                 .child(
                     Button::new("ceteris-remote-retry")
                         .label(language.text(Message::CeterisRemotePickerRetry))
                         .small()
-                        .on_click(cx.listener(move |picker, _, _, cx| picker.load(start.clone(), cx))),
+                        .on_click(
+                            cx.listener(move |picker, _, _, cx| picker.load(start.clone(), cx)),
+                        ),
                 );
         }
-        let mut list = div().id("ceteris-remote-folders").flex().flex_col().max_h(px(320.0)).overflow_y_scroll();
+        let mut list = div()
+            .id("ceteris-remote-folders")
+            .flex()
+            .flex_col()
+            .max_h(px(320.0))
+            .overflow_y_scroll();
         if let Some(parent) = self.parent() {
             list = list.child(row("ceteris-remote-up".into(), "..".into(), cx).on_mouse_down(
                 MouseButton::Left,
@@ -204,14 +235,24 @@ impl Render for RemotePicker {
         for (index, entry) in self.entries.iter().enumerate() {
             let path = entry.path.clone();
             list = list.child(
-                row(format!("ceteris-remote-folder-{index}").into(), format!("{}/", entry.name), cx).on_mouse_down(
+                row(
+                    format!("ceteris-remote-folder-{index}").into(),
+                    format!("{}/", entry.name),
+                    cx,
+                )
+                .on_mouse_down(
                     MouseButton::Left,
                     cx.listener(move |picker, _, _, cx| picker.load(path.clone(), cx)),
                 ),
             );
         }
         if self.entries.is_empty() {
-            list = list.child(div().px_2().text_color(muted).child(language.text(Message::CeterisRemotePickerEmpty)));
+            list = list.child(
+                div()
+                    .px_2()
+                    .text_color(muted)
+                    .child(language.text(Message::CeterisRemotePickerEmpty)),
+            );
         }
         body.child(list)
     }
@@ -229,7 +270,10 @@ fn servers() -> Result<Vec<Server>, String> {
         .map(|profile| Server {
             id: crate::ceteris::remote_profile::profile_id(&profile.destination, &profile.ceteris)
                 .to_owned(),
-            label: labels.get(&profile.destination).cloned().unwrap_or_else(|| profile.destination.clone()),
+            label: labels
+                .get(&profile.destination)
+                .cloned()
+                .unwrap_or_else(|| profile.destination.clone()),
             destination: profile.destination.clone(),
             start: profile.ceteris.default_remote_cwd.clone().unwrap_or_else(|| "~".into()),
         })
@@ -242,8 +286,14 @@ pub(crate) fn open(window: &mut Window, cx: &mut gpui::App) {
     let servers = match servers() {
         Ok(servers) => servers,
         Err(error) => {
-            let text = language.format(Message::CeterisRemoteProfilesUnreadable, &[("error", &error)]);
-            crate::gpui_shell::toast::toast(window, cx, crate::gpui_shell::toast::ToastKind::Warning, text);
+            let text =
+                language.format(Message::CeterisRemoteProfilesUnreadable, &[("error", &error)]);
+            crate::gpui_shell::toast::toast(
+                window,
+                cx,
+                crate::gpui_shell::toast::ToastKind::Warning,
+                text,
+            );
             return;
         },
     };

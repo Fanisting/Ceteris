@@ -28,7 +28,10 @@ mod tests {
     #[test]
     fn the_guide_question_is_unanswered_until_saved_and_never_reset() {
         assert!(!RemoteSettings::from_raw(&RawSettings::default()).setup_guide_seen);
-        assert_eq!(RemoteSettings::kind(RemoteSettings::SETUP_GUIDE_SEEN_KEY), Some(UiValueKind::Boolean));
+        assert_eq!(
+            RemoteSettings::kind(RemoteSettings::SETUP_GUIDE_SEEN_KEY),
+            Some(UiValueKind::Boolean)
+        );
         assert!(!super::super::RESET_KEYS.contains(&RemoteSettings::SETUP_GUIDE_SEEN_KEY));
     }
 }

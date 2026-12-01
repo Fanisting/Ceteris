@@ -47,7 +47,11 @@ impl NebulaWorkspace {
     }
 
     /// SSH destination and last reported cwd of a terminal tab's first pane.
-    pub(crate) fn ceteris_first_pane_remote(&self, ix: usize, cx: &App) -> Option<(String, String)> {
+    pub(crate) fn ceteris_first_pane_remote(
+        &self,
+        ix: usize,
+        cx: &App,
+    ) -> Option<(String, String)> {
         let WorkspaceTab::Terminal { panes, .. } = self.tabs.get(ix)? else { return None };
         let view = panes.first()?.view.read(cx);
         Some((view.ssh_destination.clone()?, view.cwd.clone()))

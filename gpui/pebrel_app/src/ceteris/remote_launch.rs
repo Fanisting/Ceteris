@@ -175,7 +175,8 @@ pub(crate) fn remote_command_line(
     env: &std::collections::BTreeMap<String, String>,
 ) -> String {
     let plain = |arg: &str| {
-        !arg.is_empty() && arg.chars().all(|c| c.is_ascii_alphanumeric() || "-_./:=@%+,".contains(c))
+        !arg.is_empty()
+            && arg.chars().all(|c| c.is_ascii_alphanumeric() || "-_./:=@%+,".contains(c))
     };
     let word = |arg: &str| if plain(arg) { arg.to_owned() } else { sh_quote(arg) };
     let mut parts = Vec::new();
@@ -193,8 +194,7 @@ pub(crate) fn remote_command_line(
 /// target (`c`) and the chain that reaches that hop (`a,b`). OpenSSH connects
 /// to `a` first, so the last entry is the one that talks to the target.
 pub(crate) fn split_jump_chain(spec: &str) -> Option<(String, Option<String>)> {
-    let hops: Vec<&str> =
-        spec.split(',').map(str::trim).filter(|hop| !hop.is_empty()).collect();
+    let hops: Vec<&str> = spec.split(',').map(str::trim).filter(|hop| !hop.is_empty()).collect();
     let (last, rest) = hops.split_last()?;
     Some(((*last).to_owned(), (!rest.is_empty()).then(|| rest.join(","))))
 }

@@ -147,13 +147,16 @@ pub(crate) async fn list_folders(
 ) -> Result<(String, Vec<RemoteEntry>), String> {
     let session = sftp(server, Asker::User, origin).await?;
     let resolved = resolve(&session, path).await?;
-    let entries = tokio::time::timeout(std::time::Duration::from_secs(20), session.read_dir(resolved.clone()))
-        .await
-        .map_err(|_| format!("reading {resolved} on {server} took longer than 20 s"))?
-        .map_err(|error| {
-            drop_channel(server);
-            format!("cannot read {resolved} on {server}: {error}")
-        })?;
+    let entries = tokio::time::timeout(
+        std::time::Duration::from_secs(20),
+        session.read_dir(resolved.clone()),
+    )
+    .await
+    .map_err(|_| format!("reading {resolved} on {server} took longer than 20 s"))?
+    .map_err(|error| {
+        drop_channel(server);
+        format!("cannot read {resolved} on {server}: {error}")
+    })?;
     let mut folders: Vec<RemoteEntry> = entries
         .filter(|entry| entry.file_type().is_dir() && valid_name(&entry.file_name()))
         .map(|entry| RemoteEntry {

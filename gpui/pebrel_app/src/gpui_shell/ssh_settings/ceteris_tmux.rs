@@ -22,9 +22,13 @@ impl SettingsPane {
             .gap_2()
             .border_t_1()
             .border_color(theme.border)
-            .child(div().text_xs().font_medium().child(language.text(Message::CeterisRemoteTmuxTitle)))
             .child(
-                Checkbox::new("ceteris-ssh-tmux").small().checked(on)
+                div().text_xs().font_medium().child(language.text(Message::CeterisRemoteTmuxTitle)),
+            )
+            .child(
+                Checkbox::new("ceteris-ssh-tmux")
+                    .small()
+                    .checked(on)
                     .label(language.text(Message::CeterisRemoteTmuxAttach))
                     .on_click(cx.listener(|this, value: &bool, _, cx| {
                         if let Some(editor) = this.ssh_editor.as_mut() {
@@ -36,12 +40,17 @@ impl SettingsPane {
             )
             .when(on, |section| {
                 section.child(
-                    Checkbox::new("ceteris-ssh-tmux-fail").small().checked(fail)
+                    Checkbox::new("ceteris-ssh-tmux-fail")
+                        .small()
+                        .checked(fail)
                         .label(language.text(Message::CeterisRemoteTmuxFail))
                         .on_click(cx.listener(|this, value: &bool, _, cx| {
                             if let Some(editor) = this.ssh_editor.as_mut() {
-                                editor.ceteris.tmux_on_missing =
-                                    if *value { TmuxOnMissing::Fail } else { TmuxOnMissing::FallbackShell };
+                                editor.ceteris.tmux_on_missing = if *value {
+                                    TmuxOnMissing::Fail
+                                } else {
+                                    TmuxOnMissing::FallbackShell
+                                };
                             }
                             this.touch_ssh_editor(cx);
                         })),

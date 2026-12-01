@@ -97,11 +97,17 @@ pub(crate) fn open(
         let result = copy.await;
         let _ = cx.update(|window, cx| match result {
             Some(Ok((local, stamp))) => {
-                crate::gpui_shell::ceteris::viewer::open_beside(pane, vec![local.clone()], window, cx);
+                crate::gpui_shell::ceteris::viewer::open_beside(
+                    pane,
+                    vec![local.clone()],
+                    window,
+                    cx,
+                );
                 watch(pane, server, path, local, stamp, cx);
             },
             Some(Err(error)) => {
-                let message = language.format(Message::CeterisRemoteOpenFailed, &[("error", &error)]);
+                let message =
+                    language.format(Message::CeterisRemoteOpenFailed, &[("error", &error)]);
                 toast::toast(window, cx, ToastKind::Warning, message);
             },
             None => log::warn!("ceteris remote view: SSH runtime unavailable for {server}:{path}"),
@@ -115,7 +121,14 @@ fn shown(pane: u64, local: &Path, cx: &App) -> bool {
         .is_some_and(|viewer| viewer.read(cx).files().iter().any(|file| file == local))
 }
 
-fn watch(pane: u64, server: String, path: String, local: PathBuf, stamp: RemoteStamp, cx: &mut App) {
+fn watch(
+    pane: u64,
+    server: String,
+    path: String,
+    local: PathBuf,
+    stamp: RemoteStamp,
+    cx: &mut App,
+) {
     cx.spawn(async move |cx| {
         let mut rule = RemoteWatch::new(stamp);
         let mut warned = false;
@@ -126,8 +139,13 @@ fn watch(pane: u64, server: String, path: String, local: PathBuf, stamp: RemoteS
             }
             let (task_server, task_path) = (server.clone(), path.clone());
             let polled = on_ssh_runtime(async move {
-                remote_access::stat(&task_server, &task_path, Asker::Background, PromptOrigin::BACKGROUND)
-                    .await
+                remote_access::stat(
+                    &task_server,
+                    &task_path,
+                    Asker::Background,
+                    PromptOrigin::BACKGROUND,
+                )
+                .await
             })
             .await;
             let stamp = match polled {
@@ -136,7 +154,9 @@ fn watch(pane: u64, server: String, path: String, local: PathBuf, stamp: RemoteS
                     // Keep the copy on screen; say once why it stopped following.
                     if !warned {
                         warned = true;
-                        log::warn!("ceteris remote view: refresh of {server}:{path} paused: {error}");
+                        log::warn!(
+                            "ceteris remote view: refresh of {server}:{path} paused: {error}"
+                        );
                     }
                     continue;
                 },
@@ -148,13 +168,20 @@ fn watch(pane: u64, server: String, path: String, local: PathBuf, stamp: RemoteS
             }
             let (task_server, task_path) = (server.clone(), path.clone());
             let copied = on_ssh_runtime(async move {
-                remote_access::mirror(&task_server, &task_path, Asker::Background, PromptOrigin::BACKGROUND)
-                    .await
+                remote_access::mirror(
+                    &task_server,
+                    &task_path,
+                    Asker::Background,
+                    PromptOrigin::BACKGROUND,
+                )
+                .await
             })
             .await;
             match copied {
                 Some(Ok((_, stamp))) => rule.copied(stamp),
-                Some(Err(error)) => log::warn!("ceteris remote view: recopy of {server}:{path}: {error}"),
+                Some(Err(error)) => {
+                    log::warn!("ceteris remote view: recopy of {server}:{path}: {error}")
+                },
                 None => return,
             }
         }

@@ -20,11 +20,11 @@ use gpui::{
 
 use super::folder_store;
 use crate::ceteris::folders::FolderId;
+use crate::gpui_shell::prelude::*;
 use crate::gpui_shell::toast::{self, ToastKind};
 use crate::gpui_shell::workspace::NebulaWorkspace;
-use gpui::prelude::FluentBuilder as _;
-use crate::gpui_shell::prelude::*;
 use crate::i18n::Message;
+use gpui::prelude::FluentBuilder as _;
 
 fn profiles_path() -> std::path::PathBuf {
     crate::display::nebula_data_dir().join("ssh_profiles.json")
@@ -58,8 +58,10 @@ pub(crate) fn launch(
                 window,
                 cx,
                 ToastKind::Warning,
-                language
-                    .format(Message::CeterisRemoteProfilesUnreadable, &[("error", &error.to_string())]),
+                language.format(
+                    Message::CeterisRemoteProfilesUnreadable,
+                    &[("error", &error.to_string())],
+                ),
             );
             return;
         },
@@ -117,7 +119,9 @@ pub(crate) fn folder_of_tab(
     let profiles = match crate::ssh_profiles::SshProfiles::load(&profiles_path()) {
         Ok(profiles) => profiles,
         Err(error) => {
-            log::warn!("ceteris remote folder of {destination}: cannot read ssh_profiles.json: {error}");
+            log::warn!(
+                "ceteris remote folder of {destination}: cannot read ssh_profiles.json: {error}"
+            );
             return Some(Err(()));
         },
     };
@@ -151,7 +155,10 @@ pub(crate) fn by_segment(
 }
 
 /// The segment row drawn above the folder header.
-pub(crate) fn segment_bar(workspace: &NebulaWorkspace, cx: &mut Context<NebulaWorkspace>) -> AnyElement {
+pub(crate) fn segment_bar(
+    workspace: &NebulaWorkspace,
+    cx: &mut Context<NebulaWorkspace>,
+) -> AnyElement {
     let language = crate::gpui_shell::config::ui_language(cx);
     let current = workspace.ceteris_sidebar().segment;
     let theme = cx.theme();
@@ -188,8 +195,16 @@ pub(crate) fn segment_bar(workspace: &NebulaWorkspace, cx: &mut Context<NebulaWo
         .gap(px(2.0))
         .rounded_lg()
         .bg(track)
-        .child(item(Segment::Local, "ceteris-segment-local", language.text(Message::CeterisRemoteSegmentLocal)))
-        .child(item(Segment::Remote, "ceteris-segment-remote", language.text(Message::CeterisRemoteSegmentRemote)))
+        .child(item(
+            Segment::Local,
+            "ceteris-segment-local",
+            language.text(Message::CeterisRemoteSegmentLocal),
+        ))
+        .child(item(
+            Segment::Remote,
+            "ceteris-segment-remote",
+            language.text(Message::CeterisRemoteSegmentRemote),
+        ))
         .into_any_element()
 }
 

@@ -100,7 +100,13 @@ impl History {
     }
 
     /// Records a key shown by `host`.
-    pub(crate) fn observe(&mut self, host: &str, fingerprint: &str, key_type: &str, now: u64) -> Seen {
+    pub(crate) fn observe(
+        &mut self,
+        host: &str,
+        fingerprint: &str,
+        key_type: &str,
+        now: u64,
+    ) -> Seen {
         let sighting = || Sighting {
             fingerprint: fingerprint.to_owned(),
             key_type: key_type.to_owned(),
@@ -166,10 +172,9 @@ pub(crate) fn changed_key_error(
     line: usize,
 ) -> russh::Error {
     let previous = record(host, port, key).unwrap_or_else(|| "unknown".to_owned());
-    let language = crate::i18n::LanguagePreference::from(
-        pebrel_settings::RuntimeSettings::load().language,
-    )
-    .resolved();
+    let language =
+        crate::i18n::LanguagePreference::from(pebrel_settings::RuntimeSettings::load().language)
+            .resolved();
     let message = language.format(
         crate::i18n::Message::CeterisRemoteHostKeyChanged,
         &[

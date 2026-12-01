@@ -98,6 +98,18 @@ impl NebulaWorkspace {
                 map.insert(*remote, local);
             }
         }
+        // Remote tabs carry the host's tab names.
+        for (remote, _, title) in wanted {
+            let Some(&local) = map.get(remote).filter(|local| **local != 0) else { continue };
+            let Some(ix) = self.tab_of_pane(local) else { continue };
+            let name = (!title.is_empty()).then(|| title.clone());
+            if let Some(meta) = self.tab_meta.get_mut(ix)
+                && meta.custom_name != name
+            {
+                meta.custom_name = name;
+                cx.notify();
+            }
+        }
         map
     }
 

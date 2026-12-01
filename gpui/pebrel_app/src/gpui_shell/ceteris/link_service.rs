@@ -398,7 +398,12 @@ fn sync_window(host: &str, cx: &mut App) {
     let wanted: Vec<(u64, u64, String)> = view
         .tabs
         .iter()
-        .flat_map(|tab| tab.panes.iter().filter(|p| p.streamable).map(move |p| (p.id, tab.window, p.title.clone())))
+        .flat_map(|tab| {
+            tab.panes.iter().filter(|p| p.streamable).map(move |p| {
+                let title = if tab.title.is_empty() { p.title.clone() } else { tab.title.clone() };
+                (p.id, tab.window, title)
+            })
+        })
         .collect();
     let handle = workspace.read(cx).ceteris_window_handle();
     let synced = handle.update(cx, |_, window, cx| {

@@ -987,13 +987,11 @@ fn ai_task_name_preserves_remote_identity_in_hover_and_shell_fallback(cx: &mut T
         view.ssh_label = Some("SG-1 新加坡".into());
         view.cwd = "/srv/project".into();
         view.running_program = Some("claude".into());
-        // Ceteris (ADR-029): until the agent names a task the tab reads "New
-        // Tab"; the host stays in the hover and returns once the agent exits.
-        let new_tab = ceteris_new_tab(cx);
+        // Ceteris: a remote agent tab keeps its host name instead of "New Tab".
         for title in ["", "shell", "claude", "Claude Code", "/srv/project", "root@192.0.2.10:2222"]
         {
             view.process_event(Event::Title(title.into()), cx);
-            assert_eq!(view.tab_label(cx), new_tab, "{title}");
+            assert_eq!(view.tab_label(cx), "SG-1 新加坡", "{title}");
         }
         view.process_event(Event::Title("修复登录失败".into()), cx);
         assert_eq!(view.tab_label(cx), "修复登录失败");

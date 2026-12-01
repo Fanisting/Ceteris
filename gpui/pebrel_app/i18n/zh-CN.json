@@ -2216,10 +2216,24 @@
       "save": "保存"
     },
     "update": {
-      "available": "Ceteris {version} 已发布,可从 {url} 下载",
+      "available": "Ceteris {version} 可以更新了(你现在用的是 {current})。",
       "rows_title": "更新",
       "check_label": "检查 Ceteris 新版本",
-      "check_description": "启动后不久及每 6 小时读取 GitHub 最新发布,在应用内提示。Ceteris 永远不会自己下载或安装。Beta 和开发版不自动检查。"
+      "check_description": "启动后不久及每 6 小时读取 GitHub 最新发布,在应用内提示。Ceteris 永远不会自己下载或安装。Beta 和开发版不自动检查。",
+      "download": "下载",
+      "details": "详情",
+      "download_version": "下载 v{version}",
+      "check_now": "立即检查",
+      "check_now_label": "现在检查新版本",
+      "check_now_description": "向 GitHub 查询最新发布。所有渠道都可用。",
+      "status_checking": "正在检查 GitHub…",
+      "status_never": "还没检查过。",
+      "status_never_channel": "这个版本不自动检查。点立即检查来查看。",
+      "status_checked": "上次检查 {time}。",
+      "status_available_installer": "有新版本 v{version}(当前 v{current})。下载的是适合本机的安装包。",
+      "status_available_page": "有新版本 v{version}(当前 v{current})。下载会打开发布页。",
+      "status_failed": "上次检查失败:{error}。",
+      "status_current": "已是最新(v{current})。"
     },
     "name_commands": {
       "rows_title": "name: 命令",

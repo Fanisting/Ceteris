@@ -160,6 +160,90 @@ pub(crate) fn check() -> Result<Option<Release>, String> {
     newer_release(&value, current_version())
 }
 
+/// What the settings button dot, the settings rows and About show, shared by
+/// every window. One check runs at a time.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub(crate) struct Status {
+    pub checking: bool,
+    /// The newest release found. Kept through a later failed check, so a
+    /// flaky network does not hide a known update.
+    pub release: Option<Release>,
+    /// Why the last check failed; cleared by the next good one.
+    pub error: Option<String>,
+    /// Unix seconds of the last finished check.
+    pub checked_at: Option<i64>,
+    /// The version the notice was raised for, so it shows once per version.
+    announced: Option<String>,
+}
+
+impl Status {
+    /// Marks a check as running. `false` when one already runs.
+    pub(crate) fn begin(&mut self) -> bool {
+        !std::mem::replace(&mut self.checking, true)
+    }
+
+    /// Records a finished check at `now` and returns the release to announce
+    /// in a notice: a newer version than the last one announced.
+    pub(crate) fn finish(
+        &mut self,
+        result: Result<Option<Release>, String>,
+        now: i64,
+    ) -> Option<Release> {
+        self.checking = false;
+        self.checked_at = Some(now);
+        match result {
+            Ok(release) => {
+                self.error = None;
+                self.release = release;
+            },
+            Err(error) => self.error = Some(error),
+        }
+        let release = self.release.as_ref()?;
+        if self.announced.as_deref() == Some(release.version.as_str()) {
+            return None;
+        }
+        self.announced = Some(release.version.clone());
+        Some(release.clone())
+    }
+
+    /// Where Download goes: the installer for this computer, else the
+    /// release page.
+    pub(crate) fn download_url(release: &Release) -> &str {
+        release.download_url.as_deref().unwrap_or(&release.html_url)
+    }
+}
+
+/// Debug builds only: `CETERIS_UPDATE_FEED_FILE` names a JSON file that
+/// stands in for the GitHub reply, so sandbox runs can show an update
+/// without the network.
+#[cfg(debug_assertions)]
+fn fake_feed() -> Option<Result<Option<Release>, String>> {
+    let path = std::env::var_os("CETERIS_UPDATE_FEED_FILE")?;
+    let path = std::path::PathBuf::from(path);
+    Some(
+        std::fs::read_to_string(&path)
+            .map_err(|error| format!("update feed file {}: {error}", path.display()))
+            .and_then(|text| {
+                serde_json::from_str::<serde_json::Value>(&text).map_err(|error| {
+                    format!("update feed file {} is not JSON: {error}", path.display())
+                })
+            })
+            .and_then(|value| newer_release(&value, current_version())),
+    )
+}
+
+/// [`check`], or the fake feed of a debug sandbox run. Blocking.
+///
+/// # Errors
+/// As [`check`].
+pub(crate) fn fetch() -> Result<Option<Release>, String> {
+    #[cfg(debug_assertions)]
+    if let Some(result) = fake_feed() {
+        return result;
+    }
+    check()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -207,5 +291,50 @@ mod tests {
         pre["prerelease"] = json!(true);
         assert_eq!(parse_release(&pre), None);
         assert_eq!(parse_release(&release("nightly")), None);
+    }
+    fn found(version: &str) -> Release {
+        Release {
+            version: version.to_owned(),
+            name: version.to_owned(),
+            html_url: "https://github.com/x/releases/1".to_owned(),
+            download_url: None,
+        }
+    }
+
+    #[test]
+    fn a_found_release_is_announced_once_per_version() {
+        let mut status = Status::default();
+        assert!(status.begin());
+        assert!(!status.begin(), "a second check waits for the first");
+        assert_eq!(status.finish(Ok(Some(found("9.0.0"))), 10), Some(found("9.0.0")));
+        assert!(!status.checking);
+        assert_eq!(status.checked_at, Some(10));
+        status.begin();
+        assert_eq!(status.finish(Ok(Some(found("9.0.0"))), 20), None);
+        assert_eq!(status.release, Some(found("9.0.0")));
+        status.begin();
+        assert_eq!(status.finish(Ok(Some(found("9.1.0"))), 30), Some(found("9.1.0")));
+    }
+
+    #[test]
+    fn a_failed_check_keeps_the_known_release_and_a_good_one_clears_the_error() {
+        let mut status = Status::default();
+        status.begin();
+        status.finish(Ok(Some(found("9.0.0"))), 10);
+        status.begin();
+        assert_eq!(status.finish(Err("offline".to_owned()), 20), None);
+        assert_eq!(status.release, Some(found("9.0.0")));
+        assert_eq!(status.error.as_deref(), Some("offline"));
+        status.begin();
+        assert_eq!(status.finish(Ok(None), 30), None);
+        assert_eq!((status.release, status.error), (None, None));
+    }
+
+    #[test]
+    fn download_falls_back_to_the_release_page() {
+        let mut release = found("9.0.0");
+        assert_eq!(Status::download_url(&release), "https://github.com/x/releases/1");
+        release.download_url = Some("https://dl/x64.exe".to_owned());
+        assert_eq!(Status::download_url(&release), "https://dl/x64.exe");
     }
 }

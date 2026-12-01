@@ -717,14 +717,16 @@ impl NebulaWorkspace {
                                                 .on_click(move |_, window, cx| {
                                                     if let Some(workspace) = settings.upgrade() {
                                                         workspace.update(cx, |this, cx| {
-                                                            this.toggle_settings(window, cx);
+                                                            this.ceteris_toggle_settings(window, cx);
                                                         });
                                                     }
                                                 }),
                                         )
                                 },
                             ),
-                        ),
+                        )
+                        .relative()
+                        .children(crate::gpui_shell::ceteris::update_notice::settings_dot(cx)),
                     ),
             )
             // 新建 split button 紧跟 TabView；剩余空间才是可拖拽标题栏，

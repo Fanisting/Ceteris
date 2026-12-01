@@ -158,3 +158,18 @@ impl SettingsPane {
         )
     }
 }
+
+impl SettingsPane {
+    /// Shows the About page with the search cleared (update Details).
+    pub(in crate::gpui_shell) fn show_about(
+        &mut self,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.settings_search_input.update(cx, |input, cx| input.set_value("", window, cx));
+        self.search_origin_section = None;
+        self.active_section =
+            SECTION_IDS.iter().position(|section| *section == "application").unwrap();
+        cx.notify();
+    }
+}

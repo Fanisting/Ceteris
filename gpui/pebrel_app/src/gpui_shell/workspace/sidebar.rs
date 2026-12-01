@@ -958,6 +958,9 @@ impl NebulaWorkspace {
                             })),
                     )
                     .child(
+                        // Ceteris: the dot shows a known update; the click
+                        // then opens About (`update_notice.rs`).
+                        div().relative().child(
                         toolbar_button("open-settings", IconName::Settings, false)
                             .selected(settings_active)
                             .when(settings_active, |button| {
@@ -965,8 +968,10 @@ impl NebulaWorkspace {
                             })
                             .tooltip(language.text(Message::ChromeSettingsShortcut))
                             .on_click(cx.listener(|this, _, window, cx| {
-                                this.toggle_settings(window, cx);
+                                this.ceteris_toggle_settings(window, cx);
                             })),
+                        )
+                        .children(crate::gpui_shell::ceteris::update_notice::settings_dot(cx)),
                     )
                     .child(crate::gpui_shell::ceteris::titlebar::app_name()),
             )

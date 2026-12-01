@@ -265,3 +265,38 @@ fn density_changes_real_tab_bounds_and_sidebar_drag_pitch(cx: &mut TestAppContex
         }
     }
 }
+
+/// `ceteris-update-check`: a known update puts a dot on the settings
+/// button, and the button then opens About, wherever Settings was left.
+#[gpui::test]
+fn a_known_update_marks_settings_and_opens_about(cx: &mut TestAppContext) {
+    let (_directory, workspace, mut cx) = open_workspace(1, cx);
+    click_tab("settings-nav-1", &mut cx);
+    assert!(cx.debug_bounds("about-data-dir").is_none(), "Appearance is shown, not About");
+    workspace.update_in(&mut cx, |workspace, window, cx| workspace.close_settings(window, cx));
+    cx.run_until_parked();
+    let _ = tab_bounds("top-tab-0", &mut cx);
+    assert!(cx.debug_bounds("ceteris-update-dot").is_none(), "no update, no dot");
+
+    cx.update(|_, cx| {
+        crate::gpui_shell::ceteris::update_notice::set_found_for_test(
+            crate::ceteris::update_check::Release {
+                version: "9.9.9".to_owned(),
+                name: "v9.9.9".to_owned(),
+                html_url: "https://github.com/Fanisting/Ceteris/releases/tag/v9.9.9".to_owned(),
+                download_url: None,
+            },
+            cx,
+        );
+    });
+    let _ = tab_bounds("top-tab-0", &mut cx);
+    assert!(cx.debug_bounds("ceteris-update-dot").is_some(), "a known update shows the dot");
+
+    workspace.update_in(&mut cx, |workspace, window, cx| {
+        workspace.ceteris_toggle_settings(window, cx);
+    });
+    cx.run_until_parked();
+    let _ = tab_bounds("top-tab-0", &mut cx);
+    workspace.read_with(&cx, |workspace, _| assert!(workspace.ceteris_settings_open()));
+    assert!(cx.debug_bounds("about-data-dir").is_some(), "the button opens About");
+}

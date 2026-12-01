@@ -164,3 +164,37 @@ impl NebulaWorkspace {
             .collect()
     }
 }
+
+impl NebulaWorkspace {
+    /// Whether this window shows Settings now (the update notice skips it).
+    pub(crate) fn ceteris_settings_open(&self) -> bool {
+        self.settings_open
+    }
+
+    /// Opens Settings on the About page, where the update status and
+    /// Download are (`ceteris-update-check` Details).
+    pub(crate) fn ceteris_open_about(&mut self, window: &mut gpui::Window, cx: &mut Context<Self>) {
+        self.open_settings(window, cx);
+        if let Some((pane, _)) = &self.settings_surface {
+            let pane = pane.clone();
+            window.defer(cx, move |window, cx| {
+                pane.update(cx, |pane, cx| pane.show_about(window, cx));
+            });
+        }
+    }
+
+    /// The settings button: goes straight to About while an update is known
+    /// (Electron did the same), otherwise toggles Settings.
+    pub(crate) fn ceteris_toggle_settings(
+        &mut self,
+        window: &mut gpui::Window,
+        cx: &mut Context<Self>,
+    ) {
+        if !self.settings_open && crate::gpui_shell::ceteris::update_notice::available(cx).is_some()
+        {
+            self.ceteris_open_about(window, cx);
+        } else {
+            self.toggle_settings(window, cx);
+        }
+    }
+}

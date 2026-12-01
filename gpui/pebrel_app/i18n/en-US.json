@@ -2216,10 +2216,24 @@
       "save": "Save"
     },
     "update": {
-      "available": "Ceteris {version} is available. Download it from {url}",
+      "available": "Ceteris {version} is available (you have {current}).",
       "rows_title": "Updates",
       "check_label": "Check for new Ceteris versions",
-      "check_description": "Reads the latest GitHub release shortly after start and every 6 hours and shows a notice in the app. Ceteris never downloads or installs anything itself. Beta and dev builds do not check on their own."
+      "check_description": "Reads the latest GitHub release shortly after start and every 6 hours and shows a notice in the app. Ceteris never downloads or installs anything itself. Beta and dev builds do not check on their own.",
+      "download": "Download",
+      "details": "Details",
+      "download_version": "Download v{version}",
+      "check_now": "Check now",
+      "check_now_label": "Check for a new version now",
+      "check_now_description": "Asks GitHub for the latest release. Works in every channel.",
+      "status_checking": "Checking GitHub…",
+      "status_never": "Not checked yet.",
+      "status_never_channel": "This build does not check on its own. Press Check now to look.",
+      "status_checked": "Last checked {time}.",
+      "status_available_installer": "v{version} is available (you have v{current}). Download gets the installer for this computer.",
+      "status_available_page": "v{version} is available (you have v{current}). Download opens the release page.",
+      "status_failed": "The last check failed: {error}.",
+      "status_current": "Up to date (v{current})."
     },
     "name_commands": {
       "rows_title": "name: commands",

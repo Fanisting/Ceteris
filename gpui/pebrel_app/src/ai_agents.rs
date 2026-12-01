@@ -381,7 +381,7 @@ fn prediction_launcher_command(command: &str) -> Option<&str> {
         prefix
     };
     let basename = executable.rsplit(['/', '\\']).next()?;
-    matches!(basename.to_ascii_lowercase().as_str(), "pebrel" | "ceteris.exe").then_some(command)
+    matches!(basename.to_ascii_lowercase().as_str(), "ceteris" | "ceteris.exe").then_some(command)
 }
 
 fn launcher_stem(token: &str) -> String {
@@ -1011,28 +1011,28 @@ mod tests {
     #[test]
     fn prediction_launcher_preserves_exact_native_agent_identity() {
         for command in [
-            "pebrel predict claude --resume abc",
-            "'/opt/My App/pebrel' predict claude --fork-session",
+            "ceteris predict claude --resume abc",
+            "'/opt/My App/ceteris' predict claude --fork-session",
             "& 'C:\\My App\\ceteris.exe' predict claude",
             "\"C:\\My App\\ceteris.exe\" predict claude",
         ] {
             assert_eq!(AgentKind::parse_command(command), Some(AgentKind::Claude), "{command}");
         }
         assert_eq!(
-            AgentKind::parse_command("pebrel predict pi --session file"),
+            AgentKind::parse_command("ceteris predict pi --session file"),
             Some(AgentKind::Pi)
         );
         assert_eq!(
-            AgentKind::parse_command("pebrel predict opencode --session id"),
+            AgentKind::parse_command("ceteris predict opencode --session id"),
             Some(AgentKind::OpenCode)
         );
         for command in [
             "pebrel agent claude",
-            "pebrel predict codex",
+            "ceteris predict codex",
             "other predict claude",
-            "echo /bin/pebrel predict claude",
-            "pebrel predict",
-            "pebrel predict --help",
+            "echo /bin/ceteris predict claude",
+            "ceteris predict",
+            "ceteris predict --help",
         ] {
             assert_eq!(AgentKind::parse_command(command), None, "{command}");
         }

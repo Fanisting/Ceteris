@@ -2089,6 +2089,19 @@
     "handover_unconfirmed": "The running Ceteris instance did not confirm the open request. It may already have opened the tab or window. Check the existing window before trying again; this launch will not retry."
   },
   "ceteris": {
+    "choice": {
+      "options": "Options",
+      "next_page": "Next page",
+      "close": "Close",
+      "send": "Send",
+      "type_placeholder": "Type your answer, then Enter",
+      "chat_placeholder": "Message to the agent (optional), then Enter",
+      "reading": "Reading the prompt…",
+      "gone": "The prompt is gone; the agent has moved on.",
+      "text_needed": "Type an answer first.",
+      "stuck": "The prompt did not react. Answer it in the tab.",
+      "busy": "Still sending the last answer."
+    },
     "look": {
       "starting": "Starting…",
       "rows_title": "Look",

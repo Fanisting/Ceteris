@@ -2089,6 +2089,19 @@
     "handover_unconfirmed": "运行中的 Ceteris 未确认打开请求，标签页或窗口可能已经创建。请先检查已有窗口，再决定是否重试；本次启动不会重复发送请求。"
   },
   "ceteris": {
+    "choice": {
+      "options": "选项",
+      "next_page": "下一页",
+      "close": "关闭",
+      "send": "发送",
+      "type_placeholder": "输入你的回答，按回车",
+      "chat_placeholder": "给 agent 的话（可不填），按回车",
+      "reading": "正在读取提示…",
+      "gone": "提示已经不在了，agent 已继续。",
+      "text_needed": "请先输入回答。",
+      "stuck": "提示没有反应，请到标签里回答。",
+      "busy": "上一个回答还在发送。"
+    },
     "look": {
       "starting": "正在启动…",
       "rows_title": "外观",

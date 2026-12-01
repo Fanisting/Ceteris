@@ -516,6 +516,9 @@ impl Render for NebulaWorkspace {
             .children(crate::gpui_shell::toast::render_layer(window, cx).map(|layer| {
                 gpui::deferred(layer).with_priority(11)
             }))
+            .children(crate::gpui_shell::ceteris::choice_panel::render_layer(window, cx).map(
+                |layer| gpui::deferred(layer).with_priority(12),
+            ))
             .children(theme_transition)
     }
 }

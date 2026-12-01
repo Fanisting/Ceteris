@@ -2299,7 +2299,18 @@
       "error_env_invalid": "Environment variable refused: {reason}",
       "error_not_found": "Template {id} no longer exists.",
       "error_builtin_delete": "Built-in templates cannot be deleted; hide it instead.",
-      "error_hidden_default": "\"{name}\" is the default template and cannot be hidden. Make another template the default first."
+      "error_hidden_default": "\"{name}\" is the default template and cannot be hidden. Make another template the default first.",
+      "launch_mode": "Launch mode",
+      "launch_mode_help": "Shell first keeps a prompt after the command exits; running the command directly starts faster.",
+      "shell_first": "Start shell, then run command",
+      "direct": "Run command directly",
+      "after_exit": "After the command exits",
+      "after_exit_help": "Stay in shell only works with Shell first; without a shell the ended tab stays open.",
+      "keep_shell": "Stay in shell",
+      "close_session": "Close the tab",
+      "hold": "Keep the tab until I close it",
+      "error_direct_missing": "{command} was not found on PATH. Use Shell first, or write the command's full path.",
+      "error_direct_script": "{path} is a PowerShell script. Use Shell first to run it."
     },
     "agent_dots": {
       "change": "Change",

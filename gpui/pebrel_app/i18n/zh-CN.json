@@ -2299,7 +2299,18 @@
       "error_env_invalid": "环境变量不被接受:{reason}",
       "error_not_found": "模板 {id} 已不存在。",
       "error_builtin_delete": "内置模板不能删除,可以隐藏它。",
-      "error_hidden_default": "\"{name}\" 是默认模板,不能隐藏。请先把别的模板设为默认。"
+      "error_hidden_default": "\"{name}\" 是默认模板,不能隐藏。请先把别的模板设为默认。",
+      "launch_mode": "启动方式",
+      "launch_mode_help": "先启动 shell 可在命令退出后继续看到提示符;直接运行命令启动更快。",
+      "shell_first": "先启动 shell 再运行命令",
+      "direct": "直接运行命令",
+      "after_exit": "命令退出后",
+      "after_exit_help": "留在 shell 只在先启动 shell 时有效;没有 shell 时,结束的标签会保留。",
+      "keep_shell": "留在 shell",
+      "close_session": "关闭标签",
+      "hold": "保留标签,等我手动关闭",
+      "error_direct_missing": "PATH 上找不到 {command}。请改用先启动 shell,或写出命令的完整路径。",
+      "error_direct_script": "{path} 是 PowerShell 脚本,请改用先启动 shell 来运行。"
     },
     "agent_dots": {
       "change": "更换",

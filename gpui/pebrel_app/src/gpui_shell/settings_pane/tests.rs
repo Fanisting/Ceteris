@@ -807,28 +807,37 @@ fn ceteris_template_editor_adds_a_template_with_variables(cx: &mut gpui::TestApp
     cx.simulate_click(reveal.center(), Modifiers::default());
     draw(cx);
     assert!(cx.debug_bounds("ceteris-tpl-env-masked").is_none(), "Show reveals the text");
+    // The data dir outlives one test run; a unique name finds this run's template.
+    let unique = format!("Env tool {}", crate::ceteris::folders::new_uuid());
     cx.update(|window, cx| {
         let [name, _, command, _, env] =
             crate::gpui_shell::ceteris::template_editor::editor_inputs(cx).expect("editor open");
-        name.update(cx, |input, cx| input.replace_all("Env tool", window, cx));
+        name.update(cx, |input, cx| input.replace_all(unique.clone(), window, cx));
         command.update(cx, |input, cx| input.replace_all("my-tool", window, cx));
         env.update(cx, |input, cx| input.replace_all("API_KEY=sk-1", window, cx));
     });
     draw(cx);
+    for option in ["ceteris-tpl-mode-1", "ceteris-tpl-after-2"] {
+        let bounds = cx.debug_bounds(option).unwrap_or_else(|| panic!("{option} shown"));
+        cx.simulate_click(bounds.center(), Modifiers::default());
+        draw(cx);
+    }
     let save = cx.debug_bounds("ceteris-tpl-save").unwrap();
     cx.simulate_click(save.center(), Modifiers::default());
     draw(cx);
     cx.update(|_, cx| {
         assert!(crate::gpui_shell::ceteris::template_editor::editor_inputs(cx).is_none());
         let store = crate::gpui_shell::ceteris::folder_store::get(cx);
-        let added = store.templates.templates.iter().find(|t| t.name == "Env tool").unwrap();
+        let added = store.templates.templates.iter().find(|t| t.name == unique).unwrap();
         assert_eq!(added.command, "my-tool");
         assert_eq!(added.env.get("API_KEY").map(String::as_str), Some("sk-1"));
         assert!(!added.is_builtin);
+        assert!(!added.shell_first, "Run command directly was picked");
+        assert_eq!(added.post_exit_action, "hold");
     });
     let saved = std::fs::read_to_string(crate::platform::dirs::data_dir().join("templates.json"))
         .expect("templates.json written");
-    assert!(saved.contains("Env tool"), "{saved}");
+    assert!(saved.contains(&unique), "{saved}");
 }
 
 /// Ceteris settings search: a feature's words find the Ceteris page and the

@@ -164,3 +164,17 @@ pub(super) fn other_window_tabs(workspace: &NebulaWorkspace, cx: &mut Context<Ne
         })
         .collect()
 }
+
+impl NebulaWorkspace {
+    /// Give the tab holding `pane_id` a role (full reload restores roles).
+    pub(crate) fn ceteris_set_pane_tab_role(
+        &mut self,
+        pane_id: u64,
+        role: crate::tab_control::Role,
+        cx: &mut Context<Self>,
+    ) {
+        if let Some(ix) = self.tab_of_pane(pane_id) {
+            self.set_tab_role(ix, role, cx);
+        }
+    }
+}

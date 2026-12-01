@@ -2537,7 +2537,9 @@
       "ask": "Full reload closes the {tabs} {agent} tabs, updates {agent} and reopens them in their folders with their conversations.",
       "fresh": "This agent has no resume flag, so its tabs reopen with a new conversation.",
       "update_only": "Update only",
-      "done": "{agent} {version} is ready; {tabs} tabs reopened."
+      "done": "{agent} {version} is ready; {tabs} tabs reopened.",
+      "by_hand": "{count} shell tabs run {agent} typed by hand. Ceteris cannot reopen those; quit {agent} there first, or Windows keeps its exe locked and the update fails.",
+      "go_to_tab": "Go to tab"
     },
     "profile": {
       "main_agent_title": "Which agent do you use most?",

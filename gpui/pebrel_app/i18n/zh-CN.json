@@ -2537,7 +2537,9 @@
       "ask": "完整重载会关闭 {tabs} 个 {agent} 标签，更新 {agent}，再在原文件夹里带着对话重新打开它们。",
       "fresh": "这个智能体没有恢复对话的参数，它的标签会以新对话重新打开。",
       "update_only": "只更新",
-      "done": "{agent} {version} 已就绪，重新打开了 {tabs} 个标签。"
+      "done": "{agent} {version} 已就绪，重新打开了 {tabs} 个标签。",
+      "by_hand": "有 {count} 个 shell 标签里手动运行着 {agent}。Ceteris 无法重新打开它们；请先在那里退出 {agent}，否则 Windows 会锁住它的 exe，更新会失败。",
+      "go_to_tab": "转到标签"
     },
     "profile": {
       "main_agent_title": "你最常用哪个智能体？",

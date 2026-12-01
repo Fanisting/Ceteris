@@ -72,6 +72,30 @@ pub(crate) fn with_env(
     Ok(crate::profile_launch::snapshot(profile))
 }
 
+/// The launch that runs `program` itself as the tab's process (a template's
+/// "Run command directly"), with `env` when it has variables.
+///
+/// # Errors
+/// Variables Pebrel refuses (invalid or Ceteris owned names, NUL).
+pub(crate) fn direct(
+    name: &str,
+    program: &std::path::Path,
+    args: &[String],
+    env: &BTreeMap<String, String>,
+) -> Result<LaunchSession, String> {
+    let program = program.to_string_lossy().into_owned();
+    if env.is_empty() {
+        return Ok(LaunchSession::Command { name: name.to_owned(), program, args: args.to_vec() });
+    }
+    let env = ProfileEnvironment::from_pairs(env.clone()).map_err(|error| {
+        format!("template environment: {error}; fix it in Settings, Ceteris, Launch templates")
+    })?;
+    Ok(crate::profile_launch::snapshot(crate::config::ui_config::Profile {
+        env,
+        ..plain_profile(name.to_owned(), program, args.to_vec())
+    }))
+}
+
 fn plain_profile(
     name: String,
     command: String,
@@ -125,6 +149,24 @@ mod tests {
             panic!("expected a profile launch");
         };
         assert_eq!(env_snapshot.unwrap().0, env(&[("A", "template"), ("B", "keep")]));
+    }
+
+    #[test]
+    fn direct_runs_the_program_and_carries_variables_only_when_set() {
+        let program = std::path::Path::new("C:/tools/tool.cmd");
+        let plain = direct("Tool", program, &["-x".into()], &BTreeMap::new()).unwrap();
+        let LaunchSession::Command { program: run, args, .. } = plain else {
+            panic!("no variables: a plain command launch");
+        };
+        assert!(run.ends_with("tool.cmd"));
+        assert_eq!(args, ["-x"]);
+        let LaunchSession::Profile { command, env_snapshot, .. } =
+            direct("Tool", program, &[], &env(&[("K", "v")])).unwrap()
+        else {
+            panic!("variables need a profile launch");
+        };
+        assert!(command.ends_with("tool.cmd"));
+        assert_eq!(env_snapshot.unwrap().0, env(&[("K", "v")]));
     }
 
     #[test]

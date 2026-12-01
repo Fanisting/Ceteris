@@ -24,7 +24,7 @@ pub(crate) fn rows(
 ) -> Vec<AnyElement> {
     let language = crate::gpui_shell::config::ui_language(cx);
     let current = pane.runtime.ceteris.agent_notices.clone();
-    let rows: [(&'static str, Message, Message, bool); 5] = [
+    let rows: [(&'static str, Message, Message, bool); 6] = [
         (
             keys::NOTIFY_ENABLED,
             Message::CeterisNoticesSettingsNotifyLabel,
@@ -54,6 +54,12 @@ pub(crate) fn rows(
             Message::CeterisNoticesSettingsCelebrationsLabel,
             Message::CeterisNoticesSettingsCelebrationsDescription,
             current.celebrations,
+        ),
+        (
+            keys::PEBBLE,
+            Message::CeterisNoticesSettingsPebbleLabel,
+            Message::CeterisNoticesSettingsPebbleDescription,
+            current.pebble,
         ),
     ];
     let mut rows: Vec<AnyElement> = rows
@@ -122,6 +128,7 @@ pub(crate) fn setting_override(
             flag(current.voice_include_answer, defaults.voice_include_answer)
         },
         keys::CELEBRATIONS => flag(current.celebrations, defaults.celebrations),
+        keys::PEBBLE => flag(current.pebble, defaults.pebble),
         _ => None,
     }
 }

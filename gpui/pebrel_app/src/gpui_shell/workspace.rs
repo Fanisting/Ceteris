@@ -111,7 +111,9 @@ mod top_tabs;
 mod vcs_panel;
 mod window_titlebar;
 pub(crate) mod windowing;
+mod ceteris_coordinator_row;
 pub(crate) mod ceteris_theme_watch;
+mod ceteris_tour;
 mod ceteris_font_sync;
 pub(crate) use ceteris_bridge::{CeterisTab, SidebarMetrics};
 

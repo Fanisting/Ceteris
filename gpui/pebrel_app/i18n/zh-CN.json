@@ -2089,17 +2089,65 @@
     "handover_unconfirmed": "运行中的 Ceteris 未确认打开请求，标签页或窗口可能已经创建。请先检查已有窗口，再决定是否重试；本次启动不会重复发送请求。"
   },
   "ceteris": {
+    "tour": {
+      "intro_title": "三个角色",
+      "intro_body": "这是推荐用法，不是内置功能：Coordinator、Worker 和 Fintuner 都是普通的 agent 标签（Claude Code、Codex 等），角色看你交给它的任务。",
+      "open_tab_title": "开一个 agent",
+      "open_tab_body": "在这个文件夹开一个 agent 标签，比如点文件夹下面的 agent 图标。",
+      "right_click_title": "右键一个标签",
+      "right_click_body": "在 TABS 里右键这个 agent 的标签，在菜单里给它一个角色。",
+      "tick_title": "选 角色 → Coordinator",
+      "tick_body": "它会改名为 Coordinator，移到标签上方的一行。",
+      "row_title": "这是 Coordinator",
+      "row_body": "TABS 上方这一行放本文件夹的 Coordinator 和 Fintuner。",
+      "worker_title": "这些是 Worker",
+      "worker_body": "同一文件夹的普通标签都是 Worker，归 Coordinator 指挥。用 TABS 的 + 开一个，或让 Coordinator 自己开。",
+      "plugin_title": "给 Claude Code 装 ceteris-tabs",
+      "plugin_body": "Coordinator 需要 ceteris-tabs 插件才能开标签、指挥标签。在“设置 → Ceteris”里安装（命令输入到新终端，你按 Enter 才执行），然后点下一步。",
+      "start_title": "在 Coordinator 里交代任务",
+      "start_body": "交给它一件值得分给几个 agent 的事。可以先粘贴一个例子看看，你按 Enter 之前不会发出。",
+      "fintuner_open_title": "再开一个 agent 当 Fintuner",
+      "fintuner_open_body": "Fintuner 也是一个 agent 标签。在这个文件夹开一个。",
+      "fintuner_right_click_title": "右键这个新标签",
+      "fintuner_right_click_body": "给它 Fintuner 这个角色。",
+      "fintuner_pick_title": "选 角色 → Fintuner",
+      "fintuner_pick_body": "它会改名为 Fintuner，和 Coordinator 并排在上方，提示自动粘贴进去。",
+      "finish_title": "这是 Fintuner",
+      "finish_body": "提示已粘贴进去，看一眼按 Enter 就开始。",
+      "next": "下一步",
+      "not_claude": "不用 Claude Code 或 Codex？跳过",
+      "paste_example": "把一个例子粘贴到 Coordinator",
+      "done": "完成",
+      "later": "稍后",
+      "never": "不再提示"
+    },
+    "coordinator_row": {
+      "tooltip": "本文件夹的协调者和 Fintuner。右键标签，选“角色 → Worker”可移回下方。"
+    },
+    "choice": {
+      "options": "选项",
+      "next_page": "下一页",
+      "close": "关闭",
+      "send": "发送",
+      "type_placeholder": "输入你的回答，按回车",
+      "chat_placeholder": "给 agent 的话（可不填），按回车",
+      "reading": "正在读取提示…",
+      "gone": "提示已经不在了，agent 已继续。",
+      "text_needed": "请先输入回答。",
+      "stuck": "提示没有反应，请到标签里回答。",
+      "busy": "上一个回答还在发送。"
+    },
     "look": {
       "starting": "正在启动…",
       "rows_title": "外观",
       "line_height_label": "终端行高",
-      "line_height_description": "终端行与行之间的距离,以字体高度的倍数表示。立即作用于已打开的终端;恢复后使用主题自己的行高。",
+      "line_height_description": "终端行与行之间的距离，以字体高度的倍数表示。立即作用于已打开的终端；恢复后使用主题自己的行高。",
       "line_height_natural": "默认",
-      "egg_found": "你发现我啦!",
-      "egg_got_me": "嘿嘿,被你点到了",
+      "egg_found": "你发现我啦！",
+      "egg_got_me": "嘿嘿，被你点到了",
       "egg_peekaboo": "躲猫猫失败 (つ﹏⊂)",
-      "egg_all_else_equal": "其他条件不变,见到你很开心",
-      "egg_poke_again": "再戳一下试试?"
+      "egg_all_else_equal": "其他条件不变，见到你很开心",
+      "egg_poke_again": "再戳一下试试？"
     },
     "files": {
       "copy_name": "复制文件名",
@@ -2197,6 +2245,8 @@
       "settings_all_agents_description": "不论有没有开铃铛，任何 agent 标签完成或提问都发系统通知。关闭时只通知开了铃铛的标签。",
       "settings_celebrations_label": "完成时小庆祝",
       "settings_celebrations_description": "你没在看的标签里 agent 完成时，完成圆点上冒出一小簇粒子。系统要求减少动画时不显示。",
+      "settings_pebble_label": "标题栏小石子",
+      "settings_pebble_description": "窗口按钮旁的小石子：agent 都空闲时打盹，有 agent 干活时睁眼，有 agent 跑完时笑一下。需要同时打开“完成时小庆祝”。",
       "bell_menu": "完成时通知",
       "go_to_tab": "前往标签",
       "choice_waiting": "{tab} 在等你决定",
@@ -2355,7 +2405,18 @@
       "error_env_invalid": "环境变量不被接受:{reason}",
       "error_not_found": "模板 {id} 已不存在。",
       "error_builtin_delete": "内置模板不能删除,可以隐藏它。",
-      "error_hidden_default": "\"{name}\" 是默认模板,不能隐藏。请先把别的模板设为默认。"
+      "error_hidden_default": "\"{name}\" 是默认模板,不能隐藏。请先把别的模板设为默认。",
+      "launch_mode": "启动方式",
+      "launch_mode_help": "先启动 shell 可在命令退出后继续看到提示符;直接运行命令启动更快。",
+      "shell_first": "先启动 shell 再运行命令",
+      "direct": "直接运行命令",
+      "after_exit": "命令退出后",
+      "after_exit_help": "留在 shell 只在先启动 shell 时有效;没有 shell 时,结束的标签会保留。",
+      "keep_shell": "留在 shell",
+      "close_session": "关闭标签",
+      "hold": "保留标签,等我手动关闭",
+      "error_direct_missing": "PATH 上找不到 {command}。请改用先启动 shell,或写出命令的完整路径。",
+      "error_direct_script": "{path} 是 PowerShell 脚本,请改用先启动 shell 来运行。"
     },
     "agent_dots": {
       "change": "更换",
@@ -2370,6 +2431,26 @@
       "click": "点击运行:{command}",
       "lagging": "{method} 可能还没收录 {version}",
       "unknown_method": "认不出安装方式,请用安装时的方式升级"
+    },
+    "search": {
+      "next_prompt": "下一句提示 预测 建议 openrouter 费用 常发的消息",
+      "agent_titles": "agent 标签标题 起标题 改名 标题规则",
+      "name_commands": "name: 命令 斜杠命令 compact model 快捷",
+      "update_notice": "ceteris 更新 新版本 发布 github",
+      "agent_updates": "智能体更新 agent 更新 版本检查 npm pypi 自动更新 升级",
+      "profile": "你的称呼 名字 用户名 fintuner 主 agent",
+      "agent_notices": "通知 铃铛 完成通知 ai 口吻 小庆祝 鹅卵石",
+      "look": "外观 行高 终端行距",
+      "extensions": "扩展 插件 ceteris-tabs claude code codex mcp",
+      "templates": "启动模板 模板 命令 参数 环境变量 env 管理员 admin shell 默认 隐藏 先启动 shell 命令退出后",
+      "sessions": "恢复标签 重新打开 收纳盒 闲置标签 收起 应用内快捷键 键盘",
+      "behavior": "右键 粘贴 菜单 括号粘贴 新终端 shell 上次使用 退出确认 日志级别 日志",
+      "electron_import": "从 ceteris electron 导入 旧数据 迁移",
+      "archive": "导出 导入 设置存档 备份",
+      "data_bundle": "数据包 换电脑 迁移到另一台电脑 导出 导入 对话"
+    },
+    "shelf_box": {
+      "tip": "收纳盒里有 {count} 个标签,点开可以拿回来。"
     },
     "new_tab_page": {
       "title": "新建终端",

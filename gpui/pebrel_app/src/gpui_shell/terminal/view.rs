@@ -5,6 +5,7 @@ mod activity_tests;
 mod agent_activity;
 mod application_mouse;
 mod broadcast;
+mod ceteris_choice;
 mod ceteris_first_output;
 mod ceteris_idle;
 mod ceteris_model;
@@ -260,6 +261,7 @@ pub enum TerminalViewEvent {
 /// WSL 工作区时，每个 Tab 都会被重新解释成同一个当前默认值。
 mod launch;
 pub use launch::TerminalLaunch;
+pub(crate) use ceteris_choice::{ChoiceAction, ChoiceRefusal, ChoiceView, StyledRun};
 
 pub(crate) fn last_path_component(path: &str) -> Option<String> {
     let name = path

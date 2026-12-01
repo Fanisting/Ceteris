@@ -232,6 +232,22 @@ impl NebulaWorkspace {
         Ok(pane_id)
     }
 
+    /// Opens a terminal tab in `folder` running `launch` as its process (a
+    /// template's "Run command directly"). Returns the new pane id.
+    pub(crate) fn ceteris_open_launch(
+        &mut self,
+        folder: &FolderId,
+        launch: crate::session::LaunchSession,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> u64 {
+        self.ceteris_sidebar.close_launch_page();
+        let cwd = std::path::PathBuf::from(folder);
+        let pane_id = self.add_terminal_with(launch, Some(cwd), None, window, cx);
+        crate::ceteris::tab_folders::set_folder(pane_id, folder.clone());
+        pane_id
+    }
+
     /// Opens a detected shell (PowerShell, cmd, Git Bash, a WSL distro) in
     /// `folder`, the way Pebrel's shell picker launches it.
     pub(crate) fn ceteris_open_shell(

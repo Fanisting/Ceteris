@@ -41,6 +41,8 @@ pub(crate) mod panels;
 pub(crate) mod pdf;
 pub(crate) mod profile;
 pub(crate) mod prompts;
+pub(crate) mod choice_panel;
+pub(crate) mod pebble;
 pub(crate) mod quit;
 pub(crate) mod sessions_settings;
 pub(crate) mod settings;
@@ -78,3 +80,4 @@ pub(crate) fn init(cx: &mut gpui::App) {
     })
     .detach();
 }
+pub(crate) mod shelf_box;

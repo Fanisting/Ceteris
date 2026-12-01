@@ -287,6 +287,8 @@ pub(crate) fn confirmation_for_pane(
     let allow_label = language.text(crate::i18n::Message::CommonYes).to_owned();
     let deny_label = language.text(crate::i18n::Message::CommonNo).to_owned();
     let go_label = language.text(crate::i18n::Message::CeterisNoticesGoToTab).to_owned();
+    let options_label = language.text(crate::i18n::Message::CeterisChoiceOptions).to_owned();
+    let panel_title = text.clone();
     let request_id = confirmation.id;
     super::ceteris::choice_notice::shown(pane_id, request_id);
     let notification = note(ToastKind::Warning, text)
@@ -308,10 +310,22 @@ pub(crate) fn confirmation_for_pane(
                         super::workspace::windowing::focus_notification(Some(pane_id), cx)
                     });
                 }));
+            // Ceteris (ADR-035 option A): the prompt as drawn, in the wide panel.
+            let title = panel_title.clone();
+            let options = Button::new(("ceteris-choice-options", request_id))
+                .debug_selector(|| "ceteris-choice-options".to_owned())
+                .label(options_label.clone())
+                .ghost()
+                .xsmall()
+                .on_click(cx.listener(move |note, _, window, cx| {
+                    cx.stop_propagation();
+                    note.dismiss(window, cx);
+                    super::ceteris::choice_panel::open(pane_id, title.clone(), window, cx);
+                }));
             if !confirmation.choices.is_empty() {
                 return v_flex()
                     .gap_2()
-                    .child(h_flex().justify_end().child(go_to_tab))
+                    .child(h_flex().justify_end().child(options).child(go_to_tab))
                     .child(div().text_sm().child(confirmation.question.clone()))
                     .children(confirmation.choices.iter().enumerate().map(|(choice, label)| {
                         Button::new(("confirmation-choice", choice))
@@ -340,6 +354,7 @@ pub(crate) fn confirmation_for_pane(
                     h_flex()
                         .gap_2()
                         .justify_end()
+                        .child(options)
                         .child(go_to_tab)
                         .child(
                             Button::new(("confirmation-deny", request_id))

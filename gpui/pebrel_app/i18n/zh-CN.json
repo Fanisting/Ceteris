@@ -2089,6 +2089,9 @@
     "handover_unconfirmed": "运行中的 Ceteris 未确认打开请求，标签页或窗口可能已经创建。请先检查已有窗口，再决定是否重试；本次启动不会重复发送请求。"
   },
   "ceteris": {
+    "links": {
+      "refused": "未打开：终端里只打开 http 和 https 链接。{target}"
+    },
     "tour": {
       "intro_title": "三个角色",
       "intro_body": "这是推荐用法，不是内置功能：Coordinator、Worker 和 Fintuner 都是普通的 agent 标签（Claude Code、Codex 等），角色看你交给它的任务。",

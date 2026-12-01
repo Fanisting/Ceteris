@@ -2235,7 +2235,17 @@
       "openrouter_label": "OpenRouter",
       "openrouter_description": "Signs in to OpenRouter in your browser and saves the key in Windows Credential Manager. The key is only sent to OpenRouter.",
       "openrouter_connect": "Connect OpenRouter",
-      "openrouter_done": "OpenRouter is connected and used for next prompt suggestions."
+      "openrouter_done": "OpenRouter is connected and used for next prompt suggestions.",
+      "recommended_label": "Recommended models",
+      "recommended_description": "OpenRouter models for suggestions. One goes out after every finished turn, so cheap and fast matter more than clever. Click one to use it; any other model id can be typed in Providers.",
+      "model_llama": "Llama 3.1 8B: fastest and cheapest, about 0.16 s",
+      "model_ministral": "Ministral 3 8B: also small and cheap, newer",
+      "model_qwen": "Qwen3.7 Flash: cheap, better at Chinese",
+      "model_gemini": "Gemini 2.5 Flash Lite: fast, reads the screen better",
+      "model_haiku": "Claude Haiku 5.5: best at code, costs a little more",
+      "recommended_connect_first": "Connect OpenRouter first: the recommended models run there.",
+      "recommended_saved": "Next prompt suggestions now use {model} on OpenRouter.",
+      "recommended_prices": "Prices per million tokens, input / output, as OpenRouter listed them on {date}."
     },
     "notices": {
       "done_body": "{agent} finished in {folder}",

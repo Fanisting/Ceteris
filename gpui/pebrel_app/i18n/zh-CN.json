@@ -2235,7 +2235,17 @@
       "openrouter_label": "OpenRouter",
       "openrouter_description": "在浏览器里登录 OpenRouter，并把密钥保存到 Windows 凭据管理器。密钥只会发给 OpenRouter。",
       "openrouter_connect": "连接 OpenRouter",
-      "openrouter_done": "已连接 OpenRouter，下一条提示建议将使用它。"
+      "openrouter_done": "已连接 OpenRouter，下一条提示建议将使用它。",
+      "recommended_label": "推荐模型",
+      "recommended_description": "适合下一步提示的 OpenRouter 模型。每轮回答完都会调用一次,所以便宜和快比聪明更重要。点一个就用它;其他模型名可以在 供应商 里手动填写。",
+      "model_llama": "Llama 3.1 8B:最快最便宜,约 0.16 秒",
+      "model_ministral": "Ministral 3 8B:同样小而便宜,更新",
+      "model_qwen": "Qwen3.7 Flash:便宜,中文更好",
+      "model_gemini": "Gemini 2.5 Flash Lite:快,读屏更准",
+      "model_haiku": "Claude Haiku 5.5:最懂代码,价格略高",
+      "recommended_connect_first": "请先连接 OpenRouter:推荐的模型在那里运行。",
+      "recommended_saved": "下一步提示建议现在用 OpenRouter 上的 {model}。",
+      "recommended_prices": "价格是每百万 token 的输入 / 输出价,按 OpenRouter 在 {date} 的标价。"
     },
     "notices": {
       "done_body": "{agent} 在 {folder} 完成了",

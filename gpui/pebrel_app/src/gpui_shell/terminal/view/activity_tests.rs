@@ -185,19 +185,16 @@ fn vanished_claude_form_restores_running_with_a_custom_status_footer(cx: &mut Te
 
         // This running layout has no interrupt hint, and its four custom footer
         // lines push the input prompt outside prompt_idle's observation region.
+        // Ceteris: the spinner line is working evidence of its own
+        // (`spinner_ellipsis_working`), so the screen restores running at once.
         let running = "* Ideating… (1m 20s · 2.3k tokens)\n\n❯ \n\n状态 运行中\n模型 Claude Sonnet\n目录 /project\n上下文 12%";
-        assert!(crate::ai_agents::detect("claude", running).is_none());
+        let detection = crate::ai_agents::detect("claude", running).expect("spinner line");
+        assert_eq!(detection.status, AgentStatus::Working);
         screen(view, running);
-        view.refresh_agent_screen_state(cx);
-        assert_eq!(view.agent_activity.status(), AgentStatus::Blocked);
-        assert_eq!(view.sidebar_activity(), SidebarActivity::Attention);
-        assert_eq!(view.runtime_task_state(), RuntimeTaskState::Attention);
-
         for _ in 0..8 {
             view.refresh_agent_screen_state(cx);
             assert_eq!(view.agent_activity.status(), AgentStatus::Working);
-            assert_eq!(view.agent_activity.source(), AgentStatusSource::Process);
-            assert_eq!(view.agent_activity.rule(), None);
+            assert_eq!(view.agent_activity.source(), AgentStatusSource::Screen);
             assert_eq!(view.sidebar_activity(), SidebarActivity::Running);
             assert_eq!(view.runtime_task_state(), RuntimeTaskState::Running);
         }
@@ -844,7 +841,7 @@ fn interactive_ssh_login_keeps_running_without_a_permanent_spinner(cx: &mut Test
         "ssh user@example.test",
         "ssh -p 2222 user@example.test",
         r"C:\Windows\System32\OpenSSH\ssh.exe user@example.test",
-        "pebrel ssh user@example.test",
+        "ceteris ssh user@example.test",
     ] {
         let (view, window, _) = open(cx);
         view.update(window, |view, cx| {

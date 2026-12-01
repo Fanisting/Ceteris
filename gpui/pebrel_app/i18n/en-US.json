@@ -2089,6 +2089,26 @@
     "handover_unconfirmed": "The running Ceteris instance did not confirm the open request. It may already have opened the tab or window. Check the existing window before trying again; this launch will not retry."
   },
   "ceteris": {
+    "fonts": {
+      "recommended": "Recommended",
+      "not_installed": "Not installed"
+    },
+    "explorer_menu": {
+      "title": "Explorer",
+      "label": "Right-click menu in Explorer",
+      "description": "Adds \"Open in Ceteris\" to folders and folder backgrounds in File Explorer. This is the system's state, read live.",
+      "verb": "Open in Ceteris",
+      "checking": "Checking…",
+      "off": "Off",
+      "on": "On",
+      "other": "On, but it opens another Ceteris copy",
+      "failed": "Could not read the menu: {error}",
+      "dev_build": "Development builds cannot change it.",
+      "turn_on": "Turn on",
+      "turn_off": "Turn off",
+      "new_window_label": "Open Explorer folders in a new window",
+      "new_window_description": "While Ceteris runs, a folder opened from Explorer gets a new window. Off: a tab in the most recent window."
+    },
     "links": {
       "refused": "Not opened: only http and https links open from the terminal. {target}"
     },
@@ -2438,6 +2458,7 @@
       "profile": "your name user name fintuner main agent",
       "agent_notices": "notifications bell done notice ai voice tone celebration pebble",
       "look": "look line height terminal spacing",
+      "explorer_menu": "explorer right-click context menu open in ceteris folder window",
       "extensions": "extensions plugin ceteris-tabs claude code codex mcp marketplace",
       "templates": "launch templates template command arguments args environment variables env admin shell default hide shell first after exit",
       "sessions": "session restore reopen tabs shelf idle tabs put away in-app shortcuts keyboard",

@@ -2321,7 +2321,9 @@
       "show_in_explorer": "Show in Explorer",
       "initial_path_copied": "Initial path copied",
       "pid_copied": "PID {pid} copied",
-      "explorer_failed": "Could not open Explorer at {path}: {error}"
+      "explorer_failed": "Could not open Explorer at {path}: {error}",
+      "clear_terminal": "Clear",
+      "search_terminal": "Search"
     },
     "sidebar": {
       "folders": "FOLDERS",

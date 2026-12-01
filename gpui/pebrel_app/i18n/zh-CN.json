@@ -2321,7 +2321,9 @@
       "show_in_explorer": "在资源管理器中显示",
       "initial_path_copied": "已复制初始路径",
       "pid_copied": "已复制 PID {pid}",
-      "explorer_failed": "无法在资源管理器中打开 {path}：{error}"
+      "explorer_failed": "无法在资源管理器中打开 {path}：{error}",
+      "clear_terminal": "清屏",
+      "search_terminal": "搜索"
     },
     "sidebar": {
       "folders": "文件夹",

@@ -325,10 +325,8 @@ impl TextFileView {
                 style.overflow.x = Some(gpui::Overflow::Scroll);
                 style
             },
-            inline_code: gpui::HighlightStyle {
-                background_color: Some(super::super::theme::inline_code_background(cx)),
-                ..Default::default()
-            },
+            // Ceteris OnePage look: inline code pills.
+            inline_code: crate::gpui_shell::ceteris::onepage::inline_code(cx.theme().is_dark()),
             inline_code_radius: px(reader_presentation::INLINE_CODE_RADIUS),
             code_block: {
                 let mut surface = div().rounded(px(reader_presentation::CODE_RADIUS));

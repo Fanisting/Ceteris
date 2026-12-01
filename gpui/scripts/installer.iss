@@ -18,7 +18,8 @@
 ; Keep in step with pebrel_settings/src/channel.rs (exe_name, cli_name, package_brand,
 ; registry_key, windows_app_id, display_name) and scripts/channel.ps1; the test in
 ; pebrel_app/src/ceteris/channel.rs checks them. InstallDirName is the default folder under
-; %LOCALAPPDATA%\Programs (installer-migration.iss).
+; %LOCALAPPDATA%\Programs. The AppId GUIDs are Ceteris' own (never Pebrel's), and nothing
+; here migrates or removes another product's install.
 #if Channel == "stable"
   #define ChannelAppId "{{FEF1D54D-958C-49F7-A85C-F311431FB28A}"
   #define ChannelName "Ceteris"
@@ -27,7 +28,7 @@
   #define CliName "ceteris.com"
   #define ChannelAppUserModelId "com.fanisting.ceteris.next"
   #define ChannelKey "CeterisNext"
-  #define InstallDirName "Pebrel"
+  #define InstallDirName "CeterisNext"
 #elif Channel == "beta"
   #define ChannelAppId "{{DC25EE3F-9CF0-4DF2-A062-1B922BBE41D1}"
   #define ChannelName "Ceteris Beta"
@@ -36,7 +37,7 @@
   #define CliName "ceteris-beta.com"
   #define ChannelAppUserModelId "com.fanisting.ceteris.next.beta"
   #define ChannelKey "CeterisNextBeta"
-  #define InstallDirName "CeterisBeta"
+  #define InstallDirName "CeterisNext Beta"
 #elif Channel == "dev"
   #define ChannelAppId "{{65D81EF2-C3D8-4D7F-9FDB-3ADC9F62FA54}"
   #define ChannelName "Ceteris (dev)"
@@ -45,7 +46,7 @@
   #define CliName "ceteris-dev.com"
   #define ChannelAppUserModelId "com.fanisting.ceteris.next.dev"
   #define ChannelKey "CeterisNextDev"
-  #define InstallDirName "CeterisDev"
+  #define InstallDirName "CeterisNext Dev"
 #else
   #error Channel must be stable, beta or dev; pass /DChannel=<name> (scripts/build-installer.ps1 -Channel)
 #endif
@@ -85,7 +86,7 @@ VersionInfoDescription=Ceteris Installer
 VersionInfoProductName={#ChannelName}
 VersionInfoProductVersion={#NumericVersion}
 VersionInfoProductTextVersion={#AppVersion}
-DefaultDirName={code:DefaultInstallDir}
+DefaultDirName={localappdata}\Programs\{#InstallDirName}
 UsePreviousAppDir=yes
 DefaultGroupName={#ChannelName}
 UsePreviousGroup=no
@@ -131,9 +132,6 @@ english.WslMenuRegistrationFailed=Unable to register the WSL context submenu.
 english.LaunchProgram=Launch {#ChannelName}
 english.LaunchEnvironmentFailed=Unable to update the environment for launching {#ChannelName}: %1.
 english.UninstallProgram=Uninstall {#ChannelName}
-english.CloseLegacyProgram=Close the application at %1, then retry the installation.
-english.MigrationFailed={#ChannelName} was installed, but the old installation could not be completely migrated: %1. Close the old application and run this installer again. Your other files and configuration were preserved.
-english.MigrationPreflightFailed=Unable to check the previous installation: %1. Installation has not started.
 english.RemovePathFailed=Unable to remove the {#ChannelName} installation directory from PATH.
 chinesesimplified.DesktopIcon=创建桌面快捷方式
 chinesesimplified.AutoStart=登录 Windows 后启动 {#ChannelName}
@@ -146,9 +144,6 @@ chinesesimplified.WslMenuRegistrationFailed=无法注册 WSL 右键子菜单。
 chinesesimplified.LaunchProgram=启动 {#ChannelName}
 chinesesimplified.LaunchEnvironmentFailed=无法更新启动 {#ChannelName} 所需的环境：%1。
 chinesesimplified.UninstallProgram=卸载 {#ChannelName}
-chinesesimplified.CloseLegacyProgram=请关闭 %1 中运行的程序，然后重试安装。
-chinesesimplified.MigrationFailed={#ChannelName} 已安装，但旧安装未能完全迁移：%1。请关闭旧程序后重新运行此安装器。其他文件和配置已保留。
-chinesesimplified.MigrationPreflightFailed=无法检查旧安装：%1。尚未开始安装。
 chinesesimplified.RemovePathFailed=无法从 PATH 中移除 {#ChannelName} 安装目录。
 
 [Tasks]

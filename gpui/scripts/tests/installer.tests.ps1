@@ -12,57 +12,63 @@ $builderPath = Join-Path $repo 'scripts\build-installer.ps1'
 $installer = Get-Content -LiteralPath $installerPath -Raw -Encoding UTF8
 $migration = Get-Content -LiteralPath $migrationPath -Raw -Encoding UTF8
 $requiredPatterns = [ordered]@{
-    'migration-aware installation directory' = 'DefaultDirName=\{code:DefaultInstallDir\}'
+    'own installation directory' = 'DefaultDirName=\{localappdata\}\\Programs\\\{#InstallDirName\}'
+    'stable installation folder' = '#define InstallDirName "CeterisNext"'
+    'beta installation folder' = '#define InstallDirName "CeterisNext Beta"'
+    'dev installation folder' = '#define InstallDirName "CeterisNext Dev"'
     'registered previous-directory reuse' = 'UsePreviousAppDir=yes'
-    'Pebrel start-menu group' = 'UsePreviousGroup=no'
+    'start-menu group' = 'UsePreviousGroup=no'
     'non-admin installation' = 'PrivilegesRequired=lowest'
     'Windows 10 1809 floor' = 'MinVersion=10\.0\.17763'
     'application closing' = 'CloseApplications=yes'
     'no application restart during uninstall' = 'RestartApplications=no'
     'desktop shortcut task' = 'Tasks: desktopicon'
-    'login startup task' = '\{userstartup\}\\Pebrel'
-    'login startup intent' = '\{userstartup\}\\Pebrel";[^\r\n]+Parameters: "--gpui --launched-at-login"'
+    'login startup task' = '\{userstartup\}\\\{#ChannelName\}'
+    'login startup intent' = '\{userstartup\}\\\{#ChannelName\}";[^\r\n]+Parameters: "--gpui --launched-at-login"'
     'hook cleanup command' = 'Parameters: "setup-ai --remove"'
     'gpui start-menu shortcut' = 'Parameters: "--gpui"'
     'scoped post-install launch arguments' = 'Parameters: "\{code:PebrelLaunchParameters\}";.*AfterInstall: RestorePebrelLaunchEnvironment'
     'shared installer launch implementation' = '#include "installer-launch\.iss"'
+    'install helpers' = '#include "installer-migration\.iss"'
     'localized launch error' = 'english\.LaunchEnvironmentFailed=.*%1'
     'localized Chinese launch error' = 'chinesesimplified\.LaunchEnvironmentFailed=.*%1'
     'idempotent cleanup entry' = 'RunOnceId: "RemovePebrelAiHooks"'
     'hook helper payload' = 'ceteris-hook\.exe'
-    'console CLI payload' = 'ceteris-cli\.exe.*DestName: "pebrel\.com"'
+    'console CLI payload' = 'ceteris-cli\.exe.*DestName: "\{#CliName\}"'
+    'app payload' = 'ceteris\.exe"; DestDir: "\{app\}"; DestName: "\{#ExeName\}"'
     'ConPTY payload' = 'conpty\.dll'
     'ConPTY host payload' = 'OpenConsole\.exe'
     'font payload' = 'MapleMonoNormal-NF-CN-Regular\.ttf'
     'optional font installation task' = 'Tasks: installfont'
     'pinned Chinese language file' = 'target\\installer-tools\\ChineseSimplified\.isl'
-    'localized context menu label' = 'english\.OpenInPebrel=Open in Pebrel'
-    'Pebrel display name' = 'AppName=Pebrel'
-    'compatible installer identity' = 'AppId=\{\{61022144-7D0A-4E54-94F2-C329A8F58656\}'
-    'Pebrel default asset name' = '#define PackageBrand "Pebrel"'
+    'localized context menu label' = 'english\.OpenInPebrel=Open in \{#ChannelName\}'
+    'display name' = 'AppName=\{#ChannelName\}'
+    'channel installer identity' = 'AppId=\{#ChannelAppId\}'
+    'stable installer identity' = '#define ChannelAppId "\{\{FEF1D54D-958C-49F7-A85C-F311431FB28A\}"'
+    'default asset name' = '#define PackageBrand ChannelBrand'
     'architecture-specific package name' = 'OutputBaseFilename=\{#PackageBrand\}-v\{#AppVersion\}-windows-\{#Architecture\}-setup'
     'native ARM64 gate' = '(?s)#if Architecture == "arm64".*ArchitecturesAllowed=arm64'
     'localized Chinese context menu label' = 'chinesesimplified\.OpenInPebrel=\S.+'
-    'localized WSL context menu label' = 'english\.OpenInPebrelWsl=Open in Pebrel'
+    'localized WSL context menu label' = 'english\.OpenInPebrelWsl=Open in \{#ChannelName\}'
     'localized Chinese WSL context menu label' = 'chinesesimplified\.OpenInPebrelWsl=\S.+'
     'WSL context menu uninstall cleanup' = 'RemoveOwnedWslContextMenus;'
-    'directory background context menu' = 'Software\\Classes\\Directory\\Background\\shell\\Pebrel'
-    'selected directory context menu' = 'Software\\Classes\\Directory\\shell\\Pebrel'
-    'context menu executable icon' = 'ValueName: "Icon"; ValueData: "\{app\}\\pebrel\.exe,0"'
+    'directory background context menu' = 'Software\\Classes\\Directory\\Background\\shell\\\{#ChannelKey\}'
+    'selected directory context menu' = 'Software\\Classes\\Directory\\shell\\\{#ChannelKey\}'
+    'context menu executable icon' = 'ValueName: "Icon"; ValueData: "\{app\}\\\{#ExeName\},0"'
     'background working-directory command' = '--gpui --working-directory ""%V""'
     'selected directory working-directory command' = '--gpui --working-directory ""%1""'
     'PATH task' = 'Name: "addtopath"; Description: "\{cm:AddToPath\}"'
     'PATH registry entry' = 'Subkey: "Environment"; ValueType: expandsz; ValueName: "Path"'
-    'PATH ownership marker' = 'ValueName: "InstallerAddedToPath"'
-    'Win+R App Paths registration' = 'App Paths\\pebrel\.exe'
-    'notification identity on shortcuts' = 'AppUserModelID: "com\.pebrel\.terminal"'
+    'PATH ownership marker' = 'Subkey: "Software\\\{#ChannelKey\}"; ValueType: dword; ValueName: "InstallerAddedToPath"'
+    'Win+R App Paths registration' = 'App Paths\\\{#ExeName\}'
+    'notification identity on shortcuts' = 'AppUserModelID: "\{#ChannelAppUserModelId\}"'
     'environment change notification' = 'ChangesEnvironment=yes'
     'PATH uninstall cleanup' = 'CurUninstallStepChanged\(CurUninstallStep: TUninstallStep\)'
-    'isolated acceptance installer identity' = 'AppId=\{\{76B778B5-76C6-4F60-9431-9E67C2A351AF\}'
+    'isolated acceptance installer identity' = 'AppId=\{\{A0D4366D-C6E3-4C6C-8CEB-6159EBED3224\}'
     'runtime control API documentation' = 'Source: "\{#RepoRoot\}\\docs\\runtime-control-api\.md"; DestDir: "\{app\}\\docs";'
     'runtime API schema' = 'Source: "\{#RepoRoot\}\\docs\\runtime-api-v1\.schema\.json"; DestDir: "\{app\}\\docs";'
-    'Pebrel Runtime skill instructions' = 'Source: "\{#RepoRoot\}\\docs\\skills\\ceteris-runtime\\SKILL\.md"; DestDir: "\{app\}\\skills\\ceteris-runtime";'
-    'Pebrel Runtime skill metadata' = 'Source: "\{#RepoRoot\}\\docs\\skills\\ceteris-runtime\\agents\\openai\.yaml"; DestDir: "\{app\}\\skills\\ceteris-runtime\\agents";'
+    'Ceteris Runtime skill instructions' = 'Source: "\{#RepoRoot\}\\docs\\skills\\ceteris-runtime\\SKILL\.md"; DestDir: "\{app\}\\skills\\ceteris-runtime";'
+    'Ceteris Runtime skill metadata' = 'Source: "\{#RepoRoot\}\\docs\\skills\\ceteris-runtime\\agents\\openai\.yaml"; DestDir: "\{app\}\\skills\\ceteris-runtime\\agents";'
 }
 
 foreach ($entry in $requiredPatterns.GetEnumerator()) {
@@ -92,8 +98,8 @@ if ($uninstallRun -lt 0 -or $cleanup -lt $uninstallRun) {
 }
 
 $contextMenuRoots = @(
-    'Software\Classes\Directory\Background\shell\Pebrel'
-    'Software\Classes\Directory\shell\Pebrel'
+    'Software\Classes\Directory\Background\shell\{#ChannelKey}'
+    'Software\Classes\Directory\shell\{#ChannelKey}'
 )
 foreach ($root in $contextMenuRoots) {
     $escapedRoot = [regex]::Escape($root)
@@ -102,40 +108,42 @@ foreach ($root in $contextMenuRoots) {
     }
 }
 
-$migrationPatterns = [ordered]@{
-    'per-user Pebrel default' = '\{localappdata\}\\Programs\\Pebrel'
-    'registered previous installation' = 'Inno Setup: App Path'
-    'known previous directory rename' = "ExtractFileName\(Result\), 'Nebula Terminal'"
-    'running legacy executable detection' = 'IsExecutableRunning\(Executable\)'
-    'retryable migration record' = 'PendingLegacyInstallDir'
-    'visible migration failures' = "CustomMessage\('MigrationFailed'\)"
-    'nonzero migration failure exit' = 'GetCustomSetupExitCode'
-    'precise legacy payload cleanup' = 'RemoveLegacyPayload'
-    'linked path protection' = 'Attributes and \$400'
-    'isolated acceptance settings identity' = "ProductSettingsKey = 'Software\\PebrelUpdateAcceptance'"
-    'isolated acceptance legacy identity' = "LegacySettingsKey = 'Software\\PebrelUpdateAcceptanceLegacy'"
+# Ceteris has its own install identity and migrates nothing: neither the installer nor its
+# helpers may name Pebrel's or Nebula Terminal's uninstall key, settings key or folder, or
+# carry the old migration steps.
+$foreignPatterns = [ordered]@{
+    'Pebrel uninstall key' = '61022144-7D0A-4E54-94F2-C329A8F58656'
+    'Pebrel settings key' = 'Software\\Pebrel'
+    'Pebrel install folder' = 'Programs\\Pebrel'
+    'Nebula Terminal folder or key' = 'Nebula Terminal'
+    'legacy discovery' = 'PreviousInstallDir|LegacyInstallDir|DiscoverLegacyInstallation'
+    'legacy payload removal' = 'RemoveLegacy|MigrateLegacyIntegrations|PendingLegacyInstallDir'
+    'shared WSL verb names' = "'PebrelWsl"
 }
-foreach ($entry in $migrationPatterns.GetEnumerator()) {
-    if ($migration -notmatch $entry.Value) {
-        throw "Installer migration is missing $($entry.Key): $($entry.Value)"
+foreach ($entry in $foreignPatterns.GetEnumerator()) {
+    foreach ($source in @(@{ Name = 'installer.iss'; Text = $installer }, @{ Name = 'installer-migration.iss'; Text = $migration })) {
+        if ($source.Text -match $entry.Value) {
+            throw "$($source.Name) must not contain $($entry.Key): $($entry.Value)"
+        }
     }
 }
 if ($migration -match 'DelTree\(|TerminateProcess\(|taskkill') {
-    throw 'Migration must not recursively delete user data or forcefully terminate applications.'
+    throw 'Install helpers must not recursively delete user data or forcefully terminate applications.'
 }
 
 # 按 WSL 发行版注册的右键项（installer-migration.iss 里的 [Code]）：
 $wslPatterns = [ordered]@{
     'WSL distribution registry' = 'Software\\Microsoft\\Windows\\CurrentVersion\\Lxss'
     'plumbing distros are skipped' = "Pos\('docker-desktop'"
-    'distinct verb namespace' = "'PebrelWsl' \+ IntToStr\(Index\)"
+    'distinct verb namespace' = "'\{#ChannelKey\}Wsl' \+ IntToStr\(Index\)"
+    'per channel cascade menu' = "\\\{#ChannelKey\}WslMenu'"
     'registration runs at post-install' = 'RegisterWslContextMenus;'
-    'owned keys are reclaimed by prefix and command' = "Pos\('PebrelWsl', Names\[NameIndex\]\) = 1"
+    'owned keys are reclaimed by prefix and command' = "Pos\('\{#ChannelKey\}Wsl', Names\[NameIndex\]\) = 1"
     'uninstall sweeps both roots' = "Directory\\Background\\shell'"
 }
 foreach ($entry in $wslPatterns.GetEnumerator()) {
     if ($migration -notmatch $entry.Value) {
-        throw "Installer migration is missing $($entry.Key): $($entry.Value)"
+        throw "Install helpers are missing $($entry.Key): $($entry.Value)"
     }
 }
 

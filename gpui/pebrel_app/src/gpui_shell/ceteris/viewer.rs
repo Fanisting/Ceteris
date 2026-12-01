@@ -9,8 +9,7 @@
 //!   field is added to `NebulaWorkspace`.
 //! - The body reuses Pebrel's views: `TextFileView` (Markdown, rendered
 //!   first), `CodeTabView` (text, code and data files) and `ImageTabView`.
-//!   PDFs go to [`PDF_VIEW`] once a PDF view registers there; until then they
-//!   open in the system viewer exactly as Pebrel does.
+//!   PDFs go to [`PDF_VIEW`], the MuPDF view of `gpui_shell/ceteris/pdf`.
 //! - Placement (`ceteris::file_viewer::Placement`): beside a lone terminal the
 //!   viewer takes the left half; in split panes it covers its own pane. The
 //!   workspace side of that lives in `workspace/ceteris_viewer.rs`.

@@ -6,7 +6,7 @@
 //! show opens beside the focused pane of the active terminal tab. With no
 //! terminal tab active it falls back to Pebrel's document tab ("full"
 //! placement). Files the viewer cannot show keep Pebrel's route (system
-//! handler), which is also where PDFs go until a PDF view is registered.
+//! handler).
 //!
 //! Do not keep viewer state here; it lives in the viewer's global.
 
@@ -86,7 +86,7 @@ impl NebulaWorkspace {
         if let Some(path) = paths.iter().find(|path| !viewer::shows_in_app(path)) {
             return Err(format!(
                 "Ceteris cannot show {} beside a terminal. It shows Markdown, text, code and \
-                 data files and images; PDFs open in the system viewer for now.",
+                 data files, PDFs and images; open other files with their own program.",
                 path.display()
             ));
         }

@@ -189,7 +189,36 @@ fn nebula_data_dir() -> PathBuf {
             std::env::var_os("USERPROFILE").filter(|value| !value.is_empty()).map(PathBuf::from)
         })
         .unwrap_or_else(std::env::temp_dir)
-        .join("CeterisNext")
+        .join(DATA_DIR_NAME)
+}
+
+/// Mirror of `pebrel_settings::channel` (this crate cannot depend on it): the
+/// data folder of the release channel set by `CETERIS_CHANNEL` at build time.
+/// The shell scripts below spell the stable name and get it replaced here.
+const DATA_DIR_NAME: &str = match option_env!("CETERIS_CHANNEL") {
+    Some(channel) if same(channel, "beta") => "CeterisNext Beta",
+    Some(channel) if same(channel, "dev") => "CeterisNext (dev)",
+    _ => "CeterisNext",
+};
+
+const fn same(left: &str, right: &str) -> bool {
+    let (left, right) = (left.as_bytes(), right.as_bytes());
+    if left.len() != right.len() {
+        return false;
+    }
+    let mut index = 0;
+    while index < left.len() {
+        if left[index] != right[index] {
+            return false;
+        }
+        index += 1;
+    }
+    true
+}
+
+/// A shell integration script with the channel's data folder name.
+fn with_data_dir_name(script: &str) -> String {
+    script.replace("CeterisNext", DATA_DIR_NAME)
 }
 
 fn nebula_settings_value(key: &str) -> Option<String> {
@@ -850,7 +879,7 @@ fn nebula_prompt_script_path() -> Option<std::path::PathBuf> {
     // keep script parsing deterministic across Windows versions.
     let mut script = Vec::with_capacity(3 + CETERIS_PROMPT_PS1.len());
     script.extend_from_slice(&[0xEF, 0xBB, 0xBF]);
-    script.extend_from_slice(CETERIS_PROMPT_PS1.as_bytes());
+    script.extend_from_slice(with_data_dir_name(CETERIS_PROMPT_PS1).as_bytes());
     write_if_changed(&path, &script).then_some(path)
 }
 
@@ -1048,7 +1077,7 @@ fi
 
 fn nebula_bash_rc_path() -> Option<std::path::PathBuf> {
     let path = integration_script_path("pebrel_bashrc");
-    let script = format!("{CETERIS_BASH_RC}\n{}", super::connection_shell());
+    let script = format!("{}\n{}", with_data_dir_name(CETERIS_BASH_RC), super::connection_shell());
     write_if_changed(&path, script.as_bytes()).then_some(path)
 }
 

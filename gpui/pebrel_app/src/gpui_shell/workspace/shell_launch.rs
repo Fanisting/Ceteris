@@ -118,9 +118,8 @@ pub(super) fn at_explicit_directory(
 /// 保存 UI 短标，冷恢复时因此失去了真正的启动命令。检测失败才保留
 /// `Default`，让跨机器工作区按 schema 的既有降级规则使用当地默认值。
 pub(super) fn configured_local_launch(cx: &App) -> crate::session::LaunchSession {
-    let shell_id = cx
-        .try_global::<crate::gpui_shell::config::Settings>()
-        .and_then(|settings| settings.shell_id.clone());
+    // Ceteris "new terminal shell" policy: default shell or the last used one.
+    let shell_id = crate::gpui_shell::ceteris::behavior::new_terminal_shell_id(cx);
     match shell_id.filter(|id| !id.trim().is_empty()) {
         // 设置项是"记着的偏好"：它在别的机器上落空（配置同步、发行版改名）
         // 按既有契约回落默认 shell，不打扰用户。

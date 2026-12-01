@@ -158,7 +158,14 @@ fn filter_bar(
     let language = frame.language;
     let current = workspace.ceteris_active_key().filter(|_| state.launch_page.is_none());
     let back = state.recent.back_target(current, |key| frame.tabs.iter().any(|t| t.key == key));
-    let mut bar = h_flex().w_full().flex_wrap().gap_1().px_1().pt_1();
+    // The shelf's grey box leads the row, like the left end of Electron's tab row.
+    let mut bar = h_flex()
+        .w_full()
+        .flex_wrap()
+        .gap_1()
+        .px_1()
+        .pt_1()
+        .children(crate::gpui_shell::ceteris::shelf_box::render(cx));
 
     if let Some(target) = back.and_then(|key| frame.tabs.iter().find(|t| t.key == key)) {
         let folder =
@@ -273,7 +280,7 @@ fn header(
             .flex_shrink_0()
             .items_center()
             .justify_center()
-            .rounded_md()
+            .rounded(crate::gpui_shell::ceteris::look::block_radius())
             .cursor_pointer()
             .text_color(muted)
             .hover(move |b| b.bg(hover).text_color(fg))

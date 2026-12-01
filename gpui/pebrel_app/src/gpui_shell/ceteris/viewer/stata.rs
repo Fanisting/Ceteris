@@ -29,7 +29,15 @@ fn decorations(text: &str, cx: &App) -> Vec<TextDecoration> {
     crate::ceteris::stata_highlight::tokens(text)
         .into_iter()
         .filter_map(|(range, name)| {
-            theme.style(name).map(|style| TextDecoration::new(range, style))
+            // A theme may leave a name unset or set it without a colour.
+            let coloured = |name: &str| theme.style(name).filter(|style| style.color.is_some());
+            let style = match name {
+                // Many themes give `variable.special` and `constant` the text
+                // colour; the function colour reliably differs from plain text.
+                "variable.special" => coloured("function"),
+                _ => coloured(name),
+            };
+            style.map(|style| TextDecoration::new(range, style))
         })
         .collect()
 }

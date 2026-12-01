@@ -85,6 +85,10 @@ pub(crate) struct SidebarState {
     pub(crate) bottom_card: std::cell::RefCell<Option<AnyElement>>,
     /// What the other windows last saw of this window's tabs ([`TabSignature`]).
     pub(crate) published: Vec<TabSignature>,
+    /// This window's dragged card height; `None` follows the saved setting.
+    pub(crate) card_height: Option<f32>,
+    /// The pending save of a dragged height (`sidebar_bottom.rs`).
+    pub(crate) card_save: Option<gpui::Task<()>>,
 }
 
 /// The parts of a tab row the other windows draw (they list this window's
@@ -294,7 +298,8 @@ pub(crate) fn shown_tabs(workspace: &NebulaWorkspace) -> Option<HashSet<usize>> 
             .filter(|ix| {
                 let Some((_, key)) = keys.iter().find(|(tab, _)| tab == ix) else { return true };
                 Some(*key) == active
-                    || crate::ceteris::tab_folders::folder(*key).is_none_or(|folder| folder == selected)
+                    || crate::ceteris::tab_folders::folder(*key)
+                        .is_none_or(|folder| folder == selected)
             })
             .collect(),
     )
@@ -363,8 +368,73 @@ pub(crate) fn launch_template(
     let now = crate::ceteris::folders::now_ms();
     let path = std::path::PathBuf::from(folder);
     folder_store::mutate(window, cx, move |folders| folders.ensure_local(&path, now).map(|_| ()));
-    let pane_id = workspace.ceteris_open_tab(folder, template.command_line(), window, cx);
+    let plan = crate::ceteris::template_launch::plan(&template);
+    let pane_id = match open_planned(workspace, folder, &template, &plan, window, cx) {
+        Ok(pane_id) => pane_id,
+        Err(error) => {
+            log::warn!("ceteris launch template={template_id}: {error}");
+            crate::gpui_shell::toast::toast(
+                window,
+                cx,
+                crate::gpui_shell::toast::ToastKind::Warning,
+                error,
+            );
+            return;
+        },
+    };
+    if plan.hold {
+        crate::ceteris::template_launch::hold_on_exit(pane_id);
+    }
     crate::tab_control::set_template(pane_id, template_id);
+}
+
+/// Opens the tab `plan` describes (`crate::ceteris::template_launch`): the
+/// command typed into the folder's shell, or run directly as the tab's
+/// process; with the template's environment variables either way.
+///
+/// # Errors
+/// A direct command that cannot be found or is a script (localized), or
+/// variables the launch refuses.
+fn open_planned(
+    workspace: &mut NebulaWorkspace,
+    folder: &FolderId,
+    template: &crate::ceteris::templates::Template,
+    plan: &crate::ceteris::template_launch::LaunchPlan,
+    window: &mut Window,
+    cx: &mut Context<NebulaWorkspace>,
+) -> Result<u64, String> {
+    use crate::ceteris::template_launch::{DirectError, resolve_direct};
+    if !plan.direct {
+        if template.env.is_empty() {
+            return Ok(workspace.ceteris_open_tab(folder, plan.typed.clone(), window, cx));
+        }
+        return workspace.ceteris_open_tab_with_env(
+            folder,
+            plan.typed.clone(),
+            &template.env,
+            window,
+            cx,
+        );
+    }
+    let language = crate::gpui_shell::config::ui_language(cx);
+    let program = resolve_direct(&template.command, &crate::ceteris::templates::search_dirs())
+        .map_err(|error| match error {
+            DirectError::NotFound(command) => language.format(
+                crate::i18n::Message::CeterisTemplatesErrorDirectMissing,
+                &[("command", &command)],
+            ),
+            DirectError::Script(path) => language.format(
+                crate::i18n::Message::CeterisTemplatesErrorDirectScript,
+                &[("path", &path.display().to_string())],
+            ),
+        })?;
+    let launch = crate::ceteris::template_env::direct(
+        &template.name,
+        &program,
+        &template.args,
+        &template.env,
+    )?;
+    Ok(workspace.ceteris_open_launch(folder, launch, window, cx))
 }
 
 /// The display name of every folder the sidebar can show.

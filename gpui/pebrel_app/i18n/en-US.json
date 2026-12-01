@@ -2089,6 +2089,66 @@
     "handover_unconfirmed": "The running Ceteris instance did not confirm the open request. It may already have opened the tab or window. Check the existing window before trying again; this launch will not retry."
   },
   "ceteris": {
+    "tour": {
+      "intro_title": "Three roles",
+      "intro_body": "A recommended setup, not built-in features: Coordinator, Workers and the Fintuner are all plain agent tabs (Claude Code, Codex and others), and the role is the job you give them.",
+      "open_tab_title": "Open an agent",
+      "open_tab_body": "Open an agent tab in this folder, for example from the agent icons under the folder.",
+      "right_click_title": "Right-click a tab",
+      "right_click_body": "Right-click the agent's tab in TABS. You will give it a role from the menu.",
+      "tick_title": "Pick Role → Coordinator",
+      "tick_body": "It is renamed Coordinator and moves to a row above the tabs.",
+      "row_title": "This is the Coordinator",
+      "row_body": "The row above TABS holds this folder's Coordinator and Fintuner.",
+      "worker_title": "These are Workers",
+      "worker_body": "Every normal tab in this folder is a Worker and takes work from the Coordinator. Open one with the + in TABS, or let the Coordinator open them.",
+      "plugin_title": "Add ceteris-tabs to Claude Code",
+      "plugin_body": "The Coordinator needs the ceteris-tabs plugin to open and drive tabs. Install it from Settings, Ceteris (the commands go into a new terminal and you press Enter), then press Next.",
+      "start_title": "Give the Coordinator a job",
+      "start_body": "Give it a task worth splitting across agents. Paste an example to see one; nothing is sent until you press Enter.",
+      "fintuner_open_title": "Open another agent for the Fintuner",
+      "fintuner_open_body": "The Fintuner is an agent tab too. Open one in this folder.",
+      "fintuner_right_click_title": "Right-click the new tab",
+      "fintuner_right_click_body": "You will give it the Fintuner role.",
+      "fintuner_pick_title": "Pick Role → Fintuner",
+      "fintuner_pick_body": "It is renamed Fintuner, sits next to the Coordinator, and gets its brief pasted in.",
+      "finish_title": "This is the Fintuner",
+      "finish_body": "Its brief is pasted in. Read it and press Enter to start.",
+      "next": "Next",
+      "not_claude": "Not using Claude Code or Codex? Skip",
+      "paste_example": "Paste an example into the Coordinator",
+      "done": "Done",
+      "later": "Later",
+      "never": "Don't show again"
+    },
+    "coordinator_row": {
+      "tooltip": "Coordinators and Fintuners of this folder. Right-click a tab, Role, Worker to move it back."
+    },
+    "choice": {
+      "options": "Options",
+      "next_page": "Next page",
+      "close": "Close",
+      "send": "Send",
+      "type_placeholder": "Type your answer, then Enter",
+      "chat_placeholder": "Message to the agent (optional), then Enter",
+      "reading": "Reading the prompt…",
+      "gone": "The prompt is gone; the agent has moved on.",
+      "text_needed": "Type an answer first.",
+      "stuck": "The prompt did not react. Answer it in the tab.",
+      "busy": "Still sending the last answer."
+    },
+    "look": {
+      "starting": "Starting…",
+      "rows_title": "Look",
+      "line_height_label": "Terminal line height",
+      "line_height_description": "Space between terminal lines as a multiple of the font height. Applies to open terminals at once; reset to use the theme's own.",
+      "line_height_natural": "Default",
+      "egg_found": "You found me!",
+      "egg_got_me": "Hehe, you got me",
+      "egg_peekaboo": "Peekaboo, caught! (つ﹏⊂)",
+      "egg_all_else_equal": "All else equal, happy to see you",
+      "egg_poke_again": "Poke me again?"
+    },
     "files": {
       "copy_name": "Copy the name",
       "copy_contents": "Copy the contents",
@@ -2185,6 +2245,8 @@
       "settings_all_agents_description": "Also notify every finished turn and every question of any agent tab, bell or not. Off keeps notifications to belled tabs.",
       "settings_celebrations_label": "Celebrate finished turns",
       "settings_celebrations_description": "A small burst on the done dot when an agent finishes in a tab you are not watching. Off with reduced motion.",
+      "settings_pebble_label": "Pebble in the title bar",
+      "settings_pebble_description": "A small pebble beside the window buttons naps while agents are idle, opens its eyes while one works and smiles when one finishes. Needs celebrations on.",
       "bell_menu": "Notify when done",
       "go_to_tab": "Go to tab",
       "choice_waiting": "{tab} is waiting for your decision",
@@ -2203,7 +2265,57 @@
     },
     "settings": {
       "title": "Ceteris",
-      "search_terms": "Ceteris features settings"
+      "search_terms": "Ceteris features settings Ceteris right click paste bracketed shell quit log level",
+      "right_click": {
+        "label": "Right click in a terminal",
+        "description": "Menu opens the copy and paste menu. Copy or paste copies the selection, or pastes when nothing is selected. Ctrl+right click always opens the menu.",
+        "menu": "Menu",
+        "paste": "Copy or paste"
+      },
+      "bracketed_paste": {
+        "label": "Bracketed paste",
+        "description": "Marks pasted text so shells and agents treat it as one paste instead of typed keys. Turn off only for programs that print the markers."
+      },
+      "new_terminal_shell": {
+        "label": "Shell for new terminals",
+        "description": "Default uses the default shell. Last used opens the shell you last picked from the new tab menu.",
+        "default": "Default",
+        "last_used": "Last used"
+      },
+      "confirm_on_quit": {
+        "label": "Ask before quitting",
+        "description": "When you quit Ceteris while terminals are running, ask first. Closing a window never asks."
+      },
+      "log_level": {
+        "label": "Log level",
+        "description": "Debug also records terminal input and output, which can include secrets. Use it only while reporting a problem.",
+        "info": "Info",
+        "debug": "Debug"
+      }
+    },
+    "sessions": {
+      "app_shortcuts_label": "In-app shortcuts",
+      "app_shortcuts_description": "Off sends every key except copy, paste, Ctrl+F and Esc to the terminal. On brings back Ctrl+Shift+T, Ctrl+Tab, split, palette and other app keys.",
+      "shelf_idle_label": "Shelve idle tabs",
+      "shelf_idle_description": "A tab with no output or keys for this long closes and waits in the shelf. Agents resume their conversation when you reopen it.",
+      "shelf_never": "Never",
+      "shelf_one_hour": "1 h",
+      "shelf_three_hours": "3 h",
+      "shelf_five_hours": "5 h",
+      "shelf_one_day": "1 day",
+      "shelf_three_days": "3 days",
+      "shelf_five_days": "5 days",
+      "put_in_shelf": "Put in the shelf",
+      "shelf_title": "Shelf",
+      "shelf_empty": "The shelf is empty",
+      "shelf_clear": "Clear",
+      "shelf_count": "Shelf ({count})",
+      "shelf_restore_failed": "Could not reopen {name}: {error}",
+      "shelf_save_failed": "Could not save the shelf: {error}",
+      "shelved_toast": "{name} was put in the shelf",
+      "folder_drop_new_tab": "Opened a new tab in {path}",
+      "ssh_drop_upload_label": "Upload files dropped on SSH tabs",
+      "ssh_drop_upload_description": "Off types the dropped paths instead. Ceteris does not manage remote files by default."
     },
     "sidebar": {
       "folders": "FOLDERS",
@@ -2251,6 +2363,89 @@
       "got_it": "Got it",
       "quick_launch_menu": "Quick launch agents"
     },
+    "templates": {
+      "rows_title": "Launch templates",
+      "rows_help": "What new terminals can start. Built-in templates can be edited and hidden but not deleted.",
+      "builtin": "Built-in",
+      "default": "Default",
+      "hidden": "Hidden",
+      "plain_shell": "(plain shell)",
+      "set_default": "Set as default",
+      "edit": "Edit",
+      "hide": "Hide",
+      "show": "Show",
+      "hide_tip": "Whether it appears on the new tab page",
+      "delete": "Delete",
+      "new": "New custom template",
+      "delete_title": "Delete custom template",
+      "delete_body": "This cannot be undone. Terminals already running keep running, but new terminals no longer offer this template.",
+      "cancel": "Cancel",
+      "back": "Back",
+      "new_title": "New template",
+      "edit_title": "Edit template: {name}",
+      "builtin_note": "Built-in (editable, not deletable)",
+      "name": "Name",
+      "icon": "Icon (emoji)",
+      "command": "Command",
+      "command_help": "Leave empty for a plain shell. Do not write the shell itself; the tab starts your shell and types this command.",
+      "args": "Arguments",
+      "args_help": "Separated by spaces; put an argument that has spaces in double quotes.",
+      "env": "Environment variables",
+      "env_help": "One KEY=VALUE per line, set on the tab's shell. Masked until you press Show, so nobody nearby reads an API key.",
+      "env_none": "No variables",
+      "save": "Save",
+      "error_empty_name": "The template needs a name.",
+      "error_env_line": "Line \"{line}\" is not KEY=VALUE.",
+      "error_env_invalid": "Environment variable refused: {reason}",
+      "error_not_found": "Template {id} no longer exists.",
+      "error_builtin_delete": "Built-in templates cannot be deleted; hide it instead.",
+      "error_hidden_default": "\"{name}\" is the default template and cannot be hidden. Make another template the default first.",
+      "launch_mode": "Launch mode",
+      "launch_mode_help": "Shell first keeps a prompt after the command exits; running the command directly starts faster.",
+      "shell_first": "Start shell, then run command",
+      "direct": "Run command directly",
+      "after_exit": "After the command exits",
+      "after_exit_help": "Stay in shell only works with Shell first; without a shell the ended tab stays open.",
+      "keep_shell": "Stay in shell",
+      "close_session": "Close the tab",
+      "hold": "Keep the tab until I close it",
+      "error_direct_missing": "{command} was not found on PATH. Use Shell first, or write the command's full path.",
+      "error_direct_script": "{path} is a PowerShell script. Use Shell first to run it."
+    },
+    "agent_dots": {
+      "change": "Change",
+      "change_tip": "Pick another main agent",
+      "current": "{version} is up to date",
+      "outdated": "Update available: {from} → {to}",
+      "installed": "Installed {version}",
+      "latest_unknown": "Latest version unknown",
+      "missing": "Not found on PATH",
+      "method": "Installed with {method}: {path}",
+      "other_copy": "Another copy on PATH (not used): {path}",
+      "click": "Click to run: {command}",
+      "lagging": "{method} may not have {version} yet",
+      "unknown_method": "Can't tell how it was installed; update it the way you installed it"
+    },
+    "search": {
+      "next_prompt": "next prompt suggestion predict openrouter cost frequent messages",
+      "agent_titles": "agent tab titles name rename ai title rules",
+      "name_commands": "name: commands slash compact model shortcuts",
+      "update_notice": "ceteris update new version release github",
+      "agent_updates": "agent updates version check npm pypi automatic update upgrade",
+      "profile": "your name user name fintuner main agent",
+      "agent_notices": "notifications bell done notice ai voice tone celebration pebble",
+      "look": "look line height terminal spacing",
+      "extensions": "extensions plugin ceteris-tabs claude code codex mcp marketplace",
+      "templates": "launch templates template command arguments args environment variables env admin shell default hide shell first after exit",
+      "sessions": "session restore reopen tabs shelf idle tabs put away in-app shortcuts keyboard",
+      "behavior": "right click paste menu bracketed paste new terminal shell last used confirm quit log level logs",
+      "electron_import": "import from ceteris electron old data migrate",
+      "archive": "export import settings archive backup",
+      "data_bundle": "data bundle move to another pc export import chats transfer"
+    },
+    "shelf_box": {
+      "tip": "{count} tabs in the shelf. Click to see them and bring one back."
+    },
     "new_tab_page": {
       "title": "New terminal",
       "shells": "Shell",
@@ -2290,6 +2485,7 @@
       "no_pages": "This PDF has no pages."
     },
     "link": {
+      "search": "Ceteris Link remote access host client token connection test",
       "pane_gone": "The tab closed on the host.",
       "start_failed": "Ceteris Link: {error}",
       "badge_local": "Local",
@@ -2430,6 +2626,66 @@
       "fintuner_description": "Opens your main agent in this folder as a Fintuner and types its brief. Nothing is sent until you press Enter.",
       "fintuner_button": "Set it up for me",
       "fintuner_brief": "You are this project's Fintuner. Read the recent agent chat history for this folder (Claude Code keeps it under ~/.claude/projects, Codex under ~/.codex/sessions, other agents in their own history folder) and look for three things: where time or tokens went to waste; which steps could be merged or handed to the Coordinator; and which questions keep coming back to me and could become rules. Give me a list of improvements ranked by payoff, each saying exactly what to change."
+    },
+    "quit": {
+      "title": "Quit Ceteris?",
+      "body": "{count} terminals are still running. Quitting stops them.",
+      "cancel": "Cancel",
+      "confirm": "Quit"
+    },
+    "import": {
+      "label": "Import from Ceteris (Electron)",
+      "description": "Copies folders and tags, templates, prompts, shelved and reopened tabs, and matching settings from the Electron app's data folder. Pick that folder yourself; nothing is read until you do.",
+      "button": "Import",
+      "pick": "Choose the Electron Ceteris data folder",
+      "confirm_title": "Import from Ceteris (Electron)?",
+      "summary": "{folders} folders, {tags} tags, {templates} custom templates, {prompts} prompts, {shelved} shelved tabs, {tabs} tabs to reopen and {settings} settings will be imported. Existing imported data is replaced.",
+      "skipped": "Not imported:",
+      "done": "Import finished.",
+      "skipped_items": {
+        "ssh_folders": "{count} SSH folders whose server was deleted",
+        "shell": "the default shell \"{shell}\" (choose it again in Settings)",
+        "auto_start": "start at sign in (turn it on again in Settings)",
+        "open_router": "the OpenRouter key (sign in to OpenRouter again)",
+        "ssh": "SSH servers and their saved passwords"
+      },
+      "openrouter_key": "The OpenRouter key is moved into Windows Credential Manager."
+    },
+    "archive": {
+      "export_label": "Export settings archive",
+      "export_description": "Saves settings, folders, templates and prompts to one JSON file that both the Electron and this build can import. Link tokens are never included.",
+      "export_button": "Export",
+      "import_label": "Import settings archive",
+      "import_description": "Replaces settings, folders, templates and prompts with the ones in an archive. Running terminals are not touched.",
+      "import_pick": "Choose a Ceteris settings archive",
+      "import_confirm_title": "Import this settings archive?",
+      "secrets_title": "Include secrets?",
+      "secrets_body": "Templates or network settings hold values such as API keys or proxy passwords. Public only removes them, which is safe for sharing. Include secrets keeps them; use it only between your own devices.",
+      "secrets_public": "Public only",
+      "secrets_include": "Include secrets",
+      "exported": "Settings archive saved to {path}."
+    },
+    "about": {
+      "built": "built {date}",
+      "data_title": "About and data",
+      "license": "License: AGPL-3.0-or-later. Built on Pebrel (GPL-3.0) and MuPDF.",
+      "acknowledgments": "Thanks to Pebrel and Marina, whose work this build grew from.",
+      "open_data": "Open data folder",
+      "open_logs": "Open logs folder"
+    },
+    "bundle": {
+      "export_label": "Export data bundle",
+      "export_description": "Creates a folder with your settings archive, the open tabs and, if you choose, your Claude Code and Codex chats, to move this setup to another PC. Credentials are never copied.",
+      "import_label": "Import data bundle",
+      "import_description": "Adds a data bundle from another PC: settings, folders and templates, and the bundled agent chats. Existing chats are kept; nothing is deleted.",
+      "pick": "Choose where to create the data bundle",
+      "import_pick": "Choose a Ceteris data bundle folder",
+      "import_confirm_title": "Import this data bundle?",
+      "chats_title": "Include agent chats?",
+      "chats_body": "Chats let you continue conversations on the other PC. Sizes on this PC:",
+      "chats_none": "Settings only",
+      "chats_all": "Include chats",
+      "exported": "Data bundle created in {path}."
     }
   },
   "ceteris_tabs": {
@@ -2451,7 +2707,13 @@
     "contrast_medium": "Medium",
     "contrast_high": "High",
     "no_accent": "No system accent colour found; using the default seed",
-    "file_error": "Theme files: {error}"
+    "file_error": "Theme files: {error}",
+    "new_from_current": "New theme from current",
+    "new_hint": "Write a theme file with the current colours and open it in your editor. Saving applies it right away",
+    "edit_file": "Edit theme file",
+    "open_folder": "Open themes folder",
+    "folder_hint": "Each .css file is one theme; _template.css is the commented standard template",
+    "file_action_error": "Theme file action failed: {error}"
   },
   "ceteris_extensions": {
     "card_title": "Set up agent extensions",

@@ -19,14 +19,16 @@ pub(crate) fn running(cx: &App) -> bool {
 }
 
 fn notice(kind: ToastKind, text: String, cx: &mut App) {
-    if let Some(handle) = cx.active_window().or_else(|| cx.windows().first().copied()) {
+    if let Some((handle, _)) = super::agent_updates::active_workspace(cx) {
         let _ = handle
             .update(cx, |_, window, cx| crate::gpui_shell::toast::toast(window, cx, kind, text));
     }
 }
 
 /// Saves `key` on the OpenRouter provider and selects it for suggestions.
-fn adopt_key(key: &str, cx: &mut App) -> Result<(), String> {
+/// The Electron import uses it too, so an imported key lands where the
+/// browser sign in puts one.
+pub(crate) fn adopt_key(key: &str, cx: &mut App) -> Result<(), String> {
     let mut store = ai_providers::load();
     let index = match store.providers.iter().position(|p| p.kind == ProviderKind::OpenRouter) {
         Some(index) => index,

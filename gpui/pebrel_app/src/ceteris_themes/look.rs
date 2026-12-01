@@ -134,7 +134,11 @@ pub(crate) fn catalog_look(theme: &super::CatalogTheme) -> Result<Look, String> 
         ));
     };
     if t.ansi.len() != 16 {
-        return Err(format!("Ceteris theme {} has {} ANSI colours, expected 16", theme.id, t.ansi.len()));
+        return Err(format!(
+            "Ceteris theme {} has {} ANSI colours, expected 16",
+            theme.id,
+            t.ansi.len()
+        ));
     }
     let what = |key: &str| format!("{}.{key}", theme.id);
     Ok(Look {

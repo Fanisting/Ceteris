@@ -29,11 +29,12 @@ fn decoded_png_dimensions_enable_real_pointer_zoom_and_pan(cx: &mut TestAppConte
     );
     let position = image.read_with(window, |view, _| view.area.borrow().center());
     window.simulate_mouse_move(position, None, Modifiers::default());
+    // Ceteris: Ctrl+wheel zooms; the plain wheel scrolls a zoomed picture.
     window.simulate_event(gpui::ScrollWheelEvent {
         position,
         delta: gpui::ScrollDelta::Pixels(point(px(0.0), px(160.0))),
         touch_phase: gpui::TouchPhase::Moved,
-        modifiers: Modifiers::default(),
+        modifiers: Modifiers { control: true, ..Default::default() },
     });
     draw(&mut window);
     window.update(|window, _| window.blur());
@@ -58,7 +59,7 @@ fn decoded_png_dimensions_enable_real_pointer_zoom_and_pan(cx: &mut TestAppConte
     image.read_with(window, |view, _| {
         let geometry = view.geometry_snapshot_for_test();
         assert!(view.image.is_some() && view.error.is_none());
-        assert!(geometry.1 > 1.0, "wheel input must zoom the decoded image");
+        assert!(geometry.1 > 1.0, "Ctrl+wheel must zoom the decoded image");
         assert_ne!(geometry.2, (0.0, 0.0), "pointer input must pan the zoomed image");
         assert!(!view.geometry.dragging());
     });

@@ -47,6 +47,18 @@ pub(crate) struct RawChar {
     pub dir: u32,
 }
 
+/// One link in display points (cm_link). `page` is the 0 based target of an internal link,
+/// -1 for an external one; `uri` is NUL terminated.
+#[repr(C)]
+pub(crate) struct RawLink {
+    pub x: f32,
+    pub y: f32,
+    pub w: f32,
+    pub h: f32,
+    pub page: i32,
+    pub uri: [c_char; 1024],
+}
+
 unsafe extern "C" {
     pub(crate) fn cm_open(
         data: *const u8,
@@ -81,4 +93,12 @@ unsafe extern "C" {
         err: *mut CmErr,
     ) -> i32;
     pub(crate) fn cm_free_chars(chars: *mut RawChar);
+    pub(crate) fn cm_links(
+        doc: *mut CmDoc,
+        index: i32,
+        out: *mut *mut RawLink,
+        count: *mut usize,
+        err: *mut CmErr,
+    ) -> i32;
+    pub(crate) fn cm_free_links(links: *mut RawLink);
 }

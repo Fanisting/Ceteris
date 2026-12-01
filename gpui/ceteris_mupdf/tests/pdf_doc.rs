@@ -220,3 +220,53 @@ fn documents_render_in_parallel_on_their_own_threads() {
         h.join().unwrap();
     }
 }
+
+/// Two pages; page 1 has a URI link and a link to page 2.
+fn pdf_with_links() -> Vec<u8> {
+    let content = "BT /F1 18 Tf 72 704 Td (Website) Tj 0 -100 Td (Next page) Tj ET";
+    let objects = [
+        "<< /Type /Catalog /Pages 2 0 R >>".to_string(),
+        "<< /Type /Pages /Kids [5 0 R 6 0 R] /Count 2 >>".to_string(),
+        "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>".to_string(),
+        format!("<< /Length {} >>\nstream\n{content}\nendstream", content.len()),
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R >> >> \
+         /Contents 4 0 R /Annots [7 0 R 8 0 R] >>"
+            .to_string(),
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>".to_string(),
+        "<< /Type /Annot /Subtype /Link /Rect [72 700 200 720] /Border [0 0 0] \
+         /A << /S /URI /URI (https://example.com/paper) >> >>"
+            .to_string(),
+        "<< /Type /Annot /Subtype /Link /Rect [72 600 200 620] /Border [0 0 0] /Dest [6 0 R /Fit] >>"
+            .to_string(),
+    ];
+    let mut out = String::from("%PDF-1.4\n");
+    let mut offsets = Vec::new();
+    for (i, object) in objects.iter().enumerate() {
+        offsets.push(out.len());
+        out += &format!("{} 0 obj\n{object}\nendobj\n", i + 1);
+    }
+    let xref = out.len();
+    out += &format!("xref\n0 {}\n0000000000 65535 f \n", objects.len() + 1);
+    for offset in offsets {
+        out += &format!("{offset:010} 00000 n \n");
+    }
+    out += &format!(
+        "trailer\n<< /Size {} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n",
+        objects.len() + 1
+    );
+    out.into_bytes()
+}
+
+#[test]
+fn links_give_uri_or_page_and_hit_in_display_points() {
+    use ceteris_mupdf::LinkTarget;
+    let mut doc = PdfDoc::open(&pdf_with_links()).unwrap();
+    let text = doc.text(0).unwrap();
+    assert_eq!(text.links().len(), 2);
+    let web = text.link_at(100.0, 80.0).expect("URI link at display y 72..92");
+    assert_eq!(web.target, LinkTarget::Uri("https://example.com/paper".into()));
+    let next = text.link_at(100.0, 180.0).expect("page link at display y 172..192");
+    assert_eq!(next.target, LinkTarget::Page(1));
+    assert!(text.link_at(400.0, 400.0).is_none());
+    assert!(doc.text(1).unwrap().links().is_empty());
+}

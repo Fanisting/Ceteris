@@ -13,7 +13,7 @@ use std::ptr::{self, NonNull};
 
 use crate::error::{Error, ErrorKind};
 use crate::ffi;
-use crate::text::{Char, Direction, Rect};
+use crate::text::{Char, Direction, Link, LinkTarget, Rect};
 
 /// Largest bitmap [`Document::render_bgra`] makes, in pixels (64 MB of BGRA).
 pub const MAX_PIXELS: u64 = 16_000_000;
@@ -251,6 +251,55 @@ impl Document {
         // SAFETY: raw came from cm_chars and is freed once.
         unsafe { ffi::cm_free_chars(raw) };
         Ok(chars)
+    }
+
+    /// The page's links, boxes in display points. An internal link whose target cannot be
+    /// resolved is kept as a URI.
+    pub fn links(&self, page: usize) -> Result<Vec<Link>, Error> {
+        const OP: &str = "Document::links";
+        let index = self.check_page(OP, page)?;
+        let mut raw = ptr::null_mut();
+        let mut count = 0usize;
+        let mut err = ffi::CmErr::new();
+        // SAFETY: live cm_doc, index checked, out pointers valid.
+        let code =
+            unsafe { ffi::cm_links(self.raw.as_ptr(), index, &mut raw, &mut count, &mut err) };
+        if code != ffi::OK {
+            return Err(Error::new(
+                OP,
+                ErrorKind::Page,
+                format!("page {} links: {}", page + 1, err.message()),
+            ));
+        }
+        if count == 0 {
+            return Ok(Vec::new());
+        }
+        // SAFETY: on OK with count > 0 the shim returns a malloc'ed array of count cm_link.
+        let slice = unsafe { std::slice::from_raw_parts(raw, count) };
+        let links = slice
+            .iter()
+            .map(|l| {
+                let bytes: Vec<u8> =
+                    l.uri.iter().take_while(|c| **c != 0).map(|c| *c as u8).collect();
+                let uri = String::from_utf8_lossy(&bytes).into_owned();
+                let target = match usize::try_from(l.page) {
+                    Ok(page) if page < self.page_count => LinkTarget::Page(page),
+                    _ => LinkTarget::Uri(uri),
+                };
+                Link {
+                    rect: Rect {
+                        x: f64::from(l.x),
+                        y: f64::from(l.y),
+                        width: f64::from(l.w),
+                        height: f64::from(l.h),
+                    },
+                    target,
+                }
+            })
+            .collect();
+        // SAFETY: raw came from cm_links and is freed once.
+        unsafe { ffi::cm_free_links(raw) };
+        Ok(links)
     }
 
     fn check_page(&self, op: &'static str, page: usize) -> Result<i32, Error> {

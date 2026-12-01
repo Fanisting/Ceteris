@@ -20,6 +20,11 @@ pub(crate) mod background_media;
 pub mod capabilities;
 pub mod credentials;
 pub mod dirs;
+#[cfg(windows)]
+pub(crate) mod dpapi;
+#[cfg(not(windows))]
+#[path = "dpapi_unsupported.rs"]
+pub(crate) mod dpapi;
 #[cfg(feature = "gpui-shell")]
 pub(crate) mod effect_activity;
 pub(crate) mod elevation;

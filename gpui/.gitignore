@@ -89,6 +89,7 @@ id_rsa*
 *.credentials
 secrets.*
 *_secret*
+!pebrel_app/src/ceteris/electron_secrets.rs
 *.token
 
 .vscode/

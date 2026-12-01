@@ -2089,6 +2089,66 @@
     "handover_unconfirmed": "运行中的 Ceteris 未确认打开请求，标签页或窗口可能已经创建。请先检查已有窗口，再决定是否重试；本次启动不会重复发送请求。"
   },
   "ceteris": {
+    "tour": {
+      "intro_title": "三个角色",
+      "intro_body": "这是推荐用法，不是内置功能：Coordinator、Worker 和 Fintuner 都是普通的 agent 标签（Claude Code、Codex 等），角色看你交给它的任务。",
+      "open_tab_title": "开一个 agent",
+      "open_tab_body": "在这个文件夹开一个 agent 标签，比如点文件夹下面的 agent 图标。",
+      "right_click_title": "右键一个标签",
+      "right_click_body": "在 TABS 里右键这个 agent 的标签，在菜单里给它一个角色。",
+      "tick_title": "选 角色 → Coordinator",
+      "tick_body": "它会改名为 Coordinator，移到标签上方的一行。",
+      "row_title": "这是 Coordinator",
+      "row_body": "TABS 上方这一行放本文件夹的 Coordinator 和 Fintuner。",
+      "worker_title": "这些是 Worker",
+      "worker_body": "同一文件夹的普通标签都是 Worker，归 Coordinator 指挥。用 TABS 的 + 开一个，或让 Coordinator 自己开。",
+      "plugin_title": "给 Claude Code 装 ceteris-tabs",
+      "plugin_body": "Coordinator 需要 ceteris-tabs 插件才能开标签、指挥标签。在“设置 → Ceteris”里安装（命令输入到新终端，你按 Enter 才执行），然后点下一步。",
+      "start_title": "在 Coordinator 里交代任务",
+      "start_body": "交给它一件值得分给几个 agent 的事。可以先粘贴一个例子看看，你按 Enter 之前不会发出。",
+      "fintuner_open_title": "再开一个 agent 当 Fintuner",
+      "fintuner_open_body": "Fintuner 也是一个 agent 标签。在这个文件夹开一个。",
+      "fintuner_right_click_title": "右键这个新标签",
+      "fintuner_right_click_body": "给它 Fintuner 这个角色。",
+      "fintuner_pick_title": "选 角色 → Fintuner",
+      "fintuner_pick_body": "它会改名为 Fintuner，和 Coordinator 并排在上方，提示自动粘贴进去。",
+      "finish_title": "这是 Fintuner",
+      "finish_body": "提示已粘贴进去，看一眼按 Enter 就开始。",
+      "next": "下一步",
+      "not_claude": "不用 Claude Code 或 Codex？跳过",
+      "paste_example": "把一个例子粘贴到 Coordinator",
+      "done": "完成",
+      "later": "稍后",
+      "never": "不再提示"
+    },
+    "coordinator_row": {
+      "tooltip": "本文件夹的协调者和 Fintuner。右键标签，选“角色 → Worker”可移回下方。"
+    },
+    "choice": {
+      "options": "选项",
+      "next_page": "下一页",
+      "close": "关闭",
+      "send": "发送",
+      "type_placeholder": "输入你的回答，按回车",
+      "chat_placeholder": "给 agent 的话（可不填），按回车",
+      "reading": "正在读取提示…",
+      "gone": "提示已经不在了，agent 已继续。",
+      "text_needed": "请先输入回答。",
+      "stuck": "提示没有反应，请到标签里回答。",
+      "busy": "上一个回答还在发送。"
+    },
+    "look": {
+      "starting": "正在启动…",
+      "rows_title": "外观",
+      "line_height_label": "终端行高",
+      "line_height_description": "终端行与行之间的距离，以字体高度的倍数表示。立即作用于已打开的终端；恢复后使用主题自己的行高。",
+      "line_height_natural": "默认",
+      "egg_found": "你发现我啦！",
+      "egg_got_me": "嘿嘿，被你点到了",
+      "egg_peekaboo": "躲猫猫失败 (つ﹏⊂)",
+      "egg_all_else_equal": "其他条件不变，见到你很开心",
+      "egg_poke_again": "再戳一下试试？"
+    },
     "files": {
       "copy_name": "复制文件名",
       "copy_contents": "复制内容",
@@ -2185,6 +2245,8 @@
       "settings_all_agents_description": "不论有没有开铃铛，任何 agent 标签完成或提问都发系统通知。关闭时只通知开了铃铛的标签。",
       "settings_celebrations_label": "完成时小庆祝",
       "settings_celebrations_description": "你没在看的标签里 agent 完成时，完成圆点上冒出一小簇粒子。系统要求减少动画时不显示。",
+      "settings_pebble_label": "标题栏小石子",
+      "settings_pebble_description": "窗口按钮旁的小石子：agent 都空闲时打盹，有 agent 干活时睁眼，有 agent 跑完时笑一下。需要同时打开“完成时小庆祝”。",
       "bell_menu": "完成时通知",
       "go_to_tab": "前往标签",
       "choice_waiting": "{tab} 在等你决定",
@@ -2203,7 +2265,57 @@
     },
     "settings": {
       "title": "Ceteris",
-      "search_terms": "Ceteris 功能 设置"
+      "search_terms": "Ceteris 功能 设置 Ceteris 右键 粘贴 括号粘贴 shell 退出 日志 级别",
+      "right_click": {
+        "label": "终端里右键",
+        "description": "菜单：弹出复制粘贴菜单。复制或粘贴：有选中内容就复制，没有就粘贴。Ctrl+右键总是弹出菜单。",
+        "menu": "菜单",
+        "paste": "复制或粘贴"
+      },
+      "bracketed_paste": {
+        "label": "括号粘贴",
+        "description": "给粘贴的文字加上标记，shell 和 agent 会把它当作一次粘贴，而不是逐键输入。只有程序把标记原样打印出来时才关掉。"
+      },
+      "new_terminal_shell": {
+        "label": "新终端使用的 shell",
+        "description": "默认：使用默认 shell。上次使用：打开你最近一次从新建标签菜单选的 shell。",
+        "default": "默认",
+        "last_used": "上次使用"
+      },
+      "confirm_on_quit": {
+        "label": "退出前确认",
+        "description": "还有终端在运行时退出 Ceteris，先问一下。关闭窗口从不询问。"
+      },
+      "log_level": {
+        "label": "日志级别",
+        "description": "调试级别还会记录终端的输入输出，其中可能有密码等敏感内容。只在反馈问题时打开。",
+        "info": "信息",
+        "debug": "调试"
+      }
+    },
+    "sessions": {
+      "app_shortcuts_label": "应用内快捷键",
+      "app_shortcuts_description": "关闭时，除复制、粘贴、Ctrl+F 和 Esc 外的按键都交给终端。打开后恢复 Ctrl+Shift+T、Ctrl+Tab、分屏、命令面板等应用快捷键。",
+      "shelf_idle_label": "收纳闲置标签",
+      "shelf_idle_description": "标签这么久没有输出也没有按键，就关闭并放进收纳盒。重新打开时 agent 会接着原来的对话。",
+      "shelf_never": "从不",
+      "shelf_one_hour": "1 小时",
+      "shelf_three_hours": "3 小时",
+      "shelf_five_hours": "5 小时",
+      "shelf_one_day": "1 天",
+      "shelf_three_days": "3 天",
+      "shelf_five_days": "5 天",
+      "put_in_shelf": "放进收纳盒",
+      "shelf_title": "收纳盒",
+      "shelf_empty": "收纳盒是空的",
+      "shelf_clear": "清空",
+      "shelf_count": "收纳盒（{count}）",
+      "shelf_restore_failed": "无法重新打开 {name}：{error}",
+      "shelf_save_failed": "无法保存收纳盒：{error}",
+      "shelved_toast": "{name} 已放进收纳盒",
+      "folder_drop_new_tab": "已在 {path} 打开新标签",
+      "ssh_drop_upload_label": "拖到 SSH 标签上的文件上传到服务器",
+      "ssh_drop_upload_description": "关闭时只输入拖入的路径。Ceteris 默认不管理远程文件。"
     },
     "sidebar": {
       "folders": "文件夹",
@@ -2251,6 +2363,89 @@
       "got_it": "知道了",
       "quick_launch_menu": "快速启动的 agent"
     },
+    "templates": {
+      "rows_title": "启动模板",
+      "rows_help": "新终端可以启动的内容。内置模板可以编辑和隐藏,但不能删除。",
+      "builtin": "内置",
+      "default": "默认",
+      "hidden": "已隐藏",
+      "plain_shell": "(纯 shell)",
+      "set_default": "设为默认",
+      "edit": "编辑",
+      "hide": "隐藏",
+      "show": "显示",
+      "hide_tip": "控制是否显示在新建页面",
+      "delete": "删除",
+      "new": "新建自定义模板",
+      "delete_title": "删除自定义模板",
+      "delete_body": "该操作不可撤销。正在运行的终端不受影响,但新建终端时不会再出现这个模板。",
+      "cancel": "取消",
+      "back": "返回",
+      "new_title": "新建模板",
+      "edit_title": "编辑模板:{name}",
+      "builtin_note": "内置(可编辑,不可删除)",
+      "name": "名称",
+      "icon": "图标 (emoji)",
+      "command": "命令",
+      "command_help": "留空表示启动纯 shell。不要写 shell 本身;标签页会先启动你的 shell,再输入这条命令。",
+      "args": "参数",
+      "args_help": "用空格分隔;含空格的参数请用双引号括起来。",
+      "env": "环境变量",
+      "env_help": "每行一个 KEY=VALUE,设置在标签页的 shell 上。点\"显示\"之前一直遮住,免得旁人看到 API key。",
+      "env_none": "没有变量",
+      "save": "保存",
+      "error_empty_name": "模板需要一个名称。",
+      "error_env_line": "\"{line}\" 这一行不是 KEY=VALUE。",
+      "error_env_invalid": "环境变量不被接受:{reason}",
+      "error_not_found": "模板 {id} 已不存在。",
+      "error_builtin_delete": "内置模板不能删除,可以隐藏它。",
+      "error_hidden_default": "\"{name}\" 是默认模板,不能隐藏。请先把别的模板设为默认。",
+      "launch_mode": "启动方式",
+      "launch_mode_help": "先启动 shell 可在命令退出后继续看到提示符;直接运行命令启动更快。",
+      "shell_first": "先启动 shell 再运行命令",
+      "direct": "直接运行命令",
+      "after_exit": "命令退出后",
+      "after_exit_help": "留在 shell 只在先启动 shell 时有效;没有 shell 时,结束的标签会保留。",
+      "keep_shell": "留在 shell",
+      "close_session": "关闭标签",
+      "hold": "保留标签,等我手动关闭",
+      "error_direct_missing": "PATH 上找不到 {command}。请改用先启动 shell,或写出命令的完整路径。",
+      "error_direct_script": "{path} 是 PowerShell 脚本,请改用先启动 shell 来运行。"
+    },
+    "agent_dots": {
+      "change": "更换",
+      "change_tip": "换一个主 agent",
+      "current": "{version} 已是最新",
+      "outdated": "有新版本:{from} → {to}",
+      "installed": "已安装 {version}",
+      "latest_unknown": "查不到最新版本",
+      "missing": "PATH 上没找到这个命令",
+      "method": "用 {method} 安装:{path}",
+      "other_copy": "PATH 上另有一份 (不会运行):{path}",
+      "click": "点击运行:{command}",
+      "lagging": "{method} 可能还没收录 {version}",
+      "unknown_method": "认不出安装方式,请用安装时的方式升级"
+    },
+    "search": {
+      "next_prompt": "下一句提示 预测 建议 openrouter 费用 常发的消息",
+      "agent_titles": "agent 标签标题 起标题 改名 标题规则",
+      "name_commands": "name: 命令 斜杠命令 compact model 快捷",
+      "update_notice": "ceteris 更新 新版本 发布 github",
+      "agent_updates": "智能体更新 agent 更新 版本检查 npm pypi 自动更新 升级",
+      "profile": "你的称呼 名字 用户名 fintuner 主 agent",
+      "agent_notices": "通知 铃铛 完成通知 ai 口吻 小庆祝 鹅卵石",
+      "look": "外观 行高 终端行距",
+      "extensions": "扩展 插件 ceteris-tabs claude code codex mcp",
+      "templates": "启动模板 模板 命令 参数 环境变量 env 管理员 admin shell 默认 隐藏 先启动 shell 命令退出后",
+      "sessions": "恢复标签 重新打开 收纳盒 闲置标签 收起 应用内快捷键 键盘",
+      "behavior": "右键 粘贴 菜单 括号粘贴 新终端 shell 上次使用 退出确认 日志级别 日志",
+      "electron_import": "从 ceteris electron 导入 旧数据 迁移",
+      "archive": "导出 导入 设置存档 备份",
+      "data_bundle": "数据包 换电脑 迁移到另一台电脑 导出 导入 对话"
+    },
+    "shelf_box": {
+      "tip": "收纳盒里有 {count} 个标签,点开可以拿回来。"
+    },
     "new_tab_page": {
       "title": "新建终端",
       "shells": "Shell",
@@ -2290,6 +2485,7 @@
       "no_pages": "这个 PDF 没有页面。"
     },
     "link": {
+      "search": "Ceteris Link 远程访问 主机 客户端 令牌 连接测试",
       "pane_gone": "这个标签页已在 Host 上关闭。",
       "start_failed": "Ceteris Link:{error}",
       "badge_local": "本机",
@@ -2430,6 +2626,66 @@
       "fintuner_description": "在这个文件夹里以 Fintuner 身份打开你的主智能体并填入任务说明。按回车前不会发送。",
       "fintuner_button": "帮我设置",
       "fintuner_brief": "你是这个项目的 Fintuner。读这个文件夹最近的 agent 对话记录（Claude Code 在 ~/.claude/projects，Codex 在 ~/.codex/sessions，其他 agent 看它自己的历史目录），找出三类问题：哪里浪费了时间或 token；哪些步骤可以合并，或交给 Coordinator 自动做；哪些问题反复来问我，其实可以定成规则。给我一份按收益排序的改进清单，每条写清楚具体怎么改。"
+    },
+    "quit": {
+      "title": "退出 Ceteris？",
+      "body": "还有 {count} 个终端在运行，退出会把它们全部停止。",
+      "cancel": "取消",
+      "confirm": "退出"
+    },
+    "import": {
+      "label": "从 Ceteris（Electron 版）导入",
+      "description": "从 Electron 版的数据文件夹复制文件夹和标签、模板、预设提示词、收纳与待恢复的标签，以及对应的设置。文件夹由你自己选，选之前不读取任何内容。",
+      "button": "导入",
+      "pick": "选择 Electron 版 Ceteris 的数据文件夹",
+      "confirm_title": "从 Ceteris（Electron 版）导入？",
+      "summary": "将导入 {folders} 个文件夹、{tags} 个标签、{templates} 个自定义模板、{prompts} 条提示词、{shelved} 个收纳的标签、{tabs} 个待恢复的标签和 {settings} 项设置。已导入过的数据会被替换。",
+      "skipped": "未导入：",
+      "done": "导入完成。",
+      "skipped_items": {
+        "ssh_folders": "{count} 个服务器已删除的 SSH 文件夹",
+        "shell": "默认 shell \"{shell}\"（请在设置里重新选择）",
+        "auto_start": "登录时启动（请在设置里重新打开）",
+        "open_router": "OpenRouter 密钥（请重新登录 OpenRouter）",
+        "ssh": "SSH 服务器及其保存的密码"
+      },
+      "openrouter_key": "OpenRouter 密钥会存入 Windows 凭据管理器。"
+    },
+    "archive": {
+      "export_label": "导出设置归档",
+      "export_description": "把设置、文件夹、模板和预设提示词保存为一个 JSON 文件，Electron 版和这个版本都能导入。远程访问的令牌永远不会导出。",
+      "export_button": "导出",
+      "import_label": "导入设置归档",
+      "import_description": "用归档里的设置、文件夹、模板和预设提示词替换当前的。正在运行的终端不受影响。",
+      "import_pick": "选择 Ceteris 设置归档",
+      "import_confirm_title": "导入这个设置归档？",
+      "secrets_title": "包含敏感信息吗？",
+      "secrets_body": "模板或网络设置里有 API 密钥、代理密码之类的值。仅公开内容会去掉它们，适合分享；包含敏感信息会保留，只在你自己的设备之间使用。",
+      "secrets_public": "仅公开内容",
+      "secrets_include": "包含敏感信息",
+      "exported": "设置归档已保存到 {path}。"
+    },
+    "about": {
+      "built": "构建于 {date}",
+      "data_title": "关于与数据",
+      "license": "许可证：AGPL-3.0-or-later。基于 Pebrel（GPL-3.0）和 MuPDF。",
+      "acknowledgments": "感谢 Pebrel 和 Marina，这个版本由它们的工作发展而来。",
+      "open_data": "打开数据文件夹",
+      "open_logs": "打开日志文件夹"
+    },
+    "bundle": {
+      "export_label": "导出数据包",
+      "export_description": "生成一个文件夹，包含设置归档、打开的标签，以及你选择的 Claude Code 和 Codex 对话，用来把这套环境搬到另一台电脑。凭据永远不会复制。",
+      "import_label": "导入数据包",
+      "import_description": "导入另一台电脑的数据包：设置、文件夹、模板和其中的 agent 对话。已有的对话保留，不会删除任何文件。",
+      "pick": "选择数据包的保存位置",
+      "import_pick": "选择 Ceteris 数据包文件夹",
+      "import_confirm_title": "导入这个数据包？",
+      "chats_title": "包含 agent 对话吗？",
+      "chats_body": "带上对话，在另一台电脑上可以继续聊。本机的大小：",
+      "chats_none": "只要设置",
+      "chats_all": "包含对话",
+      "exported": "数据包已生成在 {path}。"
     }
   },
   "ceteris_tabs": {
@@ -2451,7 +2707,13 @@
     "contrast_medium": "中",
     "contrast_high": "高",
     "no_accent": "读不到系统强调色,正在用默认种子色",
-    "file_error": "主题文件:{error}"
+    "file_error": "主题文件:{error}",
+    "new_from_current": "以当前主题新建",
+    "new_hint": "用当前主题的配色新建一个主题文件,并用默认编辑器打开。保存文件后立即生效",
+    "edit_file": "编辑主题文件",
+    "open_folder": "打开主题文件夹",
+    "folder_hint": "每个 .css 文件是一个主题;_template.css 是带注释的标准模板",
+    "file_action_error": "主题文件操作失败:{error}"
   },
   "ceteris_extensions": {
     "card_title": "一次装好 agent 扩展",

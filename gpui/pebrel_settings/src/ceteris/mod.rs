@@ -9,16 +9,21 @@
 //! aliases: every key is new, so there is nothing to migrate.
 
 pub mod agent_notices;
+pub mod behavior;
+pub mod logs;
 pub mod sidebar;
 
 use crate::{RawSettings, UiValueKind};
 
 pub mod agent_titles;
+pub mod look;
+pub mod tour;
 pub mod extensions;
 pub mod link;
 pub mod name_commands;
 pub mod next_prompt;
 pub mod profile;
+pub mod sessions;
 pub mod updates;
 
 use agent_titles::AgentTitleSettings;
@@ -39,7 +44,12 @@ pub struct CeterisSettings {
     pub profile: ProfileSettings,
     pub updates: UpdateSettings,
     pub agent_notices: agent_notices::AgentNoticeSettings,
+    pub sessions: sessions::SessionsSettings,
+    pub look: look::LookSettings,
+    pub tour: tour::TourSettings,
     pub extensions: ExtensionSettings,
+    pub behavior: behavior::BehaviorSettings,
+    pub log_level: logs::LogLevel,
     pub link: link::LinkSettings,
 }
 
@@ -55,7 +65,12 @@ impl CeterisSettings {
             profile: ProfileSettings::from_raw(raw),
             updates: UpdateSettings::from_raw(raw),
             agent_notices: agent_notices::AgentNoticeSettings::from_raw(raw),
+            sessions: sessions::SessionsSettings::from_raw(raw),
+            look: look::LookSettings::from_raw(raw),
+            tour: tour::TourSettings::from_raw(raw),
             extensions: ExtensionSettings::from_raw(raw),
+            behavior: behavior::BehaviorSettings::from_raw(raw),
+            log_level: logs::LogLevel::from_raw(raw),
             link: link::LinkSettings::from_raw(raw),
         }
     }
@@ -77,6 +92,7 @@ pub(crate) const RESET_KEYS: &[&str] = &[
     sidebar::RESET_KEYS[0],
     sidebar::RESET_KEYS[1],
     sidebar::RESET_KEYS[2],
+    sidebar::RESET_KEYS[3],
     agent_notices::NOTIFY_ENABLED,
     agent_notices::NOTIFY_ALL_AGENTS,
     agent_notices::VOICE_ENABLED,
@@ -85,6 +101,15 @@ pub(crate) const RESET_KEYS: &[&str] = &[
     agent_notices::VOICE_INCLUDE_ANSWER,
     agent_notices::CELEBRATIONS,
     agent_notices::PEBBLE,
+    sessions::APP_SHORTCUTS_KEY,
+    sessions::SHELVE_IDLE_HOURS_KEY,
+    sessions::SSH_DROP_UPLOAD_KEY,
+    look::LookSettings::LINE_HEIGHT_KEY,
+    behavior::RIGHT_CLICK_KEY,
+    behavior::CONFIRM_ON_QUIT_KEY,
+    behavior::BRACKETED_PASTE_KEY,
+    behavior::NEW_TERMINAL_SHELL_KEY,
+    logs::LOG_LEVEL_KEY,
     link::LinkSettings::RESET_KEYS[0],
     link::LinkSettings::RESET_KEYS[1],
     link::LinkSettings::RESET_KEYS[2],
@@ -100,8 +125,23 @@ pub(crate) fn ui_value_kind(key: &str) -> Option<UiValueKind> {
         .or_else(|| UpdateSettings::kind(key))
         .or_else(|| sidebar::ui_value_kind(key))
         .or_else(|| agent_notices::AgentNoticeSettings::ui_value_kind(key))
+        .or_else(|| sessions::ui_value_kind(key))
+        .or_else(|| look::LookSettings::kind(key))
+        .or_else(|| tour::TourSettings::kind(key))
         .or_else(|| ExtensionSettings::kind(key))
+        .or_else(|| behavior_value_kind(key))
         .or_else(|| link::LinkSettings::kind(key))
+}
+
+/// Terminal behaviour and log level keys (`behavior.rs`, `logs.rs`).
+fn behavior_value_kind(key: &str) -> Option<UiValueKind> {
+    Some(match key {
+        behavior::CONFIRM_ON_QUIT_KEY | behavior::BRACKETED_PASTE_KEY => UiValueKind::Boolean,
+        behavior::RIGHT_CLICK_KEY | behavior::NEW_TERMINAL_SHELL_KEY | logs::LOG_LEVEL_KEY => {
+            UiValueKind::String
+        },
+        _ => return None,
+    })
 }
 
 #[cfg(test)]

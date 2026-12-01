@@ -12,15 +12,27 @@
 
 pub(crate) mod agent_phase;
 pub(crate) mod agent_wave;
+pub(crate) mod archive;
 pub(crate) mod celebration;
+pub(crate) mod channel;
+pub(crate) mod data_bundle;
 pub(crate) mod done_notify;
+pub(crate) mod electron_import;
+pub(crate) mod electron_secrets;
 pub(crate) mod folder_tags;
 pub(crate) mod folders;
+pub(crate) mod logs;
 pub(crate) mod push_voice;
 pub(crate) mod push_voice_client;
 pub(crate) mod recent_sessions;
+pub(crate) mod stores;
+pub(crate) mod session_restore;
+pub(crate) mod shelf;
 pub(crate) mod tab_folders;
 pub(crate) mod tab_state;
+pub(crate) mod template_edits;
+pub(crate) mod template_env;
+pub(crate) mod template_launch;
 pub(crate) mod template_usage;
 pub(crate) mod templates;
 
@@ -31,7 +43,6 @@ pub(crate) mod templates;
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct PanelId(pub &'static str);
 
-pub(crate) mod pdf;
 pub mod code_lint;
 pub mod file_tree_ops;
 pub mod file_tree_pins;
@@ -39,6 +50,7 @@ pub mod file_viewer;
 pub mod large_text;
 pub(crate) mod next_prompt;
 pub(crate) mod openrouter_connect;
+pub(crate) mod pdf;
 
 pub(crate) mod name_commands;
 
@@ -55,4 +67,9 @@ pub(crate) mod folder_models;
 pub mod text_drafts;
 pub(crate) mod update_check;
 pub mod stata_highlight;
+
+pub(crate) mod choice_prompt;
+pub(crate) mod coordinator_tour;
+pub(crate) mod pebble;
+pub(crate) mod shape_loader;
 pub(crate) mod link;

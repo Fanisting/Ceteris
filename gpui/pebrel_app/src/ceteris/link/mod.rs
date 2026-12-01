@@ -31,6 +31,7 @@ pub(crate) mod handshake;
 pub(crate) mod host;
 pub(crate) mod liveness;
 pub(crate) mod message;
+pub(crate) mod mirror;
 pub(crate) mod notices;
 pub(crate) mod panes;
 pub(crate) mod remote_pane;

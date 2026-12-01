@@ -53,12 +53,15 @@ pub(crate) fn subscribe(host: &str, pane: u64, sink: Arc<dyn PaneSink>) {
     }
 }
 
-pub(crate) fn unsubscribe(host: &str, pane: u64) {
-    if let Some(sinks) = SINKS.lock().unwrap_or_else(|p| p.into_inner()).as_mut().and_then(|s| s.get_mut(host)) {
+/// Stops streaming `pane` into `sink`; a newer sink for the same pane stays.
+pub(crate) fn unsubscribe(host: &str, pane: u64, sink: &Arc<dyn PaneSink>) {
+    if let Some(sinks) = SINKS.lock().unwrap_or_else(|p| p.into_inner()).as_mut().and_then(|s| s.get_mut(host))
+        && sinks.get(&pane).is_some_and(|current| Arc::ptr_eq(current, sink))
+    {
         sinks.remove(&pane);
     }
     if let Some(connection) = get(host) {
-        connection.unsubscribe(pane);
+        connection.unsubscribe(pane, sink);
     }
 }
 

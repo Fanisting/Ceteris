@@ -163,8 +163,15 @@ impl Connection {
         self.shared.send(Out::Send(Message::Attach { pane, after: None }));
     }
 
-    pub(crate) fn unsubscribe(&self, pane: u64) {
-        self.shared.panes.lock().unwrap_or_else(|p| p.into_inner()).remove(&pane);
+    /// Stops streaming `pane`, unless another sink took it over since (a
+    /// mirrored tab rebuilt with the same pane).
+    pub(crate) fn unsubscribe(&self, pane: u64, sink: &Arc<dyn PaneSink>) {
+        let mut panes = self.shared.panes.lock().unwrap_or_else(|p| p.into_inner());
+        if !panes.get(&pane).is_some_and(|entry| Arc::ptr_eq(&entry.sink, sink)) {
+            return;
+        }
+        panes.remove(&pane);
+        drop(panes);
         self.shared.send(Out::Send(Message::Detach { pane }));
     }
 

@@ -113,7 +113,7 @@ mod ceteris_coordinator_row;
 pub(crate) mod ceteris_theme_watch;
 mod ceteris_tour;
 mod ceteris_font_sync;
-mod ceteris_link;
+pub(crate) mod ceteris_link;
 pub(crate) use ceteris_bridge::{CeterisTab, SidebarMetrics};
 
 // 调用点分散在设置页与窗口层，原样再导出以免拆分波及它们。

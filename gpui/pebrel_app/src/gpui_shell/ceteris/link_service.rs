@@ -32,6 +32,7 @@ use crate::ceteris::link::host::{CommandRunner, Host, HostOptions, TabsBoard, li
 use crate::ceteris::link::message::LinkTab;
 use crate::ceteris::link::{connections, test_runner};
 use crate::gpui_shell::workspace::NebulaWorkspace;
+use crate::gpui_shell::workspace::ceteris_link::Mirror;
 
 /// One saved host as the UI shows it.
 #[derive(Clone, Debug)]
@@ -65,7 +66,7 @@ pub(crate) struct LinkService {
     opened: HashMap<String, (String, u16, String)>,
     pub(crate) hosts: BTreeMap<String, HostView>,
     /// Host id to its window, and that window's remote to local pane ids.
-    windows: HashMap<String, (WeakEntity<NebulaWorkspace>, HashMap<u64, u64>)>,
+    windows: HashMap<String, (WeakEntity<NebulaWorkspace>, Mirror)>,
     /// The local window a host view was entered from.
     origins: HashMap<String, WeakEntity<NebulaWorkspace>>,
     pub(crate) tests: HashMap<String, Option<Result<test_runner::TestReport, String>>>,
@@ -145,7 +146,7 @@ impl LinkService {
 
     /// The local pane showing host pane `remote`, when its window has one.
     pub(crate) fn local_pane(&self, host: &str, remote: u64) -> Option<u64> {
-        self.windows.get(host).and_then(|(_, map)| map.get(&remote).copied()).filter(|id| *id != 0)
+        self.windows.get(host).and_then(|(_, mirror)| mirror.local_pane(remote))
     }
 
     /// The host this window shows, `None` for a local window.
@@ -380,9 +381,8 @@ fn sync_all_windows(cx: &mut App) {
     }
 }
 
-/// Makes the host window's remote tabs match the host's panes: opens tabs for
-/// new panes, closes tabs of panes that left the host, and closes on the host
-/// the panes whose tab the user closed here.
+/// Makes the host window mirror the host's tabs and their splits
+/// (`workspace/ceteris_link.rs`).
 fn sync_window(host: &str, cx: &mut App) {
     let service = cx.global::<LinkService>();
     let Some((weak, map)) = service.windows.get(host).cloned() else { return };
@@ -395,20 +395,11 @@ fn sync_window(host: &str, cx: &mut App) {
         return;
     }
     let label = settings(cx).hosts.iter().find(|h| h.id == host).map(|h| h.label.clone()).unwrap_or_default();
-    let wanted: Vec<(u64, u64, String)> = view
-        .tabs
-        .iter()
-        .flat_map(|tab| {
-            tab.panes.iter().filter(|p| p.streamable).map(move |p| {
-                let title = if tab.title.is_empty() { p.title.clone() } else { tab.title.clone() };
-                (p.id, tab.window, title)
-            })
-        })
-        .collect();
+    let tabs = view.tabs.clone();
     let handle = workspace.read(cx).ceteris_window_handle();
     let synced = handle.update(cx, |_, window, cx| {
         workspace.update(cx, |workspace, cx| {
-            workspace.ceteris_link_sync(host, &label, &wanted, map, window, cx)
+            workspace.ceteris_link_sync(host, &label, &tabs, map, window, cx)
         })
     });
     match synced {
@@ -430,7 +421,7 @@ fn host_window(host: &str, cx: &mut App) -> Option<Entity<NebulaWorkspace>> {
         Ok(workspace) => {
             cx.global_mut::<LinkService>()
                 .windows
-                .insert(host.to_owned(), (workspace.downgrade(), HashMap::new()));
+                .insert(host.to_owned(), (workspace.downgrade(), Mirror::default()));
             sync_window(host, cx);
             Some(workspace)
         },

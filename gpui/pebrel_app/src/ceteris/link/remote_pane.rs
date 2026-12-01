@@ -156,7 +156,8 @@ where
         view_size: Mutex::new((pane.cols, pane.rows)),
     });
     connections::mark_remote(pane.local);
-    connections::subscribe(pane.host, pane.remote, sink.clone());
+    let registered: Arc<dyn PaneSink> = sink.clone();
+    connections::subscribe(pane.host, pane.remote, Arc::clone(&registered));
     let (host, remote, local) = (pane.host.to_owned(), pane.remote, pane.local);
     std::thread::Builder::new().name("ceteris-link-pane".into()).spawn(move || {
         let mut held: Option<Msg> = None;
@@ -210,7 +211,7 @@ where
                 },
             }
         }
-        connections::unsubscribe(&host, remote);
+        connections::unsubscribe(&host, remote, &registered);
         connections::unmark_remote(local);
     })?;
     Ok(sender)

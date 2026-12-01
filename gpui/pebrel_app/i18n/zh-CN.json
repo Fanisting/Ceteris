@@ -2643,7 +2643,7 @@
       "skipped_items": {
         "ssh_folders": "{count} 个服务器已删除的 SSH 文件夹",
         "shell": "默认 shell \"{shell}\"（请在设置里重新选择）",
-        "auto_start": "登录时启动（请在设置里重新打开）",
+        "next_prompt_address": "下一句提示的地址 {address}（请在设置里重新选择服务商）",
         "open_router": "OpenRouter 密钥（请重新登录 OpenRouter）",
         "ssh": "SSH 服务器及其保存的密码"
       },

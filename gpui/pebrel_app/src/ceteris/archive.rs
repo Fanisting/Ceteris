@@ -160,6 +160,7 @@ pub(crate) fn plan(bytes: &[u8], source: &Path) -> Result<ImportPlan, ArchiveErr
         summary: Summary::default(),
         skipped: Vec::new(),
         openrouter_key: None,
+        auto_start: false,
     };
     let mut bookmarks = json!({ "version": 1, "paths": archive["bookmarks"]["paths"].clone() });
     if archive["bookmarks"]["tagColors"].is_object() {

@@ -2643,7 +2643,7 @@
       "skipped_items": {
         "ssh_folders": "{count} SSH folders whose server was deleted",
         "shell": "the default shell \"{shell}\" (choose it again in Settings)",
-        "auto_start": "start at sign in (turn it on again in Settings)",
+        "next_prompt_address": "the next prompt address {address} (choose a provider again in Settings)",
         "open_router": "the OpenRouter key (sign in to OpenRouter again)",
         "ssh": "SSH servers and their saved passwords"
       },

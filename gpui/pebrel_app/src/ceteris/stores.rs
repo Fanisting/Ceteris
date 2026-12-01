@@ -19,6 +19,9 @@ pub const PROMPTS: &str = crate::preset_prompts::STORE_FILE;
 pub const SHELF: &str = "shelf.json";
 /// Tabs to reopen at launch: `{version, savedAt, tabs: RestoreTab[]}`.
 pub const RESTORE: &str = "restore.json";
+/// Per folder model and effort for new agent tabs: `{version, items}`
+/// (Electron kept them in `settings.agents.folderDefaults`).
+pub const FOLDER_MODELS: &str = super::folder_models::STORE_FILE;
 /// New tab button click counts: `{version, entries}`.
 pub const TEMPLATE_USAGE: &str = super::template_usage::FILE_NAME;
 /// The complete Electron `settings.json` as imported, for packages that own

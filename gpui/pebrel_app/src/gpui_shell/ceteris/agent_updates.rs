@@ -1,9 +1,9 @@
 //! Agent CLI update notices (`agent-updates`): one process wide loop checks
 //! the installed built-in agents 30 s after start and every 6 hours while
-//! `ceteris_auto_check_agents` is on (Check now on the settings page any
-//! time). A newer version raises a notice in every window: Update, Skip this
-//! version, and Full reload when the agent has tabs open
-//! (`agent_reload.rs`).
+//! `ceteris_auto_check_agents` is on, on the stable channel only (Check now
+//! on the settings page any time, in every channel). A newer version raises
+//! a notice in every window: Update, Skip this version, and Full reload when
+//! the agent has tabs open (`agent_reload.rs`).
 //!
 //! Update runs the installer's command (`crate::ceteris::agent_versions`) in
 //! a visible terminal tab of the active window; the tab closes when the
@@ -67,6 +67,12 @@ fn settings(cx: &App) -> (bool, bool) {
         .map_or((false, false), |c| (c.updates.check_agents, c.updates.auto_update_agents))
 }
 
+/// Whether the automatic checks run: the setting is on and this is the
+/// stable channel (`release-channels`). Check now ignores the channel.
+fn periodic(cx: &App) -> bool {
+    crate::ceteris::channel::current().checks_for_updates() && settings(cx).0
+}
+
 /// The last check's result for `id` (the new tab page's yellow dot).
 pub(crate) fn version_of(id: &str, cx: &App) -> Option<AgentVersion> {
     cx.try_global::<State>()?.versions.iter().find(|v| v.id == id).cloned()
@@ -103,7 +109,7 @@ pub(crate) fn start(cx: &mut App) {
     cx.spawn(async move |cx| {
         executor.timer(FIRST_CHECK_AFTER).await;
         loop {
-            if cx.update(|cx| settings(cx).0) {
+            if cx.update(|cx| periodic(cx)) {
                 cx.update(check_now);
             }
             executor.timer(CHECK_EVERY).await;
@@ -114,9 +120,9 @@ pub(crate) fn start(cx: &mut App) {
 
 /// Runs the first check at once when the new tab page needs its version
 /// dots and none ran yet, instead of waiting for [`FIRST_CHECK_AFTER`].
-/// Does nothing while checks are off.
+/// Does nothing while checks are off or on beta and dev.
 pub(crate) fn ensure_checked(cx: &mut App) {
-    let enabled = settings(cx).0;
+    let enabled = periodic(cx);
     let shared = state(cx);
     if !enabled || shared.page_asked || shared.checking || !shared.versions.is_empty() {
         return;

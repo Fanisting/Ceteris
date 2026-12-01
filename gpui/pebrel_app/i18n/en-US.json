@@ -2219,7 +2219,7 @@
       "available": "Ceteris {version} is available. Download it from {url}",
       "rows_title": "Updates",
       "check_label": "Check for new Ceteris versions",
-      "check_description": "Reads the latest GitHub release shortly after start and every 6 hours and shows a notice in the app. Ceteris never downloads or installs anything itself."
+      "check_description": "Reads the latest GitHub release shortly after start and every 6 hours and shows a notice in the app. Ceteris never downloads or installs anything itself. Beta and dev builds do not check on their own."
     },
     "name_commands": {
       "rows_title": "name: commands",
@@ -2597,7 +2597,7 @@
       "failed": "The {agent} update failed. Its terminal tab stays open with the output.",
       "rows_title": "Agent updates",
       "check_label": "Check agents for new versions",
-      "check_description": "Checks the installed agent CLIs 30 seconds after start and every 6 hours, and shows a notice when one is outdated.",
+      "check_description": "Checks the installed agent CLIs 30 seconds after start and every 6 hours, and shows a notice when one is outdated. Beta and dev builds do not check on their own.",
       "auto_label": "Update agents automatically",
       "auto_description": "After a 30 second notice, runs the update in a terminal tab. Waits until the agent has no open tabs, since Windows locks a running program.",
       "check_now_label": "Check agents now",

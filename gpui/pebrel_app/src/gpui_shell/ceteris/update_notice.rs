@@ -1,6 +1,7 @@
 //! In-app notice of a new Ceteris release (`ceteris-update-check`, ADR-018).
 //! One process-wide loop: first check 20 s after start, then every 6 hours,
-//! while `ceteris_auto_check_updates` is on. A newer release raises one toast
+//! while `ceteris_auto_check_updates` is on and this is the stable channel
+//! (beta and dev never check on their own). A newer release raises one toast
 //! in every open window, once per version per run.
 //!
 //! Never downloads or installs and never raises an OS notification. The
@@ -18,7 +19,9 @@ struct Started {
 impl Global for Started {}
 
 fn enabled(cx: &App) -> bool {
-    crate::gpui_shell::config::ceteris(cx).is_some_and(|ceteris| ceteris.updates.check_ceteris)
+    crate::ceteris::channel::current().checks_for_updates()
+        && crate::gpui_shell::config::ceteris(cx)
+            .is_some_and(|ceteris| ceteris.updates.check_ceteris)
 }
 
 fn notify_windows(release: &update_check::Release, cx: &mut App) {

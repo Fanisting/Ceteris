@@ -53,6 +53,13 @@ impl Channel {
             Self::Dev => "com.fanisting.ceteris.next.dev",
         }
     }
+
+    /// Whether the automatic Ceteris and agent update checks run. Beta and
+    /// dev are local test builds: a notice to download the stable installer
+    /// would be noise there. "Check now" still works in every channel.
+    pub const fn checks_for_updates(self) -> bool {
+        matches!(self, Self::Stable)
+    }
 }
 
 const fn parse(value: Option<&str>) -> Channel {
@@ -100,5 +107,12 @@ mod tests {
             }
         }
         assert_eq!(parse(None), Channel::Stable);
+    }
+
+    #[test]
+    fn only_stable_checks_for_updates_on_its_own() {
+        assert!(Channel::Stable.checks_for_updates());
+        assert!(!Channel::Beta.checks_for_updates());
+        assert!(!Channel::Dev.checks_for_updates());
     }
 }

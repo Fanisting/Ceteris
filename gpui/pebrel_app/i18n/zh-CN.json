@@ -2219,7 +2219,7 @@
       "available": "Ceteris {version} 已发布,可从 {url} 下载",
       "rows_title": "更新",
       "check_label": "检查 Ceteris 新版本",
-      "check_description": "启动后不久及每 6 小时读取 GitHub 最新发布,在应用内提示。Ceteris 永远不会自己下载或安装。"
+      "check_description": "启动后不久及每 6 小时读取 GitHub 最新发布,在应用内提示。Ceteris 永远不会自己下载或安装。Beta 和开发版不自动检查。"
     },
     "name_commands": {
       "rows_title": "name: 命令",
@@ -2597,7 +2597,7 @@
       "failed": "{agent} 更新失败。它的终端标签保持打开，可以查看输出。",
       "rows_title": "智能体更新",
       "check_label": "检查智能体的新版本",
-      "check_description": "启动 30 秒后以及之后每 6 小时检查已安装的智能体命令行，有新版本时提示。",
+      "check_description": "启动 30 秒后以及之后每 6 小时检查已安装的智能体命令行，有新版本时提示。Beta 和开发版不自动检查。",
       "auto_label": "自动更新智能体",
       "auto_description": "提示 30 秒后在终端标签里运行更新。会等到这个智能体没有打开的标签再更新，因为 Windows 会锁住正在运行的程序。",
       "check_now_label": "立即检查智能体",

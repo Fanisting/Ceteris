@@ -26,6 +26,8 @@ pub(crate) mod push_voice;
 pub(crate) mod push_voice_client;
 pub(crate) mod recent_sessions;
 pub(crate) mod stores;
+pub(crate) mod session_restore;
+pub(crate) mod shelf;
 pub(crate) mod tab_folders;
 pub(crate) mod tab_state;
 pub(crate) mod template_edits;
@@ -40,7 +42,6 @@ pub(crate) mod templates;
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct PanelId(pub &'static str);
 
-pub(crate) mod pdf;
 pub mod code_lint;
 pub mod file_tree_ops;
 pub mod file_tree_pins;
@@ -48,6 +49,7 @@ pub mod file_viewer;
 pub mod large_text;
 pub(crate) mod next_prompt;
 pub(crate) mod openrouter_connect;
+pub(crate) mod pdf;
 
 pub(crate) mod name_commands;
 

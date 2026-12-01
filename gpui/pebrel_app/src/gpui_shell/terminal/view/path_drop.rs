@@ -108,7 +108,16 @@ impl TerminalView {
             return;
         };
         if self.ssh_destination.is_some() {
-            self.upload_dropped_paths(paths.into_iter().map(PathBuf::from).collect(), window, cx);
+            // Ceteris red line: no drag upload to SSH unless the user opted in.
+            if crate::gpui_shell::ceteris::drop_rules::ssh_drop_upload(cx) {
+                self.upload_dropped_paths(
+                    paths.into_iter().map(PathBuf::from).collect(),
+                    window,
+                    cx,
+                );
+            } else {
+                self.paste_dropped_paths(&paths, window, cx);
+            }
             return;
         }
         let distro = self

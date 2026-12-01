@@ -102,12 +102,13 @@ mod tab_role;
 use tab_presentation::TabMeta;
 use tab_presentation::TabPresentation;
 mod ceteris_access;
+mod ceteris_bridge;
+pub(crate) mod ceteris_shelf;
 mod tab_scroll;
 mod top_tabs;
 mod vcs_panel;
 mod window_titlebar;
 pub(crate) mod windowing;
-mod ceteris_bridge;
 pub(crate) mod ceteris_theme_watch;
 mod ceteris_font_sync;
 pub(crate) use ceteris_bridge::{CeterisTab, SidebarMetrics};
@@ -1072,6 +1073,7 @@ impl NebulaWorkspace {
             Self::start_shell_event_pump(shell_events, cx);
         }
         this.apply_custom_keybinds(cx);
+        Self::start_ceteris_idle_sweep(window, cx);
         let workspace = cx.entity().downgrade();
         window.on_window_should_close(cx, move |window, cx| {
             workspace

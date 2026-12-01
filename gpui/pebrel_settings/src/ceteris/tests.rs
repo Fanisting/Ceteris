@@ -24,6 +24,7 @@ fn every_reset_key_has_a_value_kind_and_profile_answers_survive_reset() {
         UpdateSettings::KEYS,
         &sidebar::RESET_KEYS,
         agent_notices::KEYS,
+        sessions::KEYS,
         look::LookSettings::KEYS,
         &[
             behavior::RIGHT_CLICK_KEY,

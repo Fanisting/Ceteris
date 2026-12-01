@@ -45,6 +45,7 @@ pub(super) const STATIC_DEFAULT_COMBOS: &[&str] = &[
     "shift-insert",
     "alt-enter",
     "ctrl-shift-o",
+    "ctrl-insert",
 ];
 
 /// 存储格式 combo（`ctrl+shift+t`）→ gpui 绑定串（`ctrl-shift-t`）。键名
@@ -145,6 +146,12 @@ pub(super) fn default_workspace_bindings() -> Vec<KeyBinding> {
         KeyBinding::new("ctrl-shift-v", gpui_component::input::Paste, Some("Input")),
         KeyBinding::new("alt-enter", ToggleFullscreen, None),
         KeyBinding::new("ctrl-shift-o", OpenQuickJump, None),
+        // Ceteris key table: Ctrl+Insert copies like Ctrl+Shift+C.
+        KeyBinding::new(
+            "ctrl-insert",
+            CopySelection,
+            Some(crate::gpui_shell::terminal::KEY_CONTEXT),
+        ),
     ];
     // Shift+Insert 是 Windows/Linux 终端的粘贴惯例（旧壳 winit 表
     // `Insert+SHIFT → PasteSelection` 的 GPUI 对应物）。不绑的话按键会被
@@ -346,7 +353,12 @@ impl NebulaWorkspace {
     }
 
     fn update_keybinds(&mut self, raw: Vec<(String, String)>, cx: &mut Context<Self>) {
-        let mut current_bindings = Vec::new();
+        // Ceteris: masks for in-app shortcuts go first so explicit user
+        // keybinds below still win (see `ceteris::shortcut_policy`).
+        let mut current_bindings = crate::gpui_shell::ceteris::shortcut_policy::masks(
+            &default_workspace_bindings(),
+            crate::gpui_shell::ceteris::shortcut_policy::app_shortcuts(cx),
+        );
         for (combo, action) in raw {
             let Some(action) = crate::display::keymap::parse_action(&action) else { continue };
             let Some(combo) = crate::display::keymap::parse_combo(&combo)

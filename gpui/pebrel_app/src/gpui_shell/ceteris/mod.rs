@@ -24,6 +24,7 @@ pub(crate) mod cost_chart;
 mod data_bundle;
 mod electron_import;
 pub(crate) mod extensions;
+pub(crate) mod drop_rules;
 pub(crate) mod folder_sidebar;
 pub(crate) mod folder_store;
 pub(crate) mod grammars;
@@ -41,6 +42,7 @@ pub(crate) mod pdf;
 pub(crate) mod profile;
 pub(crate) mod prompts;
 pub(crate) mod quit;
+pub(crate) mod sessions_settings;
 pub(crate) mod settings;
 pub(crate) mod shape_loader;
 pub(crate) mod sidebar_bottom;
@@ -60,6 +62,7 @@ pub(crate) fn settings(cx: &gpui::App) -> &pebrel_settings::ceteris::CeterisSett
     crate::gpui_shell::config::ceteris(cx)
         .expect("Ceteris settings read before gpui_shell::init registered Settings")
 }
+pub(crate) mod shortcut_policy;
 
 /// Hooks Ceteris features into the running app. Called once from
 /// `gpui_shell::init` after the settings global exists.

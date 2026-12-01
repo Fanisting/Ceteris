@@ -2243,6 +2243,30 @@
         "debug": "Debug"
       }
     },
+    "sessions": {
+      "app_shortcuts_label": "In-app shortcuts",
+      "app_shortcuts_description": "Off sends every key except copy, paste, Ctrl+F and Esc to the terminal. On brings back Ctrl+Shift+T, Ctrl+Tab, split, palette and other app keys.",
+      "shelf_idle_label": "Shelve idle tabs",
+      "shelf_idle_description": "A tab with no output or keys for this long closes and waits in the shelf. Agents resume their conversation when you reopen it.",
+      "shelf_never": "Never",
+      "shelf_one_hour": "1 h",
+      "shelf_three_hours": "3 h",
+      "shelf_five_hours": "5 h",
+      "shelf_one_day": "1 day",
+      "shelf_three_days": "3 days",
+      "shelf_five_days": "5 days",
+      "put_in_shelf": "Put in the shelf",
+      "shelf_title": "Shelf",
+      "shelf_empty": "The shelf is empty",
+      "shelf_clear": "Clear",
+      "shelf_count": "Shelf ({count})",
+      "shelf_restore_failed": "Could not reopen {name}: {error}",
+      "shelf_save_failed": "Could not save the shelf: {error}",
+      "shelved_toast": "{name} was put in the shelf",
+      "folder_drop_new_tab": "Opened a new tab in {path}",
+      "ssh_drop_upload_label": "Upload files dropped on SSH tabs",
+      "ssh_drop_upload_description": "Off types the dropped paths instead. Ceteris does not manage remote files by default."
+    },
     "sidebar": {
       "folders": "FOLDERS",
       "add_folder": "Add a folder",
@@ -2520,7 +2544,13 @@
     "contrast_medium": "Medium",
     "contrast_high": "High",
     "no_accent": "No system accent colour found; using the default seed",
-    "file_error": "Theme files: {error}"
+    "file_error": "Theme files: {error}",
+    "new_from_current": "New theme from current",
+    "new_hint": "Write a theme file with the current colours and open it in your editor. Saving applies it right away",
+    "edit_file": "Edit theme file",
+    "open_folder": "Open themes folder",
+    "folder_hint": "Each .css file is one theme; _template.css is the commented standard template",
+    "file_action_error": "Theme file action failed: {error}"
   },
   "ceteris_extensions": {
     "card_title": "Set up agent extensions",

@@ -1394,7 +1394,11 @@ mod tests {
             // Ceteris: the spinner line ("* Ideating…") is working evidence of its own
             // (`spinner_ellipsis_working`), so these frames read Working, never idle.
             let detection = detect("claude", screen).expect("the spinner line is claimed");
-            assert_eq!(detection.status, AgentStatus::Working, "custom footer must not invent idle");
+            assert_eq!(
+                detection.status,
+                AgentStatus::Working,
+                "custom footer must not invent idle"
+            );
         }
     }
 

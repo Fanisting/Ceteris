@@ -1240,7 +1240,7 @@ impl RuntimeSettings {
                 .value("cursor_motion")
                 .and_then(CursorMotion::from_settings)
                 .unwrap_or_default(),
-            copy_on_select: raw.bool_on("copy_on_select").unwrap_or(false),
+            copy_on_select: raw.bool_on("copy_on_select").unwrap_or(true),
             scrollback_lines: scrolling::scrollback_lines(raw),
             scroll_speed: normalize_scroll_speed(
                 raw.f32("scroll_speed").unwrap_or(DEFAULT_SCROLL_SPEED),
@@ -1296,7 +1296,7 @@ impl RuntimeSettings {
                 .and_then(NotificationDuration::from_settings)
                 .unwrap_or_default(),
             fetch: raw.bool_on("fetch").unwrap_or(false),
-            keep_session: raw.bool_on("keep_session").unwrap_or(false),
+            keep_session: raw.bool_on("keep_session").unwrap_or(true),
             silent_start: raw.bool_on("silent_start").unwrap_or(false),
             restore_session: raw.bool_on("restore_session").unwrap_or(true),
             resume_ai: raw.bool_on("resume_ai").unwrap_or(true),
@@ -1353,7 +1353,8 @@ impl RuntimeSettings {
                 .values
                 .get("quick_terminal_hotkey")
                 .cloned()
-                .unwrap_or_else(|| DEFAULT_QUICK_TERMINAL_HOTKEY.to_owned()),
+                // Ceteris red line: no global hotkey unless the user sets one.
+                .unwrap_or_default(),
             // 这四项一律保留 `Option`：`None` 就是「用户没设过」，让
             // `ThemeName::card_geometry` 的主题默认生效。若在这里就 unwrap 成
             // 具体数字，切主题便再也换不了形态——那正是要避免的。

@@ -34,6 +34,7 @@ static ROWS: &[RowsFn] = &[
     super::agent_updates::rows,
     super::profile::rows,
     super::agent_notices_settings::rows,
+    super::sessions_settings::rows,
     super::look::rows,
     super::extensions::rows,
     super::template_editor::rows,
@@ -159,7 +160,8 @@ pub(crate) fn setting_override(
         LOG_LEVEL_KEY => {
             Some((now.log_level != base.log_level, base.log_level.settings_value().to_owned()))
         },
-        _ => super::agent_notices_settings::setting_override(key, current, defaults),
+        _ => super::agent_notices_settings::setting_override(key, current, defaults)
+            .or_else(|| super::sessions_settings::setting_override(key, current, defaults)),
     }
 }
 

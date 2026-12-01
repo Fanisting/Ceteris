@@ -198,7 +198,8 @@ fn claude_form_disappearing_into_an_unmatched_running_layout_clears_attention() 
     // Ceteris: the spinner line itself ("* Ideating… (2m · 123 tokens)") now reads as
     // working (`spinner_ellipsis_working`), so this frame keeps only what no rule claims:
     // a tool row and a custom HUD footer.
-    let running = "● Reading 3 files\n────────\n❯\n────────\n版本 2.1.301\n上下文 25%\n状态 运行中\n/project";
+    let running =
+        "● Reading 3 files\n────────\n❯\n────────\n版本 2.1.301\n上下文 25%\n状态 运行中\n/project";
     assert!(crate::ai_agents::detect("claude", running).is_none());
     assert!(!activity.observe_screen(crate::ai_agents::detect("claude", running)));
     assert_eq!(activity.status(), AgentStatus::Blocked, "one redraw is inconclusive");

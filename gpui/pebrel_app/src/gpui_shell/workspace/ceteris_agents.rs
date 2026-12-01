@@ -208,9 +208,9 @@ impl NebulaWorkspace {
                     answer,
                 },
             };
-            let task = cx.background_executor().spawn(async move {
-                crate::ceteris::push_voice_client::request(&request)
-            });
+            let task = cx
+                .background_executor()
+                .spawn(async move { crate::ceteris::push_voice_client::request(&request) });
             cx.spawn(async move |this, cx| {
                 let written = task.await;
                 // The user may have come back or started the next turn while
@@ -228,7 +228,9 @@ impl NebulaWorkspace {
                 match written {
                     Ok((voice_title, voice_body)) => deliver_done(voice_title, voice_body, pane_id),
                     Err(error) => {
-                        log::warn!("ceteris done notice: voice failed, plain text instead: {error}");
+                        log::warn!(
+                            "ceteris done notice: voice failed, plain text instead: {error}"
+                        );
                         deliver_done(title, body, pane_id);
                     },
                 }

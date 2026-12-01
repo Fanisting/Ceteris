@@ -73,7 +73,7 @@ pub(super) struct AppearancePicker {
     pub(super) custom_loading: bool,
     pub(super) custom_load_error: Option<String>,
     pub(super) apply_busy: bool,
-    custom_load_seq: u64,
+    pub(super) custom_load_seq: u64,
     preference_revision: Result<crate::theme_library::preferences::PreferenceRevision, String>,
     draft_touched: bool,
     pub(super) error: Option<String>,
@@ -278,7 +278,7 @@ impl SettingsPane {
         self.appearance_picker_seq = self.appearance_picker_seq.wrapping_add(1);
         let load_seq = self.appearance_picker_seq;
         let mut ceteris =
-            super::ceteris_picker::CeterisPicker::open(self.runtime.custom_theme.as_deref());
+            super::ceteris_picker::CeterisPicker::open(self.runtime.custom_theme.as_deref(), window, cx);
         let ceteris_draft = self
             .runtime
             .custom_theme
@@ -461,7 +461,11 @@ impl SettingsPane {
         });
     }
 
-    fn apply_appearance_selection(&mut self, _window: &mut Window, cx: &mut Context<Self>) {
+    pub(super) fn apply_appearance_selection(
+        &mut self,
+        _window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         if self
             .appearance_picker
             .as_ref()

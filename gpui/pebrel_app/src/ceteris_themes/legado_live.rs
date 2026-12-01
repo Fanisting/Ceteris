@@ -61,9 +61,10 @@ pub(crate) fn md3_scheme(
     let variant = variant(style).ok_or_else(|| {
         format!("unknown Legado palette style `{style}`; expected one of {STYLES:?}")
     })?;
-    let level = CONTRASTS.iter().find(|(name, _)| *name == contrast).map(|(_, l)| *l).ok_or_else(
-        || format!("unknown Legado contrast `{contrast}`; expected standard, medium or high"),
-    )?;
+    let level =
+        CONTRASTS.iter().find(|(name, _)| *name == contrast).map(|(_, l)| *l).ok_or_else(|| {
+            format!("unknown Legado contrast `{contrast}`; expected standard, medium or high")
+        })?;
     let source = Hct::new(Rgb::new(seed[0], seed[1], seed[2]));
     let s = DynamicScheme::from_spec(
         source,
@@ -283,9 +284,9 @@ pub(crate) fn tokens_for(s: &Md3, dark: bool) -> Tokens {
         let mut w = 100i32;
         while w >= 0 {
             let text = mix(color, on_surface, f64::from(w));
-            let ok = text_bgs.iter().all(|bg| {
-                contrast(text, *bg) >= 4.5 && contrast(text, mix(text, *bg, 8.0)) >= 4.5
-            });
+            let ok = text_bgs
+                .iter()
+                .all(|bg| contrast(text, *bg) >= 4.5 && contrast(text, mix(text, *bg, 8.0)) >= 4.5);
             if ok {
                 return w as u32;
             }

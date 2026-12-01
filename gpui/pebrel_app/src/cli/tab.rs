@@ -44,7 +44,7 @@ pub struct TabResourceOptions {
 pub enum TabCommand {
     /// Open a terminal tab, optionally running a program instead of the default shell.
     New(TabNewOptions),
-    /// Close an idle tab.
+    /// Close a tab, even while busy.
     Close(TabCloseOptions),
     /// Set a tab's custom name. Pass an empty name to restore the generated title.
     Rename(TabRenameOptions),

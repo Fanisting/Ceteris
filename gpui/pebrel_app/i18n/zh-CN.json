@@ -2089,6 +2089,29 @@
     "handover_unconfirmed": "运行中的 Ceteris 未确认打开请求，标签页或窗口可能已经创建。请先检查已有窗口，再决定是否重试；本次启动不会重复发送请求。"
   },
   "ceteris": {
+    "fonts": {
+      "recommended": "推荐",
+      "not_installed": "未安装"
+    },
+    "explorer_menu": {
+      "title": "资源管理器",
+      "label": "资源管理器右键菜单",
+      "description": "在资源管理器的文件夹和文件夹空白处加上“在 Ceteris 中打开”。这是系统状态，实时读取。",
+      "verb": "在 Ceteris 中打开",
+      "checking": "正在检查…",
+      "off": "未开启",
+      "on": "已开启",
+      "other": "已开启，但打开的是另一份 Ceteris",
+      "failed": "读取菜单失败：{error}",
+      "dev_build": "开发版不能修改。",
+      "turn_on": "开启",
+      "turn_off": "关闭",
+      "new_window_label": "从资源管理器打开的文件夹用新窗口",
+      "new_window_description": "Ceteris 运行时，从资源管理器打开的文件夹开在新窗口里。关闭后：开在最近窗口的新标签里。"
+    },
+    "links": {
+      "refused": "未打开：终端里只打开 http 和 https 链接。{target}"
+    },
     "tour": {
       "intro_title": "三个角色",
       "intro_body": "这是推荐用法，不是内置功能：Coordinator、Worker 和 Fintuner 都是普通的 agent 标签（Claude Code、Codex 等），角色看你交给它的任务。",
@@ -2138,6 +2161,7 @@
       "busy": "上一个回答还在发送。"
     },
     "look": {
+      "reading_folder": "正在读取文件夹…",
       "starting": "正在启动…",
       "rows_title": "外观",
       "line_height_label": "终端行高",
@@ -2363,7 +2387,13 @@
       "shelved_toast": "{name} 已放进收纳盒",
       "folder_drop_new_tab": "已在 {path} 打开新标签",
       "ssh_drop_upload_label": "拖到 SSH 标签上的文件上传到服务器",
-      "ssh_drop_upload_description": "关闭时只输入拖入的路径。Ceteris 默认不管理远程文件。"
+      "ssh_drop_upload_description": "关闭时只输入拖入的路径。Ceteris 默认不管理远程文件。",
+      "copy_initial_path": "复制初始路径",
+      "copy_pid": "复制 PID",
+      "show_in_explorer": "在资源管理器中显示",
+      "initial_path_copied": "已复制初始路径",
+      "pid_copied": "已复制 PID {pid}",
+      "explorer_failed": "无法在资源管理器中打开 {path}：{error}"
     },
     "sidebar": {
       "folders": "文件夹",
@@ -2483,6 +2513,7 @@
       "profile": "你的称呼 名字 用户名 fintuner 主 agent",
       "agent_notices": "通知 铃铛 完成通知 ai 口吻 小庆祝 鹅卵石",
       "look": "外观 行高 终端行距",
+      "explorer_menu": "资源管理器 右键菜单 在 Ceteris 中打开 文件夹 窗口 explorer",
       "extensions": "扩展 插件 ceteris-tabs claude code codex mcp",
       "templates": "启动模板 模板 命令 参数 环境变量 env 管理员 admin shell 默认 隐藏 先启动 shell 命令退出后",
       "sessions": "恢复标签 重新打开 收纳盒 闲置标签 收起 应用内快捷键 键盘",

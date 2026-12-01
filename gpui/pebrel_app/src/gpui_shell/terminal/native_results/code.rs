@@ -354,7 +354,7 @@ impl Render for Code {
                         .items_center()
                         .gap(px(3.0))
                         .p(px(2.0))
-                        .rounded(px(6.0))
+                        .rounded(crate::gpui_shell::ceteris::look::block_radius())
                         .bg(background)
                         .font_family(cx.theme().font_family.clone())
                         .opacity(if tools { 1.0 } else { 0.0 })

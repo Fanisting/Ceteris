@@ -137,7 +137,7 @@ impl RenderOnce for NebulaSwitch {
             .w(px(if small { 32.0 } else { 44.0 }))
             .h(px(32.0))
             .px_0()
-            .rounded(px(6.0))
+            .rounded(crate::gpui_shell::ceteris::look::block_radius())
             .child(div().when(self.disabled, |track| track.opacity(0.4)).child(track))
             .when_some(self.on_click, |button, on_click| {
                 button.on_click(move |_, window, cx| {

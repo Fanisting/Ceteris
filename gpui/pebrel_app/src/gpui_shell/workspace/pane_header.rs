@@ -715,7 +715,7 @@ impl NebulaWorkspace {
     /// 回收）。这里要的是活体搬迁——视图实体、PTY、滚动历史全部保留，只换
     /// 归属。同窗口内搬迁不需要动 `runtime_hub`：它按 `(window_id, pane_id)`
     /// 记账，两者都没变（跨窗口才需要 `move_panes_to_window`）。
-    fn detach_pane_to_new_tab(
+    pub(super) fn detach_pane_to_new_tab(
         &mut self,
         tab_ix: usize,
         pane_id: u64,
@@ -800,7 +800,7 @@ impl NebulaWorkspace {
                         .top(px(y + 12.0))
                         .px_2()
                         .py(px(3.0))
-                        .rounded(px(6.0))
+                        .rounded(crate::gpui_shell::ceteris::look::block_radius())
                         .bg(hint_bg)
                         .text_size(px(11.0))
                         .text_color(hint_fg)

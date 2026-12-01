@@ -198,7 +198,7 @@ impl NebulaWorkspace {
                 !dragging && !self.tab_menu.as_ref().is_some_and(|menu| menu.pane == Some(id)),
                 |grip| grip.invisible().group_hover(group, |style| style.visible()),
             )
-            .focus_visible(|style| style.visible().rounded(px(6.0)).border_1().border_color(accent))
+            .focus_visible(|style| style.visible().rounded(crate::gpui_shell::ceteris::look::block_radius()).border_1().border_color(accent))
             .on_key_down(cx.listener(move |this, event: &KeyDownEvent, window, cx| {
                 match event.keystroke.key.as_str() {
                     "enter" | "space" => {
@@ -254,7 +254,7 @@ impl NebulaWorkspace {
                             .h(px(18.0))
                             .items_center()
                             .justify_center()
-                            .rounded(px(6.0))
+                            .rounded(crate::gpui_shell::ceteris::look::block_radius())
                             .border_1()
                             .border_color(border)
                             .bg(bg)

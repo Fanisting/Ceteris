@@ -116,7 +116,9 @@ impl NebulaWorkspace {
             .cloned();
         let copy_cwd =
             self.tabs[ix].focused_view().map(|view| copy_working_directory_item(view, cx));
+        let copy_cwd_shown = copy_cwd.is_some();
         let ceteris_menu = self.ceteris_tab_menu(ix, cx);
+        let session_items = self.ceteris_session_items(ix, cx);
         let role = self.role_menu_item(ix, language, window, cx);
         let workspace = cx.entity().downgrade();
         let menu = PopupMenu::build(window, cx, move |mut menu, _window, _cx| {
@@ -138,7 +140,12 @@ impl NebulaWorkspace {
                     .separator();
             }
             if let Some(copy_cwd) = copy_cwd {
-                menu = menu.item(copy_cwd).separator();
+                menu = menu.item(copy_cwd);
+            }
+            match session_items.clone() {
+                Some(items) => menu = items.append(menu, language),
+                None if copy_cwd_shown => menu = menu.separator(),
+                None => {},
             }
             if let Some(role) = role {
                 menu = menu.item(role).separator();
@@ -181,7 +188,7 @@ impl NebulaWorkspace {
         cx.notify();
     }
 
-    pub(super) fn render_tab_context_menu(&self) -> Option<AnyElement> {
+    pub(super) fn render_tab_context_menu(&self, cx: &gpui::App) -> Option<AnyElement> {
         let state = self.tab_menu.as_ref()?;
         if state.ix >= self.tabs.len()
             || state
@@ -196,7 +203,7 @@ impl NebulaWorkspace {
                     .position(state.position)
                     .snap_to_window_with_margin(px(8.0))
                     .anchor(Anchor::TopLeft)
-                    .child(state.menu.clone()),
+                    .child(crate::gpui_shell::ceteris::look::menu_enter("tab-menu", state.menu.clone(), cx)),
             )
             .with_priority(1)
             .into_any_element(),

@@ -16,6 +16,7 @@ pub mod sidebar;
 use crate::{RawSettings, UiValueKind};
 
 pub mod agent_titles;
+pub mod explorer;
 pub mod look;
 pub mod tour;
 pub mod extensions;
@@ -46,6 +47,7 @@ pub struct CeterisSettings {
     pub sessions: sessions::SessionsSettings,
     pub look: look::LookSettings,
     pub tour: tour::TourSettings,
+    pub explorer: explorer::ExplorerSettings,
     pub extensions: ExtensionSettings,
     pub behavior: behavior::BehaviorSettings,
     pub log_level: logs::LogLevel,
@@ -66,6 +68,7 @@ impl CeterisSettings {
             sessions: sessions::SessionsSettings::from_raw(raw),
             look: look::LookSettings::from_raw(raw),
             tour: tour::TourSettings::from_raw(raw),
+            explorer: explorer::ExplorerSettings::from_raw(raw),
             extensions: ExtensionSettings::from_raw(raw),
             behavior: behavior::BehaviorSettings::from_raw(raw),
             log_level: logs::LogLevel::from_raw(raw),
@@ -102,6 +105,7 @@ pub(crate) const RESET_KEYS: &[&str] = &[
     sessions::SHELVE_IDLE_HOURS_KEY,
     sessions::SSH_DROP_UPLOAD_KEY,
     look::LookSettings::LINE_HEIGHT_KEY,
+    explorer::ExplorerSettings::NEW_WINDOW_KEY,
     behavior::RIGHT_CLICK_KEY,
     behavior::CONFIRM_ON_QUIT_KEY,
     behavior::BRACKETED_PASTE_KEY,
@@ -122,6 +126,7 @@ pub(crate) fn ui_value_kind(key: &str) -> Option<UiValueKind> {
         .or_else(|| sessions::ui_value_kind(key))
         .or_else(|| look::LookSettings::kind(key))
         .or_else(|| tour::TourSettings::kind(key))
+        .or_else(|| explorer::ExplorerSettings::kind(key))
         .or_else(|| ExtensionSettings::kind(key))
         .or_else(|| behavior_value_kind(key))
 }

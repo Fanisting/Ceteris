@@ -246,7 +246,7 @@ impl Render for ImageTabView {
                         .gap_2()
                         .px_2()
                         .py_1()
-                        .rounded_md()
+                        .rounded(crate::gpui_shell::ceteris::look::block_radius())
                         .bg(cx.theme().background)
                         .text_sm()
                         .text_color(muted)

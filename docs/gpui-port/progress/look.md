@@ -17,3 +17,12 @@ Branch `gpui/look`, worktree `D:/cgpui/look`. Status values: done, partial, todo
 - SSH connect: Pebrel's connect card with particles stays instead of the shape loader.
 - Notice colours: Pebrel popover surface, not MD3 surface container high (colour tables belong to the themes port).
 - Dialog radius stays Pebrel's 12 px (Ceteris 28 px).
+
+## Coverage packages 9 and 10 (gpui/look2)
+
+- security-shell: links from terminal output and the answer reader open only when http(s) (`ceteris/link_policy.rs`); other schemes get a toast. Local file links are unchanged. Unit tests.
+- explorer-menu: Ceteris settings group "Explorer" with the live registry status (`platform/explorer_menu.rs`, same keys as the installer; development builds never write) and "Open Explorer folders in a new window" (`ceteris_explorer_new_window`, default on, honoured in `main.rs::try_hand_over_to_resident`). Shot look-explorer-row.png. Windows 11 modern menu not done (COM DLL).
+- md3-look: every remaining 6 px radius is the 8 px block radius; dialogs keep 12 px (user decision). Context menus fade in (200 ms, emphasized decelerate) and settings pages fade (150 ms); reduced motion skips both. Dialogs keep gpui-component's own slide and fade.
+- fonts-zoom: recommended group (Cascadia Mono, JetBrains Mono, Consolas, LXGW WenKai Mono) in the terminal font picker, missing ones marked. Shot look-font-recommended.png.
+- legado-live: the Windows Accent themes follow accent changes (2 s registry poll, `workspace/ceteris_accent_watch.rs`). Not verified live: changing the real accent would touch the user's system settings.
+- shape-loader: the file tree shows the loader while a folder is read (after 300 ms).

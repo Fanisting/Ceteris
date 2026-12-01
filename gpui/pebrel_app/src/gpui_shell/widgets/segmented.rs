@@ -266,7 +266,7 @@ mod tests {
                                 cx.notify();
                             }))
                     })),
-                div().rounded(px(6.0)).bg(gpui::rgb(0x668899)),
+                div().rounded(crate::gpui_shell::ceteris::look::block_radius()).bg(gpui::rgb(0x668899)),
             )
         }
     }

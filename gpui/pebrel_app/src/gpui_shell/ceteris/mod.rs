@@ -42,6 +42,7 @@ pub(crate) mod pdf;
 pub(crate) mod profile;
 pub(crate) mod prompts;
 pub(crate) mod choice_panel;
+pub(crate) mod explorer_menu;
 pub(crate) mod pebble;
 pub(crate) mod quit;
 pub(crate) mod sessions_settings;

@@ -224,7 +224,7 @@ impl NebulaWorkspace {
                     .px_2()
                     .gap_2()
                     .items_center()
-                    .rounded_md()
+                    .rounded(crate::gpui_shell::ceteris::look::block_radius())
                     .when(selected_row, |row| selected_glass(row.bg(selected_bg), cx))
                     .when(!selected_row || !cx.theme().is_dark(), |row| {
                         row.hover(|row| row.bg(hover))

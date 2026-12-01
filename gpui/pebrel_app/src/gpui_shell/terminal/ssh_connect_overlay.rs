@@ -376,7 +376,7 @@ pub(super) fn overlay(
         .items_center()
         .justify_between()
         .gap(px(4.0))
-        .rounded(px(6.0))
+        .rounded(crate::gpui_shell::ceteris::look::block_radius())
         .border_1()
         .border_color(hairline)
         .bg(card_bg)
@@ -407,7 +407,7 @@ pub(super) fn overlay(
         .child(
             div()
                 .size(px(40.0))
-                .rounded(px(6.0))
+                .rounded(crate::gpui_shell::ceteris::look::block_radius())
                 .border_1()
                 .border_color(hairline)
                 .bg(card_bg)
@@ -547,7 +547,7 @@ pub(super) fn overlay(
         let start = logs.len().saturating_sub(6);
         v_flex()
             .mt(px(24.0))
-            .rounded(px(6.0))
+            .rounded(crate::gpui_shell::ceteris::look::block_radius())
             .border_1()
             .border_color(hairline)
             .bg(card_bg)

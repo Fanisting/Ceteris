@@ -152,7 +152,7 @@ impl Easing {
 /// case; bisection keeps unusual but valid curves deterministic near a flat
 /// derivative. Y is intentionally not clamped because elastic curves use
 /// values below zero and above one to create their overshoot.
-fn cubic_bezier(x1: f32, y1: f32, x2: f32, y2: f32, x: f32) -> f32 {
+pub(crate) fn cubic_bezier(x1: f32, y1: f32, x2: f32, y2: f32, x: f32) -> f32 {
     #[inline]
     fn sample(a1: f32, a2: f32, t: f32) -> f32 {
         let inverse = 1.0 - t;

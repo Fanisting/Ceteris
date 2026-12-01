@@ -563,7 +563,7 @@ impl NebulaWorkspace {
             .small()
             .h(px(32.0))
             .px(px(8.0))
-            .rounded(px(6.0))
+            .rounded(crate::gpui_shell::ceteris::look::block_radius())
             .dropdown_caret(true)
             .disabled(!ready || busy)
             .tooltip(format!("{} ({modifier}+Shift+U)", language.text(Message::RemoteUploadFiles)))
@@ -1009,7 +1009,7 @@ impl NebulaWorkspace {
                     .min_w_0()
                     .px(px(7.0))
                     .gap(px(8.0))
-                    .rounded(px(6.0))
+                    .rounded(crate::gpui_shell::ceteris::look::block_radius())
                     .border_1()
                     .border_color(if focused {
                         theme.ring.opacity(0.6)
@@ -1240,7 +1240,7 @@ fn remote_button(id: impl Into<gpui::ElementId>, icon: IconName, label: &'static
         .w(px(32.0))
         .h(px(32.0))
         .px_0()
-        .rounded(px(6.0))
+        .rounded(crate::gpui_shell::ceteris::look::block_radius())
         .tooltip(label)
         .aria_label(label)
 }

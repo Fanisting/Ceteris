@@ -2323,7 +2323,8 @@
       "pid_copied": "PID {pid} copied",
       "explorer_failed": "Could not open Explorer at {path}: {error}",
       "clear_terminal": "Clear",
-      "search_terminal": "Search"
+      "search_terminal": "Search",
+      "focus_window": "Open in focus mode window"
     },
     "sidebar": {
       "folders": "FOLDERS",

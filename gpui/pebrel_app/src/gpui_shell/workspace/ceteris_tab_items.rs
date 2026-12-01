@@ -22,17 +22,25 @@ pub(super) struct SessionItems {
     initial_cwd: Option<String>,
     cwd: Option<String>,
     pid: Option<u32>,
+    workspace: gpui::WeakEntity<NebulaWorkspace>,
+    ix: usize,
 }
 
 impl NebulaWorkspace {
     /// `None` for tabs without a terminal (settings, documents).
-    pub(super) fn ceteris_session_items(&self, ix: usize, cx: &App) -> Option<SessionItems> {
+    pub(super) fn ceteris_session_items(
+        &self,
+        ix: usize,
+        cx: &Context<Self>,
+    ) -> Option<SessionItems> {
         let view = self.tabs.get(ix)?.focused_view()?.read(cx);
         let initial = view.ceteris_initial_cwd();
         Some(SessionItems {
             initial_cwd: (!initial.is_empty()).then(|| initial.to_owned()),
             cwd: view.working_directory().map(str::to_owned),
             pid: view.ceteris_shell_pid(),
+            workspace: cx.entity().downgrade(),
+            ix,
         })
     }
 }
@@ -47,7 +55,21 @@ impl SessionItems {
         let initial = self.initial_cwd.clone();
         let pid = self.pid;
         let folder = self.cwd.clone().or(self.initial_cwd.clone());
+        let (workspace, ix) = (self.workspace.clone(), self.ix);
         menu.item(
+            PopupMenuItem::new(language.text(Message::CeterisSessionsFocusWindow))
+                .icon(IconName::Maximize)
+                .on_click(move |_, _, cx| {
+                    let Some(workspace) = workspace.upgrade() else { return };
+                    workspace.update(cx, |workspace, cx| {
+                        let Some(payload) = workspace.cross_window_drag_payload(ix, cx) else {
+                            return;
+                        };
+                        cx.defer(move |cx| super::windowing::move_tab_to_focus_window(payload, cx));
+                    });
+                }),
+        )
+        .item(
             PopupMenuItem::new(language.text(Message::CeterisSessionsCopyInitialPath))
                 .icon(IconName::Folder)
                 .disabled(initial.is_none())

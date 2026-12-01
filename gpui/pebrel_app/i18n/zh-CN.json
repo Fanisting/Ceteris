@@ -2323,7 +2323,8 @@
       "pid_copied": "已复制 PID {pid}",
       "explorer_failed": "无法在资源管理器中打开 {path}：{error}",
       "clear_terminal": "清屏",
-      "search_terminal": "搜索"
+      "search_terminal": "搜索",
+      "focus_window": "在专注模式窗口中打开"
     },
     "sidebar": {
       "folders": "文件夹",

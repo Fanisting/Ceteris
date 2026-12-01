@@ -1713,3 +1713,29 @@ pub(super) fn ceteris_other_window_tabs(this_window: u64, cx: &App) -> Vec<(u64,
     }
     out
 }
+
+/// Ceteris "Open in focus mode window": the tab moves to a new window whose
+/// sidebar starts collapsed. The window is an ordinary equal window; the
+/// sidebar can be opened again like anywhere else.
+pub(crate) fn move_tab_to_focus_window(payload: CrossWindowTabDrag, cx: &mut App) {
+    let opened =
+        open_workspace_window(cx, WorkspaceStartup::Empty, None, None, true, WindowRole::Regular);
+    let Ok((target_window_id, target_workspace)) = opened else {
+        log::warn!("ceteris focus window: opening a window for the tab failed");
+        return;
+    };
+    let Some(entry) = entry_by_id(target_window_id, cx) else { return };
+    let target = target_workspace.downgrade();
+    let result = entry.handle.update(cx, move |_, window, cx| {
+        target.update(cx, |workspace, cx| {
+            let moved = workspace.accept_cross_window_tab(&payload, None, window, cx);
+            workspace.sidebar_collapsed = true;
+            cx.notify();
+            moved
+        })
+    });
+    if !matches!(result, Ok(Ok(true))) {
+        unregister(target_window_id, cx);
+        let _ = entry.handle.update(cx, |_, window, _| window.remove_window());
+    }
+}

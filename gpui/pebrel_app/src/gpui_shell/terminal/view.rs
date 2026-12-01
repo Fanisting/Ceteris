@@ -5,6 +5,7 @@ mod activity_tests;
 mod agent_activity;
 mod application_mouse;
 mod broadcast;
+mod ceteris_answer;
 mod ceteris_choice;
 mod ceteris_first_output;
 mod ceteris_idle;

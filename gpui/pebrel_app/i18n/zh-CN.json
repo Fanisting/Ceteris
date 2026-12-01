@@ -2604,6 +2604,18 @@
       "chats_none": "只要设置",
       "chats_all": "包含对话",
       "exported": "数据包已生成在 {path}。"
+    },
+    "last_answer": {
+      "title": "上一条回答",
+      "by_folder": "这个标签没有对话 id,显示的是这个文件夹里最新的对话,可能属于别的标签。",
+      "earlier_turn": "最新的提问还没有回答,这是上一个提问的回答。",
+      "working": "agent 还在工作,这是它目前最新的一段文字。",
+      "source": "来源",
+      "stop_hook": "agent 停下时报告的回答 (Stop hook)",
+      "none": "这段对话里还没有回答。",
+      "cut": "回答超过 {kib} KiB,后面的部分没有显示。完整内容在终端里或上面的来源文件里。",
+      "no_transcript": "还没有可显示的回答:找不到这个标签的对话文件。给 agent 发一条消息,等它写了再试。",
+      "failed": "没能显示上一条回答:{error}"
     }
   },
   "ceteris_tabs": {

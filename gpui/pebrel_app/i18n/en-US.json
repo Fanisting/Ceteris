@@ -2604,6 +2604,18 @@
       "chats_none": "Settings only",
       "chats_all": "Include chats",
       "exported": "Data bundle created in {path}."
+    },
+    "last_answer": {
+      "title": "Last answer",
+      "by_folder": "This tab has no conversation id, so this is the newest conversation in its folder; it may belong to another tab.",
+      "earlier_turn": "The newest prompt has no answer yet; this is the answer to the prompt before it.",
+      "working": "The agent is still working; this is its newest text so far.",
+      "source": "Source",
+      "stop_hook": "the answer the agent reported when it stopped (Stop hook)",
+      "none": "No answer in this conversation yet.",
+      "cut": "The answer is longer than {kib} KiB; the rest is not shown. The terminal and the source file above have all of it.",
+      "no_transcript": "No answer to show yet: Ceteris found no conversation file for this tab. Send the agent a prompt and try again once it has written.",
+      "failed": "Could not show the last answer: {error}"
     }
   },
   "ceteris_tabs": {

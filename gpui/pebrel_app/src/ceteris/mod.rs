@@ -72,3 +72,6 @@ pub(crate) mod choice_prompt;
 pub(crate) mod coordinator_tour;
 pub(crate) mod pebble;
 pub(crate) mod shape_loader;
+
+pub(crate) mod last_answer;
+pub(crate) mod last_answer_lookup;

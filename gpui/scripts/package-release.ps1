@@ -48,6 +48,7 @@ if ([string]::IsNullOrWhiteSpace($PackageBrand)) {
 }
 $exeName = $channelNames.ExeName
 $cliName = $channelNames.CliName
+$hookEntry = 'runtime/' + $channelNames.HookName
 if ([string]::IsNullOrWhiteSpace($OutputDirectory)) {
     $OutputDirectory = Join-Path $repo 'dist'
 } elseif (-not [System.IO.Path]::IsPathRooted($OutputDirectory)) {
@@ -72,7 +73,7 @@ $manifest = [ordered]@{
     $cliName                                         = Join-Path $targetRoot 'ceteris-cli.exe'
     'README.md'                                      = Join-Path $repo 'README.md'
     'README.zh-CN.md'                                = Join-Path $repo 'README.zh-CN.md'
-    'runtime/ceteris-hook.exe'                        = Join-Path $targetRoot 'ceteris-hook.exe'
+    $hookEntry                                       = Join-Path $targetRoot 'ceteris-hook.exe'
     'ceteris-mcp.exe'                                = Join-Path $targetRoot 'ceteris-mcp.exe'
     'runtime/conpty.dll'                             = Join-Path $targetRoot 'conpty.dll'
     'runtime/OpenConsole.exe'                        = Join-Path $targetRoot 'OpenConsole.exe'
@@ -160,7 +161,7 @@ function Assert-FreshBinaries {
     $checks = @(
         @{ Binary = $manifest[$exeName]; Newest = Get-NewestSourceTime $appSources },
         @{ Binary = $manifest[$cliName]; Newest = Get-NewestSourceTime $appSources },
-        @{ Binary = $manifest['runtime/ceteris-hook.exe']; Newest = Get-NewestSourceTime @(
+        @{ Binary = $manifest[$hookEntry]; Newest = Get-NewestSourceTime @(
             (Join-Path $repo 'pebrel_hook'), (Join-Path $repo 'Cargo.toml')) },
         @{ Binary = $manifest['ceteris-mcp.exe']; Newest = Get-NewestSourceTime @(
             (Join-Path $repo 'ceteris_mcp'), (Join-Path $repo 'Cargo.toml')) }

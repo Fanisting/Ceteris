@@ -33,6 +33,7 @@ mod tests {
                 ("ChannelBrand", channel.package_brand()),
                 ("ExeName", channel.exe_name()),
                 ("CliName", channel.cli_name()),
+                ("HookName", format!("{}.exe", channel.hook_helper()).as_str()),
                 ("ChannelAppUserModelId", channel.windows_app_id()),
                 ("ChannelKey", channel.registry_key()),
             ] {
@@ -48,6 +49,7 @@ mod tests {
                 ("PackageBrand", channel.package_brand()),
                 ("ExeName", channel.exe_name()),
                 ("CliName", channel.cli_name()),
+                ("HookName", format!("{}.exe", channel.hook_helper()).as_str()),
             ] {
                 let pair = format!("{field} = '{value}'");
                 assert!(row.contains(&pair), "channel.ps1 {}: missing {pair}", channel.id());

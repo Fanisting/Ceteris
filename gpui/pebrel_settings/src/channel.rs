@@ -109,6 +109,30 @@ impl Channel {
         }
     }
 
+    /// File stem of the agent hook helper (`<stem>.exe` under `runtime\`).
+    /// Agent configs are shared by every installed channel, so each channel
+    /// writes entries that run its own helper and owns only those: stable
+    /// never edits or removes a beta entry and the reverse.
+    pub const fn hook_helper(self) -> &'static str {
+        match self {
+            Self::Stable => "ceteris-hook",
+            Self::Beta => "ceteris-beta-hook",
+            Self::Dev => "ceteris-dev-hook",
+        }
+    }
+
+    /// Stem of the hook files Ceteris writes into agent config folders
+    /// (`plugins/<stem>.js`, `extensions/<stem>.ts`, `hooks/<stem>.json`) and
+    /// of its Antigravity hook group, for the same reason as
+    /// [`Self::hook_helper`].
+    pub const fn hook_file_stem(self) -> &'static str {
+        match self {
+            Self::Stable => "ceteris",
+            Self::Beta => "ceteris-beta",
+            Self::Dev => "ceteris-dev",
+        }
+    }
+
     /// tmux server name on remote hosts (`tmux -L`). Every build reaches the
     /// same tmux on a host, so with one socket a beta test could attach to a
     /// real session and type into it. Electron used `ceteris`,
@@ -194,6 +218,8 @@ mod tests {
                 assert_ne!(channel.cli_name(), other.cli_name());
                 assert_ne!(channel.package_brand(), other.package_brand());
                 assert_ne!(channel.registry_key(), other.registry_key());
+                assert_ne!(channel.hook_helper(), other.hook_helper());
+                assert_ne!(channel.hook_file_stem(), other.hook_file_stem());
             }
         }
     }

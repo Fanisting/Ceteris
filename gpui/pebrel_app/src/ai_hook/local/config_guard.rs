@@ -89,9 +89,9 @@ fn config_guard(tx: mpsc::SyncSender<()>, rx: mpsc::Receiver<()>, stop: Arc<Atom
                             name == "settings.json"
                                 || name == "config.toml"
                                 || name == "hooks.json"
-                                || name == "ceteris.js"
-                                || name == "ceteris.ts"
-                                || name == "ceteris.json"
+                                || ["js", "ts", "json"]
+                                    .iter()
+                                    .any(|extension| name == super::hook_file(extension).as_str())
                                 || name == "pebrel_settings.txt"
                         })
                     })

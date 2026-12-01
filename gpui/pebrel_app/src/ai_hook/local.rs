@@ -372,7 +372,7 @@ pub fn ensure_opencode_plugin() -> bool {
     // Only act when opencode exists — don't scaffold its config tree.
     let Some(cfg) = opencode_config_dir().filter(|d| d.exists()) else { return false };
     let dir = cfg.join("plugins");
-    report_bridge_install(&dir.join("ceteris.js"), install_bridge(&dir, Bridge::Opencode))
+    report_bridge_install(&dir.join(hook_file("js")), install_bridge(&dir, Bridge::Opencode))
 }
 
 /// Undo [`ensure_opencode_plugin`]: delete the plugin file if it is ours.
@@ -395,7 +395,7 @@ fn pi_agent_dir() -> Option<PathBuf> {
 pub fn ensure_pi_extension() -> bool {
     let Some(agent) = pi_agent_dir().filter(|dir| dir.exists()) else { return false };
     let dir = agent.join("extensions");
-    report_bridge_install(&dir.join("ceteris.ts"), install_bridge(&dir, Bridge::Pi))
+    report_bridge_install(&dir.join(hook_file("ts")), install_bridge(&dir, Bridge::Pi))
 }
 
 fn remove_pi_extension() -> std::io::Result<bool> {
@@ -410,12 +410,19 @@ enum Bridge {
 }
 
 impl Bridge {
-    fn files(self) -> (&'static str, &'static str) {
+    fn files(self) -> (String, &'static str) {
         match self {
-            Self::Opencode => ("ceteris.js", OPENCODE_PLUGIN_JS),
-            Self::Pi => ("ceteris.ts", PI_EXTENSION_TS),
+            Self::Opencode => (hook_file("js"), OPENCODE_PLUGIN_JS),
+            Self::Pi => (hook_file("ts"), PI_EXTENSION_TS),
         }
     }
+}
+
+/// `<stem>.<extension>` of a hook file Ceteris writes into an agent's
+/// config folder: `ceteris.js` on stable, `ceteris-beta.js` on beta. Each
+/// channel owns only its own file (`Channel::hook_file_stem`).
+pub(super) fn hook_file(extension: &str) -> String {
+    format!("{}.{extension}", pebrel_settings::channel::CHANNEL.hook_file_stem())
 }
 
 fn install_bridge(dir: &Path, bridge: Bridge) -> std::io::Result<managed_files::Install> {
@@ -482,7 +489,13 @@ pub(super) fn helper_path() -> Option<PathBuf> {
 fn helper_path_from_exe(exe: &Path) -> Option<PathBuf> {
     let exe_dir = exe.parent()?;
     // 新包优先使用分类目录，同目录位置用于开发构建。
-    let name = format!("ceteris-hook{}", std::env::consts::EXE_SUFFIX);
+    // Packaging names the helper per channel (`scripts/channel.ps1`); a cargo
+    // build of beta or dev must copy it under that name too.
+    let name = format!(
+        "{}{}",
+        pebrel_settings::channel::CHANNEL.hook_helper(),
+        std::env::consts::EXE_SUFFIX
+    );
     [exe_dir.join("runtime").join(&name), exe_dir.join(name)].into_iter().find(|path| {
         let Ok(metadata) = path.metadata() else { return false };
         if !metadata.is_file() {
@@ -758,5 +771,61 @@ mod runtime_asset_tests {
         let dir = tempfile::tempdir().unwrap();
         std::fs::write(dir.path().join("ceteris-hook"), b"fixture").unwrap();
         assert!(helper_path_from_exe(&dir.path().join("pebrel")).is_none());
+    }
+}
+
+/// `release-channels`: every installed channel shares the agent configs, so
+/// each owns only the entries that run its own helper.
+#[cfg(test)]
+mod channel_tests {
+    use serde_json::{Value, json};
+
+    use super::{install_into, remove_claude_hooks_from};
+
+    fn helper(stem: &str) -> String {
+        format!("C:/Program Files/X/runtime/{stem}.exe")
+    }
+
+    fn commands(root: &Value) -> Vec<String> {
+        root["hooks"]["Stop"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .flat_map(|matcher| matcher["hooks"].as_array().unwrap().clone())
+            .map(|entry| entry["command"].as_str().unwrap().to_owned())
+            .collect()
+    }
+
+    #[test]
+    fn a_channel_heals_and_removes_only_its_own_claude_entries() {
+        let ours = pebrel_settings::channel::CHANNEL;
+        for other in pebrel_settings::channel::ALL.into_iter().filter(|c| *c != ours) {
+            let theirs = helper(other.hook_helper());
+            let mut root = json!({"hooks": {"Stop": [{"hooks": [
+                {"type": "command", "command": theirs, "args": super::super::HELPER_ARGS, "timeout": 10},
+            ]}]}});
+            assert_eq!(install_into(&mut root, &helper(ours.hook_helper())), Some(true));
+            let after = commands(&root);
+            assert!(after.contains(&theirs), "{other:?} entry kept: {after:?}");
+            assert!(after.contains(&helper(ours.hook_helper())), "own entry added: {after:?}");
+            assert!(remove_claude_hooks_from(&mut root));
+            assert_eq!(commands(&root), [theirs.clone()], "only the own entry is removed");
+        }
+    }
+
+    #[test]
+    fn helper_names_are_matched_per_channel() {
+        for channel in pebrel_settings::channel::ALL {
+            let stem = channel.hook_helper();
+            assert!(crate::ai_hook::is_helper_executable_of(&helper(stem), stem));
+            assert!(crate::ai_hook::is_helper_executable_of(&helper(stem).to_uppercase(), stem));
+            for other in pebrel_settings::channel::ALL.into_iter().filter(|c| *c != channel) {
+                assert!(!crate::ai_hook::is_helper_executable_of(
+                    &helper(other.hook_helper()),
+                    stem
+                ));
+            }
+            assert!(crate::ai_hook::contains_helper(&helper(stem)), "no channel wraps another");
+        }
     }
 }

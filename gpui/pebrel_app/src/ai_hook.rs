@@ -42,17 +42,26 @@ mod tests;
 pub const PIPE_ENV: &str = "CETERIS_NOTIFY_PIPE";
 /// Per-pane identity, injected into each pane's PTY environment.
 pub const PANE_ENV: &str = "CETERIS_PANE_ID";
-/// Absolute path of `ceteris-hook.exe`, exported so the opencode Bun plugin
+/// Absolute path of the channel's hook helper (`ceteris-hook.exe` on
+/// stable), exported so the opencode Bun plugin
 /// (which cannot resolve ceteris.exe's install dir on its own) can shell out to
 /// the bridge. Same process-wide scope as [`PIPE_ENV`].
 pub const HOOK_EXE_ENV: &str = "CETERIS_HOOK_EXE";
 
 /// 仅用于阻止未知 notify 包装器再次套娃；子串不能作为修改/删除的归属依据。
+/// Any channel's helper counts: wrapping another channel's wrapper would nest.
 fn contains_helper(value: &str) -> bool {
-    value.contains("ceteris-hook")
+    pebrel_settings::channel::ALL.iter().any(|channel| value.contains(channel.hook_helper()))
 }
 
+/// Whether `value` runs this channel's hook helper. Entries of the other
+/// channels' helpers (`ceteris-beta-hook.exe` and so on) are theirs to heal
+/// and remove (`release-channels`).
 fn is_helper_executable(value: &str) -> bool {
+    is_helper_executable_of(value, pebrel_settings::channel::CHANNEL.hook_helper())
+}
+
+fn is_helper_executable_of(value: &str, stem: &str) -> bool {
     let filename = value.rsplit(['/', '\\']).next().unwrap_or_default();
     let absolute = value.starts_with('/')
         || value.starts_with("\\\\")
@@ -61,7 +70,7 @@ fn is_helper_executable(value: &str) -> bool {
             && matches!(value.as_bytes().get(2), Some(b'/' | b'\\')));
     (value == filename || absolute)
         && !value.contains(['"', '\r', '\n', '\0'])
-        && ["ceteris-hook.exe", "ceteris-hook"]
+        && [format!("{stem}.exe"), stem.to_owned()]
             .iter()
             .any(|name| filename.eq_ignore_ascii_case(name))
 }

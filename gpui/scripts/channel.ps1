@@ -13,9 +13,9 @@ function Get-CeterisChannel {
         [string] $Channel = 'stable'
     )
     $table = @{
-        stable = @{ DisplayName = 'Ceteris'; PackageBrand = 'Ceteris'; ExeName = 'ceteris.exe'; CliName = 'ceteris.com' }
-        beta = @{ DisplayName = 'Ceteris Beta'; PackageBrand = 'CeterisBeta'; ExeName = 'ceteris-beta.exe'; CliName = 'ceteris-beta.com' }
-        dev = @{ DisplayName = 'Ceteris (dev)'; PackageBrand = 'CeterisDev'; ExeName = 'ceteris-dev.exe'; CliName = 'ceteris-dev.com' }
+        stable = @{ DisplayName = 'Ceteris'; PackageBrand = 'Ceteris'; ExeName = 'ceteris.exe'; CliName = 'ceteris.com'; HookName = 'ceteris-hook.exe' }
+        beta = @{ DisplayName = 'Ceteris Beta'; PackageBrand = 'CeterisBeta'; ExeName = 'ceteris-beta.exe'; CliName = 'ceteris-beta.com'; HookName = 'ceteris-beta-hook.exe' }
+        dev = @{ DisplayName = 'Ceteris (dev)'; PackageBrand = 'CeterisDev'; ExeName = 'ceteris-dev.exe'; CliName = 'ceteris-dev.com'; HookName = 'ceteris-dev-hook.exe' }
     }
     $names = $table[$Channel]
     [PSCustomObject]@{
@@ -24,6 +24,7 @@ function Get-CeterisChannel {
         PackageBrand = $names.PackageBrand
         ExeName = $names.ExeName
         CliName = $names.CliName
+        HookName = $names.HookName
     }
 }
 

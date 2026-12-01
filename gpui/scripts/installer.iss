@@ -26,6 +26,7 @@
   #define ChannelBrand "Ceteris"
   #define ExeName "ceteris.exe"
   #define CliName "ceteris.com"
+  #define HookName "ceteris-hook.exe"
   #define ChannelAppUserModelId "com.fanisting.ceteris.next"
   #define ChannelKey "CeterisNext"
   #define InstallDirName "CeterisNext"
@@ -35,6 +36,7 @@
   #define ChannelBrand "CeterisBeta"
   #define ExeName "ceteris-beta.exe"
   #define CliName "ceteris-beta.com"
+  #define HookName "ceteris-beta-hook.exe"
   #define ChannelAppUserModelId "com.fanisting.ceteris.next.beta"
   #define ChannelKey "CeterisNextBeta"
   #define InstallDirName "CeterisNext Beta"
@@ -44,6 +46,7 @@
   #define ChannelBrand "CeterisDev"
   #define ExeName "ceteris-dev.exe"
   #define CliName "ceteris-dev.com"
+  #define HookName "ceteris-dev-hook.exe"
   #define ChannelAppUserModelId "com.fanisting.ceteris.next.dev"
   #define ChannelKey "CeterisNextDev"
   #define InstallDirName "CeterisNext Dev"
@@ -159,7 +162,7 @@ Source: "{#BuildRoot}\ceteris-cli.exe"; DestDir: "{app}"; DestName: "{#CliName}"
 Source: "{#BuildRoot}\ceteris.exe"; DestDir: "{app}"; DestName: "{#ExeName}"; Flags: ignoreversion
 Source: "{#RepoRoot}\README.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#RepoRoot}\README.zh-CN.md"; DestDir: "{app}"; Flags: ignoreversion
-Source: "{#BuildRoot}\ceteris-hook.exe"; DestDir: "{app}\runtime"; Flags: ignoreversion
+Source: "{#BuildRoot}\ceteris-hook.exe"; DestDir: "{app}\runtime"; DestName: "{#HookName}"; Flags: ignoreversion
 Source: "{#BuildRoot}\ceteris-mcp.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#RepoRoot}\extensions\.claude-plugin\marketplace.json"; DestDir: "{app}\extensions\.claude-plugin"; Flags: ignoreversion
 Source: "{#RepoRoot}\extensions\ceteris-next-tabs\.claude-plugin\plugin.json"; DestDir: "{app}\extensions\ceteris-next-tabs\.claude-plugin"; Flags: ignoreversion

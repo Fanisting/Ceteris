@@ -5,7 +5,7 @@ Set-StrictMode -Version Latest
 . (Join-Path $PSScriptRoot '../channel.ps1')
 
 $all = @('stable', 'beta', 'dev') | ForEach-Object { Get-CeterisChannel -Channel $_ }
-foreach ($field in @('DisplayName', 'PackageBrand', 'ExeName', 'CliName')) {
+foreach ($field in @('DisplayName', 'PackageBrand', 'ExeName', 'CliName', 'HookName')) {
     $values = @($all | ForEach-Object { $_.$field })
     if (@($values | Sort-Object -Unique).Count -ne 3) { throw "Channels share a $field`: $($values -join ', ')" }
 }

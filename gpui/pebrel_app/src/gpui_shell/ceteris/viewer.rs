@@ -47,6 +47,8 @@ mod header;
 mod lint;
 mod pdf_mode;
 mod remote;
+#[cfg(debug_assertions)]
+pub(crate) mod remote_dev;
 mod stata;
 
 /// Poll interval of the live refresh for local files.

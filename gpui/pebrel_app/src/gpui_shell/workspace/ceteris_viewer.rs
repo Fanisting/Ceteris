@@ -42,6 +42,12 @@ impl NebulaWorkspace {
         }
     }
 
+    /// The pane the debug-only remote stub opens beside.
+    #[cfg(debug_assertions)]
+    pub(super) fn ceteris_viewer_pane_for_dev(&self) -> Option<u64> {
+        self.ceteris_viewer_pane()
+    }
+
     /// Open `path` beside the active terminal pane when the viewer can show
     /// it. Returns false when the caller should use Pebrel's route.
     pub(super) fn ceteris_open_beside(

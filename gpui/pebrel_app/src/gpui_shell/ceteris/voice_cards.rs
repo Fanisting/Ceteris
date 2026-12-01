@@ -122,7 +122,7 @@ pub(crate) fn voice_block(pane: &SettingsPane, cx: &mut Context<SettingsPane>) -
                         .child(language.text(Message::CeterisNoticesSettingsVoicePickDescription)),
                 ),
         )
-        .child(h_flex().flex_wrap().gap_2().children(cards))
+        .child(h_flex().flex_wrap().gap_2().items_start().children(cards))
         .child(
             div()
                 .text_xs()

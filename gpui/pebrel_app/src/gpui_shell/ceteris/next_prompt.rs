@@ -125,7 +125,7 @@ pub(crate) fn rows(
 
 /// The recommended OpenRouter models with reason and price; the one in use
 /// is ticked. A click saves it with the OpenRouter provider.
-fn recommended_row(pane: &mut SettingsPane, cx: &mut Context<SettingsPane>) -> AnyElement {
+fn recommended_row(pane: &SettingsPane, cx: &mut Context<SettingsPane>) -> AnyElement {
     let language = crate::gpui_shell::config::ui_language(cx);
     let store = crate::ai_providers::load();
     let connected = recommended::openrouter_provider(&store.providers).map(|p| p.id.clone());
@@ -170,17 +170,22 @@ fn recommended_row(pane: &mut SettingsPane, cx: &mut Context<SettingsPane>) -> A
         Message::CeterisNextPromptRecommendedPrices,
         &[("date", recommended::PRICES_CHECKED)],
     );
-    pane.row(
-        language.text(Message::CeterisNextPromptRecommendedLabel),
-        language.text(Message::CeterisNextPromptRecommendedDescription),
-        v_flex()
-            .w_full()
-            .gap_0p5()
-            .children(items)
-            .child(div().px_2().text_xs().text_color(muted).child(prices)),
-        cx,
-    )
-    .into_any_element()
+    // Full width under its own heading: the list does not fit the row's control column.
+    v_flex()
+        .w_full()
+        .px(gpui::px(16.0))
+        .py(gpui::px(12.0))
+        .gap_2()
+        .child(div().text_sm().child(language.text(Message::CeterisNextPromptRecommendedLabel)))
+        .child(
+            div()
+                .text_xs()
+                .text_color(muted)
+                .child(language.text(Message::CeterisNextPromptRecommendedDescription)),
+        )
+        .child(v_flex().w_full().gap_0p5().children(items))
+        .child(div().px_2().text_xs().text_color(muted).child(prices))
+        .into_any_element()
 }
 
 /// Saves `model` with the OpenRouter provider for suggestions, or says to

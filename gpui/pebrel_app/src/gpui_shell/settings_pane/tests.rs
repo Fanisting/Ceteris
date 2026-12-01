@@ -830,3 +830,38 @@ fn ceteris_template_editor_adds_a_template_with_variables(cx: &mut gpui::TestApp
         .expect("templates.json written");
     assert!(saved.contains("Env tool"), "{saved}");
 }
+
+/// Ceteris settings search: a feature's words find the Ceteris page and the
+/// page shows only that feature, so the template list is on screen at once.
+#[cfg(feature = "gpui-test-support")]
+#[gpui::test]
+fn ceteris_search_opens_the_page_on_the_matching_feature(cx: &mut gpui::TestAppContext) {
+    cx.update(|cx| {
+        gpui_component::init(cx);
+        cx.set_global(crate::gpui_shell::config::Settings::load(ThemeName::Nord));
+    });
+    let mut pane_out = None;
+    let (_, cx) = cx.add_window_view(|window, cx| {
+        let pane = cx.new(|cx| SettingsPane::new(window, cx));
+        pane_out = Some(pane.clone());
+        gpui_component::Root::new(pane, window, cx)
+    });
+    let pane = pane_out.unwrap();
+    cx.simulate_resize(gpui::size(px(1280.0), px(1000.0)));
+    cx.update(|window, cx| {
+        pane.update(cx, |pane, cx| {
+            pane.settings_search_input
+                .update(cx, |input, cx| input.replace_all("启动模板", window, cx));
+        });
+    });
+    cx.run_until_parked();
+    assert_eq!(
+        pane.read_with(cx, |pane, _| pane.active_section),
+        super::navigation::CETERIS_SECTION
+    );
+    cx.update(|window, cx| {
+        let _ = window.draw(cx);
+    });
+    let row = cx.debug_bounds("ceteris-tpl-row-shell").expect("template list shown");
+    assert!(row.bottom() <= px(1000.0), "the list is on screen without scrolling: {row:?}");
+}

@@ -2315,6 +2315,18 @@
       "lagging": "{method} 可能还没收录 {version}",
       "unknown_method": "认不出安装方式,请用安装时的方式升级"
     },
+    "search": {
+      "next_prompt": "下一句提示 预测 建议 openrouter 费用 常发的消息",
+      "agent_titles": "agent 标签标题 起标题 改名 标题规则",
+      "name_commands": "name: 命令 斜杠命令 compact model 快捷",
+      "update_notice": "ceteris 更新 新版本 发布 github",
+      "agent_updates": "智能体更新 agent 更新 版本检查 npm pypi 自动更新 升级",
+      "profile": "你的称呼 名字 用户名 fintuner 主 agent",
+      "agent_notices": "通知 铃铛 完成通知 ai 口吻 小庆祝 鹅卵石",
+      "look": "外观 行高 终端行距",
+      "extensions": "扩展 插件 ceteris-tabs claude code codex mcp",
+      "templates": "启动模板 模板 命令 参数 环境变量 env 管理员 admin shell 默认 隐藏 先启动 shell 命令退出后"
+    },
     "new_tab_page": {
       "title": "新建终端",
       "shells": "Shell",

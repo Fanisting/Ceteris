@@ -2315,6 +2315,18 @@
       "lagging": "{method} may not have {version} yet",
       "unknown_method": "Can't tell how it was installed; update it the way you installed it"
     },
+    "search": {
+      "next_prompt": "next prompt suggestion predict openrouter cost frequent messages",
+      "agent_titles": "agent tab titles name rename ai title rules",
+      "name_commands": "name: commands slash compact model shortcuts",
+      "update_notice": "ceteris update new version release github",
+      "agent_updates": "agent updates version check npm pypi automatic update upgrade",
+      "profile": "your name user name fintuner main agent",
+      "agent_notices": "notifications bell done notice ai voice tone celebration pebble",
+      "look": "look line height terminal spacing",
+      "extensions": "extensions plugin ceteris-tabs claude code codex mcp marketplace",
+      "templates": "launch templates template command arguments args environment variables env admin shell default hide shell first after exit"
+    },
     "new_tab_page": {
       "title": "New terminal",
       "shells": "Shell",

@@ -154,6 +154,8 @@ impl NebulaWorkspace {
             super::tab_scroll::tab_row_height(self.density) * 0.78,
             cx,
         );
+        // Ceteris: tabs held by other windows, greyed; a click focuses them.
+        let ceteris_other_tabs = super::ceteris_tab_items::other_window_tabs(self, cx);
         let theme = cx.theme();
         let muted = theme.muted_foreground;
         let active_bg = theme.sidebar_accent;
@@ -669,6 +671,11 @@ impl NebulaWorkspace {
                             ),
                         )
                     })
+                    .children(
+                        ceteris_other_tabs
+                            .into_iter()
+                            .map(|other| top_tab_action_slot(row_height, other)),
+                    )
                     .children(ceteris_ghost.map(|ghost| top_tab_action_slot(row_height, ghost)))
                     .child(
                         top_tab_action_slot(row_height, top_new_tab_control(language, cx.listener(

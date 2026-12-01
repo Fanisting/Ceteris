@@ -7,7 +7,10 @@
 //! Also the active tab marker of the top strip: a solid down triangle on
 //! the tab's top edge (the bottom edge belongs to the wave and approval bar).
 //!
-//! Do not add items that act on other tabs here.
+//! And the greyed tabs of other windows at the end of the top strip; a click
+//! focuses the window that holds the tab (one owner per session).
+//!
+//! Do not add menu items that act on other tabs here.
 
 use super::*;
 use crate::i18n::Message;
@@ -107,4 +110,35 @@ pub(super) fn active_tab_triangle(cx: &App) -> gpui::AnyElement {
                 .child("\u{25BC}"),
         )
         .into_any_element()
+}
+
+/// Greyed chips for the tabs other windows hold. Clicking one focuses its
+/// window and tab through the notification focus path.
+pub(super) fn other_window_tabs(workspace: &NebulaWorkspace, cx: &mut Context<NebulaWorkspace>) -> Vec<gpui::AnyElement> {
+    let tabs = super::windowing::ceteris_other_window_tabs(workspace.runtime_window_id, cx);
+    let muted = cx.theme().muted_foreground;
+    let border = cx.theme().border;
+    tabs.into_iter()
+        .map(|(window_id, title, pane_id)| {
+            div()
+                .id(SharedString::from(format!("ceteris-other-tab-{window_id}-{pane_id}")))
+                .debug_selector(move || format!("ceteris-other-tab-{pane_id}"))
+                .px_2()
+                .h_full()
+                .max_w(px(160.0))
+                .flex()
+                .items_center()
+                .rounded(px(6.0))
+                .border_1()
+                .border_color(border.opacity(0.5))
+                .text_xs()
+                .text_color(muted.opacity(0.7))
+                .cursor_pointer()
+                .child(div().truncate().child(title))
+                .on_click(move |_, _, cx| {
+                    super::windowing::focus_notification(Some(pane_id), cx);
+                })
+                .into_any_element()
+        })
+        .collect()
 }

@@ -1693,3 +1693,23 @@ fn is_window_on_current_virtual_desktop(hwnd: isize) -> Option<bool> {
 
 #[cfg(test)]
 mod tests;
+
+/// Ceteris: terminal tabs of every other regular window as (window id, tab
+/// title, focused pane id), for the greyed tabs at the end of the top strip.
+pub(super) fn ceteris_other_window_tabs(this_window: u64, cx: &App) -> Vec<(u64, String, u64)> {
+    let Some(registry) = cx.try_global::<WindowRegistry>() else { return Vec::new() };
+    let mut out = Vec::new();
+    for entry in &registry.entries {
+        if entry.runtime_window_id == this_window || entry.role != WindowRole::Regular {
+            continue;
+        }
+        let Some(workspace) = entry.workspace.upgrade() else { continue };
+        let workspace = workspace.read(cx);
+        for (ix, tab) in workspace.tabs.iter().enumerate() {
+            if let WorkspaceTab::Terminal { focused, .. } = tab {
+                out.push((entry.runtime_window_id, workspace.tab_title(ix, cx).to_string(), *focused));
+            }
+        }
+    }
+    out
+}

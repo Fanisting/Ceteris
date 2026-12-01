@@ -167,9 +167,13 @@ impl NebulaWorkspace {
         let symbol_family: SharedString = crate::font_install::SYMBOL_FONT_FAMILY.into();
         let label_px = settings.map(|settings| settings.ui_font_size_px).unwrap_or(15.0);
         let port_forward_w = if port_forward_button.is_some() { 32.0 } else { 0.0 };
-        let tab_capacity_w =
-            (f32::from(window.viewport_size().width) - TOP_TAB_RESERVED_W - port_forward_w)
-                .max(TOP_TAB_MIN_W);
+        // Ceteris: the app name sits before the strip (`window-chrome`).
+        let ceteris_name_w = crate::gpui_shell::ceteris::titlebar::top_tabs_width(cx);
+        let tab_capacity_w = (f32::from(window.viewport_size().width)
+            - TOP_TAB_RESERVED_W
+            - port_forward_w
+            - ceteris_name_w)
+            .max(TOP_TAB_MIN_W);
         let tab_w = tab_width(tab_capacity_w, self.top_tab_count());
         let strip_w = tab_strip_width(tab_w, self.top_tab_count());
         // 溢出时两端各让出一枚翻页按钮。这个反馈是单调的：`tab_w` 已被
@@ -588,6 +592,7 @@ impl NebulaWorkspace {
                     .flex_shrink(1.0)
                     .min_w_0()
                     .items_end()
+                    .child(crate::gpui_shell::ceteris::titlebar::top_tabs_app_name(cx))
                     .children(ceteris_shelf_box.map(|b| top_tab_action_slot(row_height, b)))
                     // 溢出翻页：只在装不下时出现。滚轮已经能滚，但滚轮是个
                     // 看不见的入口——tab 一多，用户根本不知道右边还有东西。
@@ -790,8 +795,10 @@ impl NebulaWorkspace {
         if self.tabs_position != pebrel_settings::TabsPositionName::Top {
             return;
         }
+        let ceteris_name_w = crate::gpui_shell::ceteris::titlebar::top_tabs_width(cx);
         let capacity_w =
-            (f32::from(window.viewport_size().width) - TOP_TAB_RESERVED_W).max(TOP_TAB_MIN_W);
+            (f32::from(window.viewport_size().width) - TOP_TAB_RESERVED_W - ceteris_name_w)
+                .max(TOP_TAB_MIN_W);
         let tab_w = tab_width(capacity_w, self.top_tab_count());
         let strip_w = tab_strip_width(tab_w, self.top_tab_count());
         if !strip_overflows(strip_w, capacity_w) {
@@ -799,7 +806,7 @@ impl NebulaWorkspace {
         }
         let viewport_w = (capacity_w - TOP_TAB_NUDGE_W * 2.0).max(TOP_TAB_MIN_W);
         // 视口左缘 = 左内边距 + 左侧翻页按钮。
-        let left = TOP_TAB_LEFT_INSET + TOP_TAB_NUDGE_W;
+        let left = TOP_TAB_LEFT_INSET + ceteris_name_w + TOP_TAB_NUDGE_W;
         let right = left + viewport_w;
         let dir = if pointer_x <= left + TOP_TAB_EDGE_BAND {
             -1.0

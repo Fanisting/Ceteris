@@ -178,3 +178,7 @@ fn open_settings(cx: &mut App) {
         );
     }
 }
+
+#[cfg(all(test, feature = "gpui-test-support"))]
+#[path = "ceteris_windows_tests.rs"]
+mod tests;

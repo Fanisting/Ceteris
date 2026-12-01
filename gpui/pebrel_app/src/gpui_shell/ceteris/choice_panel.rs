@@ -478,10 +478,8 @@ mod tests {
         let one = window.debug_bounds("ceteris-choice-option-1").unwrap();
         let two = window.debug_bounds("ceteris-choice-option-2").unwrap();
         assert!(one.size.height > two.size.height);
-        window.simulate_click(
-            window.debug_bounds("ceteris-choice-option-3").unwrap().center(),
-            gpui::Modifiers::default(),
-        );
+        let three = window.debug_bounds("ceteris-choice-option-3").unwrap().center();
+        window.simulate_click(three, gpui::Modifiers::default());
         window.run_until_parked();
         let field = window.update(|_, cx| panel.read(cx).field.as_ref().map(|(index, _)| *index));
         assert_eq!(field, Some(3), "Type something opens the text field");

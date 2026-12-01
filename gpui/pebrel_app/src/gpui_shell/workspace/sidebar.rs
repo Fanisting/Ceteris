@@ -171,6 +171,7 @@ impl NebulaWorkspace {
 
     fn render_sidebar(&self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         // Ceteris: built first, before `cx.theme()` borrows the context below.
+        let ceteris_coordinator_row = self.render_ceteris_coordinator_row(cx);
         let ceteris_folders =
             crate::gpui_shell::ceteris::folder_sidebar::render_section(self, window, cx);
         let ceteris_bottom = crate::gpui_shell::ceteris::sidebar_bottom::render(self, cx);
@@ -678,7 +679,7 @@ impl NebulaWorkspace {
             }))
             // Ceteris: the FOLDERS section sits above the window's TABS list.
             .child(ceteris_folders)
-            .children(self.render_ceteris_coordinator_row(cx))
+            .children(ceteris_coordinator_row)
             .child(
                 h_flex()
                     .id("sidebar-tabs-toggle")

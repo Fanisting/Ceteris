@@ -365,6 +365,7 @@ fn handle(event: ServiceEvent, cx: &mut App) {
                     let previous = std::mem::replace(&mut view.tabs, tabs.clone());
                     super::link_notify::tabs_changed(&host, &previous, &tabs, cx);
                     sync_window(&host, cx);
+                    qa_switch(&host, cx);
                 },
             }
         },
@@ -484,4 +485,22 @@ pub(crate) fn run_test(host: &str, cx: &mut App) {
         log::error!("link: cannot start the test thread: {error}");
     }
     cx.refresh_windows();
+}
+
+/// Opt-in desktop acceptance probe: with `CETERIS_LINK_QA_VIEW=<host id>` the
+/// first window switches to that host's view once its tabs arrive, so a
+/// sandbox run can check connect, tab sync and the window swap without
+/// clicking. Never set in a product run.
+fn qa_switch(host: &str, cx: &mut App) {
+    static DONE: AtomicBool = AtomicBool::new(false);
+    if std::env::var("CETERIS_LINK_QA_VIEW").ok().as_deref() != Some(host) || DONE.swap(true, Ordering::AcqRel) {
+        return;
+    }
+    let link_windows: Vec<Entity<NebulaWorkspace>> =
+        cx.global::<LinkService>().windows.values().filter_map(|(w, _)| w.upgrade()).collect();
+    let Some(first) = crate::gpui_shell::workspace::windowing::ceteris_link::any_window_except(&link_windows, cx) else {
+        return;
+    };
+    log::info!("link: QA switch to host {host}");
+    switch_view(&first, Some(host), cx);
 }

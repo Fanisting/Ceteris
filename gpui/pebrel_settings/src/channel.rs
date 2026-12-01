@@ -108,6 +108,29 @@ impl Channel {
             Self::Dev => "CeterisNextDev",
         }
     }
+
+    /// tmux server name on remote hosts (`tmux -L`). Every build reaches the
+    /// same tmux on a host, so with one socket a beta test could attach to a
+    /// real session and type into it. Electron used `ceteris`,
+    /// `ceteris-beta` and `ceteris-dev`; these never meet those.
+    pub const fn tmux_socket(self) -> &'static str {
+        match self {
+            Self::Stable => "ceteris-next",
+            Self::Beta => "ceteris-next-beta",
+            Self::Dev => "ceteris-next-dev",
+        }
+    }
+
+    /// Default Ceteris Link host port for a new data folder; a saved port is
+    /// left alone. Electron's channels use 38787 to 38789, so these sit ten
+    /// above them and both apps can host at once.
+    pub const fn link_port(self) -> u16 {
+        match self {
+            Self::Stable => 38797,
+            Self::Beta => 38798,
+            Self::Dev => 38799,
+        }
+    }
 }
 
 /// Every channel, for checks that compare them.
@@ -171,6 +194,22 @@ mod tests {
                 assert_ne!(channel.cli_name(), other.cli_name());
                 assert_ne!(channel.package_brand(), other.package_brand());
                 assert_ne!(channel.registry_key(), other.registry_key());
+            }
+        }
+    }
+
+    #[test]
+    fn channels_never_share_a_remote_session_or_link_port() {
+        let electron_sockets = ["ceteris", "ceteris-beta", "ceteris-dev"];
+        for (index, channel) in ALL.iter().enumerate() {
+            assert!(
+                !electron_sockets.contains(&channel.tmux_socket()),
+                "Electron owns that socket"
+            );
+            assert!(!(38787..=38789).contains(&channel.link_port()), "Electron owns that port");
+            for other in &ALL[index + 1..] {
+                assert_ne!(channel.tmux_socket(), other.tmux_socket());
+                assert_ne!(channel.link_port(), other.link_port());
             }
         }
     }

@@ -2315,7 +2315,13 @@
       "shelved_toast": "{name} 已放进收纳盒",
       "folder_drop_new_tab": "已在 {path} 打开新标签",
       "ssh_drop_upload_label": "拖到 SSH 标签上的文件上传到服务器",
-      "ssh_drop_upload_description": "关闭时只输入拖入的路径。Ceteris 默认不管理远程文件。"
+      "ssh_drop_upload_description": "关闭时只输入拖入的路径。Ceteris 默认不管理远程文件。",
+      "copy_initial_path": "复制初始路径",
+      "copy_pid": "复制 PID",
+      "show_in_explorer": "在资源管理器中显示",
+      "initial_path_copied": "已复制初始路径",
+      "pid_copied": "已复制 PID {pid}",
+      "explorer_failed": "无法在资源管理器中打开 {path}：{error}"
     },
     "sidebar": {
       "folders": "文件夹",

@@ -104,6 +104,8 @@ use tab_presentation::TabPresentation;
 mod ceteris_access;
 mod ceteris_bridge;
 pub(crate) mod ceteris_shelf;
+mod ceteris_layout;
+mod ceteris_tab_items;
 mod tab_scroll;
 mod top_tabs;
 mod vcs_panel;

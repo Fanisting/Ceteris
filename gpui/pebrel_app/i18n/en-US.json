@@ -2315,7 +2315,13 @@
       "shelved_toast": "{name} was put in the shelf",
       "folder_drop_new_tab": "Opened a new tab in {path}",
       "ssh_drop_upload_label": "Upload files dropped on SSH tabs",
-      "ssh_drop_upload_description": "Off types the dropped paths instead. Ceteris does not manage remote files by default."
+      "ssh_drop_upload_description": "Off types the dropped paths instead. Ceteris does not manage remote files by default.",
+      "copy_initial_path": "Copy initial path",
+      "copy_pid": "Copy PID",
+      "show_in_explorer": "Show in Explorer",
+      "initial_path_copied": "Initial path copied",
+      "pid_copied": "PID {pid} copied",
+      "explorer_failed": "Could not open Explorer at {path}: {error}"
     },
     "sidebar": {
       "folders": "FOLDERS",

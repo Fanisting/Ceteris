@@ -2231,7 +2231,6 @@
       "status_never_channel": "这个版本不自动检查。点立即检查来查看。",
       "status_checked": "上次检查 {time}。",
       "status_available_installer": "有新版本 v{version}(当前 v{current})。下载的是适合本机的安装包。",
-      "status_available_page": "有新版本 v{version}(当前 v{current})。下载会打开发布页。",
       "status_failed": "上次检查失败:{error}。",
       "status_current": "已是最新(v{current})。",
       "about_title": "更新",

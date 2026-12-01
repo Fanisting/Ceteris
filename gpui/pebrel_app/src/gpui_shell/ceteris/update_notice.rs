@@ -4,8 +4,9 @@
 //! (beta and dev never check on their own). Check now on the Ceteris settings
 //! page and in About runs a check in any channel.
 //!
-//! A newer release raises one notice per version per run, with Download (the
-//! installer for this computer, else the release page) and Details (Settings,
+//! A newer release raises one notice per version per run, with Download (this
+//! channel's installer for this computer; releases without one are skipped,
+//! `update_check::parse_release`) and Details (Settings,
 //! About). Windows that have Settings open get no notice: the user is already
 //! there and the page shows the result. While an update is known, the
 //! settings button carries a dot ([`settings_dot`]) and opens About.
@@ -124,7 +125,7 @@ fn notice_text(release: &Release, cx: &App) -> String {
 fn notify_windows(release: &Release, cx: &mut App) {
     let language = crate::gpui_shell::config::ui_language(cx);
     let text = notice_text(release, cx);
-    let download = Status::download_url(release).to_owned();
+    let download = release.download_url.clone();
     for (handle, workspace) in NebulaWorkspace::ceteris_all(cx) {
         if workspace.read(cx).ceteris_settings_open() {
             continue;
@@ -217,12 +218,10 @@ pub(crate) fn status_text(cx: &App) -> String {
     let time = checked.with_timezone(&chrono::Local).format("%Y-%m-%d %H:%M").to_string();
     let last = language.format(Message::CeterisUpdateStatusChecked, &[("time", &time)]);
     if let Some(release) = &status.release {
-        let file = if release.download_url.is_some() {
-            Message::CeterisUpdateStatusAvailableInstaller
-        } else {
-            Message::CeterisUpdateStatusAvailablePage
-        };
-        return language.format(file, &[("version", &release.version), ("current", current)]);
+        return language.format(
+            Message::CeterisUpdateStatusAvailableInstaller,
+            &[("version", &release.version), ("current", current)],
+        );
     }
     match &status.error {
         Some(error) => {
@@ -244,7 +243,7 @@ pub(crate) fn action_buttons(id: &'static str, cx: &App) -> AnyElement {
     let status = status(cx);
     let download =
         status.release.as_ref().map(|release| {
-            let url = Status::download_url(release).to_owned();
+            let url = release.download_url.clone();
             Button::new(gpui::ElementId::Name(format!("{id}-download").into()))
                 .debug_selector(move || format!("{id}-download"))
                 .small()

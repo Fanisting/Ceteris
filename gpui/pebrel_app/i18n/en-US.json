@@ -2231,7 +2231,6 @@
       "status_never_channel": "This build does not check on its own. Press Check now to look.",
       "status_checked": "Last checked {time}.",
       "status_available_installer": "v{version} is available (you have v{current}). Download gets the installer for this computer.",
-      "status_available_page": "v{version} is available (you have v{current}). Download opens the release page.",
       "status_failed": "The last check failed: {error}.",
       "status_current": "Up to date (v{current}).",
       "about_title": "Updates",

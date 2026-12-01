@@ -284,7 +284,7 @@ fn a_known_update_marks_settings_and_opens_about(cx: &mut TestAppContext) {
                 version: "9.9.9".to_owned(),
                 name: "v9.9.9".to_owned(),
                 html_url: "https://github.com/Fanisting/Ceteris/releases/tag/v9.9.9".to_owned(),
-                download_url: None,
+                download_url: "https://github.com/Fanisting/Ceteris/releases/download/v9.9.9/Ceteris-v9.9.9-windows-x64-setup.exe".to_owned(),
             },
             cx,
         );

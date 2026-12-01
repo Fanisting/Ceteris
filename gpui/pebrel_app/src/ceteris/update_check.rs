@@ -75,8 +75,8 @@ pub(crate) struct Release {
     pub version: String,
     pub name: String,
     pub html_url: String,
-    /// The Windows installer for this CPU, when the release has one.
-    pub download_url: Option<String>,
+    /// This channel's Windows installer for this CPU.
+    pub download_url: String,
 }
 
 /// Reads a `releases/latest` reply. Drafts, prereleases and tags that are
@@ -93,6 +93,9 @@ pub(crate) fn parse_release(value: &serde_json::Value) -> Option<Release> {
     // The brand prefix keeps out the other channels' installers and the
     // Electron app's `Ceteris-Setup-<version>-x64.exe`.
     let prefix = format!("{}-v", super::channel::current().package_brand().to_lowercase());
+    // A release without that installer is not offered at all: the Electron
+    // releases on the same repository (`Ceteris-Setup-*`) and other
+    // channels' releases must not raise a notice here.
     let download_url = value["assets"].as_array().and_then(|assets| {
         assets.iter().find_map(|asset| {
             let name = asset["name"].as_str()?.to_lowercase();
@@ -103,7 +106,7 @@ pub(crate) fn parse_release(value: &serde_json::Value) -> Option<Release> {
                 && arch.iter().any(|token| name.contains(token)))
             .then(|| url.to_owned())
         })
-    });
+    })?;
     let name = value["name"].as_str().filter(|name| !name.is_empty()).unwrap_or(tag);
     Some(Release {
         version: tag.trim_start_matches('v').to_owned(),
@@ -209,12 +212,6 @@ impl Status {
         self.announced = Some(release.version.clone());
         Some(release.clone())
     }
-
-    /// Where Download goes: the installer for this computer, else the
-    /// release page.
-    pub(crate) fn download_url(release: &Release) -> &str {
-        release.download_url.as_deref().unwrap_or(&release.html_url)
-    }
 }
 
 /// Debug builds only: `CETERIS_UPDATE_FEED_FILE` names a JSON file that
@@ -287,7 +284,7 @@ mod tests {
             && super::super::channel::current().package_brand() == "Ceteris"
         {
             // Not the Electron setup, the beta setup or the zip.
-            assert_eq!(found.download_url.as_deref(), Some("https://dl/x64.exe"));
+            assert_eq!(found.download_url, "https://dl/x64.exe");
         }
         assert_eq!(newer_release(&release("v1.0.0"), "1.0.0"), Ok(None));
     }
@@ -307,7 +304,7 @@ mod tests {
             version: version.to_owned(),
             name: version.to_owned(),
             html_url: "https://github.com/x/releases/1".to_owned(),
-            download_url: None,
+            download_url: "https://dl/x64.exe".to_owned(),
         }
     }
 
@@ -340,11 +337,51 @@ mod tests {
         assert_eq!((status.release, status.error), (None, None));
     }
 
+    /// A newer release whose only installer is the Electron app's (or
+    /// another channel's) is no update for this build.
     #[test]
-    fn download_falls_back_to_the_release_page() {
-        let mut release = found("9.0.0");
-        assert_eq!(Status::download_url(&release), "https://github.com/x/releases/1");
-        release.download_url = Some("https://dl/x64.exe".to_owned());
-        assert_eq!(Status::download_url(&release), "https://dl/x64.exe");
+    fn a_release_without_this_channels_installer_is_skipped() {
+        let mut electron = release("v9.0.0");
+        electron["assets"] = json!([
+            {"name": "Ceteris-Setup-9.0.0-x64.exe", "browser_download_url": "https://dl/electron.exe"},
+            {"name": "Ceteris-Setup-9.0.0-arm64.exe", "browser_download_url": "https://dl/electron-arm.exe"},
+        ]);
+        assert_eq!(newer_release(&electron, "1.0.0"), Ok(None));
+        let mut other_channel = release("v9.0.0");
+        other_channel["assets"] = json!([
+            {"name": "CeterisBeta-v9.0.0-windows-x64-setup.exe", "browser_download_url": "https://dl/b.exe"},
+            {"name": "CeterisDev-v9.0.0-windows-x64-setup.exe", "browser_download_url": "https://dl/d.exe"},
+        ]);
+        if super::super::channel::current().package_brand() == "Ceteris" {
+            assert_eq!(newer_release(&other_channel, "1.0.0"), Ok(None));
+        }
+        let mut none = release("v9.0.0");
+        none["assets"] = json!([]);
+        assert_eq!(parse_release(&none), None);
+    }
+
+    /// The debug feed file stands in for GitHub: an Electron release in it
+    /// raises nothing, a GPUI one does. The only test that sets the variable.
+    #[cfg(debug_assertions)]
+    #[test]
+    fn the_fake_feed_skips_electron_releases() {
+        let directory = tempfile::tempdir().unwrap();
+        let path = directory.path().join("feed.json");
+        let mut electron = release("v9.0.0");
+        electron["assets"] = json!([
+            {"name": "Ceteris-Setup-9.0.0-x64.exe", "browser_download_url": "https://dl/electron.exe"},
+        ]);
+        std::fs::write(&path, electron.to_string()).unwrap();
+        // SAFETY: no other test reads or writes CETERIS_UPDATE_FEED_FILE.
+        unsafe { std::env::set_var("CETERIS_UPDATE_FEED_FILE", &path) };
+        assert_eq!(fetch(), Ok(None));
+        std::fs::write(&path, release("v9.0.0").to_string()).unwrap();
+        let found = fetch();
+        unsafe { std::env::remove_var("CETERIS_UPDATE_FEED_FILE") };
+        if cfg!(target_arch = "x86_64")
+            && super::super::channel::current().package_brand() == "Ceteris"
+        {
+            assert_eq!(found.unwrap().map(|release| release.version), Some("9.0.0".to_owned()));
+        }
     }
 }

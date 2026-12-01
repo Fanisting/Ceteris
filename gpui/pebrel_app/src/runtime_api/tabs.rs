@@ -57,6 +57,9 @@ pub enum Request {
         path: PathBuf,
         beside_pane: Option<u64>,
         also: Vec<PathBuf>,
+        /// Ceteris: the paths are on this SSH server and open beside
+        /// `beside_pane` as read only copies (`gpui_shell/ceteris/remote_view.rs`).
+        remote: Option<String>,
     },
     Read {
         tab_id: String,
@@ -85,6 +88,8 @@ struct OpenParams {
     beside_pane: Option<u64>,
     #[serde(default)]
     also: Vec<PathBuf>,
+    #[serde(default)]
+    remote: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -127,15 +132,24 @@ pub(super) fn parse(request: &ApiRequest) -> Result<RuntimeCommand, ApiError> {
         },
         "tab.open" => {
             let params: OpenParams = parse_params(&request.params)?;
+            let remote = params.remote.is_some();
             let bad_path = |path: &PathBuf| {
                 let text = path.to_string_lossy();
-                !path.is_absolute() || text.len() > 4096 || text.chars().any(char::is_control)
+                // Remote paths are POSIX paths on the server, not Windows paths.
+                let absolute = if remote {
+                    text.starts_with('/') || text.starts_with('~')
+                } else {
+                    path.is_absolute()
+                };
+                !absolute || text.len() > 4096 || text.chars().any(char::is_control)
             };
             if params.window_id == 0
                 || bad_path(&params.path)
                 || params.also.iter().any(bad_path)
                 || params.also.len() > 32
                 || (params.beside_pane.is_none() && !params.also.is_empty())
+                || (remote && params.beside_pane.is_none())
+                || params.remote.as_ref().is_some_and(|server| server.trim().is_empty())
             {
                 return Err(ApiError::invalid_params(
                     "window_id and absolute file paths are required; `also` needs `beside_pane`",
@@ -147,6 +161,7 @@ pub(super) fn parse(request: &ApiRequest) -> Result<RuntimeCommand, ApiError> {
                     path: params.path,
                     beside_pane: params.beside_pane,
                     also: params.also,
+                    remote: params.remote,
                 },
             )
         },

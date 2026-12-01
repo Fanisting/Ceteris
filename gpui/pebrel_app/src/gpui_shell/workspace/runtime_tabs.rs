@@ -76,7 +76,21 @@ impl NebulaWorkspace {
                 self.activate_tab(index, window, cx);
                 self.runtime_result(json!({"window_id": window_id, "tab_id": tab_id}), window, cx)
             },
-            Request::Open { path, beside_pane: Some(pane_id), also } => {
+            Request::Open { path, beside_pane: Some(pane_id), also, remote: Some(server) } => {
+                // Remote files open as read only copies; the copy and any login
+                // question run in the remote viewer (one call per file).
+                for remote_path in std::iter::once(path).chain(also.iter()) {
+                    crate::gpui_shell::ceteris::remote_view::open(
+                        *pane_id,
+                        server.clone(),
+                        remote_path.to_string_lossy().replace('\\', "/"),
+                        window,
+                        cx,
+                    );
+                }
+                self.runtime_result(json!({"window_id": window_id, "pane_id": pane_id}), window, cx)
+            },
+            Request::Open { path, beside_pane: Some(pane_id), also, remote: None } => {
                 let mut paths = vec![path.clone()];
                 paths.extend(also.iter().cloned());
                 self.ceteris_show_files_beside(*pane_id, paths, window, cx)

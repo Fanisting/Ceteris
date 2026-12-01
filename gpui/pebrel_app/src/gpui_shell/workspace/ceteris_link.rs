@@ -22,10 +22,6 @@ use crate::i18n::Message;
 pub(crate) type WantedPane = (u64, u64, String);
 
 impl NebulaWorkspace {
-    pub(crate) fn ceteris_window_handle(&self) -> gpui::AnyWindowHandle {
-        self.window_handle
-    }
-
     /// Opens the settings page (the badge menu's "Link settings...").
     pub(crate) fn ceteris_open_settings(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if !self.settings_open {

@@ -2191,6 +2191,7 @@
       "open_in_explorer": "Open in File Explorer",
       "pin": "Pin to top",
       "pins_unreadable": "Pinned folders could not be read; pinning again starts a new list.",
+      "unpin": "Unpin",
       "large_page": "Read only, page {page} of {count}",
       "page_failed": "Cannot read this page: {error}",
       "opening": "Opening…",

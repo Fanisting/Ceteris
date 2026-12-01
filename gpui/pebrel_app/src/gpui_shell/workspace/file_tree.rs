@@ -637,10 +637,16 @@ impl NebulaWorkspace {
             .occlude()
             .child(
                 h_flex()
+                    .id("ceteris-file-tree-header")
+                    .debug_selector(|| "ceteris-file-tree-header".into())
                     .h(px(30.0))
                     .px(px(DRAWER_TEXT_INSET))
                     .items_center()
                     .gap_1()
+                    .on_mouse_down(MouseButton::Right, cx.listener(|this, event: &MouseDownEvent, window, cx| {
+                        cx.stop_propagation();
+                        this.ceteris_open_spot_menu(ceteris::MenuSpot::Header, event.position, window, cx);
+                    }))
                     .child(
                         div().flex_1().min_w_0().child(path_bar),
                     )
@@ -695,6 +701,11 @@ impl NebulaWorkspace {
                 // ——它自己就是滚动容器，滑块交给组件库 Scrollbar 读同一个 handle。
                 v_flex()
                     .debug_selector(|| "file-tree-content".into())
+                    // Rows stop their own right click; what reaches here is blank space.
+                    .on_mouse_down(MouseButton::Right, cx.listener(|this, event: &MouseDownEvent, window, cx| {
+                        cx.stop_propagation();
+                        this.ceteris_open_spot_menu(ceteris::MenuSpot::Blank, event.position, window, cx);
+                    }))
                     .flex_1()
                     .min_h_0()
                     .relative()

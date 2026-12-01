@@ -19,8 +19,8 @@ use std::path::{Path, PathBuf};
 
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    AnyElement, App, AppContext as _, Context, Entity, Global, InteractiveElement as _,
-    IntoElement as _, KeyDownEvent, ParentElement as _, SharedString,
+    AnyElement, App, AppContext as _, Context, Entity, Focusable as _, Global,
+    InteractiveElement as _, IntoElement as _, KeyDownEvent, ParentElement as _, SharedString,
     StatefulInteractiveElement as _, Styled as _, Subscription, Window, div, px,
 };
 use gpui_component::menu::PopupMenuItem;
@@ -447,6 +447,123 @@ impl NebulaWorkspace {
     }
 }
 
+/// Where a Ceteris tree menu was opened that is not a row (Electron
+/// `FileTreePanel`: the header, a pin block, the blank area below the rows).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum MenuSpot {
+    /// The header: the folder the tree shows.
+    Header,
+    /// Empty space under the rows: the folder the tree shows.
+    Blank,
+}
+
+/// One item of a [`MenuSpot`] menu.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum SpotItem {
+    NewFile,
+    Pin,
+    Unpin,
+}
+
+/// The items of the menu at `spot` for `folder`. `local` is false for a WSL
+/// guest tree, where files are not created from Windows (the + button is off
+/// there too); `pinned` says whether `folder` is in the pin list.
+pub(super) fn spot_items(spot: MenuSpot, local: bool, pinned: bool) -> Vec<SpotItem> {
+    match spot {
+        MenuSpot::Header if !local => Vec::new(),
+        MenuSpot::Header if pinned => vec![SpotItem::Unpin],
+        MenuSpot::Header => vec![SpotItem::Pin],
+        MenuSpot::Blank if local => vec![SpotItem::NewFile],
+        MenuSpot::Blank => Vec::new(),
+    }
+}
+
+impl NebulaWorkspace {
+    /// Right click on the header or the blank area of the tree: the menu for
+    /// the folder the tree shows. Nothing opens when it has no items.
+    pub(super) fn ceteris_open_spot_menu(
+        &mut self,
+        spot: MenuSpot,
+        position: gpui::Point<gpui::Pixels>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(folder) = self.side_panel.root().map(Path::to_path_buf) else { return };
+        let local = self.side_panel.file_wsl_root().is_none();
+        let items = spot_items(spot, local, pins(cx).pins.contains(&folder));
+        if items.is_empty() {
+            return;
+        }
+        let workspace = cx.entity().downgrade();
+        let language = crate::gpui_shell::config::ui_language(cx);
+        let menu = PopupMenu::build(window, cx, move |mut menu, _, _| {
+            for item in &items {
+                menu = spot_menu_item(menu, *item, &folder, workspace.clone(), language);
+            }
+            menu
+        });
+        self.ceteris_show_tree_menu(menu, position, window, cx);
+    }
+
+    /// Show `menu` in the tree's single context menu slot.
+    fn ceteris_show_tree_menu(
+        &mut self,
+        menu: Entity<PopupMenu>,
+        position: gpui::Point<gpui::Pixels>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        menu.focus_handle(cx).focus(window, cx);
+        let subscription =
+            cx.subscribe_in(&menu, window, |this, _, _: &gpui::DismissEvent, _, cx| {
+                this.file_tree_menu = None;
+                cx.notify();
+            });
+        self.file_tree_menu =
+            Some(super::FileTreeContextMenu { menu, position, _subscription: subscription });
+        cx.notify();
+    }
+}
+
+fn spot_menu_item(
+    menu: PopupMenu,
+    item: SpotItem,
+    folder: &Path,
+    workspace: gpui::WeakEntity<NebulaWorkspace>,
+    language: UiLanguage,
+) -> PopupMenu {
+    let folder = folder.to_path_buf();
+    match item {
+        SpotItem::NewFile => menu.item(
+            PopupMenuItem::new(language.text(Message::CeterisFilesNewFile))
+                .icon(IconName::Plus)
+                .on_click(move |_, window, cx| {
+                    let _ = workspace.update(cx, |this, cx| {
+                        this.ceteris_start_new_file(folder.clone(), window, cx);
+                    });
+                }),
+        ),
+        SpotItem::Pin => menu.item(
+            PopupMenuItem::new(language.text(Message::CeterisFilesPin))
+                .icon(IconName::Star)
+                .on_click(move |_, _, cx| {
+                    if pins(cx).pins.pin(folder.clone()) {
+                        save_pins(cx);
+                    }
+                }),
+        ),
+        SpotItem::Unpin => menu.item(
+            PopupMenuItem::new(language.text(Message::CeterisFilesUnpin))
+                .icon(IconName::StarOff)
+                .on_click(move |_, _, cx| {
+                    if pins(cx).pins.unpin(&folder) {
+                        save_pins(cx);
+                    }
+                }),
+        ),
+    }
+}
+
 /// Ceteris items of the file tree context menu for a local row.
 pub(super) fn menu_items(
     menu: PopupMenu,
@@ -503,7 +620,21 @@ mod tests {
     use std::path::{Path, PathBuf};
     use std::time::{Duration, Instant};
 
-    use super::is_slow_second_click;
+    use super::{MenuSpot, SpotItem, is_slow_second_click, spot_items};
+
+    #[test]
+    fn header_menu_toggles_the_pin_of_the_shown_folder() {
+        assert_eq!(spot_items(MenuSpot::Header, true, false), vec![SpotItem::Pin]);
+        assert_eq!(spot_items(MenuSpot::Header, true, true), vec![SpotItem::Unpin]);
+        assert!(spot_items(MenuSpot::Header, false, false).is_empty(), "WSL guest tree");
+    }
+
+    #[test]
+    fn blank_space_menu_creates_a_file_in_local_trees_only() {
+        assert_eq!(spot_items(MenuSpot::Blank, true, false), vec![SpotItem::NewFile]);
+        assert_eq!(spot_items(MenuSpot::Blank, true, true), vec![SpotItem::NewFile]);
+        assert!(spot_items(MenuSpot::Blank, false, false).is_empty(), "WSL guest tree");
+    }
 
     #[test]
     fn only_a_slow_single_click_on_the_selected_row_renames() {

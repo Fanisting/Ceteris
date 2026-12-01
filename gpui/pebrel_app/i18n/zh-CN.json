@@ -2191,6 +2191,7 @@
       "open_in_explorer": "在文件资源管理器中打开",
       "pin": "固定到顶部",
       "pins_unreadable": "无法读取固定的文件夹；重新固定会开始一个新列表。",
+      "unpin": "取消固定",
       "large_page": "只读，第 {page} / {count} 页",
       "page_failed": "无法读取这一页：{error}",
       "opening": "正在打开…",

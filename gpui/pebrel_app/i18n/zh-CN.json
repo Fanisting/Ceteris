@@ -2089,6 +2089,41 @@
     "handover_unconfirmed": "运行中的 Ceteris 未确认打开请求，标签页或窗口可能已经创建。请先检查已有窗口，再决定是否重试；本次启动不会重复发送请求。"
   },
   "ceteris": {
+    "tour": {
+      "intro_title": "三个角色",
+      "intro_body": "这是推荐用法，不是内置功能：Coordinator、Worker 和 Fintuner 都是普通的 agent 标签（Claude Code、Codex 等），角色看你交给它的任务。",
+      "open_tab_title": "开一个 agent",
+      "open_tab_body": "在这个文件夹开一个 agent 标签，比如点文件夹下面的 agent 图标。",
+      "right_click_title": "右键一个标签",
+      "right_click_body": "在 TABS 里右键这个 agent 的标签，在菜单里给它一个角色。",
+      "tick_title": "选 角色 → Coordinator",
+      "tick_body": "它会改名为 Coordinator，移到标签上方的一行。",
+      "row_title": "这是 Coordinator",
+      "row_body": "TABS 上方这一行放本文件夹的 Coordinator 和 Fintuner。",
+      "worker_title": "这些是 Worker",
+      "worker_body": "同一文件夹的普通标签都是 Worker，归 Coordinator 指挥。用 TABS 的 + 开一个，或让 Coordinator 自己开。",
+      "plugin_title": "给 Claude Code 装 ceteris-tabs",
+      "plugin_body": "Coordinator 需要 ceteris-tabs 插件才能开标签、指挥标签。在“设置 → Ceteris”里安装（命令输入到新终端，你按 Enter 才执行），然后点下一步。",
+      "start_title": "在 Coordinator 里交代任务",
+      "start_body": "交给它一件值得分给几个 agent 的事。可以先粘贴一个例子看看，你按 Enter 之前不会发出。",
+      "fintuner_open_title": "再开一个 agent 当 Fintuner",
+      "fintuner_open_body": "Fintuner 也是一个 agent 标签。在这个文件夹开一个。",
+      "fintuner_right_click_title": "右键这个新标签",
+      "fintuner_right_click_body": "给它 Fintuner 这个角色。",
+      "fintuner_pick_title": "选 角色 → Fintuner",
+      "fintuner_pick_body": "它会改名为 Fintuner，和 Coordinator 并排在上方，提示自动粘贴进去。",
+      "finish_title": "这是 Fintuner",
+      "finish_body": "提示已粘贴进去，看一眼按 Enter 就开始。",
+      "next": "下一步",
+      "not_claude": "不用 Claude Code 或 Codex？跳过",
+      "paste_example": "把一个例子粘贴到 Coordinator",
+      "done": "完成",
+      "later": "稍后",
+      "never": "不再提示"
+    },
+    "coordinator_row": {
+      "tooltip": "本文件夹的协调者和 Fintuner。右键标签，选“角色 → Worker”可移回下方。"
+    },
     "choice": {
       "options": "选项",
       "next_page": "下一页",

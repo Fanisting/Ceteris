@@ -337,7 +337,10 @@ fn keeps_the_kind_of_a_text_field_that_already_holds_an_answer() {
 fn refuses_rows_that_are_not_a_live_prompt() {
     assert_eq!(read_choice_prompt("● Two options:\n  1. Keep it\n  2. Drop it\n❯"), None);
     assert_eq!(read_choice_prompt("Pick:\n❯ 2. Second\n  3. Third"), None);
-    assert_eq!(read_choice_prompt("PS C:\\proj> npm install\nadded 12 packages\nPS C:\\proj>"), None);
+    assert_eq!(
+        read_choice_prompt("PS C:\\proj> npm install\nadded 12 packages\nPS C:\\proj>"),
+        None
+    );
 }
 
 #[test]

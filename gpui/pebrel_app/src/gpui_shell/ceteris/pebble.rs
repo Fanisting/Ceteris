@@ -18,8 +18,7 @@ use std::time::{Duration, Instant};
 
 use gpui::{
     Animation, AnimationExt as _, AnyElement, App, Global, Hsla, InteractiveElement as _,
-    IntoElement as _,
-    ParentElement as _, Pixels, Point, Styled as _, canvas, div, point, px,
+    IntoElement as _, ParentElement as _, Pixels, Point, Styled as _, canvas, div, point, px,
 };
 use gpui_component::ActiveTheme as _;
 
@@ -57,9 +56,8 @@ pub(crate) fn observe(pane: u64, phase: Option<AgentPhase>, cx: &mut App) {
 }
 
 fn enabled(cx: &App) -> bool {
-    crate::gpui_shell::config::ceteris(cx).is_some_and(|ceteris| {
-        ceteris.agent_notices.celebrations && ceteris.agent_notices.pebble
-    })
+    crate::gpui_shell::config::ceteris(cx)
+        .is_some_and(|ceteris| ceteris.agent_notices.celebrations && ceteris.agent_notices.pebble)
 }
 
 /// The pebble for the title bar, or `None` while the setting is off.
@@ -81,9 +79,12 @@ pub(crate) fn title_pebble(cx: &App) -> Option<AnyElement> {
         .relative()
         .debug_selector(move || format!("ceteris-pebble-{mood:?}").to_lowercase())
         .child(
-            canvas(|_, _, _| (), move |bounds, _, window, _| paint(bounds.origin, mood, colors, window))
-                .absolute()
-                .inset_0(),
+            canvas(
+                |_, _, _| (),
+                move |bounds, _, window, _| paint(bounds.origin, mood, colors, window),
+            )
+            .absolute()
+            .inset_0(),
         );
     let slot = div().flex().items_center().px(px(8.0));
     let smile_start = pebble.and_then(|pebble| pebble.smile_until()).map(|until| until - SMILE);

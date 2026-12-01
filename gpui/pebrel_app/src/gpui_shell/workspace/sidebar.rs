@@ -221,6 +221,7 @@ impl NebulaWorkspace {
             .filter(|&ix| tab_scroll::index_visible(ix, tabs_scroll, tabs_show))
             .filter(|&ix| {
                 crate::gpui_shell::ceteris::folder_sidebar::tab_shown(ceteris_shown.as_ref(), ix)
+                    && !self.ceteris_in_coordinator_row(ix)
             })
             .map(|ix| {
                 let active = ix == self.active;
@@ -677,6 +678,7 @@ impl NebulaWorkspace {
             }))
             // Ceteris: the FOLDERS section sits above the window's TABS list.
             .child(ceteris_folders)
+            .children(self.render_ceteris_coordinator_row(cx))
             .child(
                 h_flex()
                     .id("sidebar-tabs-toggle")

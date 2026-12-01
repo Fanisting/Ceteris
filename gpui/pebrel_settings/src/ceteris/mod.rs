@@ -15,6 +15,7 @@ use crate::{RawSettings, UiValueKind};
 
 pub mod agent_titles;
 pub mod look;
+pub mod tour;
 pub mod extensions;
 pub mod name_commands;
 pub mod next_prompt;
@@ -40,6 +41,7 @@ pub struct CeterisSettings {
     pub updates: UpdateSettings,
     pub agent_notices: agent_notices::AgentNoticeSettings,
     pub look: look::LookSettings,
+    pub tour: tour::TourSettings,
     pub extensions: ExtensionSettings,
 }
 
@@ -56,6 +58,7 @@ impl CeterisSettings {
             updates: UpdateSettings::from_raw(raw),
             agent_notices: agent_notices::AgentNoticeSettings::from_raw(raw),
             look: look::LookSettings::from_raw(raw),
+            tour: tour::TourSettings::from_raw(raw),
             extensions: ExtensionSettings::from_raw(raw),
         }
     }
@@ -100,6 +103,7 @@ pub(crate) fn ui_value_kind(key: &str) -> Option<UiValueKind> {
         .or_else(|| sidebar::ui_value_kind(key))
         .or_else(|| agent_notices::AgentNoticeSettings::ui_value_kind(key))
         .or_else(|| look::LookSettings::kind(key))
+        .or_else(|| tour::TourSettings::kind(key))
         .or_else(|| ExtensionSettings::kind(key))
 }
 

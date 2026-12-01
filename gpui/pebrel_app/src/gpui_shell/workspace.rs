@@ -108,6 +108,8 @@ mod vcs_panel;
 mod window_titlebar;
 pub(crate) mod windowing;
 mod ceteris_bridge;
+mod ceteris_coordinator_row;
+mod ceteris_tour;
 mod ceteris_font_sync;
 pub(crate) use ceteris_bridge::{CeterisTab, SidebarMetrics};
 

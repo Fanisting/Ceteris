@@ -130,12 +130,17 @@ impl ChoicePanel {
         match next {
             Some(next) => {
                 self.missing = 0;
-                let changed = self.view.as_ref().is_none_or(|old| {
-                    old.prompt != next.prompt || old.rows != next.rows
-                });
+                let changed = self
+                    .view
+                    .as_ref()
+                    .is_none_or(|old| old.prompt != next.prompt || old.rows != next.rows);
                 if changed {
                     // A new page drops a field that belonged to the old one.
-                    if self.view.as_ref().is_some_and(|old| old.prompt.options != next.prompt.options) {
+                    if self
+                        .view
+                        .as_ref()
+                        .is_some_and(|old| old.prompt.options != next.prompt.options)
+                    {
                         self.field = None;
                     }
                     self.view = Some(next);
@@ -172,7 +177,13 @@ impl ChoicePanel {
         cx.notify();
     }
 
-    fn pick(&mut self, index: usize, input: ChoiceInput, window: &mut Window, cx: &mut Context<Self>) {
+    fn pick(
+        &mut self,
+        index: usize,
+        input: ChoiceInput,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         if input == ChoiceInput::None {
             self.act(ChoiceAction::Pick { index, text: String::new() }, cx);
             return;
@@ -229,10 +240,7 @@ fn styled_row(runs: &[StyledRun], font: SharedString, fallback: Hsla) -> AnyElem
             strikethrough: None,
         })
         .collect();
-    div()
-        .whitespace_nowrap()
-        .child(StyledText::new(text).with_runs(styled))
-        .into_any_element()
+    div().whitespace_nowrap().child(StyledText::new(text).with_runs(styled)).into_any_element()
 }
 
 fn refusal_text(reason: ChoiceRefusal) -> Message {
@@ -272,15 +280,16 @@ impl Render for ChoicePanel {
             .view
             .as_ref()
             .is_some_and(|view| !view.prompt.steps.is_empty() && !view.prompt.reviewing);
-        let next = paged.then(|| {
-            Button::new("ceteris-choice-panel-next")
-                .label(language.text(Message::CeterisChoiceNextPage))
-                .ghost()
-                .small()
-                .on_click(cx.listener(|panel, _: &ClickEvent, _, cx| {
-                    panel.act(ChoiceAction::NextPage, cx)
-                }))
-        });
+        let next =
+            paged.then(|| {
+                Button::new("ceteris-choice-panel-next")
+                    .label(language.text(Message::CeterisChoiceNextPage))
+                    .ghost()
+                    .small()
+                    .on_click(cx.listener(|panel, _: &ClickEvent, _, cx| {
+                        panel.act(ChoiceAction::NextPage, cx)
+                    }))
+            });
         let shut = Button::new("ceteris-choice-panel-close")
             .icon(IconName::Close)
             .ghost()
@@ -307,7 +316,9 @@ impl Render for ChoicePanel {
             .line_height(px(ROW_TEXT * 1.4));
         match &self.view {
             None => {
-                body = body.child(div().text_color(muted).child(language.text(Message::CeterisChoiceReading)));
+                body = body.child(
+                    div().text_color(muted).child(language.text(Message::CeterisChoiceReading)),
+                );
             },
             Some(view) => {
                 body = body.bg(view.background);
@@ -330,14 +341,18 @@ impl Render for ChoicePanel {
                             body = body.child(
                                 div()
                                     .id(("ceteris-choice-option", index))
-                                    .debug_selector(move || format!("ceteris-choice-option-{index}"))
+                                    .debug_selector(move || {
+                                        format!("ceteris-choice-option-{index}")
+                                    })
                                     .rounded(px(4.0))
                                     .cursor_pointer()
                                     .hover(move |style| style.bg(hover))
                                     .children(rows)
-                                    .on_click(cx.listener(move |panel, _: &ClickEvent, window, cx| {
-                                        panel.pick(index, input, window, cx)
-                                    })),
+                                    .on_click(cx.listener(
+                                        move |panel, _: &ClickEvent, window, cx| {
+                                            panel.pick(index, input, window, cx)
+                                        },
+                                    )),
                             );
                             row = end + 1;
                         },
@@ -351,19 +366,19 @@ impl Render for ChoicePanel {
         }
 
         let field = self.field.as_ref().map(|(_, state)| {
-            h_flex()
-                .gap_2()
-                .child(div().flex_1().child(Input::new(state)))
-                .child(
-                    Button::new("ceteris-choice-panel-send")
-                        .label(language.text(Message::CeterisChoiceSend))
-                        .primary()
-                        .small()
-                        .on_click(cx.listener(|panel, _: &ClickEvent, _, cx| panel.send_field(cx))),
-                )
+            h_flex().gap_2().child(div().flex_1().child(Input::new(state))).child(
+                Button::new("ceteris-choice-panel-send")
+                    .label(language.text(Message::CeterisChoiceSend))
+                    .primary()
+                    .small()
+                    .on_click(cx.listener(|panel, _: &ClickEvent, _, cx| panel.send_field(cx))),
+            )
         });
         let refusal = self.refusal.map(|reason| {
-            div().text_size(px(12.0)).text_color(cx.theme().warning).child(language.text(refusal_text(reason)))
+            div()
+                .text_size(px(12.0))
+                .text_color(cx.theme().warning)
+                .child(language.text(refusal_text(reason)))
         });
 
         v_flex()
@@ -382,5 +397,93 @@ impl Render for ChoicePanel {
             .child(body)
             .children(field)
             .children(refusal)
+    }
+}
+
+#[cfg(all(test, feature = "gpui-test-support"))]
+mod tests {
+    use gpui::{AppContext as _, TestAppContext};
+
+    use super::*;
+
+    impl ChoicePanel {
+        /// A panel over a fixed prompt, without a pane or polling.
+        fn fixture(view: ChoiceView) -> Self {
+            Self {
+                pane: 0,
+                title: "fake is waiting for your decision".into(),
+                view: Some(view),
+                missing: 0,
+                field: None,
+                refusal: None,
+                _poll: Task::ready(()),
+                answer: None,
+            }
+        }
+    }
+
+    fn view(screen: &str) -> ChoiceView {
+        let prompt = crate::ceteris::choice_prompt::read_choice_prompt(screen).expect("a prompt");
+        let lines: Vec<&str> = screen.split('\n').collect();
+        let rows = (prompt.region.from..=prompt.region.to)
+            .map(|row| {
+                let text = lines[row].to_owned();
+                if text.is_empty() {
+                    return Vec::new();
+                }
+                vec![StyledRun {
+                    text,
+                    fg: gpui::white(),
+                    bg: None,
+                    bold: false,
+                    italic: false,
+                    underline: false,
+                }]
+            })
+            .collect();
+        ChoiceView { prompt, rows, background: gpui::black() }
+    }
+
+    #[gpui::test]
+    fn each_option_is_one_clickable_block_and_type_opens_a_field(cx: &mut TestAppContext) {
+        cx.update(gpui_component::init);
+        let rule = "─".repeat(30);
+        let screen = [
+            rule.as_str(),
+            "Which colour?",
+            "❯ 1. Red",
+            "     Choose red.",
+            "  2. Blue",
+            "  3. Type something.",
+            rule.as_str(),
+            "  4. Chat about this",
+            "Enter to select · ↑/↓ to navigate · Esc to cancel",
+        ]
+        .join("\n");
+        let panel = cx.new(|_| ChoicePanel::fixture(view(&screen)));
+        let (_, window) =
+            cx.add_window_view(|window, cx| gpui_component::Root::new(panel.clone(), window, cx));
+        window.run_until_parked();
+        for index in 1..=4 {
+            assert!(
+                window
+                    .debug_bounds(Box::leak(
+                        format!("ceteris-choice-option-{index}").into_boxed_str()
+                    ))
+                    .is_some(),
+                "option {index} has a block"
+            );
+        }
+        // Option 1 spans its description row: taller than option 2.
+        let one = window.debug_bounds("ceteris-choice-option-1").unwrap();
+        let two = window.debug_bounds("ceteris-choice-option-2").unwrap();
+        assert!(one.size.height > two.size.height);
+        window.simulate_click(
+            window.debug_bounds("ceteris-choice-option-3").unwrap().center(),
+            gpui::Modifiers::default(),
+        );
+        window.run_until_parked();
+        let field = window.update(|_, cx| panel.read(cx).field.as_ref().map(|(index, _)| *index));
+        assert_eq!(field, Some(3), "Type something opens the text field");
     }
 }

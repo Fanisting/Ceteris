@@ -105,7 +105,11 @@ impl TerminalView {
                 let row = &grid[Line(line as i32)];
                 let mut text: String = (0..columns)
                     .map(|column| &row[Column(column)])
-                    .filter(|cell| !cell.flags.intersects(Flags::WIDE_CHAR_SPACER | Flags::LEADING_WIDE_CHAR_SPACER))
+                    .filter(|cell| {
+                        !cell
+                            .flags
+                            .intersects(Flags::WIDE_CHAR_SPACER | Flags::LEADING_WIDE_CHAR_SPACER)
+                    })
                     .map(|cell| cell.c)
                     .collect();
                 text.truncate(text.trim_end().len());
@@ -146,7 +150,10 @@ impl TerminalView {
                     .map_or(0, |at| at + 1);
                 let mut runs: Vec<StyledRun> = Vec::new();
                 for cell in &cells[..end] {
-                    if cell.flags.intersects(Flags::WIDE_CHAR_SPACER | Flags::LEADING_WIDE_CHAR_SPACER) {
+                    if cell
+                        .flags
+                        .intersects(Flags::WIDE_CHAR_SPACER | Flags::LEADING_WIDE_CHAR_SPACER)
+                    {
                         continue;
                     }
                     let bold = cell.flags.contains(Flags::BOLD);
@@ -212,7 +219,11 @@ impl TerminalView {
             return Task::ready(Err(ChoiceRefusal::OptionGone));
         };
         let raw: String = raw.chars().take(MAX_TEXT).collect();
-        let text = if target.input == ChoiceInput::Type { one_line_answer(&raw) } else { raw.trim().to_owned() };
+        let text = if target.input == ChoiceInput::Type {
+            one_line_answer(&raw)
+        } else {
+            raw.trim().to_owned()
+        };
         if target.input == ChoiceInput::Type && text.is_empty() {
             return Task::ready(Err(ChoiceRefusal::TextNeeded));
         }
@@ -254,7 +265,9 @@ async fn wait_for(
 ) -> bool {
     let until = Instant::now() + timeout;
     loop {
-        let Ok(prompt) = view.update(cx, |view, _| view.ceteris_read_prompt()) else { return false };
+        let Ok(prompt) = view.update(cx, |view, _| view.ceteris_read_prompt()) else {
+            return false;
+        };
         if ok(prompt.as_ref()) {
             return true;
         }
@@ -283,7 +296,9 @@ async fn answer(
     match target.input {
         ChoiceInput::Type => {
             // Text typed there earlier is still in the field; the row shows it.
-            let old = if target.label.starts_with("Type something") || target.label.starts_with("Other") {
+            let old = if target.label.starts_with("Type something")
+                || target.label.starts_with("Other")
+            {
                 0
             } else {
                 target.label.chars().count()

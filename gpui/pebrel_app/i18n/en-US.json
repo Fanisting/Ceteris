@@ -2089,6 +2089,41 @@
     "handover_unconfirmed": "The running Ceteris instance did not confirm the open request. It may already have opened the tab or window. Check the existing window before trying again; this launch will not retry."
   },
   "ceteris": {
+    "tour": {
+      "intro_title": "Three roles",
+      "intro_body": "A recommended setup, not built-in features: Coordinator, Workers and the Fintuner are all plain agent tabs (Claude Code, Codex and others), and the role is the job you give them.",
+      "open_tab_title": "Open an agent",
+      "open_tab_body": "Open an agent tab in this folder, for example from the agent icons under the folder.",
+      "right_click_title": "Right-click a tab",
+      "right_click_body": "Right-click the agent's tab in TABS. You will give it a role from the menu.",
+      "tick_title": "Pick Role → Coordinator",
+      "tick_body": "It is renamed Coordinator and moves to a row above the tabs.",
+      "row_title": "This is the Coordinator",
+      "row_body": "The row above TABS holds this folder's Coordinator and Fintuner.",
+      "worker_title": "These are Workers",
+      "worker_body": "Every normal tab in this folder is a Worker and takes work from the Coordinator. Open one with the + in TABS, or let the Coordinator open them.",
+      "plugin_title": "Add ceteris-tabs to Claude Code",
+      "plugin_body": "The Coordinator needs the ceteris-tabs plugin to open and drive tabs. Install it from Settings, Ceteris (the commands go into a new terminal and you press Enter), then press Next.",
+      "start_title": "Give the Coordinator a job",
+      "start_body": "Give it a task worth splitting across agents. Paste an example to see one; nothing is sent until you press Enter.",
+      "fintuner_open_title": "Open another agent for the Fintuner",
+      "fintuner_open_body": "The Fintuner is an agent tab too. Open one in this folder.",
+      "fintuner_right_click_title": "Right-click the new tab",
+      "fintuner_right_click_body": "You will give it the Fintuner role.",
+      "fintuner_pick_title": "Pick Role → Fintuner",
+      "fintuner_pick_body": "It is renamed Fintuner, sits next to the Coordinator, and gets its brief pasted in.",
+      "finish_title": "This is the Fintuner",
+      "finish_body": "Its brief is pasted in. Read it and press Enter to start.",
+      "next": "Next",
+      "not_claude": "Not using Claude Code or Codex? Skip",
+      "paste_example": "Paste an example into the Coordinator",
+      "done": "Done",
+      "later": "Later",
+      "never": "Don't show again"
+    },
+    "coordinator_row": {
+      "tooltip": "Coordinators and Fintuners of this folder. Right-click a tab, Role, Worker to move it back."
+    },
     "choice": {
       "options": "Options",
       "next_page": "Next page",

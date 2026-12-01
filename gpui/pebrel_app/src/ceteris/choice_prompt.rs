@@ -193,9 +193,9 @@ pub(crate) fn read_choice_prompt(screen: &str) -> Option<ChoicePrompt> {
             if last.is_some() && ENDS_DESCRIPTION.is_match(row) {
                 last = None;
             }
-            let description = last.and_then(|_| DESCRIPTION_ROW.captures(row)).filter(|d| {
-                !d[1].starts_with(['│', '┌', '└', '├', '┐', '┘'])
-            });
+            let description = last
+                .and_then(|_| DESCRIPTION_ROW.captures(row))
+                .filter(|d| !d[1].starts_with(['│', '┌', '└', '├', '┐', '┘']));
             match (last, description) {
                 (Some(at), Some(d)) => {
                     let option = &mut options[at];
@@ -280,14 +280,22 @@ pub(crate) fn read_choice_prompt(screen: &str) -> Option<ChoicePrompt> {
         .find(|row| !NOT_A_QUESTION.is_match(row))
         .map(|row| QUESTION_EDGES.replace_all(row, "").trim().to_owned())
         .unwrap_or_default();
-    let steps =
-        rows[..first].iter().rev().map(|row| read_steps(row)).find(|s| !s.is_empty()).unwrap_or_default();
+    let steps = rows[..first]
+        .iter()
+        .rev()
+        .map(|row| read_steps(row))
+        .find(|s| !s.is_empty())
+        .unwrap_or_default();
     let title_at = rows.iter().position(|r| REVIEW_TITLE.is_match(r));
     let ask_at = rows.iter().position(|r| REVIEW_QUESTION.is_match(r));
     let (reviewing, review) = match (title_at, ask_at) {
         (Some(title), Some(ask)) if ask > title && ask < first => (
             true,
-            rows[title + 1..ask].iter().map(|r| r.trim().to_owned()).filter(|r| !r.is_empty()).collect(),
+            rows[title + 1..ask]
+                .iter()
+                .map(|r| r.trim().to_owned())
+                .filter(|r| !r.is_empty())
+                .collect(),
         ),
         _ => (false, Vec::new()),
     };
@@ -306,7 +314,12 @@ pub(crate) fn read_choice_prompt(screen: &str) -> Option<ChoicePrompt> {
 
 /// The rows the whole prompt takes: from its top rule (or box top) down to its
 /// footer. Without a top rule it starts at the tab strip or the question.
-fn prompt_region(rows: &[&str], line_of: &[usize], first: usize, options: &[ChoiceOption]) -> ScreenRows {
+fn prompt_region(
+    rows: &[&str],
+    line_of: &[usize],
+    first: usize,
+    options: &[ChoiceOption],
+) -> ScreenRows {
     let mut top = (0..first).rev().find(|&i| PROMPT_TOP.is_match(rows[i]));
     if top.is_none() {
         let mut at = first;

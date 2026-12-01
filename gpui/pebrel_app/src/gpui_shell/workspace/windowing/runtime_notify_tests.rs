@@ -13,7 +13,12 @@ fn runtime_notifications_deduplicate_before_bell_and_preserve_hidden_window(
         return;
     }
     let settings = pebrel_settings::settings_path();
-    let raw = std::fs::read_to_string(&settings).unwrap();
+    // Ceteris sends agent turn notices only with "notify all agents" on
+    // (ADR-048); this test covers Pebrel's delivery path, so it turns it on.
+    let raw = pebrel_settings::apply_updates(
+        &std::fs::read_to_string(&settings).unwrap(),
+        &[(pebrel_settings::ceteris::agent_notices::NOTIFY_ALL_AGENTS, "1".into())],
+    );
     std::fs::write(&settings, pebrel_settings::apply_updates(&raw, &[("bell", "visual".into())]))
         .unwrap();
     let _capture = test_delivery::start(Instant::now());

@@ -139,7 +139,11 @@ impl NebulaWorkspace {
         let mut ceteris_decor: Vec<_> = (0..self.top_tab_count())
             .map(|ix| {
                 let active = !self.settings_open && ix == self.active;
-                self.ceteris_tab_decor(ix, active, window, cx)
+                let mut decor = self.ceteris_tab_decor(ix, active, window, cx);
+                if active {
+                    decor.push(super::ceteris_tab_items::active_tab_triangle(cx));
+                }
+                decor
             })
             .collect();
         // Ceteris: the shelf's grey box at the start of the strip (ADR-036).

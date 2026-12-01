@@ -4,6 +4,9 @@
 //! Facts are read when the menu opens; the click only copies or opens. The
 //! Explorer command comes from `platform::file_manager`, never built here.
 //!
+//! Also the active tab marker of the top strip: a solid down triangle on
+//! the tab's top edge (the bottom edge belongs to the wave and approval bar).
+//!
 //! Do not add items that act on other tabs here.
 
 use super::*;
@@ -86,4 +89,22 @@ impl SessionItems {
         )
         .separator()
     }
+}
+
+/// Solid down triangle centred on the active top tab's upper edge.
+pub(super) fn active_tab_triangle(cx: &App) -> gpui::AnyElement {
+    h_flex()
+        .absolute()
+        .top(px(-3.0))
+        .left_0()
+        .right_0()
+        .justify_center()
+        .child(
+            div()
+                .text_size(px(8.0))
+                .line_height(px(8.0))
+                .text_color(cx.theme().primary)
+                .child("\u{25BC}"),
+        )
+        .into_any_element()
 }

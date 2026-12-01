@@ -302,6 +302,21 @@ impl Folders {
         Ok(())
     }
 
+    /// Moves `id` to where `target` is: a folder dragged down lands after
+    /// the target, one dragged up lands before it (the drop on a folder row
+    /// or a pebble).
+    ///
+    /// # Errors
+    /// [`FolderError::NotInList`] for either folder.
+    pub(crate) fn move_onto(&mut self, id: &str, target: &str) -> Result<(), FolderError> {
+        let to = self
+            .bookmarks
+            .iter()
+            .position(|b| b.folder_id() == target)
+            .ok_or_else(|| FolderError::NotInList(target.to_owned()))?;
+        self.move_to(id, to)
+    }
+
     /// Replaces the order with `ids`, which must name every folder once.
     ///
     /// # Errors

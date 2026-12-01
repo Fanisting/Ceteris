@@ -69,6 +69,23 @@ fn move_and_reorder() {
 }
 
 #[test]
+fn a_folder_dropped_on_another_takes_its_place() {
+    let mut folders = Folders::default();
+    let a = folders.add_local(&local("a"), 1).unwrap();
+    let b = folders.add_local(&local("b"), 1).unwrap();
+    let c = folders.add_local(&local("c"), 1).unwrap();
+    let order = |folders: &Folders| -> Vec<_> {
+        folders.bookmarks().iter().map(Bookmark::folder_id).collect()
+    };
+    folders.move_onto(&a, &c).unwrap();
+    assert_eq!(order(&folders), [b.clone(), c.clone(), a.clone()], "dragged down: after");
+    folders.move_onto(&a, &b).unwrap();
+    assert_eq!(order(&folders), [a.clone(), b.clone(), c.clone()], "dragged up: before");
+    assert_eq!(folders.move_onto(&a, "missing"), Err(FolderError::NotInList("missing".into())));
+    assert_eq!(order(&folders), [a, b, c], "a refused drop changes nothing");
+}
+
+#[test]
 fn tags_rename_merges_and_keeps_the_target_colour() {
     let mut folders = Folders::default();
     let a = folders.add_local(&local("a"), 1).unwrap();

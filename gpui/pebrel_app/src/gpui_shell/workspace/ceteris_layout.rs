@@ -84,6 +84,20 @@ impl NebulaWorkspace {
         cx.notify();
     }
 
+    /// Double click on a divider: back to an even split. The PTYs refit on
+    /// the next frame like after a drag.
+    pub(super) fn ceteris_reset_divider(&mut self, tab: usize, path: &[bool], cx: &mut Context<Self>) {
+        let Some(WorkspaceTab::Terminal { tree, .. }) = self.tabs.get_mut(tab) else { return };
+        if let Some(SplitTree::Split { ratio, preview_ratio, dragging, .. }) = tree.node_mut(path) {
+            *ratio = 0.5;
+            *preview_ratio = None;
+            *dragging = false;
+        }
+        self.split_drag = None;
+        self.mark_structural_resize(tab, cx);
+        cx.notify();
+    }
+
     /// Wrap terminal tab content with the picker in its bottom right corner.
     pub(super) fn with_ceteris_layout_picker(
         &self,

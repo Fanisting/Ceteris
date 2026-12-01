@@ -2246,7 +2246,12 @@ impl NebulaWorkspace {
                     })
                     .on_mouse_down(
                         MouseButton::Left,
-                        cx.listener(move |this, _: &MouseDownEvent, _, cx| {
+                        cx.listener(move |this, event: &MouseDownEvent, _, cx| {
+                            // Ceteris: double click resets the divider to half.
+                            if event.click_count >= 2 {
+                                this.ceteris_reset_divider(tab_ix, &drag_path, cx);
+                                return;
+                            }
                             this.split_drag = Some(SplitDrag {
                                 tab: tab_ix,
                                 path: drag_path.clone(),

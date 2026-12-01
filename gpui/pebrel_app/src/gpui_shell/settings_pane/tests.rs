@@ -511,7 +511,7 @@ fn settings_nav_hides_providers_without_changing_stable_routes() {
     let visibility: Vec<_> = (0..SECTION_IDS.len()).map(is_nav_section_visible).collect();
     assert_eq!(
         visibility,
-        vec![true, true, true, false, true, true, true, true, true, true, true, true, true, false]
+        vec![true, true, true, false, true, true, true, true, true, true, true, true, true, true]
     );
     assert!(!is_nav_section_visible(SECTION_IDS.len()));
     assert!(!is_nav_section_visible(usize::MAX));
@@ -578,7 +578,7 @@ fn hidden_provider_navigation_keeps_prediction_search_reachable(cx: &mut gpui::T
 #[test]
 fn settings_nav_starts_with_application_then_frequent_options() {
     let visible: Vec<_> = visible_nav_sections().collect();
-    assert_eq!(visible, vec![0, 1, 2, 10, PLUGINS_SECTION, 6, 7, 4, 5, 11, 8, 9]);
+    assert_eq!(visible, vec![0, 1, 2, 10, PLUGINS_SECTION, 6, 7, CETERIS_SECTION, 4, 5, 11, 8, 9]);
     let zh_labels: Vec<_> = visible
         .iter()
         .map(|index| section_label(*index, crate::display::UiLanguage::ZhCn))
@@ -593,6 +593,7 @@ fn settings_nav_starts_with_application_then_frequent_options() {
             "插件",
             "交互",
             "按键映射",
+            "Ceteris",
             "SSH",
             "网络",
             "手机远程",
@@ -614,6 +615,7 @@ fn settings_nav_starts_with_application_then_frequent_options() {
             "Plugins",
             "Interaction",
             "Key Bindings",
+            "Ceteris",
             "SSH",
             "Network",
             "Phone Remote",
@@ -767,4 +769,64 @@ fn appearance_parent_collapses_and_the_child_opens_its_settings(cx: &mut gpui::T
         Some(AppearanceSection::Terminal)
     );
     assert!(cx.debug_bounds("font-family-cjk-input").is_some());
+}
+
+/// Ceteris template editor (`ceteris/template_editor.rs`): the list shows the
+/// built-ins, New opens the editor with the variables masked, Show reveals
+/// them, and Save adds the template with its variables to `templates.json`.
+#[cfg(feature = "gpui-test-support")]
+#[gpui::test]
+fn ceteris_template_editor_adds_a_template_with_variables(cx: &mut gpui::TestAppContext) {
+    use gpui::{Modifiers, VisualTestContext};
+    cx.update(|cx| {
+        gpui_component::init(cx);
+        cx.set_global(crate::gpui_shell::config::Settings::load(ThemeName::Nord));
+    });
+    let mut pane_out = None;
+    let (_, cx) = cx.add_window_view(|window, cx| {
+        let pane = cx.new(|cx| SettingsPane::new(window, cx));
+        pane.update(cx, |pane, _| pane.active_section = super::navigation::CETERIS_SECTION);
+        pane_out = Some(pane.clone());
+        gpui_component::Root::new(pane, window, cx)
+    });
+    // Tall enough that the whole Ceteris page lays out without scrolling.
+    cx.simulate_resize(gpui::size(px(1280.0), px(16000.0)));
+    let draw = |cx: &mut VisualTestContext| {
+        cx.update(|window, cx| {
+            let _ = window.draw(cx);
+        });
+        cx.run_until_parked();
+    };
+    draw(cx);
+    assert!(cx.debug_bounds("ceteris-tpl-row-admin-shell").is_some(), "built-ins are listed");
+    let new = cx.debug_bounds("ceteris-tpl-new").expect("New custom template button");
+    cx.simulate_click(new.center(), Modifiers::default());
+    draw(cx);
+    assert!(cx.debug_bounds("ceteris-tpl-env-masked").is_some(), "variables start masked");
+    let reveal = cx.debug_bounds("ceteris-tpl-env-reveal").unwrap();
+    cx.simulate_click(reveal.center(), Modifiers::default());
+    draw(cx);
+    assert!(cx.debug_bounds("ceteris-tpl-env-masked").is_none(), "Show reveals the text");
+    cx.update(|window, cx| {
+        let [name, _, command, _, env] =
+            crate::gpui_shell::ceteris::template_editor::editor_inputs(cx).expect("editor open");
+        name.update(cx, |input, cx| input.replace_all("Env tool", window, cx));
+        command.update(cx, |input, cx| input.replace_all("my-tool", window, cx));
+        env.update(cx, |input, cx| input.replace_all("API_KEY=sk-1", window, cx));
+    });
+    draw(cx);
+    let save = cx.debug_bounds("ceteris-tpl-save").unwrap();
+    cx.simulate_click(save.center(), Modifiers::default());
+    draw(cx);
+    cx.update(|_, cx| {
+        assert!(crate::gpui_shell::ceteris::template_editor::editor_inputs(cx).is_none());
+        let store = crate::gpui_shell::ceteris::folder_store::get(cx);
+        let added = store.templates.templates.iter().find(|t| t.name == "Env tool").unwrap();
+        assert_eq!(added.command, "my-tool");
+        assert_eq!(added.env.get("API_KEY").map(String::as_str), Some("sk-1"));
+        assert!(!added.is_builtin);
+    });
+    let saved = std::fs::read_to_string(crate::platform::dirs::data_dir().join("templates.json"))
+        .expect("templates.json written");
+    assert!(saved.contains("Env tool"), "{saved}");
 }

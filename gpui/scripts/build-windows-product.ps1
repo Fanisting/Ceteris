@@ -2,7 +2,9 @@
 param(
     [ValidateSet('debug', 'release')]
     [string] $Configuration = 'release',
-    [string] $TargetDirectory
+    [string] $TargetDirectory,
+    # Tests only: the pinned ConPTY runtime is fetched from NuGet otherwise.
+    [switch] $SkipRuntime
 )
 
 $ErrorActionPreference = 'Stop'
@@ -12,6 +14,14 @@ if ([string]::IsNullOrWhiteSpace($TargetDirectory)) {
     $TargetDirectory = Join-Path $repo 'target'
 } elseif (-not [IO.Path]::IsPathRooted($TargetDirectory)) {
     $TargetDirectory = Join-Path $repo $TargetDirectory
+}
+# The bundled ConPTY (conpty.dll, OpenConsole.exe) is not in the repository. The
+# build script copies it from assets/windows/conhost next to the executable, and
+# the zip and installer package it from there, so fetch the pinned, hash checked
+# pair first, as Pebrel's release workflow does. The script skips files that
+# already match. The path is absolute because the script resolves it with .NET.
+if (-not $SkipRuntime) {
+    & (Join-Path $PSScriptRoot 'prepare-windows-runtime.ps1') -Destination (Join-Path $repo 'assets\windows\conhost')
 }
 $previousTargetDirectory = $env:CARGO_TARGET_DIR
 Push-Location $repo

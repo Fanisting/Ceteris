@@ -8,6 +8,9 @@ use pebrel_terminal::event::WindowSize;
 use pebrel_terminal::osc_cwd::{CwdSniffer, OscEvent};
 use pebrel_terminal::tty::{self, EventedReadWrite, Options, Shell};
 
+/// Printed by the shell when the transport has returned.
+const DONE: &[u8] = b"CETERIS_TRANSPORT_DONE";
+
 #[test]
 fn connection_reports_survive_native_conpty_in_execution_order() {
     let shell = tty::powershell_with_nebula_integration(
@@ -44,7 +47,7 @@ fn connection_reports_survive_native_conpty_in_execution_order() {
                     cursor_replied = true;
                     let _ = pty.writer().write_all(b"\x1b[1;1R");
                 }
-                if bytes.windows(21).any(|s| s == b"CETERIS_TRANSPORT_DONE") {
+                if bytes.windows(DONE.len()).any(|s| s == DONE) {
                     break;
                 }
             },
@@ -57,7 +60,7 @@ fn connection_reports_survive_native_conpty_in_execution_order() {
     }
     drop(pty);
     assert!(
-        bytes.windows(21).any(|s| s == b"CETERIS_TRANSPORT_DONE"),
+        bytes.windows(DONE.len()).any(|s| s == DONE),
         "shell did not finish: {}",
         String::from_utf8_lossy(&bytes)
     );

@@ -27,4 +27,4 @@ pub mod text;
 pub use document::{Document, MAX_PIXELS, MAX_SIDE, PageGeometry, Size, Transform};
 pub use error::{Error, ErrorKind};
 pub use pdf_doc::{Match, PAGE_CACHE_SIZE, PdfDoc};
-pub use text::{Char, Direction, PageText, Rect, layout};
+pub use text::{Char, Direction, Link, LinkTarget, PageText, Rect, layout};

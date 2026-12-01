@@ -50,6 +50,8 @@ struct State {
     updating: Option<&'static str>,
     /// Auto update countdowns that the user cancelled.
     cancelled: HashMap<&'static str, String>,
+    /// The new tab page asked for its first check (`ensure_checked`).
+    page_asked: bool,
 }
 impl Global for State {}
 
@@ -108,6 +110,19 @@ pub(crate) fn start(cx: &mut App) {
         }
     })
     .detach();
+}
+
+/// Runs the first check at once when the new tab page needs its version
+/// dots and none ran yet, instead of waiting for [`FIRST_CHECK_AFTER`].
+/// Does nothing while checks are off.
+pub(crate) fn ensure_checked(cx: &mut App) {
+    let enabled = settings(cx).0;
+    let shared = state(cx);
+    if !enabled || shared.page_asked || shared.checking || !shared.versions.is_empty() {
+        return;
+    }
+    shared.page_asked = true;
+    check_now(cx);
 }
 
 /// Checks every installed built-in agent now (settings page button).
@@ -268,7 +283,7 @@ fn schedule_auto_update(version: AgentVersion, cx: &mut App) {
                     || state(cx).cancelled.get(version.id) == Some(&latest);
                 let busy = agent_versions::find_spec(version.id)
                     .is_some_and(|spec| !agent_panes(spec, cx).is_empty());
-                let windowless = cx.windows().is_empty();
+                let windowless = NebulaWorkspace::ceteris_all(cx).is_empty();
                 (auto && !skipped && !busy && !windowless, !auto || skipped)
             });
             if give_up {

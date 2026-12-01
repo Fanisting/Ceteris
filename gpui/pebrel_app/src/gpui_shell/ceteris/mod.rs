@@ -16,6 +16,7 @@ pub(crate) mod celebration;
 pub(crate) mod choice_notice;
 pub(crate) mod folder_sidebar;
 pub(crate) mod folder_store;
+pub(crate) mod grammars;
 pub(crate) mod extensions;
 pub(crate) mod large_text;
 pub(crate) mod new_tab_page;
@@ -39,3 +40,9 @@ pub(crate) mod profile;
 pub(crate) mod prompts;
 pub(crate) mod skills;
 pub(crate) mod update_notice;
+
+pub(crate) mod look;
+pub(crate) mod shape_loader;
+pub(crate) mod titlebar;
+pub(crate) mod template_editor;
+pub(crate) mod new_tab_extras;

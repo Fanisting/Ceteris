@@ -21,6 +21,8 @@ pub(crate) mod push_voice_client;
 pub(crate) mod recent_sessions;
 pub(crate) mod tab_folders;
 pub(crate) mod tab_state;
+pub(crate) mod template_edits;
+pub(crate) mod template_env;
 pub(crate) mod template_usage;
 pub(crate) mod templates;
 
@@ -54,3 +56,6 @@ pub(crate) mod extensions;
 pub(crate) mod folder_models;
 pub mod text_drafts;
 pub(crate) mod update_check;
+pub mod stata_highlight;
+
+pub(crate) mod shape_loader;

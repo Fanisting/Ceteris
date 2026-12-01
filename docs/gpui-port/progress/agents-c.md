@@ -14,7 +14,7 @@ All cargo runs set `CETERIS_CONFIG_DIR`, `PEBREL_CONFIG_DIR`, `CLAUDE_CONFIG_DIR
 | preset-prompts | done: edit in place (name, text, Save, Delete, Cancel) and drag to reorder, `preset_prompts::update_in` / `move_in` | `gpui_shell/ceteris/prompts.rs`, `preset_prompts.rs` |
 | main-agent, user-name | done, not tried live: first start cards (main agent from installed agents, then the name card prefilled with the OS account name), settings row for the name | `gpui_shell/ceteris/profile.rs` |
 | fintuner-shortcut | partial: "Set it up for me" opens the main agent in the active tab's folder, names the tab Fintuner, types the brief without Enter. The Fintuner role itself is missing from `tab_control::Role` (roles owner) | `gpui_shell/ceteris/profile.rs` |
-| agent-usage-snapshot | domain only: model, effort, context, Codex 5 h and weekly limits from the transcript of a known session id (tail read); not shown in the UI yet | `ceteris/agent_usage.rs` |
+| agent-usage-snapshot | done, not tried live: where a tab has no pick, the model and effort buttons show what the agent reported in its transcript (read every 15 s for the hook session id), then the agent's own setting in grey, as in Electron (ADR-038 keeps context and limits out of the UI; the OMC status line shows them). Reader also parses context and Codex limits | `ceteris/agent_usage.rs`, `terminal/view/ceteris_model.rs` |
 | next-prompt cost chart | done, not tried live: 14 stacked bars per model with legend and day totals, under the cost total on the Ceteris settings page | `gpui_shell/ceteris/cost_chart.rs` |
 | OpenRouter connect | done, not tried live: PKCE in the browser with a one shot loopback listener, key into the OpenRouter provider (Credential Manager), provider selected for suggestions | `ceteris/openrouter_connect.rs`, `gpui_shell/ceteris/openrouter.rs` |
 
@@ -32,7 +32,8 @@ All cargo runs set `CETERIS_CONFIG_DIR`, `PEBREL_CONFIG_DIR`, `CLAUDE_CONFIG_DIR
 
 ## Notes
 
-- Agent update checks and the first start cards start from `update_notice::start`, which `workspace.rs` calls only in the window that owns the AI hook pump; with `ai_hooks=0` they do not run (seen in the sandbox run). Moving that call out of the hook branch is a one line change in `workspace.rs`.
+- `update_notice::start` now runs once per process with or without agent hooks (e09731b).
+- Open: the first start card does not draw. Sandbox run (ai_hooks=0, fresh config, `CETERIS_EXTRA_LOG_TARGETS=ceteris -vv`) logs `profile: main agent card with [...]` and `card pushed; window now holds 1 notices` 2.5 s after start, and the process has a single visible GPUI window, yet PrintWindow captures (`D:/cgpui/shots/agents-c-cards7.png`, also after a resize that redraws the workspace) show no notice. The notice is in the Root notification list, so the gap is in how the notification layer is drawn (`toast::render_layer`, `workspace/render.rs`) or in the capture; no other toast was checked in this build.
 
 - The shape loader does not exist yet; the model switch veil uses gpui-component's `Spinner`.
 - Electron's `settings.agents.folderDefaults[]` maps to `ceteris_folder_models.json` items `{folder, agent, model, effort}` for the importer.

@@ -244,7 +244,12 @@ impl Settings {
         let (font_size_px, base_font_size_px) =
             effective_font_sizes(runtime.font_size_px, theme_font_size_px, raw.font.size);
         let offset = raw.font.offset.unwrap_or_else(default_font_offset);
-        let theme_line_height = effective_theme_line_height(&resolved_theme);
+        // The Ceteris line height setting wins over the theme's own (fonts-zoom).
+        let theme_line_height = runtime
+            .ceteris
+            .look
+            .terminal_line_height
+            .or_else(|| effective_theme_line_height(&resolved_theme));
         let visual_opacity = resolved_theme.effective_opacity(&runtime);
         let visual_blur = resolved_theme.effective_blur(&runtime);
 

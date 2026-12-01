@@ -73,6 +73,24 @@ pub struct PageText {
     /// `None` for inferred line breaks.
     boxes: Vec<Option<Rect>>,
     lines: Vec<u32>,
+    /// The page's links (set by `PdfDoc::text`; empty from [`layout`] alone).
+    links: Vec<Link>,
+}
+
+/// Where a link goes.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum LinkTarget {
+    /// A page of this document, 0 based.
+    Page(usize),
+    /// Anything else, as written in the PDF (usually an http or https URL).
+    Uri(String),
+}
+
+/// A clickable area of a page, in display points.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Link {
+    pub rect: Rect,
+    pub target: LinkTarget,
 }
 
 fn is_space(c: char) -> bool {
@@ -122,6 +140,7 @@ pub fn layout(chars: &[Char]) -> PageText {
         chars: Vec::with_capacity(chars.len() + chars.len() / 8),
         boxes: Vec::with_capacity(chars.len() + chars.len() / 8),
         lines: Vec::with_capacity(chars.len() + chars.len() / 8),
+        links: Vec::new(),
     };
     let mut line = 0u32;
     let mut prev: Option<&Char> = None;
@@ -155,6 +174,25 @@ impl PageText {
         self.chars.push(ch);
         self.boxes.push(rect);
         self.lines.push(line);
+    }
+
+    /// Attach the page's links (`PdfDoc::text` does this after layout).
+    pub fn set_links(&mut self, links: Vec<Link>) {
+        self.links = links;
+    }
+
+    pub fn links(&self) -> &[Link] {
+        &self.links
+    }
+
+    /// The topmost link containing a page point, if any.
+    pub fn link_at(&self, x: f64, y: f64) -> Option<&Link> {
+        self.links.iter().rev().find(|link| {
+            x >= link.rect.x
+                && x <= link.rect.right()
+                && y >= link.rect.y
+                && y <= link.rect.bottom()
+        })
     }
 
     /// Number of indices (characters plus inferred spaces and line breaks).

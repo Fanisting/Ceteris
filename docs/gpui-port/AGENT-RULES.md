@@ -16,6 +16,10 @@ The Electron source of truth for behaviour is the dev-build checkout at `D:/cete
 * Cargo: run from `<worktree>/gpui` with `CARGO_TARGET_DIR=D:/ceteris-gpui-target/<your name>`
   (given in your prompt; it is pre-seeded with a full debug build, so the first build is
   incremental). Toolchain comes from `gpui/rust-toolchain.toml` (1.97.1).
+* Once per worktree, fetch the bundled ConPTY (Pebrel keeps it out of git):
+  `pwsh -File gpui/scripts/prepare-windows-runtime.ps1 -Destination <absolute worktree path>/gpui/assets/windows/conhost`.
+  Also init the MuPDF submodules as build.rs tells you, and set
+  `CETERIS_MUPDF_CACHE_DIR=D:/ceteris-gpui-target/mupdf/ceteris-mupdf`.
 * App build: `cargo build -p pebrel --bin pebrel --features pebrel/gpui-shell` (after the
   rebrand the binary may be `ceteris`; check `pebrel_app/Cargo.toml`). Tests:
   `cargo test -p <crate>` for crates you touched. Run every cargo build, check or test through
@@ -42,6 +46,10 @@ The Electron source of truth for behaviour is the dev-build checkout at `D:/cete
   agent starts. Test launches with a Shell template, or through unit tests with a fake pane.
 * Kill only processes you started, matched by PID and full exe path.
 * Screenshots: capture only your own window (PrintWindow on your process), never the screen.
+  Call user32 `SetProcessDPIAware()` before the first GetWindowRect: the display runs at 150%,
+  and a DPI-unaware PowerShell gets a scaled-down rect, so the shot is a top-left crop that
+  misses notices at the bottom right. Posted click coordinates are then full size. Example:
+  D:/cgpui/look-tmp/look-run.ps1.
 
 ## Code style
 * Fail loud. No swallowed errors, no fabricated defaults, no defensive null checks for

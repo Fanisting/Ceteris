@@ -13,7 +13,7 @@ Branch `gpui/files`, worktree `D:/cgpui/files`. Status values: done, partial, to
 | image-viewer | done | Fit whole picture on open, zoom buttons and fit in the header, Ctrl+wheel zoom at the pointer, plain wheel scrolls a zoomed picture, drag pan, reload keeps zoom. SVG not shown (no rasterizer). | `display::image_viewer` tests |
 | markdown-view | partial | Pebrel's reader: opens rendered, native math, source toggle, outline hidden in the viewer. OnePage colours in our code: warm page and text per light/dark, one colour per heading level (`gpui_shell/ceteris/onepage.rs`, hook in `file_editor/preview.rs`). Not ported: bold and italic colours, quote bar, grid tables (the pinned `TextViewStyle` has no hooks). | sandbox screenshot D:/cgpui/shots/files-onepage.png |
 | text-editing | done | Pebrel editor reused. Unsaved edits are kept as drafts in `ceteris_drafts/` (debounced 400 ms, flushed on viewer, tab and window close) and restored on the next open with a notice; undo returns to the file. Pebrel's save/discard prompt on close is removed. While a file has unsaved edits and changes on disk, the viewer says so and never reloads; Pebrel's save already refuses to overwrite it. | GPUI test `unsaved_edits_come_back_as_a_draft`, unit tests `ceteris::text_drafts` |
-| code-files | partial | Sandbox: ruff via uvx listed 3 problems after Ctrl+S (files-viewer-lint.png). Extension table of the Electron build; highlighting where the component library has a grammar (no R, Julia, Stata, SAS, Fortran, GAMS, MATLAB grammars: plain text). Lint after save with ruff / lintr / sqlfluff: wavy underlines with hover, problem panel (click jumps, Hide folds), install command when missing; never installs or fixes. | unit tests `ceteris::code_lint` |
+| code-files | partial | Extension table of the Electron build. Highlighting: the component library's grammars, plus R (`tree-sitter-r` 1.3.0), SAS (`tree-sitter-sas` 0.4.2) and MATLAB/Dynare (`tree-sitter-matlab` 1.3.4) with vendored queries in `res/ceteris/grammars/` (capture names mapped to library names, `gpui_shell/ceteris/grammars.rs`), and Stata through a ported tokenizer painted as editor decorations (`ceteris/stata_highlight.rs`). Julia, Fortran and GAMS stay plain text (not approved). Lint after save with ruff / lintr / sqlfluff: wavy underlines with hover, problem panel, install command when missing. | grammar tests per language (`gpui_shell::ceteris::grammars`), unit tests `ceteris::stata_highlight`, `ceteris::code_lint` |
 | large-text-files | done | Text over 2 MB opens read only in 512 KiB pages with a slider; lines never split. | unit tests `ceteris::large_text` |
 | formula-codex | covered by Pebrel | Pebrel's native terminal math overlay renders `$$..$$`, `\(..\)`, `\[..\]` in place, always on. The Codex AGENTS.md instruction button is not ported. | |
 | formula-claude | covered by Pebrel | Coordinator decision: Pebrel's native terminal math renders Claude's TeX; the latex-math plugin path is not ported. | |
@@ -24,7 +24,7 @@ Branch `gpui/files`, worktree `D:/cgpui/files`. Status values: done, partial, to
 - The file tree path bar could be edited by typing a path. Removed: the current crumb no longer opens a path field and the "choose a path" button is gone; crumbs still navigate by click (coordinator decision).
 - Pebrel's delete asked for confirmation; Ceteris deletes to the Recycle Bin at once (changed).
 
-## Grammar crates for code-files (not added; for the user to decide)
+## Grammar crates for code-files (user approved R, SAS, MATLAB and a Stata tokenizer on 2026-11-29; Julia and Fortran not added)
 
 All from crates.io, all depend only on `tree-sitter-language` 0.1 (works with the `tree-sitter` 0.26 already in Cargo.lock). Sizes are the generated parser sources compiled into the binary.
 
@@ -42,3 +42,12 @@ Julia and Fortran have very large generated parsers (slower clean builds, a few 
 ## Known failure not caused by this branch
 
 `cargo test -p pebrel --test i18n_contract`: `embedded_translations_stay_within_the_initial_payload_budget` fails because all translations together exceed Pebrel's 256 KiB budget. rewrite/gpui a805b0a alone is at 265436 bytes and d8ceac0 at 267743; this branch adds about 400 bytes on top. Raising the budget or trimming strings is a coordinator decision.
+
+## 2026-11-29 round
+
+- PDF Scroll | Slides is remembered per file beside a pane (`viewer/pdf_mode.rs`).
+- PDF links: `ceteris_mupdf` reads links (`fz_load_links`, rect plus URI or page) into `PageText`; a plain click opens http(s) in the browser or shows the linked page (mupdf crate test `links_give_uri_or_page_and_hit_in_display_points`).
+- SVG pictures open in the image viewer (resvg, 2048 px long side).
+- Slow second click on the selected tree row renames it (0.5 to 1.5 s).
+- Sandbox screenshots in D:/cgpui/shots: files-pdf-scroll.png, files-pdf-slides.png (via CETERIS_DEV_PDF=slides,page=2), files-code-r.png, files-code-stata.png, files-svg.png.
+- Known: in the default dark theme the highlight theme's comment colour is close to the text colour, so R and Stata comments read as plain text; that is the theme, not the grammars. Links were tested in the engine, not clicked in the sandbox (clicks need the foreground).

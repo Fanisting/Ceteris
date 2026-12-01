@@ -12,6 +12,12 @@ use crate::{RawSettings, UiValueKind};
 pub const QUICK_LAUNCH_KEY: &str = "ceteris_quick_launch";
 pub const QUICK_LAUNCH_TIP_SEEN_KEY: &str = "ceteris_quick_launch_tip_seen";
 pub const FOLDER_LAYOUT_KEY: &str = "ceteris_folder_layout";
+/// Height in logical px of the card above the sidebar's bottom buttons, as
+/// last dragged (Electron `ceteris.sidebar.fileTreeHeight`). Unset means the
+/// default height.
+pub const CARD_HEIGHT_KEY: &str = "ceteris_sidebar_card_height";
+/// The card never gets shorter than this (Electron `MIN_HEIGHT`).
+pub const CARD_MIN_HEIGHT: f32 = 120.0;
 
 /// At most this many icons in the ghost tab, so it never crowds real tabs.
 pub const QUICK_LAUNCH_MAX: usize = 8;
@@ -40,6 +46,8 @@ pub struct SidebarSettings {
     pub quick_launch: Vec<String>,
     pub quick_launch_tip_seen: bool,
     pub folder_layout: FolderLayout,
+    /// The last dragged card height; `None` means the default.
+    pub card_height: Option<f32>,
 }
 
 impl Default for SidebarSettings {
@@ -48,6 +56,7 @@ impl Default for SidebarSettings {
             quick_launch: DEFAULT_QUICK_LAUNCH.iter().map(|id| (*id).to_owned()).collect(),
             quick_launch_tip_seen: false,
             folder_layout: FolderLayout::List,
+            card_height: None,
         }
     }
 }
@@ -72,6 +81,9 @@ impl SidebarSettings {
                 Some("blocks") => FolderLayout::Blocks,
                 _ => FolderLayout::List,
             },
+            card_height: raw
+                .f32(CARD_HEIGHT_KEY)
+                .filter(|height| height.is_finite() && *height >= CARD_MIN_HEIGHT),
         }
     }
 
@@ -91,13 +103,14 @@ fn parse_list(text: &str) -> Vec<String> {
     out
 }
 
-pub(crate) const RESET_KEYS: [&str; 3] =
-    [QUICK_LAUNCH_KEY, QUICK_LAUNCH_TIP_SEEN_KEY, FOLDER_LAYOUT_KEY];
+pub(crate) const RESET_KEYS: [&str; 4] =
+    [QUICK_LAUNCH_KEY, QUICK_LAUNCH_TIP_SEEN_KEY, FOLDER_LAYOUT_KEY, CARD_HEIGHT_KEY];
 
 pub(crate) fn ui_value_kind(key: &str) -> Option<UiValueKind> {
     match key {
         QUICK_LAUNCH_KEY | FOLDER_LAYOUT_KEY => Some(UiValueKind::String),
         QUICK_LAUNCH_TIP_SEEN_KEY => Some(UiValueKind::Boolean),
+        CARD_HEIGHT_KEY => Some(UiValueKind::Number),
         _ => None,
     }
 }
@@ -121,6 +134,17 @@ mod tests {
             SidebarSettings::from_raw(&RawSettings::from_text("ceteris_quick_launch=none\n"));
         assert!(none.quick_launch.is_empty());
         assert_eq!(SidebarSettings::quick_launch_value(&[]), "none");
+    }
+
+    #[test]
+    fn card_height_ignores_values_below_the_minimum() {
+        let read = |text: &str| SidebarSettings::from_raw(&RawSettings::from_text(text));
+        assert_eq!(read("ceteris_sidebar_card_height=320
+").card_height, Some(320.0));
+        assert_eq!(read("ceteris_sidebar_card_height=40
+").card_height, None);
+        assert_eq!(read("ceteris_sidebar_card_height=tall
+").card_height, None);
     }
 
     #[test]

@@ -109,6 +109,7 @@ mod window_titlebar;
 pub(crate) mod windowing;
 mod ceteris_bridge;
 pub(crate) mod ceteris_theme_watch;
+mod ceteris_font_sync;
 pub(crate) use ceteris_bridge::{CeterisTab, SidebarMetrics};
 
 // 调用点分散在设置页与窗口层，原样再导出以免拆分波及它们。
@@ -193,6 +194,7 @@ fn title_bar_panel_controls() -> gpui::Div {
 pub fn init(cx: &mut App) {
     keyboard_bindings::init(cx);
     ceteris_theme_watch::init(cx);
+    ceteris_font_sync::install(cx);
 }
 
 /// 一个终端 pane：视图实体 + 宿主订阅。id 即 `TerminalView::pane_id`
@@ -1061,8 +1063,10 @@ impl NebulaWorkspace {
             Self::start_ai_hook_pump(ai_events, cx);
             // 全局热键是进程级单例，只在承载 ai-hook 泵的那扇初始窗口注册一次。
             Self::start_quick_terminal_hotkey(window, cx);
-            crate::gpui_shell::ceteris::update_notice::start(cx);
         }
+        // Ceteris update checks and first start cards: once per process,
+        // with or without agent hooks (the guard is inside).
+        crate::gpui_shell::ceteris::update_notice::start(cx);
         Self::start_agent_screen_watchdog(cx);
         if let Some(shell_events) = shell_events {
             Self::start_shell_event_pump(shell_events, cx);

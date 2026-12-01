@@ -40,10 +40,13 @@ use crate::gpui_shell::code_tab::{CodeTabView, CodeTabViewEvent};
 use crate::gpui_shell::copy_feedback::CopyFeedback;
 use crate::gpui_shell::doc_tabs::{DocTabView, DocTabViewEvent, ImageTabView};
 use crate::gpui_shell::prelude::*;
+use crate::gpui_shell::ceteris::shape_loader::{ShapeLoader, centered_overlay};
 use crate::i18n::Message;
 
 mod header;
 mod lint;
+mod pdf_mode;
+mod stata;
 
 /// Poll interval of the live refresh for local files.
 const REFRESH_POLL: Duration = Duration::from_millis(1500);
@@ -60,7 +63,8 @@ pub(crate) type PdfViewFactory = fn(PathBuf, &mut Window, &mut App) -> PdfViewHa
 
 /// Slot for the PDF view (MuPDF, `ceteris::pdf`). With `None`, PDFs would open in
 /// the system viewer like in Pebrel and never join the pills.
-pub(crate) static PDF_VIEW: Option<PdfViewFactory> = Some(crate::gpui_shell::ceteris::pdf::pdf_view);
+pub(crate) static PDF_VIEW: Option<PdfViewFactory> =
+    Some(crate::gpui_shell::ceteris::pdf::pdf_view);
 
 /// Whether the viewer can show `path` in the app. PDFs count only once a PDF
 /// view is registered.
@@ -321,6 +325,8 @@ pub(crate) struct FileViewer {
     name_copied: Entity<CopyFeedback>,
     contents_copied: Entity<CopyFeedback>,
     lint: lint::LintState,
+    stata: stata::StataColours,
+    pdf_modes: pdf_mode::PdfModes,
     /// The shown file changed on disk while it has unsaved edits.
     changed_on_disk: bool,
     /// When the shown file was opened; the loader shows after 300 ms.
@@ -341,7 +347,7 @@ impl FileViewer {
         let editor = Self::observe_editor(&body, window, cx);
         let mut watch = RefreshWatch::default();
         watch.loaded(stamp(list.shown()));
-        Self {
+        let mut viewer = Self {
             pane_id,
             list,
             body,
@@ -350,12 +356,16 @@ impl FileViewer {
             name_copied: cx.new(|_| CopyFeedback::new()),
             contents_copied: cx.new(|_| CopyFeedback::new()),
             lint: Default::default(),
+            stata: Default::default(),
+            pdf_modes: Default::default(),
             changed_on_disk: false,
             opened_at: std::time::Instant::now(),
             _loader: Self::spawn_loader(cx),
             _editor: editor,
             _poll: Self::spawn_poll(window, cx),
-        }
+        };
+        viewer.attach_pdf_mode(cx);
+        viewer
     }
 
     pub(crate) fn files(&self) -> &[PathBuf] {
@@ -445,6 +455,8 @@ impl FileViewer {
         self._loader = Self::spawn_loader(cx);
         self._editor = Self::observe_editor(&self.body, window, cx);
         self.lint.clear();
+        self.clear_stata();
+        self.attach_pdf_mode(cx);
         self.watch.loaded(stamp(self.list.shown()));
         self.contents_copied.update(cx, |feedback, cx| feedback.clear(cx));
         cx.notify();
@@ -553,17 +565,18 @@ impl Render for FileViewer {
                     .min_w_0()
                     .child(self.body.element())
                     .when(self.loading(cx) && self.opened_at.elapsed() >= LOADER_DELAY, |body| {
+                        // The viewer keeps its own delay (LOADER_DELAY), so the loader shows at once.
                         body.child(
-                            v_flex()
+                            div()
                                 .absolute()
                                 .inset_0()
-                                .items_center()
-                                .justify_center()
-                                .gap_2()
                                 .bg(crate::gpui_shell::theme::card_content_bg(cx))
-                                .text_color(cx.theme().muted_foreground)
-                                .child(Spinner::new())
-                                .child(message(Message::CeterisFilesOpening, cx)),
+                                .child(centered_overlay(
+                                    ShapeLoader::new(("ceteris-viewer-opening", self.pane_id), 48.0)
+                                        .contained()
+                                        .label(message(Message::CeterisFilesOpening, cx))
+                                        .delay(std::time::Duration::ZERO),
+                                )),
                         )
                     }),
             )

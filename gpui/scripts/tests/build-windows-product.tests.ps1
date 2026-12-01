@@ -11,7 +11,7 @@ function global:cargo {
 }
 try {
     $env:CARGO_TARGET_DIR = 'preserve-caller-target'
-    & $builder -Configuration release -TargetDirectory target
+    & $builder -Configuration release -TargetDirectory target -SkipRuntime
     if ($global:ProductBuildCalls.Count -ne 1) { throw 'Expected one product build' }
     $arguments = $global:ProductBuildCalls[0]
     $packages = @(); $binaries = @()
@@ -26,11 +26,11 @@ try {
     }
     if ('--workspace' -in $arguments) { throw 'Packaging must not build the acceptance lab' }
     if ($env:CARGO_TARGET_DIR -ne 'preserve-caller-target') { throw 'Caller target changed' }
-    & $builder -Configuration debug -TargetDirectory target
+    & $builder -Configuration debug -TargetDirectory target -SkipRuntime
     if ('--release' -in $global:ProductBuildCalls[1]) { throw 'Debug build selected release' }
     $global:ProductBuildExit = 27
     $failed = $false
-    try { & $builder -Configuration release -TargetDirectory target } catch {
+    try { & $builder -Configuration release -TargetDirectory target -SkipRuntime } catch {
         $failed = $_.Exception.Message -match 'exit code 27'
     }
     if (-not $failed) { throw 'Cargo failure must fail packaging' }

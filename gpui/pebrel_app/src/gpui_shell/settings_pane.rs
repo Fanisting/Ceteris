@@ -41,11 +41,12 @@ mod app_icon;
 mod appearance;
 mod appearance_advanced;
 mod appearance_picker;
-mod ceteris_picker;
 #[path = "background_color.rs"]
 mod background_color;
 mod background_shader;
 mod backup;
+mod ceteris_picker;
+mod ceteris_rows;
 mod command_history;
 mod cursor_motion;
 mod design;

@@ -97,7 +97,7 @@ mod tests {
         {
             let leaf = dir.file_name().and_then(|name| name.to_str()).unwrap_or_default();
             assert!(
-                leaf.eq_ignore_ascii_case("ceterisnext"),
+                leaf.eq_ignore_ascii_case(pebrel_settings::channel::CHANNEL.data_dir_name()),
                 "默认数据目录应以 CeterisNext 结尾，实际 {leaf:?}"
             );
         }
@@ -113,7 +113,7 @@ mod tests {
         let Some(appdata) = std::env::var_os("APPDATA") else { return };
         assert_eq!(
             pebrel_settings::default_settings_dir(),
-            PathBuf::from(appdata).join("CeterisNext")
+            PathBuf::from(appdata).join(pebrel_settings::channel::CHANNEL.data_dir_name())
         );
     }
 

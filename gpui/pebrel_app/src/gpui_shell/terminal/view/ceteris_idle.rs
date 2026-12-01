@@ -1,0 +1,27 @@
+//! Activity clock read by the Ceteris idle shelf (ADR-036), plus the
+//! session facts the Ceteris tab menu copies (initial folder, shell PID).
+//!
+//! The cursor blink clock already restarts on PTY output, keys and focus,
+//! which is exactly "no output or keys" for the shelf, so it is shared
+//! instead of keeping a second timestamp in the output path.
+//!
+//! Do not reset the clock from here.
+
+use super::TerminalView;
+
+impl TerminalView {
+    /// Time since the last output, key or focus in this pane.
+    pub(crate) fn ceteris_idle_for(&self) -> std::time::Duration {
+        self.cursor_blink_last_activity.elapsed()
+    }
+
+    /// Folder the session started in, before any `cd`.
+    pub(crate) fn ceteris_initial_cwd(&self) -> &str {
+        &self.ceteris_initial_cwd
+    }
+
+    /// PID of the shell or agent the PTY started; `None` before it runs.
+    pub(crate) fn ceteris_shell_pid(&self) -> Option<u32> {
+        self.session.as_ref().map(|session| session.shell_pid).filter(|&pid| pid != 0)
+    }
+}

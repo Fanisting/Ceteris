@@ -26,7 +26,9 @@ fn notice(kind: ToastKind, text: String, cx: &mut App) {
 }
 
 /// Saves `key` on the OpenRouter provider and selects it for suggestions.
-fn adopt_key(key: &str, cx: &mut App) -> Result<(), String> {
+/// The Electron import uses it too, so an imported key lands where the
+/// browser sign in puts one.
+pub(crate) fn adopt_key(key: &str, cx: &mut App) -> Result<(), String> {
     let mut store = ai_providers::load();
     let index = match store.providers.iter().position(|p| p.kind == ProviderKind::OpenRouter) {
         Some(index) => index,

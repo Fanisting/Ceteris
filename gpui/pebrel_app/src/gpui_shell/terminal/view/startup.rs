@@ -416,6 +416,7 @@ impl TerminalView {
             marked_text: None,
             ime_bounds: Bounds::default(),
             title: initial_title,
+            ceteris_initial_cwd: initial_cwd.clone(),
             cwd: initial_cwd,
             branch: String::new(),
             running_program: None,

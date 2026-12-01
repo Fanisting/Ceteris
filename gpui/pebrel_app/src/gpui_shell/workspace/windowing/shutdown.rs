@@ -13,6 +13,10 @@ pub(crate) fn quit_all(cx: &mut App) {
             cx.update(|cx| cx.global_mut::<WindowRegistry>().quit_pending = false);
             return;
         };
+        if !confirm_running_terminals(cx).await {
+            cx.update(|cx| cx.global_mut::<WindowRegistry>().quit_pending = false);
+            return;
+        }
         let panes = cx.update(|cx| {
             cx.global::<WindowRegistry>()
                 .entries
@@ -187,4 +191,39 @@ fn finish_quit_all(cx: &mut App) {
     }
     crate::tray::shutdown();
     cx.quit();
+}
+
+/// Ceteris "ask before quitting": true when quitting may go ahead.
+async fn confirm_running_terminals(cx: &mut gpui::AsyncApp) -> bool {
+    let (running, handle) = cx.update(|cx| {
+        if !crate::gpui_shell::ceteris::behavior::confirm_on_quit(cx) {
+            return (0, None);
+        }
+        let registry = cx.global::<WindowRegistry>();
+        let running = registry
+            .entries
+            .iter()
+            .filter_map(|entry| entry.workspace.upgrade())
+            .map(|workspace| {
+                workspace
+                    .read(cx)
+                    .tabs
+                    .iter()
+                    .map(|tab| match tab {
+                        WorkspaceTab::Terminal { panes, .. } => {
+                            panes.iter().filter(|pane| pane.view.read(cx).is_running()).count()
+                        },
+                        _ => 0,
+                    })
+                    .sum::<usize>()
+            })
+            .sum::<usize>();
+        (running, registry.entries.first().map(|entry| entry.handle))
+    });
+    match handle {
+        Some(handle) if running > 0 => {
+            crate::gpui_shell::ceteris::quit::confirm(handle, running, cx).await
+        },
+        _ => true,
+    }
 }

@@ -46,12 +46,24 @@ impl SearchFocus {
 }
 
 impl SettingsPane {
+    /// The text typed in the settings search (Ceteris filters its page by it).
+    pub(crate) fn search_query(&self, cx: &App) -> String {
+        self.settings_search_input.read(cx).value().to_string()
+    }
+
     pub(super) fn matching_settings_sections(&self, cx: &App) -> Vec<usize> {
         let query = self.settings_search_input.read(cx).value();
         let language = crate::gpui_shell::config::ui_language(cx);
         let mut sections = matching_sections(&query, language);
         if self.keymap_matches_query(&query, language) && !sections.contains(&7) {
             sections.push(7);
+        }
+        // Ceteris: words only a Ceteris feature knows (a template, Fintuner)
+        // find its page; Pebrel's own matches keep their places.
+        if sections.is_empty()
+            && crate::gpui_shell::ceteris::settings::query_matches(&query, language)
+        {
+            sections.push(super::navigation::CETERIS_SECTION);
         }
         sections
     }
@@ -146,6 +158,7 @@ pub(super) fn matching_sections(query: &str, language: crate::display::UiLanguag
                 section_label(index, language),
             )
             .to_lowercase();
+
             let words = haystack
                 .split(|ch: char| !ch.is_alphanumeric())
                 .filter(|word| !word.is_empty())
@@ -282,6 +295,16 @@ mod tests {
         assert_eq!(matching_sections("API Providers", en), vec![3]);
         assert_eq!(matching_sections("供应商", zh), vec![3]);
         assert_eq!(matching_sections("Agents", en), vec![10]);
+    }
+
+    #[test]
+    fn ceteris_only_words_are_left_to_the_ceteris_fallback() {
+        use crate::gpui_shell::ceteris::settings::query_matches;
+        let (en, zh) = (crate::display::UiLanguage::EnUs, crate::display::UiLanguage::ZhCn);
+        for (query, language) in [("fintuner", en), ("启动模板", zh)] {
+            assert!(matching_sections(query, language).is_empty(), "{query}");
+            assert!(query_matches(query, language), "{query}");
+        }
     }
 
     #[test]

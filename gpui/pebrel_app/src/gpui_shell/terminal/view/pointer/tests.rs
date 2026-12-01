@@ -1,10 +1,12 @@
 use super::*;
+use gpui::BorrowAppContext as _;
 use gpui::prelude::FluentBuilder as _;
 use gpui::{Entity, Focusable as _, Modifiers, Render, TestAppContext, VisualTestContext};
 use gpui_component::{
     Root,
     input::{Input, InputState},
 };
+use pebrel_settings::ceteris::behavior::RightClickAction;
 use std::cell::Cell;
 use std::rc::Rc;
 
@@ -265,6 +267,7 @@ fn clipboard(cx: &mut VisualTestContext) -> Option<String> {
 #[gpui::test]
 fn control_right_click_opens_menu_and_plain_right_click_pastes(cx: &mut TestAppContext) {
     let (terminal, mut cx, receiver) = link_fixture(cx, b"prompt> ");
+    use_right_click(&mut cx, RightClickAction::Paste);
     let requests = Rc::new(Cell::new(0));
     let count = requests.clone();
     let _subscription = cx.update(|_, cx| {
@@ -308,6 +311,7 @@ fn right_click_copies_selection_then_pastes_with_both_copy_preferences(cx: &mut 
     for copy_on_select in [false, true] {
         for mouse_mode in [false, true] {
             let (terminal, mut cx, receiver) = link_fixture(cx, b"selected text\r\nprompt> ");
+            use_right_click(&mut cx, RightClickAction::Paste);
             terminal.update(&mut cx, |view, _| {
                 view.copy_on_select = copy_on_select;
                 if mouse_mode {
@@ -944,4 +948,35 @@ fn compaction_gap_before_fixed_sidebar_does_not_hover_or_open_shifted_link(
     window.simulate_mouse_down(shifted_pos, MouseButton::Left, link_modifiers());
     window.simulate_mouse_up(shifted_pos, MouseButton::Left, Modifiers::default());
     assert_eq!(clipboard(&mut window).as_deref(), Some("https://example.com/sidebar-edge"));
+}
+
+/// Pebrel's copy or paste right click is the Ceteris "paste" choice; the
+/// Ceteris default opens the menu.
+fn use_right_click(cx: &mut VisualTestContext, action: RightClickAction) {
+    cx.update(|_, cx| {
+        cx.update_global::<crate::gpui_shell::config::Settings, _>(|settings, _| {
+            settings.ceteris.behavior.right_click = action;
+        })
+    });
+}
+
+#[gpui::test]
+fn ceteris_default_plain_right_click_opens_the_menu_without_pasting(cx: &mut TestAppContext) {
+    let (terminal, mut cx, receiver) = link_fixture(cx, b"prompt> ");
+    use_right_click(&mut cx, RightClickAction::Menu);
+    let requests = Rc::new(Cell::new(0));
+    let count = requests.clone();
+    let _subscription = cx.update(|_, cx| {
+        cx.subscribe(&terminal, move |_, event, _| {
+            if matches!(event, TerminalViewEvent::SelectionContextMenuRequested { .. }) {
+                count.set(count.get() + 1);
+            }
+        })
+    });
+    let point = cell(&terminal, &cx, 2);
+    cx.simulate_mouse_down(point, MouseButton::Right, Modifiers::default());
+    cx.simulate_mouse_up(point, MouseButton::Right, Modifiers::default());
+    draw(&mut cx);
+    assert_eq!(requests.get(), 1);
+    assert!(input_bytes(&receiver).is_empty(), "the menu choice never pastes");
 }

@@ -11,6 +11,7 @@
 use std::collections::HashSet;
 
 use gpui::accesskit::Role;
+use gpui_component::input::{Input, InputState};
 
 use super::appearance_picker::{AppearanceColors, AppearancePicker, AppearanceSelection};
 use super::*;
@@ -70,12 +71,21 @@ pub(super) struct CeterisPicker {
     pub(super) live: LiveParams,
     pub(super) file_errors: Vec<String>,
     collapsed: HashSet<PickerGroup>,
+    /// Free hex entry for the live seed, beside the preset swatches.
+    seed_input: Entity<InputState>,
+    /// Set while code writes the input, so its change event is not taken as typing.
+    seed_syncing: bool,
+    _subscriptions: Vec<Subscription>,
 }
 
 impl CeterisPicker {
     /// Build the built-in entries. `current` is the `custom_theme` setting; a live reference
     /// seeds the live parameters so the controls start where the user left them.
-    pub(super) fn open(current: Option<&str>) -> Self {
+    pub(super) fn open(
+        current: Option<&str>,
+        window: &mut Window,
+        cx: &mut Context<SettingsPane>,
+    ) -> Self {
         let live = current
             .and_then(|value| Reference::parse(value).ok())
             .and_then(|reference| match reference {
@@ -84,7 +94,42 @@ impl CeterisPicker {
             })
             .unwrap_or_default();
         let entries = ceteris_themes::builtin_entries(&live);
-        let mut picker = Self { entries, live, file_errors: Vec::new(), collapsed: HashSet::new() };
+        let seed_input = cx.new(|cx| {
+            InputState::new(window, cx)
+                .placeholder("#rrggbb")
+                .default_value(ceteris_themes::rgb_hex(live.seed))
+        });
+        let subscriptions = vec![
+            cx.subscribe_in(
+                &seed_input,
+                window,
+                |this: &mut SettingsPane, input, event: &InputEvent, _, cx| {
+                    if !matches!(event, InputEvent::Change) {
+                        return;
+                    }
+                    let text = input.read(cx).value().to_string();
+                    if this.appearance_picker.as_ref().is_some_and(|p| p.ceteris.seed_syncing) {
+                        return;
+                    }
+                    if let Some(seed) = ceteris_themes::legado_live::parse_seed(&text) {
+                        this.set_ceteris_live(|live| live.seed = seed, cx);
+                    }
+                },
+            ),
+            // Theme files edited while the picker is open show up without reopening it.
+            cx.observe_global::<crate::gpui_shell::workspace::ceteris_theme_watch::ThemeFilesChanged>(
+                |this: &mut SettingsPane, cx| this.reload_ceteris_files(None, cx),
+            ),
+        ];
+        let mut picker = Self {
+            entries,
+            live,
+            file_errors: Vec::new(),
+            collapsed: HashSet::new(),
+            seed_input,
+            seed_syncing: false,
+            _subscriptions: subscriptions,
+        };
         picker.fold_except(None);
         picker
     }
@@ -128,8 +173,12 @@ impl CeterisPicker {
         for entry in &mut self.entries {
             if let Reference::Live { id, params } = &mut entry.reference {
                 *params = live.clone();
-                entry.definition = ceteris_themes::live_definition(id, &live)
+                let look = ceteris_themes::live_look(id, &live)
                     .unwrap_or_else(|error| panic!("live theme {id} with {live:?}: {error}"));
+                entry.definition = look
+                    .definition(&entry.name)
+                    .unwrap_or_else(|error| panic!("live theme {id} with {live:?}: {error}"));
+                entry.look = look;
             }
         }
         self.live = live;
@@ -138,7 +187,9 @@ impl CeterisPicker {
 
 pub(super) fn group_of(picker: &AppearancePicker, choice: AppearanceSelection) -> PickerGroup {
     match choice {
-        AppearanceSelection::Ceteris(index) => PickerGroup::Ceteris(picker.ceteris.entries[index].group),
+        AppearanceSelection::Ceteris(index) => {
+            PickerGroup::Ceteris(picker.ceteris.entries[index].group)
+        },
         _ => PickerGroup::Pebrel,
     }
 }
@@ -299,11 +350,43 @@ impl SettingsPane {
                                     gpui_component::tooltip::Tooltip::new(hex.clone())
                                         .build(window, cx)
                                 })
-                                .on_click(cx.listener(move |this, _, _, cx| {
+                                .on_click(cx.listener(move |this, _, window, cx| {
                                     this.set_ceteris_live(|live| live.seed = seed, cx);
+                                    this.sync_seed_input(window, cx);
                                 }))
                         }),
                     ),
+                );
+                let input = picker.ceteris.seed_input.clone();
+                let valid =
+                    ceteris_themes::legado_live::parse_seed(&input.read(cx).value()).is_some();
+                panel = panel.child(
+                    h_flex()
+                        .debug_selector(|| "ceteris-seed-hex".to_owned())
+                        .w_full()
+                        .gap(px(6.0))
+                        .child(div().text_size(px(10.5)).text_color(colors.secondary).child("HEX"))
+                        .child(
+                            div()
+                                .flex_1()
+                                .min_w_0()
+                                .h(px(26.0))
+                                .px(px(6.0))
+                                .rounded(px(6.0))
+                                .border_1()
+                                .border_color(if valid {
+                                    colors.control
+                                } else {
+                                    cx.theme().danger
+                                })
+                                .child(
+                                    Input::new(&input)
+                                        .h(px(24.0))
+                                        .appearance(false)
+                                        .bordered(false)
+                                        .focus_bordered(false),
+                                ),
+                        ),
                 );
             },
             LiveSource::Accent => {
@@ -312,7 +395,12 @@ impl SettingsPane {
                     match accent {
                         Some(rgb) => h_flex()
                             .gap(px(6.0))
-                            .child(div().size(px(14.0)).rounded_full().bg(rgb_hsla(rgb[0], rgb[1], rgb[2])))
+                            .child(
+                                div()
+                                    .size(px(14.0))
+                                    .rounded_full()
+                                    .bg(rgb_hsla(rgb[0], rgb[1], rgb[2])),
+                            )
                             .child(div().text_size(px(10.5)).child(ceteris_themes::rgb_hex(rgb))),
                         None => h_flex().child(
                             div()
@@ -355,6 +443,18 @@ impl SettingsPane {
         Some(panel)
     }
 
+    /// Show the current seed in the hex field after a swatch click.
+    fn sync_seed_input(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(picker) = self.appearance_picker.as_mut() else { return };
+        let text = ceteris_themes::rgb_hex(picker.ceteris.live.seed);
+        let input = picker.ceteris.seed_input.clone();
+        picker.ceteris.seed_syncing = true;
+        input.update(cx, |state, cx| state.set_value(text, window, cx));
+        if let Some(picker) = self.appearance_picker.as_mut() {
+            picker.ceteris.seed_syncing = false;
+        }
+    }
+
     fn set_ceteris_live(&mut self, change: impl FnOnce(&mut LiveParams), cx: &mut Context<Self>) {
         let Some(picker) = self.appearance_picker.as_mut() else { return };
         if picker.apply_busy {
@@ -378,9 +478,13 @@ impl SettingsPane {
             _ => Vec::new(),
         };
         let language = crate::gpui_shell::config::ui_language(cx);
-        notes.extend(picker.ceteris.file_errors.iter().map(|error| {
-            language.format(Message::CeterisThemesFileError, &[("error", error)])
-        }));
+        notes.extend(
+            picker
+                .ceteris
+                .file_errors
+                .iter()
+                .map(|error| language.format(Message::CeterisThemesFileError, &[("error", error)])),
+        );
         if notes.is_empty() {
             return None;
         }
@@ -403,7 +507,8 @@ fn seed_presets() -> Vec<[u8; 3]> {
     let catalog = ceteris_themes::catalog();
     let mut seeds = vec![LiveParams::default().seed];
     for theme in &catalog.themes {
-        if let Some(seed) = theme.seed.as_deref().and_then(ceteris_themes::legado_live::parse_seed) {
+        if let Some(seed) = theme.seed.as_deref().and_then(ceteris_themes::legado_live::parse_seed)
+        {
             if !seeds.contains(&seed) {
                 seeds.push(seed);
             }
@@ -425,5 +530,171 @@ fn style_label(style: &str) -> &'static str {
         "fidelity" => "Fidelity",
         "content" => "Content",
         other => unreachable!("legado_live::STYLES has no style {other}"),
+    }
+}
+
+impl SettingsPane {
+    /// Re-read the theme files in the background. With `select`, the file at that path
+    /// becomes the draft and is applied, as Electron switches to a theme it just created.
+    fn reload_ceteris_files(&mut self, select: Option<std::path::PathBuf>, cx: &mut Context<Self>) {
+        let Some(picker) = self.appearance_picker.as_ref() else { return };
+        let session = picker.custom_load_seq;
+        let executor = cx.background_executor().clone();
+        cx.spawn(async move |this, cx| {
+            let (files, errors) = executor.spawn(async { ceteris_themes::file_entries() }).await;
+            let _ = this.update_in(cx, |this, window, cx| {
+                let Some(picker) = this.appearance_picker.as_mut() else { return };
+                if picker.custom_load_seq != session {
+                    return;
+                }
+                // Indices of user files shift on reload; keep the draft on the same file.
+                let draft_file = match picker.draft {
+                    AppearanceSelection::Ceteris(index) => {
+                        picker.ceteris.entries[index].file.clone()
+                    },
+                    _ => None,
+                };
+                picker.ceteris.adopt_files(files, errors);
+                if let Some(path) = select.clone().or(draft_file.clone()) {
+                    let found =
+                        picker.ceteris.entries.iter().position(|e| e.file.as_ref() == Some(&path));
+                    match found {
+                        Some(index) => picker.draft = AppearanceSelection::Ceteris(index),
+                        // The draft's file was deleted or renamed: fall back to the default.
+                        None if draft_file.is_some() => {
+                            picker.draft = AppearanceSelection::Ceteris(0);
+                        },
+                        None => {},
+                    }
+                }
+                if select.is_some() {
+                    picker.ceteris.collapsed.remove(&PickerGroup::Ceteris(Group::Custom));
+                }
+                picker.refresh_options(cx);
+                if select.is_some() {
+                    this.apply_appearance_selection(window, cx);
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    /// "New theme from current", "Edit theme file" and "Open themes folder" (Electron
+    /// ThemePicker custom actions), under the preview.
+    pub(super) fn ceteris_file_actions(&self, cx: &mut Context<Self>) -> Option<gpui::Div> {
+        let picker = self.appearance_picker.as_ref()?;
+        if !picker.draft.is_theme() {
+            return None;
+        }
+        let language = crate::gpui_shell::config::ui_language(cx);
+        let colors = AppearanceColors::current(cx);
+        let busy = picker.apply_busy || picker.custom_loading;
+        let file = match picker.draft {
+            AppearanceSelection::Ceteris(index) => picker.ceteris.entries[index].file.clone(),
+            _ => None,
+        };
+        let action = |id: &'static str, text: &'static str| {
+            Button::new(id)
+                .debug_selector(move || id.to_owned())
+                .label(text)
+                .ghost()
+                .h(px(26.0))
+                .px(px(8.0))
+                .text_size(px(10.5))
+                .rounded_full()
+                .text_color(colors.primary)
+                .disabled(busy)
+        };
+        let new_button =
+            action("ceteris-theme-new", language.text(Message::CeterisThemesNewFromCurrent))
+                .tooltip(language.text(Message::CeterisThemesNewHint))
+                .on_click(cx.listener(|this, _, _, cx| this.new_theme_from_draft(cx)));
+        let folder_button =
+            action("ceteris-theme-folder", language.text(Message::CeterisThemesOpenFolder))
+                .tooltip(language.text(Message::CeterisThemesFolderHint))
+                .on_click(cx.listener(|this, _, _, cx| {
+                    let dir = ceteris_themes::custom_css::themes_dir();
+                    let result = ceteris_themes::ensure_theme_folder(&dir).and_then(|()| {
+                        crate::platform::file_manager::open(&dir)
+                            .map_err(|error| format!("open {}: {error}", dir.display()))
+                    });
+                    this.ceteris_file_result(result, cx);
+                }));
+        let edit_button = file.map(|file| {
+            action("ceteris-theme-edit", language.text(Message::CeterisThemesEditFile)).on_click(
+                cx.listener(move |this, _, _, cx| {
+                    let result = crate::platform::file_manager::open(&file)
+                        .map_err(|error| format!("open {}: {error}", file.display()));
+                    this.ceteris_file_result(result, cx);
+                }),
+            )
+        });
+        Some(
+            h_flex()
+                .w_full()
+                .mt(px(12.0))
+                .flex_wrap()
+                .justify_center()
+                .gap(px(4.0))
+                .child(new_button)
+                .children(edit_button)
+                .child(folder_button),
+        )
+    }
+
+    fn ceteris_file_result(&mut self, result: Result<(), String>, cx: &mut Context<Self>) {
+        let Err(error) = result else { return };
+        let language = crate::gpui_shell::config::ui_language(cx);
+        if let Some(picker) = self.appearance_picker.as_mut() {
+            picker.error =
+                Some(language.format(Message::CeterisThemesFileActionError, &[("error", &error)]));
+        }
+        cx.notify();
+    }
+
+    /// Write the draft's colours into a new theme file, open it in the default editor, then
+    /// select and apply it.
+    fn new_theme_from_draft(&mut self, cx: &mut Context<Self>) {
+        let Some(picker) = self.appearance_picker.as_ref() else { return };
+        let from_definition = |definition: &pebrel_settings::ThemeDefinition| {
+            ceteris_themes::template::TemplateValues::from_definition(
+                &format!("My {}", definition.name),
+                definition,
+            )
+        };
+        let values = match picker.draft {
+            AppearanceSelection::Ceteris(index) => {
+                let entry = &picker.ceteris.entries[index];
+                ceteris_themes::template::TemplateValues::from_look(
+                    &format!("My {}", entry.name),
+                    &entry.look,
+                )
+            },
+            AppearanceSelection::Custom(index) => match picker.custom_definitions.get(index) {
+                Some(definition) => from_definition(definition),
+                None => return,
+            },
+            AppearanceSelection::Theme(name) => {
+                from_definition(&pebrel_settings::ThemeDefinition::from_builtin(name))
+            },
+            AppearanceSelection::Icon(_) => return,
+        };
+        let executor = cx.background_executor().clone();
+        cx.spawn(async move |this, cx| {
+            let created = executor
+                .spawn(async move {
+                    let path = ceteris_themes::create_theme_file(&values)?;
+                    crate::platform::file_manager::open(&path)
+                        .map_err(|error| format!("open {}: {error}", path.display()))?;
+                    Ok::<_, String>(path)
+                })
+                .await;
+            let _ = this.update(cx, |this, cx| match created {
+                Ok(path) => this.reload_ceteris_files(Some(path), cx),
+                Err(error) => this.ceteris_file_result(Err(error), cx),
+            });
+        })
+        .detach();
     }
 }

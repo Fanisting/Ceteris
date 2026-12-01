@@ -930,7 +930,10 @@ impl TerminalView {
             .as_ref()
             .and_then(|session| session.term.lock().selection_to_string())
             .filter(|text| !text.is_empty());
-        if event.modifiers.control {
+        // Ceteris default: a plain right click opens the menu too.
+        let menu = crate::gpui_shell::ceteris::behavior::right_click(cx)
+            == pebrel_settings::ceteris::behavior::RightClickAction::Menu;
+        if event.modifiers.control || menu {
             cx.emit(TerminalViewEvent::SelectionContextMenuRequested {
                 position: event.position,
                 text: selected_text.unwrap_or_default(),

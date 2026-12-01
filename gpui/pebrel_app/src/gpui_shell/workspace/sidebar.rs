@@ -171,6 +171,7 @@ impl NebulaWorkspace {
 
     fn render_sidebar(&self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         // Ceteris: built first, before `cx.theme()` borrows the context below.
+        let ceteris_coordinator_row = self.render_ceteris_coordinator_row(cx);
         let ceteris_folders =
             crate::gpui_shell::ceteris::folder_sidebar::render_section(self, window, cx);
         let ceteris_bottom = crate::gpui_shell::ceteris::sidebar_bottom::render(self, cx);
@@ -221,6 +222,7 @@ impl NebulaWorkspace {
             .filter(|&ix| tab_scroll::index_visible(ix, tabs_scroll, tabs_show))
             .filter(|&ix| {
                 crate::gpui_shell::ceteris::folder_sidebar::tab_shown(ceteris_shown.as_ref(), ix)
+                    && !self.ceteris_in_coordinator_row(ix)
             })
             .map(|ix| {
                 let active = ix == self.active;
@@ -656,7 +658,8 @@ impl NebulaWorkspace {
             .collect::<Vec<_>>();
 
         let header_group: SharedString = "sidebar-tabs-header-hover".into();
-        let count: SharedString = self.tabs.len().to_string().into();
+        // Ceteris: the tabs the list shows (selected folder, role tabs in their row).
+        let count: SharedString = self.ceteris_tabs_list_count().to_string().into();
 
         let sidebar = v_flex()
             .w(px(self.sidebar_width))
@@ -677,6 +680,7 @@ impl NebulaWorkspace {
             }))
             // Ceteris: the FOLDERS section sits above the window's TABS list.
             .child(ceteris_folders)
+            .children(ceteris_coordinator_row)
             .child(
                 h_flex()
                     .id("sidebar-tabs-toggle")
@@ -969,6 +973,7 @@ impl NebulaWorkspace {
             .child(self.render_active_pane_title(cx))
             .child(
                 window_titlebar::title_bar_right_controls()
+                    .children(crate::gpui_shell::ceteris::pebble::title_pebble(cx))
                     .when_some(broadcast_button, |controls, button| controls.child(button))
                     .child(self.render_terminal_find_button(settings_active, cx))
                     .child(

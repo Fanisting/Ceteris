@@ -260,7 +260,7 @@ impl Templates {
 
 /// Folders searched for agent commands besides PATH: the per user install
 /// folders agent installers use on Windows.
-fn search_dirs() -> Vec<PathBuf> {
+pub(crate) fn search_dirs() -> Vec<PathBuf> {
     let mut dirs: Vec<PathBuf> = std::env::var_os("PATH")
         .map(|value| std::env::split_paths(&value).filter(|p| p.is_absolute()).collect())
         .unwrap_or_default();

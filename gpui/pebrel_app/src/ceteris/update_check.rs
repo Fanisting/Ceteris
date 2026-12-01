@@ -89,13 +89,17 @@ pub(crate) fn parse_release(value: &serde_json::Value) -> Option<Release> {
     parse_version(tag)?;
     let html_url = value["html_url"].as_str().filter(|url| url.starts_with("https://"))?;
     let arch = if cfg!(target_arch = "aarch64") { ["arm64", "aarch64"] } else { ["x64", "amd64"] };
+    // `<brand>-v<version>-windows-<arch>-setup.exe` (scripts/installer.iss).
+    // The brand prefix keeps out the other channels' installers and the
+    // Electron app's `Ceteris-Setup-<version>-x64.exe`.
+    let prefix = format!("{}-v", super::channel::current().package_brand().to_lowercase());
     let download_url = value["assets"].as_array().and_then(|assets| {
         assets.iter().find_map(|asset| {
             let name = asset["name"].as_str()?.to_lowercase();
             let url = asset["browser_download_url"].as_str()?;
             (url.starts_with("https://")
-                && name.ends_with(".exe")
-                && name.contains("setup")
+                && name.starts_with(&prefix)
+                && name.ends_with("-setup.exe")
                 && arch.iter().any(|token| name.contains(token)))
             .then(|| url.to_owned())
         })
@@ -265,8 +269,11 @@ mod tests {
             "tag_name": tag, "name": "", "html_url": "https://github.com/x/releases/1",
             "draft": false, "prerelease": false,
             "assets": [
-                {"name": "Ceteris-Setup-1.0.0-x64.exe", "browser_download_url": "https://dl/x64.exe"},
-                {"name": "Ceteris-Setup-1.0.0-arm64.exe", "browser_download_url": "http://dl/arm.exe"},
+                {"name": "Ceteris-Setup-9.0.0-x64.exe", "browser_download_url": "https://dl/electron.exe"},
+                {"name": "CeterisBeta-v9.0.0-windows-x64-setup.exe", "browser_download_url": "https://dl/beta.exe"},
+                {"name": "Ceteris-v9.0.0-windows-x64.zip", "browser_download_url": "https://dl/x64.zip"},
+                {"name": "Ceteris-v9.0.0-windows-x64-setup.exe", "browser_download_url": "https://dl/x64.exe"},
+                {"name": "Ceteris-v9.0.0-windows-arm64-setup.exe", "browser_download_url": "http://dl/arm.exe"},
             ],
         })
     }
@@ -276,7 +283,10 @@ mod tests {
         let found = newer_release(&release("v9.0.0"), "1.0.0").unwrap().unwrap();
         assert_eq!(found.version, "9.0.0");
         assert_eq!(found.name, "v9.0.0");
-        if cfg!(target_arch = "x86_64") {
+        if cfg!(target_arch = "x86_64")
+            && super::super::channel::current().package_brand() == "Ceteris"
+        {
+            // Not the Electron setup, the beta setup or the zip.
             assert_eq!(found.download_url.as_deref(), Some("https://dl/x64.exe"));
         }
         assert_eq!(newer_release(&release("v1.0.0"), "1.0.0"), Ok(None));

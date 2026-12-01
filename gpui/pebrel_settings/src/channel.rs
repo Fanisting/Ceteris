@@ -4,7 +4,10 @@
 //!
 //! This is the only channel table; everything else reads it (Electron kept its
 //! table in `src/shared/channel.ts`). `pebrel_terminal` cannot depend on this
-//! crate and mirrors `DATA_DIR_NAME`; keep the two in step.
+//! crate and mirrors `DATA_DIR_NAME`; keep the two in step. The packaging
+//! scripts mirror the package names (`scripts/channel.ps1`,
+//! `scripts/installer.iss`); a test in `pebrel_app/src/ceteris/channel.rs`
+//! checks them.
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Channel {
@@ -60,7 +63,55 @@ impl Channel {
     pub const fn checks_for_updates(self) -> bool {
         matches!(self, Self::Stable)
     }
+
+    /// The app exe as installed and zipped. Cargo always builds
+    /// `ceteris.exe`; packaging renames it. Separate names matter because
+    /// Windows tools match processes by image name (`taskkill /im`), so a
+    /// beta install could otherwise close the stable app.
+    pub const fn exe_name(self) -> &'static str {
+        match self {
+            Self::Stable => "ceteris.exe",
+            Self::Beta => "ceteris-beta.exe",
+            Self::Dev => "ceteris-dev.exe",
+        }
+    }
+
+    /// The console launcher (`ceteris-cli.exe` renamed) that sits next to
+    /// [`Self::exe_name`] and on PATH; two channels on PATH must not shadow
+    /// each other.
+    pub const fn cli_name(self) -> &'static str {
+        match self {
+            Self::Stable => "ceteris.com",
+            Self::Beta => "ceteris-beta.com",
+            Self::Dev => "ceteris-dev.com",
+        }
+    }
+
+    /// File name prefix of the installer and zip:
+    /// `<brand>-v<version>-windows-<arch>-setup.exe`. The update check skips
+    /// the other channels' files by it.
+    pub const fn package_brand(self) -> &'static str {
+        match self {
+            Self::Stable => "Ceteris",
+            Self::Beta => "CeterisBeta",
+            Self::Dev => "CeterisDev",
+        }
+    }
+
+    /// HKCU key name of the Explorer "Open in Ceteris" verbs and the
+    /// installer's own settings (`Software\<key>`). The Electron app owns
+    /// `Ceteris`.
+    pub const fn registry_key(self) -> &'static str {
+        match self {
+            Self::Stable => "CeterisNext",
+            Self::Beta => "CeterisNextBeta",
+            Self::Dev => "CeterisNextDev",
+        }
+    }
 }
+
+/// Every channel, for checks that compare them.
+pub const ALL: [Channel; 3] = [Channel::Stable, Channel::Beta, Channel::Dev];
 
 const fn parse(value: Option<&str>) -> Channel {
     let Some(value) = value else { return Channel::Stable };
@@ -107,6 +158,21 @@ mod tests {
             }
         }
         assert_eq!(parse(None), Channel::Stable);
+    }
+
+    #[test]
+    fn channels_never_share_package_names() {
+        for (index, channel) in ALL.iter().enumerate() {
+            assert!(channel.exe_name().ends_with(".exe"));
+            assert!(channel.cli_name().ends_with(".com"));
+            assert_ne!(channel.registry_key(), "Ceteris", "the Electron app owns that key");
+            for other in &ALL[index + 1..] {
+                assert_ne!(channel.exe_name(), other.exe_name());
+                assert_ne!(channel.cli_name(), other.cli_name());
+                assert_ne!(channel.package_brand(), other.package_brand());
+                assert_ne!(channel.registry_key(), other.registry_key());
+            }
+        }
     }
 
     #[test]

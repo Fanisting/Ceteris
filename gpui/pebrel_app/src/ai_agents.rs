@@ -381,7 +381,11 @@ fn prediction_launcher_command(command: &str) -> Option<&str> {
         prefix
     };
     let basename = executable.rsplit(['/', '\\']).next()?;
-    matches!(basename.to_ascii_lowercase().as_str(), "pebrel" | "ceteris.exe").then_some(command)
+    let basename = basename.to_ascii_lowercase();
+    // Every channel's exe: a beta build's own `predict` command must match.
+    let ours = basename == "pebrel"
+        || pebrel_settings::channel::ALL.iter().any(|channel| channel.exe_name() == basename);
+    ours.then_some(command)
 }
 
 fn launcher_stem(token: &str) -> String {
@@ -1015,6 +1019,7 @@ mod tests {
             "'/opt/My App/pebrel' predict claude --fork-session",
             "& 'C:\\My App\\ceteris.exe' predict claude",
             "\"C:\\My App\\ceteris.exe\" predict claude",
+            "\"C:\\My App\\ceteris-beta.exe\" predict claude",
         ] {
             assert_eq!(AgentKind::parse_command(command), Some(AgentKind::Claude), "{command}");
         }

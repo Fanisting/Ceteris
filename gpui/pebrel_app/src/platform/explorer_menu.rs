@@ -2,8 +2,9 @@
 //! backgrounds (explorer-menu): its live status and turning it on or off.
 //!
 //! Windows: two HKCU keys, the same the installer writes
-//! (`scripts/installer.iss`): `Software\Classes\Directory\shell\CeterisNext`
-//! and `Software\Classes\Directory\Background\shell\CeterisNext`, each with a
+//! (`scripts/installer.iss`): `Software\Classes\Directory\shell\<key>`
+//! and `Software\Classes\Directory\Background\shell\<key>`, where `<key>`
+//! is the channel's `registry_key` (`CeterisNext` on stable), each with a
 //! `MUIVerb` label, an `Icon` and a `command` subkey running
 //! `"<exe>" --gpui --working-directory "<folder>"`.
 //!
@@ -13,7 +14,8 @@
 //! - Development builds (debug assertions on) never write: their exe lives
 //!   in a cargo target folder that moves and gets cleaned, and a menu entry
 //!   pointing there would break Explorer for the real user.
-//! - Only `CeterisNext` keys are touched; the Electron build's `Ceteris` keys
+//! - Only this channel's keys are touched, so beta and dev never take over
+//!   the stable menu; the Electron build's `Ceteris` keys
 //!   belong to that app.
 //!
 //! Do not call [`set`] from tests: it writes the user's real registry.
@@ -78,10 +80,13 @@ mod imp {
 
     use super::ExplorerMenu;
 
-    const KEYS: [(&str, &str); 2] = [
-        (r"Software\Classes\Directory\shell\CeterisNext", "%1"),
-        (r"Software\Classes\Directory\Background\shell\CeterisNext", "%V"),
-    ];
+    fn keys() -> [(String, &'static str); 2] {
+        let name = pebrel_settings::channel::CHANNEL.registry_key();
+        [
+            (format!(r"Software\Classes\Directory\shell\{name}"), "%1"),
+            (format!(r"Software\Classes\Directory\Background\shell\{name}"), "%V"),
+        ]
+    }
 
     fn command(key: &str) -> Result<Option<String>, String> {
         let path = format!(r"{key}\command");
@@ -97,8 +102,8 @@ mod imp {
 
     pub(super) fn status(exe: &Path) -> Result<ExplorerMenu, String> {
         let mut found = Vec::new();
-        for (key, _) in KEYS {
-            found.extend(command(key)?);
+        for (key, _) in keys() {
+            found.extend(command(&key)?);
         }
         if found.is_empty() {
             return Ok(ExplorerMenu::Off);
@@ -108,9 +113,9 @@ mod imp {
 
     pub(super) fn set(enabled: bool, exe: &Path, label: &str) -> Result<(), String> {
         let root = RegKey::predef(HKEY_CURRENT_USER);
-        for (key, placeholder) in KEYS {
+        for (key, placeholder) in keys() {
             if !enabled {
-                match root.delete_subkey_all(key) {
+                match root.delete_subkey_all(&key) {
                     Ok(()) => log::info!("explorer menu: removed HKCU\\{key}"),
                     Err(error) if error.kind() == std::io::ErrorKind::NotFound => {},
                     Err(error) => {
@@ -122,7 +127,7 @@ mod imp {
                 continue;
             }
             let write = || -> std::io::Result<()> {
-                let (entry, _) = root.create_subkey(key)?;
+                let (entry, _) = root.create_subkey(&key)?;
                 entry.set_value("MUIVerb", &label)?;
                 entry.set_value("Icon", &format!("{},0", exe.display()))?;
                 let (command, _) = entry.create_subkey("command")?;

@@ -7,8 +7,14 @@ param(
     [ValidateSet('release')]
     [string] $Configuration = 'release',
 
-    [ValidateSet('NebulaTerminal', 'Pebrel')]
-    [string] $PackageBrand = 'Pebrel',
+    # Release channel (scripts/channel.ps1): picks the exe, launcher and
+    # zip names.
+    [ValidateSet('stable', 'beta', 'dev')]
+    [string] $Channel = 'stable',
+
+    # Defaults to the channel's brand (Ceteris, CeterisBeta, CeterisDev).
+    [ValidateSet('NebulaTerminal', 'Pebrel', 'Ceteris', 'CeterisBeta', 'CeterisDev')]
+    [string] $PackageBrand,
 
     [ValidateSet('x64', 'arm64')]
     [string] $Architecture = 'x64',
@@ -35,6 +41,13 @@ $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 
 $repo = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
+. (Join-Path $PSScriptRoot 'channel.ps1')
+$channelNames = Get-CeterisChannel -Channel $Channel
+if ([string]::IsNullOrWhiteSpace($PackageBrand)) {
+    $PackageBrand = $channelNames.PackageBrand
+}
+$exeName = $channelNames.ExeName
+$cliName = $channelNames.CliName
 if ([string]::IsNullOrWhiteSpace($OutputDirectory)) {
     $OutputDirectory = Join-Path $repo 'dist'
 } elseif (-not [System.IO.Path]::IsPathRooted($OutputDirectory)) {
@@ -53,8 +66,10 @@ $zipPath = Join-Path $outputRoot "$PackageBrand-v$Version-windows-$Architecture.
 $temporaryZip = Join-Path $outputRoot ".$PackageBrand-v$Version-windows-$Architecture-$PID.tmp.zip"
 
 $manifest = [ordered]@{
-    'ceteris.exe'                                     = Join-Path $targetRoot 'ceteris.exe'
-    'pebrel.com'                                     = Join-Path $targetRoot 'ceteris-cli.exe'
+    # Cargo writes ceteris.exe and ceteris-cli.exe; the zip carries the
+    # channel's names (ceteris.exe and ceteris.com on stable).
+    $exeName                                         = Join-Path $targetRoot 'ceteris.exe'
+    $cliName                                         = Join-Path $targetRoot 'ceteris-cli.exe'
     'README.md'                                      = Join-Path $repo 'README.md'
     'README.zh-CN.md'                                = Join-Path $repo 'README.zh-CN.md'
     'runtime/ceteris-hook.exe'                        = Join-Path $targetRoot 'ceteris-hook.exe'
@@ -143,8 +158,8 @@ function Assert-FreshBinaries {
         (Join-Path $repo '..\gpui-component-fork\crates')
     )
     $checks = @(
-        @{ Binary = $manifest['ceteris.exe']; Newest = Get-NewestSourceTime $appSources },
-        @{ Binary = $manifest['pebrel.com']; Newest = Get-NewestSourceTime $appSources },
+        @{ Binary = $manifest[$exeName]; Newest = Get-NewestSourceTime $appSources },
+        @{ Binary = $manifest[$cliName]; Newest = Get-NewestSourceTime $appSources },
         @{ Binary = $manifest['runtime/ceteris-hook.exe']; Newest = Get-NewestSourceTime @(
             (Join-Path $repo 'pebrel_hook'), (Join-Path $repo 'Cargo.toml')) },
         @{ Binary = $manifest['ceteris-mcp.exe']; Newest = Get-NewestSourceTime @(
@@ -159,7 +174,7 @@ function Assert-FreshBinaries {
 }
 
 if (-not $SkipBuild) {
-    & (Join-Path $PSScriptRoot 'build-windows-product.ps1') -Configuration $Configuration -TargetDirectory $cargoTargetRoot
+    & (Join-Path $PSScriptRoot 'build-windows-product.ps1') -Configuration $Configuration -TargetDirectory $cargoTargetRoot -Channel $Channel
 }
 
 $missing = @($manifest.GetEnumerator() | Where-Object {
@@ -169,7 +184,7 @@ if ($missing.Count -ne 0) {
     throw "Required package files are missing:`n$($missing -join "`n")"
 }
 
-$packagedExe = $manifest['ceteris.exe']
+$packagedExe = $manifest[$exeName]
 . (Join-Path $PSScriptRoot 'windows-package-architecture.ps1')
 Assert-WindowsPackageArchitecture -Root $targetRoot -Architecture $Architecture
 Assert-FreshBinaries
@@ -180,12 +195,11 @@ $helpText = & $packagedExe --help 2>&1 | Out-String
 if ($helpText -notmatch '--gpui') {
     throw "ceteris.exe at $packagedExe is the legacy shell (no --gpui in --help). Rebuild with --features gpui-shell; do not package a workspace-default binary."
 }
-if ($Version -ne 'unreleased') {
-    $versionText = & $packagedExe --version 2>&1 | Out-String
-    if ($versionText -notmatch [regex]::Escape($Version)) {
-        throw "ceteris.exe reports `"$($versionText.Trim())`" but the package version is $Version. The staged exe does not match this release."
-    }
+$versionText = & $packagedExe --version 2>&1 | Out-String
+if ($Version -ne 'unreleased' -and $versionText -notmatch [regex]::Escape($Version)) {
+    throw "ceteris.exe reports `"$($versionText.Trim())`" but the package version is $Version. The staged exe does not match this release."
 }
+Assert-CeterisChannelBuild -VersionText $versionText -Names $channelNames -Exe $packagedExe
 
 New-Item -ItemType Directory -Path $outputRoot -Force | Out-Null
 if (Test-Path -LiteralPath $zipPath) {

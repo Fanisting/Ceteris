@@ -1,4 +1,11 @@
 // Included by the product installer and the isolated migration fixture.
+// installer.iss defines the channel's names; the fixture gets the stable ones.
+#ifndef ExeName
+  #define ExeName "ceteris.exe"
+#endif
+#ifndef InstallDirName
+  #define InstallDirName "Pebrel"
+#endif
 const
 #ifdef AcceptanceFixture
   ProductUninstallKey = 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{76B778B5-76C6-4F60-9431-9E67C2A351AF}_is1';
@@ -99,7 +106,7 @@ end;
 function DefaultInstallDir(Param: string): string;
 begin
   Result := SuggestedInstallDir(PreviousInstallDir,
-    ExpandConstant('{localappdata}\Programs\Pebrel'));
+    ExpandConstant('{localappdata}\Programs\{#InstallDirName}'));
 end;
 
 procedure InitializeWizard;
@@ -111,7 +118,7 @@ begin
     (CompareText(ExtractFileName(NormalizedDirectory(PreviousInstallDir)), 'Nebula Terminal') = 0) and
     (ExpandConstant('{param:DIR|}') = '') then
     WizardForm.DirEdit.Text := SuggestedInstallDir(PreviousInstallDir,
-      ExpandConstant('{localappdata}\Programs\Pebrel'));
+      ExpandConstant('{localappdata}\Programs\{#InstallDirName}'));
 end;
 
 procedure DiscoverLegacyInstallation;
@@ -120,7 +127,7 @@ var
 begin
   RegQueryStringValue(HKCU, ProductUninstallKey, 'Inno Setup: App Path', PreviousInstallDir);
   if (PreviousInstallDir <> '') and
-    FileExists(AddBackslash(PreviousInstallDir) + 'ceteris.exe') then begin
+    FileExists(AddBackslash(PreviousInstallDir) + '{#ExeName}') then begin
     LegacyInstallDir := NormalizedDirectory(PreviousInstallDir);
     if RegQueryStringValue(HKCU, ProductUninstallKey, 'UninstallString', UninstallCommand) then begin
       UninstallCommand := RemoveQuotes(Trim(UninstallCommand));
@@ -240,7 +247,7 @@ begin
     RemoveEmptyLegacyDir(OldDir, 'licenses');
     RemoveEmptyLegacyDir(OldDir, 'skills');
   end;
-  RemoveLegacyFile(OldDir, 'ceteris.exe');
+  RemoveLegacyFile(OldDir, '{#ExeName}');
   if not SameDirectory(OldDir, NewDir) then
     RemoveDir(OldDir);
 end;
@@ -390,7 +397,7 @@ begin
   Roots[0] := 'Software\Classes\Directory\shell';
   Roots[1] := 'Software\Classes\Directory\Background\shell';
   for Index := 0 to 1 do
-    RemoveOwnedWslContextMenusAt(Roots[Index], ExpandConstant('{app}\ceteris.exe'));
+    RemoveOwnedWslContextMenusAt(Roots[Index], ExpandConstant('{app}\{#ExeName}'));
 end;
 
 procedure RegisterWslContextMenuAt(Root, Executable, DirectoryArgument: string;
@@ -434,7 +441,7 @@ var
   Executable: string;
 begin
   Distros := WslDistroNames;
-  Executable := ExpandConstant('{app}\ceteris.exe');
+  Executable := ExpandConstant('{app}\{#ExeName}');
   RegisterWslContextMenuAt('Software\Classes\Directory\shell', Executable, '%1', Distros);
   RegisterWslContextMenuAt('Software\Classes\Directory\Background\shell', Executable, '%V', Distros);
 end;
@@ -443,7 +450,7 @@ procedure MigrateLegacyIntegrations;
 var
   Executable, ExistingPath, Key: string;
 begin
-  Executable := AddBackslash(LegacyInstallDir) + 'ceteris.exe';
+  Executable := AddBackslash(LegacyInstallDir) + '{#ExeName}';
   RemoveOwnedShortcut(ExpandConstant('{autodesktop}\Nebula Terminal.lnk'), Executable);
   RemoveOwnedShortcut(ExpandConstant('{autodesktop}\Pebrel.lnk'), Executable);
   RemoveOwnedShortcut(ExpandConstant('{userstartup}\Nebula Terminal.lnk'), Executable);
@@ -455,7 +462,7 @@ begin
     RemoveOwnedShortcut(ExpandConstant('{userprograms}\Nebula Terminal\卸载 Nebula Terminal.lnk'), LegacyUninstaller);
   end;
   RemoveDir(ExpandConstant('{userprograms}\Nebula Terminal'));
-  RemoveOwnedRegistryKey('Software\Microsoft\Windows\CurrentVersion\App Paths\ceteris.exe', '', Executable);
+  RemoveOwnedRegistryKey('Software\Microsoft\Windows\CurrentVersion\App Paths\{#ExeName}', '', Executable);
   Key := 'Software\Classes\Directory\Background\shell\NebulaTerminal';
   RemoveOwnedContextMenu(Key, '"' + Executable + '" --gpui --working-directory "%V"');
   Key := 'Software\Classes\Directory\shell\NebulaTerminal';
@@ -496,7 +503,7 @@ begin
   if LegacyInstallDir = '' then
     Exit;
   try
-    Executable := SafePayloadPath(LegacyInstallDir, 'ceteris.exe');
+    Executable := SafePayloadPath(LegacyInstallDir, '{#ExeName}');
     if IsExecutableRunning(Executable) then
       Result := FmtMessage(CustomMessage('CloseLegacyProgram'), [Executable]);
   except

@@ -31,8 +31,8 @@ Status: done / partial / todo / already in Pebrel.
 - Close window confirm with busy processes: only reachable when the user turns `keep_session` off (default now on, window hides, no dialog).
 - Tab close confirm for a busy process: kept (Pebrel safety, not a listed red line). Open question.
 
-## State at pause (2026-11-27)
+## State (2026-12-01)
 
-- Head is a WIP commit: `cargo build -p pebrel --bin ceteris` compiled with three errors, all fixed since (`gap_1` trait import, `ToastKind::Error` does not exist, digit-leading i18n ids renamed). The rebuild that confirms those fixes had not finished when the pause came. Tests for the app crate not run yet; `cargo test -p pebrel-settings` passes (106).
-- Next: finish the build, run tests with CETERIS_CONFIG_DIR and agent config vars on temp dirs, merge rewrite/gpui, sandbox run with screenshots.
-- After gpui/agents-a merges: add `ceteris: None` to the TabSession literal in `ceteris/session_restore.rs` tests; skip panes with `tab_control::role(pane) != Role::Worker` in `sweep_idle_tabs`.
+- Merged rewrite/gpui up to c514fea. `cargo build -p pebrel --bin ceteris` passes; `cargo test -p pebrel-settings` 121 passed; app tests filtered to session_restore, shelf, drop_rules, shortcut_policy, keyboard_bindings and gpui_shell::ceteris:: 82 passed (all with CETERIS_CONFIG_DIR and agent config vars on temp dirs).
+- Role panes (Coordinator, Fintuner) are never shelved by the idle sweep. Shelf panel registered in panels.rs with the Inbox icon; API for the sidebar box: `workspace::ceteris_shelf::{shelf_len, PANEL_ID}`.
+- Not done: sandbox run with screenshots; explorer-menu and admin-wsl-shells; Copy PID / Copy initial path / Show in Explorer tab menu items.

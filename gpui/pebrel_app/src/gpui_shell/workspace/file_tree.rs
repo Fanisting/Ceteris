@@ -645,7 +645,7 @@ impl NebulaWorkspace {
                     .gap_1()
                     .on_mouse_down(MouseButton::Right, cx.listener(|this, event: &MouseDownEvent, window, cx| {
                         cx.stop_propagation();
-                        this.ceteris_open_spot_menu(ceteris::MenuSpot::Header, event.position, window, cx);
+                        this.ceteris_open_spot_menu(ceteris::MenuSpot::Header, None, event.position, window, cx);
                     }))
                     .child(
                         div().flex_1().min_w_0().child(path_bar),
@@ -704,7 +704,7 @@ impl NebulaWorkspace {
                     // Rows stop their own right click; what reaches here is blank space.
                     .on_mouse_down(MouseButton::Right, cx.listener(|this, event: &MouseDownEvent, window, cx| {
                         cx.stop_propagation();
-                        this.ceteris_open_spot_menu(ceteris::MenuSpot::Blank, event.position, window, cx);
+                        this.ceteris_open_spot_menu(ceteris::MenuSpot::Blank, None, event.position, window, cx);
                     }))
                     .flex_1()
                     .min_h_0()

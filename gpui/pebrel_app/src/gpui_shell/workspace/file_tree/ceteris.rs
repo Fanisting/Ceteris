@@ -334,6 +334,7 @@ impl NebulaWorkspace {
             let group = SharedString::from(format!("ceteris-pin-{index}"));
             let click_folder = folder.clone();
             let unpin_folder = folder.clone();
+            let menu_folder = folder.clone();
             let tip = folder.display().to_string();
             row = row.child(
                 h_flex()
@@ -383,6 +384,20 @@ impl NebulaWorkspace {
                                     save_pins(cx);
                                 }
                             })),
+                    )
+                    .on_mouse_down(
+                        gpui::MouseButton::Right,
+                        cx.listener(move |this, event: &gpui::MouseDownEvent, window, cx| {
+                            cx.stop_propagation();
+                            let pin = Some(menu_folder.clone());
+                            this.ceteris_open_spot_menu(
+                                MenuSpot::Pin,
+                                pin,
+                                event.position,
+                                window,
+                                cx,
+                            );
+                        }),
                     )
                     .on_click(cx.listener(move |this, _, _, cx| {
                         if current {
@@ -455,6 +470,8 @@ pub(super) enum MenuSpot {
     Header,
     /// Empty space under the rows: the folder the tree shows.
     Blank,
+    /// A pinned folder block: that folder.
+    Pin,
 }
 
 /// One item of a [`MenuSpot`] menu.
@@ -463,42 +480,53 @@ pub(super) enum SpotItem {
     NewFile,
     Pin,
     Unpin,
+    OpenInExplorer,
 }
 
 /// The items of the menu at `spot` for `folder`. `local` is false for a WSL
 /// guest tree, where files are not created from Windows (the + button is off
 /// there too); `pinned` says whether `folder` is in the pin list.
+/// Every spot ends with Open in File Explorer, which opens the folder itself.
 pub(super) fn spot_items(spot: MenuSpot, local: bool, pinned: bool) -> Vec<SpotItem> {
-    match spot {
+    let mut items = match spot {
         MenuSpot::Header if !local => Vec::new(),
-        MenuSpot::Header if pinned => vec![SpotItem::Unpin],
-        MenuSpot::Header => vec![SpotItem::Pin],
+        MenuSpot::Header | MenuSpot::Pin if pinned => vec![SpotItem::Unpin],
+        MenuSpot::Header | MenuSpot::Pin => vec![SpotItem::Pin],
         MenuSpot::Blank if local => vec![SpotItem::NewFile],
         MenuSpot::Blank => Vec::new(),
-    }
+    };
+    items.push(SpotItem::OpenInExplorer);
+    items
 }
 
 impl NebulaWorkspace {
-    /// Right click on the header or the blank area of the tree: the menu for
-    /// the folder the tree shows. Nothing opens when it has no items.
+    /// Right click on the header or the blank area of the tree (the folder the
+    /// tree shows) or on a pin block (`pin`, that folder).
     pub(super) fn ceteris_open_spot_menu(
         &mut self,
         spot: MenuSpot,
+        pin: Option<PathBuf>,
         position: gpui::Point<gpui::Pixels>,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let Some(folder) = self.side_panel.root().map(Path::to_path_buf) else { return };
-        let local = self.side_panel.file_wsl_root().is_none();
-        let items = spot_items(spot, local, pins(cx).pins.contains(&folder));
-        if items.is_empty() {
+        let wsl = self.side_panel.file_wsl_root().filter(|_| pin.is_none()).cloned();
+        let Some(folder) = pin.or_else(|| self.side_panel.root().map(Path::to_path_buf)) else {
             return;
-        }
+        };
+        // A WSL guest tree's root is only a key for expanding rows; Explorer
+        // needs the UNC spelling, like the WSL row menu.
+        let explorer = match &wsl {
+            Some(root) => crate::shell_detect::wsl_unc_path(&root.distro, &root.guest),
+            None => folder.clone(),
+        };
+        let items = spot_items(spot, wsl.is_none(), pins(cx).pins.contains(&folder));
         let workspace = cx.entity().downgrade();
         let language = crate::gpui_shell::config::ui_language(cx);
         let menu = PopupMenu::build(window, cx, move |mut menu, _, _| {
             for item in &items {
-                menu = spot_menu_item(menu, *item, &folder, workspace.clone(), language);
+                let target = if *item == SpotItem::OpenInExplorer { &explorer } else { &folder };
+                menu = spot_menu_item(menu, *item, target, workspace.clone(), language);
             }
             menu
         });
@@ -561,6 +589,11 @@ fn spot_menu_item(
                     }
                 }),
         ),
+        SpotItem::OpenInExplorer => menu.item(
+            PopupMenuItem::new(language.text(Message::CeterisFilesOpenInExplorer))
+                .icon(IconName::FolderOpen)
+                .on_click(move |_, _, _| super::super::open_in_file_manager(&folder)),
+        ),
     }
 }
 
@@ -622,18 +655,25 @@ mod tests {
 
     use super::{MenuSpot, SpotItem, is_slow_second_click, spot_items};
 
+    const EXPLORER: SpotItem = SpotItem::OpenInExplorer;
+
     #[test]
     fn header_menu_toggles_the_pin_of_the_shown_folder() {
-        assert_eq!(spot_items(MenuSpot::Header, true, false), vec![SpotItem::Pin]);
-        assert_eq!(spot_items(MenuSpot::Header, true, true), vec![SpotItem::Unpin]);
-        assert!(spot_items(MenuSpot::Header, false, false).is_empty(), "WSL guest tree");
+        assert_eq!(spot_items(MenuSpot::Header, true, false), vec![SpotItem::Pin, EXPLORER]);
+        assert_eq!(spot_items(MenuSpot::Header, true, true), vec![SpotItem::Unpin, EXPLORER]);
+        assert_eq!(spot_items(MenuSpot::Header, false, false), vec![EXPLORER], "WSL guest tree");
     }
 
     #[test]
     fn blank_space_menu_creates_a_file_in_local_trees_only() {
-        assert_eq!(spot_items(MenuSpot::Blank, true, false), vec![SpotItem::NewFile]);
-        assert_eq!(spot_items(MenuSpot::Blank, true, true), vec![SpotItem::NewFile]);
-        assert!(spot_items(MenuSpot::Blank, false, false).is_empty(), "WSL guest tree");
+        assert_eq!(spot_items(MenuSpot::Blank, true, false), vec![SpotItem::NewFile, EXPLORER]);
+        assert_eq!(spot_items(MenuSpot::Blank, true, true), vec![SpotItem::NewFile, EXPLORER]);
+        assert_eq!(spot_items(MenuSpot::Blank, false, false), vec![EXPLORER], "WSL guest tree");
+    }
+
+    #[test]
+    fn pin_block_menu_unpins_and_opens_the_pinned_folder() {
+        assert_eq!(spot_items(MenuSpot::Pin, true, true), vec![SpotItem::Unpin, EXPLORER]);
     }
 
     #[test]

@@ -2306,7 +2306,10 @@
       "test_button": "Send a test notification",
       "test_title": "Ceteris test notification",
       "test_body": "Notifications work. A tab with its bell on notifies you like this when its agent finishes.",
-      "test_sent": "Sent. If nothing appeared, check Windows Settings, System, Notifications, and Do Not Disturb."
+      "test_sent": "Sent. If nothing appeared, check Windows Settings, System, Notifications, and Do Not Disturb.",
+      "bell_on_tip": "Notifies you when this tab finishes. Click to turn off",
+      "bell_off_tip": "Notify me when this tab finishes. Click to turn on",
+      "bell_on_toast": "You get a system notification when {agent} finishes while Ceteris is in the background. Click it to come back to this tab."
     },
     "settings": {
       "title": "Ceteris",

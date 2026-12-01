@@ -2306,7 +2306,10 @@
       "test_button": "发一条测试通知",
       "test_title": "Ceteris 测试通知",
       "test_body": "通知可以用。打开铃铛的标签在 agent 回答完时会这样提醒你。",
-      "test_sent": "已发送。没看到的话,检查 Windows 设置 → 系统 → 通知,以及勿扰模式。"
+      "test_sent": "已发送。没看到的话,检查 Windows 设置 → 系统 → 通知,以及勿扰模式。",
+      "bell_on_tip": "回答完会弹系统通知。点一下关掉",
+      "bell_off_tip": "回答完时弹系统通知。点一下打开",
+      "bell_on_toast": "{agent} 回答完时会弹系统通知 (Ceteris 不在前台时),点通知回到这个标签。"
     },
     "settings": {
       "title": "Ceteris",

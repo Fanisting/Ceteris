@@ -191,6 +191,36 @@ pub(crate) fn record_usage(cx: &mut App, key: &str) {
 }
 
 /// Saves one sidebar setting and updates the cache every window reads.
+/// Puts `main` at the front of quick launch (ADR-042: the tour and the
+/// remote guide start from the first agent there) and saves the list.
+///
+/// # Errors
+/// The settings file cannot be written; the list in memory is unchanged.
+pub(crate) fn main_agent_first(cx: &mut App, main: &str) -> Result<(), String> {
+    use pebrel_settings::ceteris::sidebar::{QUICK_LAUNCH_KEY, QUICK_LAUNCH_MAX, SidebarSettings};
+    ensure(cx);
+    let current = cx.global::<FolderStore>().settings.quick_launch.clone();
+    let next = crate::ceteris::main_agent::quick_launch_with_main(&current, main, QUICK_LAUNCH_MAX);
+    if next == current {
+        return Ok(());
+    }
+    pebrel_settings::persist_keys(&[(
+        QUICK_LAUNCH_KEY,
+        SidebarSettings::quick_launch_value(&next),
+    )])
+    .map_err(|error| {
+        format!("cannot save quick launch with {main} first: {error}; check the data folder")
+    })?;
+    cx.global_mut::<FolderStore>().settings.quick_launch = next;
+    cx.refresh_windows();
+    Ok(())
+}
+
+/// How often the new tab page button of `key` was clicked.
+pub(crate) fn usage_count(cx: &mut App, key: &str) -> u32 {
+    get(cx).usage.entries.iter().find(|entry| entry.key == key).map_or(0, |entry| entry.count)
+}
+
 pub(crate) fn set_setting(
     window: &mut Window,
     cx: &mut App,

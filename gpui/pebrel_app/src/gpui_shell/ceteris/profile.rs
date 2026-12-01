@@ -2,8 +2,9 @@
 //! and the Fintuner shortcut (`fintuner-shortcut`, ADR-024).
 //!
 //! - Main agent card: lists the installed agents (PATH scan on the
-//!   background executor), the first preselected; Continue saves it, Later
-//!   only marks it asked. [`main_agent`] falls back to the first installed.
+//!   background executor), the most opened one preselected; Continue saves
+//!   it and puts it first in quick launch, Later only marks it asked.
+//!   [`main_agent`] falls back to the first installed.
 //! - User name card, after the main agent card: "What should I call you?"
 //!   prefilled with the OS account name, capitalised; Save or Skip; asked
 //!   once. The name ends user facing notices and is never sent to agents.
@@ -127,7 +128,13 @@ fn main_agent_card(installed: Vec<&'static str>, then_name: bool, cx: &mut App) 
     let mut choices: Vec<&'static str> =
         MAIN_AGENT_ORDER.iter().copied().filter(|id| installed.contains(id)).collect();
     choices.extend(installed.iter().copied().filter(|id| !MAIN_AGENT_ORDER.contains(id)));
-    let picked = std::rc::Rc::new(std::cell::Cell::new(0usize));
+    let counts: Vec<u32> =
+        choices.iter().map(|id| super::folder_store::usage_count(cx, id)).collect();
+    let first = crate::ceteris::main_agent::preselect(&choices, |id| {
+        choices.iter().position(|c| *c == id).map_or(0, |at| counts[at])
+    })
+    .expect("the card is only shown with installed agents");
+    let picked = std::rc::Rc::new(std::cell::Cell::new(first));
     let _ = handle.update(cx, |_, window, cx| {
         let note =
             Notification::info(language.text(Message::CeterisProfileMainAgentTitle).to_owned())
@@ -159,11 +166,14 @@ fn main_agent_card(installed: Vec<&'static str>, then_name: bool, cx: &mut App) 
                             cx.defer(move |cx| {
                                 persist_logged(
                                     &[
-                                        (ProfileSettings::MAIN_AGENT_KEY, id),
+                                        (ProfileSettings::MAIN_AGENT_KEY, id.clone()),
                                         (ProfileSettings::MAIN_AGENT_ASKED_KEY, "1".into()),
                                     ],
                                     cx,
                                 );
+                                if let Err(error) = super::folder_store::main_agent_first(cx, &id) {
+                                    log::warn!("profile: {error}");
+                                }
                                 if then_name {
                                     user_name_card(cx);
                                 }

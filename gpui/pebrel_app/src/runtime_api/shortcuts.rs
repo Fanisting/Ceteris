@@ -364,7 +364,7 @@ fn command_catalog() -> Value {
         },
         {
             "command": "pebrel tab close <tab> --window <window>",
-            "purpose": "Close an idle tab by its zero-based index within one window.",
+            "purpose": "Close a tab by its zero-based index within one window, even while busy.",
             "example": "pebrel tab close 2 --window 3",
         },
         {
@@ -410,7 +410,7 @@ fn command_catalog() -> Value {
         },
         {
             "command": "pebrel pane close <pane>",
-            "purpose": "Close an idle pane. Busy panes return confirmation_required.",
+            "purpose": "Close a pane, even while its process is busy.",
             "example": "pebrel pane close 17",
         },
         {

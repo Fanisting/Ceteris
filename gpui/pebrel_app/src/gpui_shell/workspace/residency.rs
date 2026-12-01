@@ -424,16 +424,7 @@ impl NebulaWorkspace {
                         format!("pane {pane_id} does not exist"),
                     ));
                 };
-                if let Some(process) = self.busy_process_in_tab(tab_ix, Some(*pane_id), cx) {
-                    return Err(runtime_close_confirmation(
-                        process,
-                        json!({
-                            "target": "pane",
-                            "window_id": self.runtime_window_id,
-                            "pane_id": pane_id
-                        }),
-                    ));
-                }
+                // Ceteris: busy panes close at once, like the in-app close.
                 self.close_pane(tab_ix, *pane_id, window, cx);
                 let action = json!({
                     "window_id": self.runtime_window_id,

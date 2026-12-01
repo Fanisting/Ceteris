@@ -2520,7 +2520,13 @@
     "contrast_medium": "Medium",
     "contrast_high": "High",
     "no_accent": "No system accent colour found; using the default seed",
-    "file_error": "Theme files: {error}"
+    "file_error": "Theme files: {error}",
+    "new_from_current": "New theme from current",
+    "new_hint": "Write a theme file with the current colours and open it in your editor. Saving applies it right away",
+    "edit_file": "Edit theme file",
+    "open_folder": "Open themes folder",
+    "folder_hint": "Each .css file is one theme; _template.css is the commented standard template",
+    "file_action_error": "Theme file action failed: {error}"
   },
   "ceteris_extensions": {
     "card_title": "Set up agent extensions",

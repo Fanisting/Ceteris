@@ -2520,7 +2520,13 @@
     "contrast_medium": "中",
     "contrast_high": "高",
     "no_accent": "读不到系统强调色,正在用默认种子色",
-    "file_error": "主题文件:{error}"
+    "file_error": "主题文件:{error}",
+    "new_from_current": "以当前主题新建",
+    "new_hint": "用当前主题的配色新建一个主题文件,并用默认编辑器打开。保存文件后立即生效",
+    "edit_file": "编辑主题文件",
+    "open_folder": "打开主题文件夹",
+    "folder_hint": "每个 .css 文件是一个主题;_template.css 是带注释的标准模板",
+    "file_action_error": "主题文件操作失败:{error}"
   },
   "ceteris_extensions": {
     "card_title": "一次装好 agent 扩展",

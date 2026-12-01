@@ -108,6 +108,7 @@ mod vcs_panel;
 mod window_titlebar;
 pub(crate) mod windowing;
 mod ceteris_bridge;
+pub(crate) mod ceteris_theme_watch;
 mod ceteris_font_sync;
 pub(crate) use ceteris_bridge::{CeterisTab, SidebarMetrics};
 
@@ -192,6 +193,7 @@ fn title_bar_panel_controls() -> gpui::Div {
 /// 注册工作区快捷键；在 `gpui_component::init` 之后调用一次。
 pub fn init(cx: &mut App) {
     keyboard_bindings::init(cx);
+    ceteris_theme_watch::init(cx);
     ceteris_font_sync::install(cx);
 }
 

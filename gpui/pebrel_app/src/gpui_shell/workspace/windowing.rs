@@ -374,6 +374,7 @@ fn open_workspace_window_with_visibility(
     start_hidden: bool,
 ) -> gpui::Result<(u64, Entity<NebulaWorkspace>)> {
     let (runtime_window_id, runtime_hub) = allocate_window(cx);
+    let title = ceteris_windows::number_window(runtime_window_id, role, cx);
     let runtime = pebrel_settings::RuntimeSettings::load();
     let has_regular_window = cx
         .global::<WindowRegistry>()
@@ -394,7 +395,7 @@ fn open_workspace_window_with_visibility(
     let workspace_out = workspace_slot.clone();
     let hwnd_out = hwnd_slot.clone();
     let handle = cx.open_window(options, move |window, cx| {
-        window.set_window_title(crate::brand::NAME);
+        window.set_window_title(&title);
         crate::platform::window_chrome::configure(window);
         if role == WindowRole::Regular && !configured_position_pending {
             startup_geometry::apply_configured_position(window, cx);

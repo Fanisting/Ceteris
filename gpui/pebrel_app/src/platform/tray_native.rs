@@ -3,20 +3,22 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, OnceLock};
 
-use crate::tray::{GpuiTrayCommand, TrayAgent};
-use tray_icon::menu::{Menu, MenuEvent, MenuId, MenuItem, PredefinedMenuItem};
+use crate::tray::{GpuiTrayCommand, TrayAgent, TrayItem, TrayMenu};
+use tray_icon::menu::{Menu, MenuEvent, MenuId, MenuItem, PredefinedMenuItem, Submenu};
 use tray_icon::{Icon, TrayIcon, TrayIconBuilder};
 
 type Callback = Arc<dyn Fn(GpuiTrayCommand) + Send + Sync>;
 static CALLBACK: OnceLock<Callback> = OnceLock::new();
 static ACTIONS: Mutex<Option<HashMap<MenuId, GpuiTrayCommand>>> = Mutex::new(None);
 static STATE: Mutex<Snapshot> =
-    Mutex::new(Snapshot { enabled: false, agents: Vec::new(), revision: 0 });
+    Mutex::new(Snapshot { enabled: false, agents: Vec::new(), menu: None, revision: 0 });
 
 #[derive(Clone)]
 struct Snapshot {
     enabled: bool,
     agents: Vec<TrayAgent>,
+    /// Ceteris menu; when present it replaces the agent list menu.
+    menu: Option<TrayMenu>,
     revision: u64,
 }
 
@@ -82,6 +84,19 @@ pub fn update(agents: Vec<TrayAgent>) {
     refresh();
 }
 
+/// Publish the Ceteris tray menu (see `crate::tray::TrayMenu`).
+pub fn update_menu(menu: TrayMenu) {
+    {
+        let mut state = STATE.lock().unwrap_or_else(|e| e.into_inner());
+        if state.menu.as_ref() == Some(&menu) {
+            return;
+        }
+        state.menu = Some(menu);
+        state.revision = state.revision.wrapping_add(1);
+    }
+    refresh();
+}
+
 pub fn refresh_app_icon() {
     STATE.lock().unwrap_or_else(|e| e.into_inner()).revision += 1;
     refresh();
@@ -124,6 +139,35 @@ fn render(
         crate::i18n::LanguagePreference::from(pebrel_settings::RuntimeSettings::load().language)
             .resolved();
     let menu = Menu::new();
+    if let Some(ceteris) = &state.menu {
+        let mut actions = HashMap::new();
+        for item in &ceteris.items {
+            match item {
+                TrayItem::Command { label, command } => {
+                    let entry = MenuItem::new(label, true, None);
+                    actions.insert(entry.id().clone(), *command);
+                    menu.append(&entry)?;
+                },
+                TrayItem::Separator => menu.append(&PredefinedMenuItem::separator())?,
+                TrayItem::Submenu { label, items } => {
+                    let submenu = Submenu::new(label, true);
+                    for item in items {
+                        // The Ceteris menu nests one level: session rows only.
+                        let TrayItem::Command { label, command } = item else {
+                            return Err(
+                                format!("nested tray item {item:?} is not a command").into()
+                            );
+                        };
+                        let entry = MenuItem::new(label, true, None);
+                        actions.insert(entry.id().clone(), *command);
+                        submenu.append(&entry)?;
+                    }
+                    menu.append(&submenu)?;
+                },
+            }
+        }
+        return finish(state, previous, menu, actions, ceteris.attention, &ceteris.tooltip);
+    }
     let show = MenuItem::new(language.text(crate::i18n::Message::TrayShow), true, None);
     let quit = MenuItem::new(language.text(crate::i18n::Message::TrayQuit), true, None);
     let mut actions = HashMap::from([
@@ -147,6 +191,17 @@ fn render(
     menu.append(&PredefinedMenuItem::separator())?;
     menu.append(&quit)?;
     let attention = state.agents.iter().any(|agent| agent.needs_attention);
+    finish(state, previous, menu, actions, attention, "Ceteris")
+}
+
+fn finish(
+    state: &Snapshot,
+    previous: Option<Native>,
+    menu: Menu,
+    actions: HashMap<MenuId, GpuiTrayCommand>,
+    attention: bool,
+    tooltip: &str,
+) -> Result<Native, Box<dyn std::error::Error>> {
     let size = 32;
     let mut rgba =
         crate::app_icon::rgba(crate::app_icon::selected(), size).ok_or("Tray icon unavailable")?;
@@ -161,11 +216,12 @@ fn render(
     let icon = if let Some(previous) = previous {
         previous.icon.set_icon(Some(icon))?;
         previous.icon.set_menu(Some(Box::new(menu)));
+        previous.icon.set_tooltip(Some(tooltip))?;
         previous.icon
     } else {
         TrayIconBuilder::new()
             .with_id("ceteris-tray")
-            .with_tooltip("Ceteris")
+            .with_tooltip(tooltip)
             .with_menu(Box::new(menu))
             .with_icon(icon)
             .build()?

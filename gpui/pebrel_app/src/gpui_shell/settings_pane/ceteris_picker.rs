@@ -270,7 +270,7 @@ impl SettingsPane {
             .flex()
             .items_center()
             .gap(px(6.0))
-            .rounded(px(6.0))
+            .rounded(crate::gpui_shell::ceteris::look::block_radius())
             .cursor_pointer()
             .hover(move |row| row.bg(colors.subtle))
             .child(
@@ -372,7 +372,7 @@ impl SettingsPane {
                                 .min_w_0()
                                 .h(px(26.0))
                                 .px(px(6.0))
-                                .rounded(px(6.0))
+                                .rounded(crate::gpui_shell::ceteris::look::block_radius())
                                 .border_1()
                                 .border_color(if valid {
                                     colors.control

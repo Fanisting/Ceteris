@@ -800,7 +800,7 @@ impl NebulaWorkspace {
                         .top(px(y + 12.0))
                         .px_2()
                         .py(px(3.0))
-                        .rounded(px(6.0))
+                        .rounded(crate::gpui_shell::ceteris::look::block_radius())
                         .bg(hint_bg)
                         .text_size(px(11.0))
                         .text_color(hint_fg)

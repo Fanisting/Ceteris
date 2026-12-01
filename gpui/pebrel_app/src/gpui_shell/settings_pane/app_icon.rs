@@ -138,7 +138,7 @@ impl SettingsPane {
                     }))
             })
             .collect::<Vec<_>>();
-        let tabs = h_flex().p(px(3.0)).rounded(px(6.0)).bg(colors.subtle).child(
+        let tabs = h_flex().p(px(3.0)).rounded(crate::gpui_shell::ceteris::look::block_radius()).bg(colors.subtle).child(
             crate::gpui_shell::widgets::segmented::SegmentedRow::new(
                 "icon-preview-modes",
                 usize::from(picker.dark_preview),

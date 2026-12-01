@@ -446,7 +446,7 @@ impl SettingsPane {
                         .w_full()
                         .py_2()
                         .px_2()
-                        .rounded_md()
+                        .rounded(crate::gpui_shell::ceteris::look::block_radius())
                         .hover(|d| d.bg(cx.theme().muted))
                         .label(l.text(name))
                         .checked(checked)

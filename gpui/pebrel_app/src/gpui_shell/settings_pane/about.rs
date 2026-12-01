@@ -43,7 +43,7 @@ impl SettingsPane {
             .px_3()
             .gap_3()
             .items_center()
-            .rounded_md()
+            .rounded(crate::gpui_shell::ceteris::look::block_radius())
             .cursor_pointer()
             .hover(move |row| row.bg(hover))
             .child(Icon::new(icon).small().text_color(muted))

@@ -529,7 +529,7 @@ impl SettingsPane {
                     .flex_shrink_0()
                     .h(px(32.0))
                     .bg(cx.theme().secondary.opacity(0.55))
-                    .rounded(px(6.0))
+                    .rounded(crate::gpui_shell::ceteris::look::block_radius())
                     .tooltip(provider.model.clone())
                     .child(
                         div()
@@ -573,7 +573,7 @@ impl SettingsPane {
                     .flex_shrink_0()
                     .h(px(32.0))
                     .bg(cx.theme().secondary.opacity(0.6))
-                    .rounded(px(6.0))
+                    .rounded(crate::gpui_shell::ceteris::look::block_radius())
                     .child(
                         h_flex()
                             .flex_1()

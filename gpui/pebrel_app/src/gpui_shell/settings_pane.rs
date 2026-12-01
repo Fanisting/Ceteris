@@ -746,7 +746,7 @@ impl SettingsPane {
             };
             crate::gpui_shell::widgets::settings_select_frame(
                 SharedString::from(format!("settings-select-{key}")),
-                Select::new(&state).appearance(false).h_full().rounded(px(6.0)),
+                Select::new(&state).appearance(false).h_full().rounded(crate::gpui_shell::ceteris::look::block_radius()),
                 cx,
             )
             .debug_selector(move || format!("settings-select-{key}"))
@@ -763,7 +763,7 @@ impl SettingsPane {
             help("shell", language),
             crate::gpui_shell::widgets::settings_select_frame(
                 "settings-shell-select",
-                Select::new(&self.shell_select).appearance(false).h_full().rounded(px(6.0)),
+                Select::new(&self.shell_select).appearance(false).h_full().rounded(crate::gpui_shell::ceteris::look::block_radius()),
                 cx,
             )
             .w(px(SETTINGS_SELECT_WIDTH))
@@ -1506,7 +1506,7 @@ impl SettingsPane {
                     .flex()
                     .items_center()
                     .gap(px(8.0))
-                    .rounded_md()
+                    .rounded(crate::gpui_shell::ceteris::look::block_radius())
                     .cursor_pointer()
                     .text_color(muted)
                     .hover(move |item| item.bg(hover_bg).text_color(foreground))
@@ -1540,7 +1540,7 @@ impl SettingsPane {
                     .flex()
                     .items_center()
                     .gap(px(10.0))
-                    .rounded_md()
+                    .rounded(crate::gpui_shell::ceteris::look::block_radius())
                     .cursor_pointer()
                     // 选中态同时改变底色、墨色和字重，余光扫过也能确认当前位置。
                     .font_weight(if active {

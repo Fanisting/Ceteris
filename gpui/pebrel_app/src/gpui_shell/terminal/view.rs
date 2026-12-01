@@ -1863,7 +1863,7 @@ impl Render for TerminalView {
                         .left_2()
                         .px_2()
                         .py_1()
-                        .rounded_md()
+                        .rounded(crate::gpui_shell::ceteris::look::block_radius())
                         .bg(gpui::opaque_grey(0.2, 0.9))
                         .text_sm()
                         .child(exited.clone()),

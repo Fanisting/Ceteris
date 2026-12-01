@@ -213,7 +213,7 @@ impl SettingsPane {
                     .label(language.text(label))
                     .small()
                     .h(px(28.0))
-                    .rounded(px(6.0))
+                    .rounded(crate::gpui_shell::ceteris::look::block_radius())
                     .custom(
                         gpui_component::button::ButtonCustomVariant::new(cx)
                             .foreground(if selected {
@@ -256,7 +256,7 @@ impl SettingsPane {
                     "ssh-host-scope",
                     selected,
                     h_flex().gap(px(2.0)).h(px(28.0)).children(buttons),
-                    div().rounded(px(6.0)).bg(crate::gpui_shell::theme::settings_panel_bg(cx)),
+                    div().rounded(crate::gpui_shell::ceteris::look::block_radius()).bg(crate::gpui_shell::theme::settings_panel_bg(cx)),
                 ),
             ))
             .child(
@@ -827,7 +827,7 @@ impl SettingsPane {
                         .px_3()
                         .items_center()
                         .gap_2()
-                        .rounded(px(6.0))
+                        .rounded(crate::gpui_shell::ceteris::look::block_radius())
                         .bg(theme.muted)
                         .child(Icon::new(IconName::Undo2).xsmall().text_color(muted))
                         .child(div().flex_1().text_sm().child(SharedString::from(format!(

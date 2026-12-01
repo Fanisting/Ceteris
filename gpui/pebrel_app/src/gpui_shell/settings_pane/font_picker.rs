@@ -262,7 +262,7 @@ impl SettingsPane {
         let edge = cx.theme().muted_foreground.opacity(0.65);
         let control = div()
             .id(if cjk { "font-family-cjk-input-shell" } else { "font-family-input-shell" })
-            .rounded(px(6.0))
+            .rounded(crate::gpui_shell::ceteris::look::block_radius())
             .border_1()
             .border_color(if focused { cx.theme().ring } else { cx.theme().border })
             .hover(move |frame| {
@@ -410,7 +410,7 @@ impl SettingsPane {
                     .px_1()
                     .gap_1()
                     .items_center()
-                    .rounded_md()
+                    .rounded(crate::gpui_shell::ceteris::look::block_radius())
                     .bg(selected_bg)
                     .when_some(glass, |row, glass| glass.apply(row))
                     .child(
@@ -493,7 +493,7 @@ impl SettingsPane {
                     .px_2()
                     .gap_1()
                     .items_center()
-                    .rounded_md()
+                    .rounded(crate::gpui_shell::ceteris::look::block_radius())
                     .cursor_pointer()
                     .hover(|row| row.bg(hover_bg))
                     .child(

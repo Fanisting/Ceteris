@@ -51,7 +51,7 @@ impl NativeResult {
                 .child(Icon::new(icon).size(px(14.0)))
                 .child(language.text(message))
         };
-        let modes = div().p(px(1.0)).rounded(px(6.0)).bg(cx.theme().background.opacity(0.5)).child(
+        let modes = div().p(px(1.0)).rounded(crate::gpui_shell::ceteris::look::block_radius()).bg(cx.theme().background.opacity(0.5)).child(
             div()
                 .relative()
                 .flex()

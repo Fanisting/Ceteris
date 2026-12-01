@@ -116,7 +116,7 @@ impl TextFileView {
                             .focusable()
                             .tab_stop(true)
                             .cursor_pointer()
-                            .rounded(px(6.0))
+                            .rounded(crate::gpui_shell::ceteris::look::block_radius())
                             .focus_visible(|style| style.bg(cx.theme().muted.opacity(0.35)))
                             .on_key_down(cx.listener(
                                 move |view, event: &gpui::KeyDownEvent, window, cx| {
@@ -150,7 +150,7 @@ impl TextFileView {
                         div()
                             .px_3()
                             .py_2()
-                            .rounded_md()
+                            .rounded(crate::gpui_shell::ceteris::look::block_radius())
                             .bg(super::super::theme::code_block_background(cx))
                             .child(self.render_live_input(cx))
                             .into_any_element()
@@ -266,7 +266,7 @@ impl TextFileView {
                     .w_full()
                     .border_1()
                     .border_color(cx.theme().border)
-                    .rounded(px(6.0))
+                    .rounded(crate::gpui_shell::ceteris::look::block_radius())
                     .rounded_t(px(reader_presentation::TABLE_TOP_RADIUS))
                     .overflow_hidden();
                 for (row_index, row) in rows.iter().enumerate() {

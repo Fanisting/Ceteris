@@ -24,4 +24,9 @@ impl TerminalView {
     pub(crate) fn ceteris_shell_pid(&self) -> Option<u32> {
         self.session.as_ref().map(|session| session.shell_pid).filter(|&pid| pid != 0)
     }
+
+    /// The session ended (shown with a solid underline cursor).
+    pub(crate) fn ceteris_exited(&self) -> bool {
+        self.exited.is_some()
+    }
 }

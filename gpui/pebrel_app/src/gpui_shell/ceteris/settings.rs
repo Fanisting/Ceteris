@@ -3,9 +3,15 @@
 //!
 //! To add rows: write `fn rows(pane, window, cx) -> Vec<AnyElement>` in the
 //! feature's own file (use the `ceteris_*_row` builders in
-//! `settings_pane/ceteris_rows.rs`) and append it to [`ROWS`]. Add reset
-//! markers for its keys to [`setting_override`]. The page stays hidden while
-//! [`ROWS`] is empty.
+//! `settings_pane/ceteris_rows.rs`) and append it to [`ROWS`] with a
+//! `ceteris.search.<feature>` message of the words people would search for
+//! (English and Chinese both filled). Add reset markers for its keys to
+//! [`setting_override`]. The page stays hidden while [`ROWS`] is empty.
+//!
+//! Search: the settings search finds this page when a query matches a
+//! feature's words and no Pebrel page (Pebrel's routes keep priority), and
+//! while a query is typed the page shows only the features it matches (all
+//! of them when it names the page itself or matches no feature).
 //!
 //! Do not edit `settings_pane.rs` or `settings_pane/overrides.rs` for Ceteris
 //! keys; both delegate here.
@@ -25,24 +31,59 @@ use crate::i18n::Message;
 pub(crate) type RowsFn =
     fn(&mut SettingsPane, &mut Window, &mut Context<SettingsPane>) -> Vec<AnyElement>;
 
-/// Registered features, in page order. Append one entry per feature.
-static ROWS: &[RowsFn] = &[
-    super::next_prompt::rows,
-    super::agent_titles::rows,
-    super::name_commands::rows,
-    super::update_notice::rows,
-    super::agent_updates::rows,
-    super::profile::rows,
-    super::agent_notices_settings::rows,
-    super::sessions_settings::rows,
-    super::look::rows,
-    super::extensions::rows,
-    super::template_editor::rows,
-    behavior_rows,
-    super::electron_import::rows,
-    super::archive::rows,
-    super::data_bundle::rows,
+/// Registered features, in page order, each with its search words. Append
+/// one entry per feature.
+static ROWS: &[(RowsFn, Message)] = &[
+    (super::next_prompt::rows, Message::CeterisSearchNextPrompt),
+    (super::agent_titles::rows, Message::CeterisSearchAgentTitles),
+    (super::name_commands::rows, Message::CeterisSearchNameCommands),
+    (super::update_notice::rows, Message::CeterisSearchUpdateNotice),
+    (super::agent_updates::rows, Message::CeterisSearchAgentUpdates),
+    (super::profile::rows, Message::CeterisSearchProfile),
+    (super::agent_notices_settings::rows, Message::CeterisSearchAgentNotices),
+    (super::sessions_settings::rows, Message::CeterisSearchSessions),
+    (super::look::rows, Message::CeterisSearchLook),
+    (super::extensions::rows, Message::CeterisSearchExtensions),
+    (super::template_editor::rows, Message::CeterisSearchTemplates),
+    (behavior_rows, Message::CeterisSearchBehavior),
+    (super::electron_import::rows, Message::CeterisSearchElectronImport),
+    (super::archive::rows, Message::CeterisSearchArchive),
+    (super::data_bundle::rows, Message::CeterisSearchDataBundle),
 ];
+
+/// Whether `query` matches any feature's words, for the settings search to
+/// find this page when no Pebrel page matches.
+pub(crate) fn query_matches(query: &str, language: crate::display::UiLanguage) -> bool {
+    ROWS.iter().any(|(_, words)| matches(query, &words_of(*words, language)))
+}
+
+fn words_of(words: Message, language: crate::display::UiLanguage) -> String {
+    use crate::display::UiLanguage;
+    format!(
+        "{} {} {}",
+        UiLanguage::EnUs.text(words),
+        UiLanguage::ZhCn.text(words),
+        language.text(words)
+    )
+    .to_lowercase()
+}
+
+/// Whether every word of `query` appears in `haystack` (lower case).
+fn matches(query: &str, haystack: &str) -> bool {
+    let query = query.trim().to_lowercase();
+    !query.is_empty() && query.split_whitespace().all(|token| haystack.contains(token))
+}
+
+/// Which features to show for `query`: all of them while it is empty, names
+/// the page itself ("Ceteris") or matches no feature, else the matching ones.
+fn shown(query: &str, language: crate::display::UiLanguage) -> Vec<bool> {
+    if matches(query, &words_of(Message::CeterisSettingsSearchTerms, language)) {
+        return vec![true; ROWS.len()];
+    }
+    let hits: Vec<bool> =
+        ROWS.iter().map(|(_, words)| matches(query, &words_of(*words, language))).collect();
+    if hits.iter().any(|hit| *hit) { hits } else { vec![true; ROWS.len()] }
+}
 
 /// The page is only listed when at least one feature has rows.
 pub(crate) fn has_rows() -> bool {
@@ -54,7 +95,15 @@ pub(crate) fn section(
     window: &mut Window,
     cx: &mut Context<SettingsPane>,
 ) -> gpui::Div {
-    v_flex().w_full().gap_4().children(ROWS.iter().flat_map(|rows| rows(pane, window, cx)))
+    let language = crate::gpui_shell::config::ui_language(cx);
+    let query = pane.search_query(cx);
+    let shown = shown(&query, language);
+    v_flex().w_full().gap_4().children(
+        ROWS.iter()
+            .zip(shown)
+            .filter(|(_, show)| *show)
+            .flat_map(|((rows, _), _)| rows(pane, window, cx)),
+    )
 }
 
 /// Terminal and app behaviour carried over from the Electron build.
@@ -197,5 +246,24 @@ ceteris_confirm_on_quit=0
             super::setting_override("ceteris_bracketed_paste", &changed, &defaults),
             Some((false, "1".to_owned()))
         );
+    }
+
+    #[test]
+    fn search_finds_a_feature_by_its_words_in_either_language() {
+        use crate::display::UiLanguage;
+        let en = super::shown("environment variables", UiLanguage::EnUs);
+        let templates = super::ROWS
+            .iter()
+            .position(|(_, words)| {
+                *words as usize == super::Message::CeterisSearchTemplates as usize
+            })
+            .unwrap();
+        assert!(en[templates], "the template list matches its words");
+        assert!(en.iter().filter(|hit| **hit).count() < en.len(), "others are hidden");
+        let zh = super::shown("启动模板", UiLanguage::EnUs);
+        assert!(zh[templates], "Chinese words match whatever the UI language");
+        assert!(super::shown("ceteris", UiLanguage::EnUs).iter().all(|hit| *hit));
+        assert!(super::query_matches("admin shell", UiLanguage::EnUs));
+        assert!(!super::query_matches("no such words", UiLanguage::EnUs));
     }
 }

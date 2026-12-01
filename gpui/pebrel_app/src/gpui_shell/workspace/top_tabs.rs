@@ -142,6 +142,8 @@ impl NebulaWorkspace {
                 self.ceteris_tab_decor(ix, active, window, cx)
             })
             .collect();
+        // Ceteris: the shelf's grey box at the start of the strip (ADR-036).
+        let ceteris_shelf_box = crate::gpui_shell::ceteris::shelf_box::render(cx);
         // Ceteris: the ghost tab (quick launch) at the end of the strip.
         let ceteris_ghost = crate::gpui_shell::ceteris::folder_sidebar::rows::top_ghost(
             self,
@@ -586,6 +588,7 @@ impl NebulaWorkspace {
                     .flex_shrink(1.0)
                     .min_w_0()
                     .items_end()
+                    .children(ceteris_shelf_box.map(|b| top_tab_action_slot(row_height, b)))
                     // 溢出翻页：只在装不下时出现。滚轮已经能滚，但滚轮是个
                     // 看不见的入口——tab 一多，用户根本不知道右边还有东西。
                     .when(overflow, |bar| {

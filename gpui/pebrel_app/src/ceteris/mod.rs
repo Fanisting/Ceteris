@@ -32,6 +32,7 @@ pub(crate) mod tab_folders;
 pub(crate) mod tab_state;
 pub(crate) mod template_edits;
 pub(crate) mod template_env;
+pub(crate) mod template_launch;
 pub(crate) mod template_usage;
 pub(crate) mod templates;
 

@@ -2399,7 +2399,18 @@
       "error_env_invalid": "环境变量不被接受:{reason}",
       "error_not_found": "模板 {id} 已不存在。",
       "error_builtin_delete": "内置模板不能删除,可以隐藏它。",
-      "error_hidden_default": "\"{name}\" 是默认模板,不能隐藏。请先把别的模板设为默认。"
+      "error_hidden_default": "\"{name}\" 是默认模板,不能隐藏。请先把别的模板设为默认。",
+      "launch_mode": "启动方式",
+      "launch_mode_help": "先启动 shell 可在命令退出后继续看到提示符;直接运行命令启动更快。",
+      "shell_first": "先启动 shell 再运行命令",
+      "direct": "直接运行命令",
+      "after_exit": "命令退出后",
+      "after_exit_help": "留在 shell 只在先启动 shell 时有效;没有 shell 时,结束的标签会保留。",
+      "keep_shell": "留在 shell",
+      "close_session": "关闭标签",
+      "hold": "保留标签,等我手动关闭",
+      "error_direct_missing": "PATH 上找不到 {command}。请改用先启动 shell,或写出命令的完整路径。",
+      "error_direct_script": "{path} 是 PowerShell 脚本,请改用先启动 shell 来运行。"
     },
     "agent_dots": {
       "change": "更换",
@@ -2414,6 +2425,26 @@
       "click": "点击运行:{command}",
       "lagging": "{method} 可能还没收录 {version}",
       "unknown_method": "认不出安装方式,请用安装时的方式升级"
+    },
+    "search": {
+      "next_prompt": "下一句提示 预测 建议 openrouter 费用 常发的消息",
+      "agent_titles": "agent 标签标题 起标题 改名 标题规则",
+      "name_commands": "name: 命令 斜杠命令 compact model 快捷",
+      "update_notice": "ceteris 更新 新版本 发布 github",
+      "agent_updates": "智能体更新 agent 更新 版本检查 npm pypi 自动更新 升级",
+      "profile": "你的称呼 名字 用户名 fintuner 主 agent",
+      "agent_notices": "通知 铃铛 完成通知 ai 口吻 小庆祝 鹅卵石",
+      "look": "外观 行高 终端行距",
+      "extensions": "扩展 插件 ceteris-tabs claude code codex mcp",
+      "templates": "启动模板 模板 命令 参数 环境变量 env 管理员 admin shell 默认 隐藏 先启动 shell 命令退出后",
+      "sessions": "恢复标签 重新打开 收纳盒 闲置标签 收起 应用内快捷键 键盘",
+      "behavior": "右键 粘贴 菜单 括号粘贴 新终端 shell 上次使用 退出确认 日志级别 日志",
+      "electron_import": "从 ceteris electron 导入 旧数据 迁移",
+      "archive": "导出 导入 设置存档 备份",
+      "data_bundle": "数据包 换电脑 迁移到另一台电脑 导出 导入 对话"
+    },
+    "shelf_box": {
+      "tip": "收纳盒里有 {count} 个标签,点开可以拿回来。"
     },
     "new_tab_page": {
       "title": "新建终端",

@@ -2215,7 +2215,57 @@
     },
     "settings": {
       "title": "Ceteris",
-      "search_terms": "Ceteris 功能 设置"
+      "search_terms": "Ceteris 功能 设置 Ceteris 右键 粘贴 括号粘贴 shell 退出 日志 级别",
+      "right_click": {
+        "label": "终端里右键",
+        "description": "菜单：弹出复制粘贴菜单。复制或粘贴：有选中内容就复制，没有就粘贴。Ctrl+右键总是弹出菜单。",
+        "menu": "菜单",
+        "paste": "复制或粘贴"
+      },
+      "bracketed_paste": {
+        "label": "括号粘贴",
+        "description": "给粘贴的文字加上标记，shell 和 agent 会把它当作一次粘贴，而不是逐键输入。只有程序把标记原样打印出来时才关掉。"
+      },
+      "new_terminal_shell": {
+        "label": "新终端使用的 shell",
+        "description": "默认：使用默认 shell。上次使用：打开你最近一次从新建标签菜单选的 shell。",
+        "default": "默认",
+        "last_used": "上次使用"
+      },
+      "confirm_on_quit": {
+        "label": "退出前确认",
+        "description": "还有终端在运行时退出 Ceteris，先问一下。关闭窗口从不询问。"
+      },
+      "log_level": {
+        "label": "日志级别",
+        "description": "调试级别还会记录终端的输入输出，其中可能有密码等敏感内容。只在反馈问题时打开。",
+        "info": "信息",
+        "debug": "调试"
+      }
+    },
+    "sessions": {
+      "app_shortcuts_label": "应用内快捷键",
+      "app_shortcuts_description": "关闭时，除复制、粘贴、Ctrl+F 和 Esc 外的按键都交给终端。打开后恢复 Ctrl+Shift+T、Ctrl+Tab、分屏、命令面板等应用快捷键。",
+      "shelf_idle_label": "收纳闲置标签",
+      "shelf_idle_description": "标签这么久没有输出也没有按键，就关闭并放进收纳盒。重新打开时 agent 会接着原来的对话。",
+      "shelf_never": "从不",
+      "shelf_one_hour": "1 小时",
+      "shelf_three_hours": "3 小时",
+      "shelf_five_hours": "5 小时",
+      "shelf_one_day": "1 天",
+      "shelf_three_days": "3 天",
+      "shelf_five_days": "5 天",
+      "put_in_shelf": "放进收纳盒",
+      "shelf_title": "收纳盒",
+      "shelf_empty": "收纳盒是空的",
+      "shelf_clear": "清空",
+      "shelf_count": "收纳盒（{count}）",
+      "shelf_restore_failed": "无法重新打开 {name}：{error}",
+      "shelf_save_failed": "无法保存收纳盒：{error}",
+      "shelved_toast": "{name} 已放进收纳盒",
+      "folder_drop_new_tab": "已在 {path} 打开新标签",
+      "ssh_drop_upload_label": "拖到 SSH 标签上的文件上传到服务器",
+      "ssh_drop_upload_description": "关闭时只输入拖入的路径。Ceteris 默认不管理远程文件。"
     },
     "sidebar": {
       "folders": "文件夹",
@@ -2336,7 +2386,12 @@
       "agent_notices": "通知 铃铛 完成通知 ai 口吻 小庆祝 鹅卵石",
       "look": "外观 行高 终端行距",
       "extensions": "扩展 插件 ceteris-tabs claude code codex mcp",
-      "templates": "启动模板 模板 命令 参数 环境变量 env 管理员 admin shell 默认 隐藏 先启动 shell 命令退出后"
+      "templates": "启动模板 模板 命令 参数 环境变量 env 管理员 admin shell 默认 隐藏 先启动 shell 命令退出后",
+      "sessions": "恢复标签 重新打开 收纳盒 闲置标签 收起 应用内快捷键 键盘",
+      "behavior": "右键 粘贴 菜单 括号粘贴 新终端 shell 上次使用 退出确认 日志级别 日志",
+      "electron_import": "从 ceteris electron 导入 旧数据 迁移",
+      "archive": "导出 导入 设置存档 备份",
+      "data_bundle": "数据包 换电脑 迁移到另一台电脑 导出 导入 对话"
     },
     "new_tab_page": {
       "title": "新建终端",
@@ -2436,6 +2491,66 @@
       "fintuner_description": "在这个文件夹里以 Fintuner 身份打开你的主智能体并填入任务说明。按回车前不会发送。",
       "fintuner_button": "帮我设置",
       "fintuner_brief": "你是这个项目的 Fintuner。读这个文件夹最近的 agent 对话记录（Claude Code 在 ~/.claude/projects，Codex 在 ~/.codex/sessions，其他 agent 看它自己的历史目录），找出三类问题：哪里浪费了时间或 token；哪些步骤可以合并，或交给 Coordinator 自动做；哪些问题反复来问我，其实可以定成规则。给我一份按收益排序的改进清单，每条写清楚具体怎么改。"
+    },
+    "quit": {
+      "title": "退出 Ceteris？",
+      "body": "还有 {count} 个终端在运行，退出会把它们全部停止。",
+      "cancel": "取消",
+      "confirm": "退出"
+    },
+    "import": {
+      "label": "从 Ceteris（Electron 版）导入",
+      "description": "从 Electron 版的数据文件夹复制文件夹和标签、模板、预设提示词、收纳与待恢复的标签，以及对应的设置。文件夹由你自己选，选之前不读取任何内容。",
+      "button": "导入",
+      "pick": "选择 Electron 版 Ceteris 的数据文件夹",
+      "confirm_title": "从 Ceteris（Electron 版）导入？",
+      "summary": "将导入 {folders} 个文件夹、{tags} 个标签、{templates} 个自定义模板、{prompts} 条提示词、{shelved} 个收纳的标签、{tabs} 个待恢复的标签和 {settings} 项设置。已导入过的数据会被替换。",
+      "skipped": "未导入：",
+      "done": "导入完成。",
+      "skipped_items": {
+        "ssh_folders": "{count} 个服务器已删除的 SSH 文件夹",
+        "shell": "默认 shell \"{shell}\"（请在设置里重新选择）",
+        "auto_start": "登录时启动（请在设置里重新打开）",
+        "open_router": "OpenRouter 密钥（请重新登录 OpenRouter）",
+        "ssh": "SSH 服务器及其保存的密码"
+      },
+      "openrouter_key": "OpenRouter 密钥会存入 Windows 凭据管理器。"
+    },
+    "archive": {
+      "export_label": "导出设置归档",
+      "export_description": "把设置、文件夹、模板和预设提示词保存为一个 JSON 文件，Electron 版和这个版本都能导入。远程访问的令牌永远不会导出。",
+      "export_button": "导出",
+      "import_label": "导入设置归档",
+      "import_description": "用归档里的设置、文件夹、模板和预设提示词替换当前的。正在运行的终端不受影响。",
+      "import_pick": "选择 Ceteris 设置归档",
+      "import_confirm_title": "导入这个设置归档？",
+      "secrets_title": "包含敏感信息吗？",
+      "secrets_body": "模板或网络设置里有 API 密钥、代理密码之类的值。仅公开内容会去掉它们，适合分享；包含敏感信息会保留，只在你自己的设备之间使用。",
+      "secrets_public": "仅公开内容",
+      "secrets_include": "包含敏感信息",
+      "exported": "设置归档已保存到 {path}。"
+    },
+    "about": {
+      "built": "构建于 {date}",
+      "data_title": "关于与数据",
+      "license": "许可证：AGPL-3.0-or-later。基于 Pebrel（GPL-3.0）和 MuPDF。",
+      "acknowledgments": "感谢 Pebrel 和 Marina，这个版本由它们的工作发展而来。",
+      "open_data": "打开数据文件夹",
+      "open_logs": "打开日志文件夹"
+    },
+    "bundle": {
+      "export_label": "导出数据包",
+      "export_description": "生成一个文件夹，包含设置归档、打开的标签，以及你选择的 Claude Code 和 Codex 对话，用来把这套环境搬到另一台电脑。凭据永远不会复制。",
+      "import_label": "导入数据包",
+      "import_description": "导入另一台电脑的数据包：设置、文件夹、模板和其中的 agent 对话。已有的对话保留，不会删除任何文件。",
+      "pick": "选择数据包的保存位置",
+      "import_pick": "选择 Ceteris 数据包文件夹",
+      "import_confirm_title": "导入这个数据包？",
+      "chats_title": "包含 agent 对话吗？",
+      "chats_body": "带上对话，在另一台电脑上可以继续聊。本机的大小：",
+      "chats_none": "只要设置",
+      "chats_all": "包含对话",
+      "exported": "数据包已生成在 {path}。"
     }
   },
   "ceteris_tabs": {
@@ -2457,7 +2572,13 @@
     "contrast_medium": "中",
     "contrast_high": "高",
     "no_accent": "读不到系统强调色,正在用默认种子色",
-    "file_error": "主题文件:{error}"
+    "file_error": "主题文件:{error}",
+    "new_from_current": "以当前主题新建",
+    "new_hint": "用当前主题的配色新建一个主题文件,并用默认编辑器打开。保存文件后立即生效",
+    "edit_file": "编辑主题文件",
+    "open_folder": "打开主题文件夹",
+    "folder_hint": "每个 .css 文件是一个主题;_template.css 是带注释的标准模板",
+    "file_action_error": "主题文件操作失败:{error}"
   },
   "ceteris_extensions": {
     "card_title": "一次装好 agent 扩展",

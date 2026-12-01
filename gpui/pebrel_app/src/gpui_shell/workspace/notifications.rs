@@ -106,7 +106,8 @@ impl NebulaWorkspace {
             crate::gpui_shell::config::ai_toasts_enabled(cx),
         );
         let delivery = DeliveryChannels {
-            system: delivery.system && super::ceteris_agents::pebrel_system_notice_allowed(&notification),
+            system: delivery.system
+                && super::ceteris_agents::pebrel_system_notice_allowed(&notification),
             ..delivery
         };
         let source_view =

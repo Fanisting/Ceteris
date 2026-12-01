@@ -244,6 +244,32 @@ mod dispatch {
     use gpui::{FocusHandle, Keystroke, TestAppContext, VisualTestContext};
     use pebrel_terminal::term::TermMode;
 
+    #[gpui::test]
+    fn ceteris_default_masks_app_shortcuts_but_keeps_user_binds(cx: &mut TestAppContext) {
+        let (_directory, workspace, mut cx) = open_workspace(1, cx);
+        let picker = if is_macos() { "cmd-k" } else { "ctrl-k" };
+        workspace.update(&mut cx, |workspace, cx| {
+            crate::gpui_shell::ceteris::shortcut_policy::set_for_test(false, cx);
+            workspace.update_keybinds(Vec::new(), cx);
+        });
+        press(picker, &mut cx);
+        assert!(
+            !workspace.read_with(&cx, |workspace, _| workspace.shell_picker_open),
+            "with the switch off the app key is masked"
+        );
+        workspace.update(&mut cx, |workspace, cx| {
+            workspace.update_keybinds(
+                vec![("ctrl+alt+f9".into(), "ToggleShellPicker".into())],
+                cx,
+            );
+        });
+        press("ctrl-alt-f9", &mut cx);
+        assert!(
+            workspace.read_with(&cx, |workspace, _| workspace.shell_picker_open),
+            "a shortcut the user binds still works"
+        );
+    }
+
     fn press(combo: &str, cx: &mut VisualTestContext) {
         let keystroke = Keystroke::parse(combo).unwrap();
         cx.simulate_event(KeyDownEvent {
@@ -291,7 +317,9 @@ mod dispatch {
             });
             workspace.update(cx, |workspace, cx| {
                 // Exercise real workspace tabs without spawning a Shell or
-                // altering the machine's saved shortcuts/session.
+                // altering the machine's saved shortcuts/session. These tests
+                // cover Pebrel's shortcuts, which Ceteris turns off by default.
+                crate::gpui_shell::ceteris::shortcut_policy::set_for_test(true, cx);
                 workspace.update_keybinds(Vec::new(), cx);
                 for path in paths {
                     let view = cx

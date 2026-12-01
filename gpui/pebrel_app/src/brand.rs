@@ -1,7 +1,8 @@
-pub const NAME: &str = "Ceteris";
+/// Per release channel: "Ceteris", "Ceteris Beta" or "Ceteris (dev)".
+pub const NAME: &str = pebrel_settings::channel::CHANNEL.display_name();
 /// Distinct from the Electron build (`com.fanisting.ceteris`) so toasts,
 /// taskbar pins and the Start menu entry never mix the two apps.
-pub const WINDOWS_APP_ID: &str = "com.fanisting.ceteris.next";
+pub const WINDOWS_APP_ID: &str = pebrel_settings::channel::CHANNEL.windows_app_id();
 pub const LINUX_APP_ID: &str = "io.github.kuddev.pebrel";
 pub const LINUX_PREVIEW_APP_ID: &str = "io.github.kuddev.pebrel.preview";
 pub const DESCRIPTION: &str = "Ceteris: a terminal for AI coding agents";

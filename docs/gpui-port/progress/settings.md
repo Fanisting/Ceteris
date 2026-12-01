@@ -125,6 +125,10 @@ scripts' stable name. Not done here: Link default port and remote tmux socket pe
 (owner: remote), installer and exe names per channel (packaging), and hooks: two channels
 installed at once both claim `ceteris-hook` entries in agent configs.
 
+Decided by the user (2026-11-30): the app registers its app id key under HKCU on first run,
+as Pebrel does, so the portable zip shows toasts too. Tests never write it (they run with the
+isolated data dir and no registry writes).
+
 ## Secrets
 
 This build keeps secrets in Windows Credential Manager through Pebrel's

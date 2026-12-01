@@ -14,6 +14,7 @@ pub mod sidebar;
 use crate::{RawSettings, UiValueKind};
 
 pub mod agent_titles;
+pub mod look;
 pub mod extensions;
 pub mod name_commands;
 pub mod next_prompt;
@@ -39,6 +40,7 @@ pub struct CeterisSettings {
     pub profile: ProfileSettings,
     pub updates: UpdateSettings,
     pub agent_notices: agent_notices::AgentNoticeSettings,
+    pub look: look::LookSettings,
     pub extensions: ExtensionSettings,
     pub remote: remote::RemoteSettings,
 }
@@ -55,6 +57,7 @@ impl CeterisSettings {
             profile: ProfileSettings::from_raw(raw),
             updates: UpdateSettings::from_raw(raw),
             agent_notices: agent_notices::AgentNoticeSettings::from_raw(raw),
+            look: look::LookSettings::from_raw(raw),
             extensions: ExtensionSettings::from_raw(raw),
             remote: remote::RemoteSettings::from_raw(raw),
         }
@@ -77,6 +80,7 @@ pub(crate) const RESET_KEYS: &[&str] = &[
     sidebar::RESET_KEYS[0],
     sidebar::RESET_KEYS[1],
     sidebar::RESET_KEYS[2],
+    sidebar::RESET_KEYS[3],
     agent_notices::NOTIFY_ENABLED,
     agent_notices::NOTIFY_ALL_AGENTS,
     agent_notices::VOICE_ENABLED,
@@ -85,6 +89,7 @@ pub(crate) const RESET_KEYS: &[&str] = &[
     agent_notices::VOICE_INCLUDE_ANSWER,
     agent_notices::CELEBRATIONS,
     agent_notices::PEBBLE,
+    look::LookSettings::LINE_HEIGHT_KEY,
 ];
 
 /// Value kinds that Luau `ui` defaults accept for Ceteris keys. Add one match
@@ -97,6 +102,7 @@ pub(crate) fn ui_value_kind(key: &str) -> Option<UiValueKind> {
         .or_else(|| UpdateSettings::kind(key))
         .or_else(|| sidebar::ui_value_kind(key))
         .or_else(|| agent_notices::AgentNoticeSettings::ui_value_kind(key))
+        .or_else(|| look::LookSettings::kind(key))
         .or_else(|| ExtensionSettings::kind(key))
         .or_else(|| remote::RemoteSettings::kind(key))
 }

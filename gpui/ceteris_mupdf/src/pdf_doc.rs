@@ -83,7 +83,11 @@ impl PdfDoc {
         if self.texts.contains_key(&page) {
             self.recent.retain(|p| *p != page);
         } else {
-            let text = self.doc.chars(page).map(|chars| layout(&chars));
+            let text = self.doc.chars(page).and_then(|chars| {
+                let mut text = layout(&chars);
+                text.set_links(self.doc.links(page)?);
+                Ok(text)
+            });
             self.texts.insert(page, text);
             while self.recent.len() >= PAGE_CACHE_SIZE {
                 let oldest = self.recent.pop_back().expect("recent is not empty here");

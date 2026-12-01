@@ -42,3 +42,12 @@ Julia and Fortran have very large generated parsers (slower clean builds, a few 
 ## Known failure not caused by this branch
 
 `cargo test -p pebrel --test i18n_contract`: `embedded_translations_stay_within_the_initial_payload_budget` fails because all translations together exceed Pebrel's 256 KiB budget. rewrite/gpui a805b0a alone is at 265436 bytes and d8ceac0 at 267743; this branch adds about 400 bytes on top. Raising the budget or trimming strings is a coordinator decision.
+
+## 2026-11-29 round
+
+- PDF Scroll | Slides is remembered per file beside a pane (`viewer/pdf_mode.rs`).
+- PDF links: `ceteris_mupdf` reads links (`fz_load_links`, rect plus URI or page) into `PageText`; a plain click opens http(s) in the browser or shows the linked page (mupdf crate test `links_give_uri_or_page_and_hit_in_display_points`).
+- SVG pictures open in the image viewer (resvg, 2048 px long side).
+- Slow second click on the selected tree row renames it (0.5 to 1.5 s).
+- Sandbox screenshots in D:/cgpui/shots: files-pdf-scroll.png, files-pdf-slides.png (via CETERIS_DEV_PDF=slides,page=2), files-code-r.png, files-code-stata.png, files-svg.png.
+- Known: in the default dark theme the highlight theme's comment colour is close to the text colour, so R and Stata comments read as plain text; that is the theme, not the grammars. Links were tested in the engine, not clicked in the sandbox (clicks need the foreground).

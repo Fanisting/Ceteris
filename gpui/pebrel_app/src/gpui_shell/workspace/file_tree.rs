@@ -360,7 +360,15 @@ impl NebulaWorkspace {
                             .child(hint),
                     )
                 })
-                .on_click(cx.listener(move |this, _, window, cx| {
+                .on_click(cx.listener(move |this, event: &gpui::ClickEvent, window, cx| {
+                    // Ceteris: a slow second click on the selected row renames it.
+                    let was_selected = this.side_panel.selected.as_ref() == Some(&path);
+                    if !is_parent
+                        && !wsl_row
+                        && this.ceteris_slow_click(&path, was_selected, event.click_count(), window, cx)
+                    {
+                        return;
+                    }
                     if is_dir {
                         if this.side_panel.click_row(visible_ix) {
                             cx.notify();

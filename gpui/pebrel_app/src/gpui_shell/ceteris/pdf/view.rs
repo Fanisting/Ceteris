@@ -191,8 +191,11 @@ impl PdfView {
                 .label(t(label))
                 .on_click(cx.listener(move |view, _, _, cx| view.switch_mode(mode, cx)))
         };
-        let modes = h_flex().p(px(2.0)).rounded(px(6.0)).bg(theme.muted).child(
-            crate::gpui_shell::widgets::segmented::SegmentedRow::new(
+        let modes = h_flex()
+            .p(px(2.0))
+            .rounded(crate::gpui_shell::ceteris::look::block_radius())
+            .bg(theme.muted)
+            .child(crate::gpui_shell::widgets::segmented::SegmentedRow::new(
                 "ceteris-pdf-mode",
                 usize::from(slides),
                 h_flex().h(px(22.0)).children([
@@ -207,9 +210,8 @@ impl PdfView {
                         Message::CeterisPdfModeSlides,
                     ),
                 ]),
-                div().rounded(px(4.0)).bg(theme.background),
-            ),
-        );
+                div().rounded(px(6.0)).bg(theme.background),
+            ));
         let counter = (total > 0).then(|| {
             language.format(
                 Message::CeterisPdfPageCount,
@@ -296,7 +298,7 @@ impl PdfView {
                     .max_w(px(520.0))
                     .px(px(10.0))
                     .py(px(6.0))
-                    .rounded(px(6.0))
+                    .rounded(crate::gpui_shell::ceteris::look::block_radius())
                     .border_1()
                     .border_color(theme.border)
                     .bg(theme.popover)
@@ -348,12 +350,16 @@ impl PdfView {
         }
         let slow = self.opening_since.is_some_and(|since| since.elapsed() >= OPENING_NOTICE_DELAY);
         (self.doc.is_none() && slow).then(|| {
+            // The view keeps its own delay (OPENING_NOTICE_DELAY), so the loader shows at once.
             centered(
-                h_flex()
-                    .gap(px(8.0))
-                    .child(Spinner::new())
-                    .child(language.text(Message::CeterisPdfOpening))
-                    .into_any_element(),
+                crate::gpui_shell::ceteris::shape_loader::ShapeLoader::new(
+                    "ceteris-pdf-opening",
+                    48.0,
+                )
+                .contained()
+                .label(language.text(Message::CeterisPdfOpening))
+                .delay(std::time::Duration::ZERO)
+                .into_any_element(),
             )
             .into_any_element()
         })

@@ -12,7 +12,7 @@ fn kinds_follow_the_electron_table() {
     assert_eq!(file_kind(Path::new("a/paper.PDF")), Some(FileKind::Pdf));
     assert_eq!(file_kind(Path::new("notes.md")), Some(FileKind::Markdown));
     assert_eq!(file_kind(Path::new("plot.png")), Some(FileKind::Image));
-    assert_eq!(file_kind(Path::new("x.svg")), None);
+    assert_eq!(file_kind(Path::new("x.svg")), Some(FileKind::Image));
     for text in ["a.txt", "a.json", "a.tex", "a.do", "a.R", "a.f90", "a.ps1", "a.csv", "a.hive"] {
         assert_eq!(file_kind(Path::new(text)), Some(FileKind::Text), "{text}");
     }

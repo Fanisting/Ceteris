@@ -28,8 +28,10 @@ static ROWS: &[RowsFn] = &[
     super::agent_updates::rows,
     super::profile::rows,
     super::agent_notices_settings::rows,
+    super::look::rows,
     super::extensions::rows,
     super::remote_setup::rows,
+    super::template_editor::rows,
 ];
 
 /// The page is only listed when at least one feature has rows.

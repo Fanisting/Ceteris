@@ -122,8 +122,7 @@ pub fn file_kind(path: &Path) -> Option<FileKind> {
     Some(match extension.as_str() {
         "pdf" => FileKind::Pdf,
         "md" | "markdown" => FileKind::Markdown,
-        // SVG waits for a rasterizer in the image decoder (Electron shows it).
-        "png" | "jpg" | "jpeg" | "gif" | "webp" | "bmp" => FileKind::Image,
+        "png" | "jpg" | "jpeg" | "gif" | "webp" | "bmp" | "svg" => FileKind::Image,
         other => {
             code_file(other)?;
             FileKind::Text

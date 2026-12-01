@@ -367,6 +367,7 @@ impl NebulaWorkspace {
                         }
                     }),
             );
+        let menu = Self::ceteris_shelf_items(menu, workspace.clone(), ix, terminal, language);
         Self::tab_color_items(menu, workspace, ix, color, language)
     }
 

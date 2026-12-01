@@ -102,13 +102,15 @@ mod tab_role;
 use tab_presentation::TabMeta;
 use tab_presentation::TabPresentation;
 mod ceteris_access;
+mod ceteris_bridge;
+pub(crate) mod ceteris_shelf;
 mod tab_scroll;
 mod top_tabs;
 mod vcs_panel;
 mod window_titlebar;
 pub(crate) mod windowing;
-mod ceteris_bridge;
 mod ceteris_coordinator_row;
+pub(crate) mod ceteris_theme_watch;
 mod ceteris_tour;
 mod ceteris_font_sync;
 pub(crate) use ceteris_bridge::{CeterisTab, SidebarMetrics};
@@ -194,6 +196,7 @@ fn title_bar_panel_controls() -> gpui::Div {
 /// 注册工作区快捷键；在 `gpui_component::init` 之后调用一次。
 pub fn init(cx: &mut App) {
     keyboard_bindings::init(cx);
+    ceteris_theme_watch::init(cx);
     ceteris_font_sync::install(cx);
 }
 
@@ -1072,6 +1075,7 @@ impl NebulaWorkspace {
             Self::start_shell_event_pump(shell_events, cx);
         }
         this.apply_custom_keybinds(cx);
+        Self::start_ceteris_idle_sweep(window, cx);
         let workspace = cx.entity().downgrade();
         window.on_window_should_close(cx, move |window, cx| {
             workspace

@@ -108,7 +108,7 @@ impl SettingsPane {
                                 .mt(px(12.0))
                                 .text_size(px(base_px * 0.88))
                                 .text_color(muted)
-                                .child(format!("v{}", env!("CARGO_PKG_VERSION"))),
+                                .child(crate::gpui_shell::ceteris::about::version_line(cx)),
                         ),
                 );
         let section_title = |title: &'static str| {
@@ -147,6 +147,14 @@ impl SettingsPane {
                 cx,
             ));
 
-        v_flex().w_full().child(identity).child(h_flex().w_full().items_start().child(actions))
+        v_flex().w_full().child(identity).child(
+            h_flex()
+                .w_full()
+                .flex_wrap()
+                .items_start()
+                .gap_4()
+                .child(actions)
+                .child(crate::gpui_shell::ceteris::about::data_card(cx)),
+        )
     }
 }

@@ -25,6 +25,10 @@ impl NebulaWorkspace {
         cx: &mut Context<Self>,
     ) {
         match event {
+            TerminalViewEvent::OpenFolderTab(folder) => {
+                log::info!("ceteris folder drop: new tab in {}", folder.display());
+                self.add_terminal_at(Some(folder.clone()), None, window, cx);
+            },
             TerminalViewEvent::SessionIdentityChanged => {
                 if let Err(error) = windowing::save_current_window_session(
                     self.runtime_window_id,

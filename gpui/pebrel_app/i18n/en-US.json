@@ -2265,7 +2265,57 @@
     },
     "settings": {
       "title": "Ceteris",
-      "search_terms": "Ceteris features settings"
+      "search_terms": "Ceteris features settings Ceteris right click paste bracketed shell quit log level",
+      "right_click": {
+        "label": "Right click in a terminal",
+        "description": "Menu opens the copy and paste menu. Copy or paste copies the selection, or pastes when nothing is selected. Ctrl+right click always opens the menu.",
+        "menu": "Menu",
+        "paste": "Copy or paste"
+      },
+      "bracketed_paste": {
+        "label": "Bracketed paste",
+        "description": "Marks pasted text so shells and agents treat it as one paste instead of typed keys. Turn off only for programs that print the markers."
+      },
+      "new_terminal_shell": {
+        "label": "Shell for new terminals",
+        "description": "Default uses the default shell. Last used opens the shell you last picked from the new tab menu.",
+        "default": "Default",
+        "last_used": "Last used"
+      },
+      "confirm_on_quit": {
+        "label": "Ask before quitting",
+        "description": "When you quit Ceteris while terminals are running, ask first. Closing a window never asks."
+      },
+      "log_level": {
+        "label": "Log level",
+        "description": "Debug also records terminal input and output, which can include secrets. Use it only while reporting a problem.",
+        "info": "Info",
+        "debug": "Debug"
+      }
+    },
+    "sessions": {
+      "app_shortcuts_label": "In-app shortcuts",
+      "app_shortcuts_description": "Off sends every key except copy, paste, Ctrl+F and Esc to the terminal. On brings back Ctrl+Shift+T, Ctrl+Tab, split, palette and other app keys.",
+      "shelf_idle_label": "Shelve idle tabs",
+      "shelf_idle_description": "A tab with no output or keys for this long closes and waits in the shelf. Agents resume their conversation when you reopen it.",
+      "shelf_never": "Never",
+      "shelf_one_hour": "1 h",
+      "shelf_three_hours": "3 h",
+      "shelf_five_hours": "5 h",
+      "shelf_one_day": "1 day",
+      "shelf_three_days": "3 days",
+      "shelf_five_days": "5 days",
+      "put_in_shelf": "Put in the shelf",
+      "shelf_title": "Shelf",
+      "shelf_empty": "The shelf is empty",
+      "shelf_clear": "Clear",
+      "shelf_count": "Shelf ({count})",
+      "shelf_restore_failed": "Could not reopen {name}: {error}",
+      "shelf_save_failed": "Could not save the shelf: {error}",
+      "shelved_toast": "{name} was put in the shelf",
+      "folder_drop_new_tab": "Opened a new tab in {path}",
+      "ssh_drop_upload_label": "Upload files dropped on SSH tabs",
+      "ssh_drop_upload_description": "Off types the dropped paths instead. Ceteris does not manage remote files by default."
     },
     "sidebar": {
       "folders": "FOLDERS",
@@ -2463,6 +2513,66 @@
       "fintuner_description": "Opens your main agent in this folder as a Fintuner and types its brief. Nothing is sent until you press Enter.",
       "fintuner_button": "Set it up for me",
       "fintuner_brief": "You are this project's Fintuner. Read the recent agent chat history for this folder (Claude Code keeps it under ~/.claude/projects, Codex under ~/.codex/sessions, other agents in their own history folder) and look for three things: where time or tokens went to waste; which steps could be merged or handed to the Coordinator; and which questions keep coming back to me and could become rules. Give me a list of improvements ranked by payoff, each saying exactly what to change."
+    },
+    "quit": {
+      "title": "Quit Ceteris?",
+      "body": "{count} terminals are still running. Quitting stops them.",
+      "cancel": "Cancel",
+      "confirm": "Quit"
+    },
+    "import": {
+      "label": "Import from Ceteris (Electron)",
+      "description": "Copies folders and tags, templates, prompts, shelved and reopened tabs, and matching settings from the Electron app's data folder. Pick that folder yourself; nothing is read until you do.",
+      "button": "Import",
+      "pick": "Choose the Electron Ceteris data folder",
+      "confirm_title": "Import from Ceteris (Electron)?",
+      "summary": "{folders} folders, {tags} tags, {templates} custom templates, {prompts} prompts, {shelved} shelved tabs, {tabs} tabs to reopen and {settings} settings will be imported. Existing imported data is replaced.",
+      "skipped": "Not imported:",
+      "done": "Import finished.",
+      "skipped_items": {
+        "ssh_folders": "{count} SSH folders whose server was deleted",
+        "shell": "the default shell \"{shell}\" (choose it again in Settings)",
+        "auto_start": "start at sign in (turn it on again in Settings)",
+        "open_router": "the OpenRouter key (sign in to OpenRouter again)",
+        "ssh": "SSH servers and their saved passwords"
+      },
+      "openrouter_key": "The OpenRouter key is moved into Windows Credential Manager."
+    },
+    "archive": {
+      "export_label": "Export settings archive",
+      "export_description": "Saves settings, folders, templates and prompts to one JSON file that both the Electron and this build can import. Link tokens are never included.",
+      "export_button": "Export",
+      "import_label": "Import settings archive",
+      "import_description": "Replaces settings, folders, templates and prompts with the ones in an archive. Running terminals are not touched.",
+      "import_pick": "Choose a Ceteris settings archive",
+      "import_confirm_title": "Import this settings archive?",
+      "secrets_title": "Include secrets?",
+      "secrets_body": "Templates or network settings hold values such as API keys or proxy passwords. Public only removes them, which is safe for sharing. Include secrets keeps them; use it only between your own devices.",
+      "secrets_public": "Public only",
+      "secrets_include": "Include secrets",
+      "exported": "Settings archive saved to {path}."
+    },
+    "about": {
+      "built": "built {date}",
+      "data_title": "About and data",
+      "license": "License: AGPL-3.0-or-later. Built on Pebrel (GPL-3.0) and MuPDF.",
+      "acknowledgments": "Thanks to Pebrel and Marina, whose work this build grew from.",
+      "open_data": "Open data folder",
+      "open_logs": "Open logs folder"
+    },
+    "bundle": {
+      "export_label": "Export data bundle",
+      "export_description": "Creates a folder with your settings archive, the open tabs and, if you choose, your Claude Code and Codex chats, to move this setup to another PC. Credentials are never copied.",
+      "import_label": "Import data bundle",
+      "import_description": "Adds a data bundle from another PC: settings, folders and templates, and the bundled agent chats. Existing chats are kept; nothing is deleted.",
+      "pick": "Choose where to create the data bundle",
+      "import_pick": "Choose a Ceteris data bundle folder",
+      "import_confirm_title": "Import this data bundle?",
+      "chats_title": "Include agent chats?",
+      "chats_body": "Chats let you continue conversations on the other PC. Sizes on this PC:",
+      "chats_none": "Settings only",
+      "chats_all": "Include chats",
+      "exported": "Data bundle created in {path}."
     }
   },
   "ceteris_tabs": {
@@ -2484,7 +2594,13 @@
     "contrast_medium": "Medium",
     "contrast_high": "High",
     "no_accent": "No system accent colour found; using the default seed",
-    "file_error": "Theme files: {error}"
+    "file_error": "Theme files: {error}",
+    "new_from_current": "New theme from current",
+    "new_hint": "Write a theme file with the current colours and open it in your editor. Saving applies it right away",
+    "edit_file": "Edit theme file",
+    "open_folder": "Open themes folder",
+    "folder_hint": "Each .css file is one theme; _template.css is the commented standard template",
+    "file_action_error": "Theme file action failed: {error}"
   },
   "ceteris_extensions": {
     "card_title": "Set up agent extensions",

@@ -45,7 +45,8 @@ impl TerminalView {
             .flatten();
         let mut changed = false;
         if hook_screen && let Some(program) = self.running_program.clone() {
-            let detection = screen.as_deref().and_then(|screen| crate::ai_agents::detect(&program, screen));
+            let detection =
+                screen.as_deref().and_then(|screen| crate::ai_agents::detect(&program, screen));
             if self.agent_activity.observe_screen_under_hooks(detection.as_ref()) {
                 let next = self.agent_activity.status();
                 log::info!(
@@ -68,7 +69,9 @@ impl TerminalView {
         crate::gpui_shell::ceteris::pebble::observe(self.pane_id, self.ceteris_phase.phase(), cx);
         if was_blocked && self.ceteris_phase.phase() != Some(AgentPhase::Blocked) {
             let pane_id = self.pane_id;
-            cx.defer(move |cx| crate::gpui_shell::ceteris::choice_notice::dismiss_pane(pane_id, cx));
+            cx.defer(move |cx| {
+                crate::gpui_shell::ceteris::choice_notice::dismiss_pane(pane_id, cx)
+            });
         }
         // A hook-owned working turn started from a prompt (PromptSubmit). A
         // Process source can also mean the agent was just launched, so it
@@ -92,7 +95,9 @@ impl TerminalView {
     }
 
     /// A finish that settled since the last call, for the done notification.
-    pub(crate) fn take_ceteris_finish(&mut self) -> Option<crate::ceteris::done_notify::FinishedTurn> {
+    pub(crate) fn take_ceteris_finish(
+        &mut self,
+    ) -> Option<crate::ceteris::done_notify::FinishedTurn> {
         self.ceteris_done.take_settled(std::time::Instant::now())
     }
 

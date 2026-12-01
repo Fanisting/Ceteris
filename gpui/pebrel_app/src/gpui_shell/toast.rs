@@ -397,7 +397,12 @@ pub(crate) fn confirmation_for_pane(
 }
 
 /// Ceteris (ADR-035): removes one decision card; see `ceteris::choice_notice`.
-pub(crate) fn remove_pane_confirmation(window: &mut Window, cx: &mut App, pane_id: u64, request_id: u64) {
+pub(crate) fn remove_pane_confirmation(
+    window: &mut Window,
+    cx: &mut App,
+    pane_id: u64,
+    request_id: u64,
+) {
     if window.root::<Root>().flatten().is_some() {
         window.remove_notification1::<AiToast>(format!("pane-{pane_id}-request-{request_id}"), cx);
     }

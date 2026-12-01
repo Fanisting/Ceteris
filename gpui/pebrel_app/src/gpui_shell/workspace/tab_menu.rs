@@ -181,7 +181,7 @@ impl NebulaWorkspace {
         cx.notify();
     }
 
-    pub(super) fn render_tab_context_menu(&self) -> Option<AnyElement> {
+    pub(super) fn render_tab_context_menu(&self, cx: &gpui::App) -> Option<AnyElement> {
         let state = self.tab_menu.as_ref()?;
         if state.ix >= self.tabs.len()
             || state
@@ -196,7 +196,7 @@ impl NebulaWorkspace {
                     .position(state.position)
                     .snap_to_window_with_margin(px(8.0))
                     .anchor(Anchor::TopLeft)
-                    .child(state.menu.clone()),
+                    .child(crate::gpui_shell::ceteris::look::menu_enter("tab-menu", state.menu.clone(), cx)),
             )
             .with_priority(1)
             .into_any_element(),

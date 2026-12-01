@@ -1600,7 +1600,12 @@ impl Render for SettingsPane {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         crate::gpui_shell::theme::sync_component_focus_ring(window, cx);
         let nav = self.render_nav(window, cx);
-        let content = self.section_content(window, cx);
+        // Ceteris md3-look: content fades in when the page changes.
+        let content = crate::gpui_shell::ceteris::look::page_enter(
+            ("settings-page", self.active_section),
+            self.section_content(window, cx),
+            cx,
+        );
         // 设置页复用 UI 西文与本机中文回退，终端字体不参与表单排版。
         let base_px = self.font_size_px(cx);
         let font_picker_open = self.font_picker_open;

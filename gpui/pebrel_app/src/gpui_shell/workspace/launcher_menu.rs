@@ -160,7 +160,7 @@ impl NebulaWorkspace {
         cx.notify();
     }
 
-    pub(super) fn render_launcher_context_menu(&self) -> Option<gpui::AnyElement> {
+    pub(super) fn render_launcher_context_menu(&self, cx: &gpui::App) -> Option<gpui::AnyElement> {
         let state = self.launcher_menu.as_ref()?;
         Some(
             deferred(
@@ -172,7 +172,7 @@ impl NebulaWorkspace {
                         div()
                             .id("launcher-context-menu")
                             .debug_selector(|| "launcher-context-menu".to_owned())
-                            .child(state.menu.clone()),
+                            .child(crate::gpui_shell::ceteris::look::menu_enter("launcher-menu", state.menu.clone(), cx)),
                     ),
             )
             .with_priority(2)

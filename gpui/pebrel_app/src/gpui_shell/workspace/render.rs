@@ -496,12 +496,12 @@ impl Render for NebulaWorkspace {
             .when(self.command_manager_open, |root| {
                 root.child(self.render_command_manager(window, cx))
             })
-            .when_some(self.render_file_tree_context_menu(), |root, menu| {
+            .when_some(self.render_file_tree_context_menu(cx), |root, menu| {
                 root.child(menu)
             })
-            .when_some(self.render_tab_context_menu(), |root, menu| root.child(menu))
-            .when_some(self.render_launcher_context_menu(), |root, menu| root.child(menu))
-            .when_some(self.render_selection_context_menu(), |root, menu| {
+            .when_some(self.render_tab_context_menu(cx), |root, menu| root.child(menu))
+            .when_some(self.render_launcher_context_menu(cx), |root, menu| root.child(menu))
+            .when_some(self.render_selection_context_menu(cx), |root, menu| {
                 root.child(menu)
             })
             // 组件库的模态/通知层不会自己上屏：`Root::render` 只画宿主视图，

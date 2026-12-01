@@ -126,6 +126,11 @@ fn switching_top_tabs_keeps_settings_reachable_until_explicit_close(cx: &mut Tes
 #[gpui::test]
 fn keyboard_navigation_can_return_to_background_settings(cx: &mut TestAppContext) {
     let (_directory, workspace, mut cx) = open_workspace(2, cx);
+    // Pebrel's shortcuts; Ceteris turns them off by default (shortcut_policy).
+    workspace.update(&mut cx, |workspace, cx| {
+        crate::gpui_shell::ceteris::shortcut_policy::set_for_test(true, cx);
+        workspace.apply_custom_keybinds(cx);
+    });
     let [first_tab, third_tab] = numbered_tab_shortcuts();
     for shortcut in [first_tab, "alt-1"] {
         cx.simulate_keystrokes(shortcut);
@@ -197,6 +202,11 @@ fn instant_slide_animation_keeps_the_side_panel_static(cx: &mut TestAppContext) 
 #[gpui::test]
 fn closing_last_regular_tab_keeps_settings_until_it_is_closed(cx: &mut TestAppContext) {
     let (_directory, workspace, mut cx) = open_workspace(1, cx);
+    // Pebrel's shortcuts; Ceteris turns them off by default (shortcut_policy).
+    workspace.update(&mut cx, |workspace, cx| {
+        crate::gpui_shell::ceteris::shortcut_policy::set_for_test(true, cx);
+        workspace.apply_custom_keybinds(cx);
+    });
     click_tab("top-tab-0", &mut cx);
     cx.simulate_keystrokes("ctrl-shift-w");
     workspace.read_with(&cx, |workspace, _| {

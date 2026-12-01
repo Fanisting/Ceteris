@@ -29,6 +29,11 @@ fn exit(view: &Entity<TerminalView>, code: u32, cx: &mut VisualTestContext) {
 #[gpui::test]
 fn failed_startup_keeps_last_tab_diagnostics_and_shell_choice(cx: &mut TestAppContext) {
     let (workspace, terminals, _, mut window) = open_painted_workspace(&[1], cx);
+    // Pebrel's shortcuts; Ceteris turns them off by default (shortcut_policy).
+    workspace.update(&mut window, |workspace, cx| {
+        crate::gpui_shell::ceteris::shortcut_policy::set_for_test(true, cx);
+        workspace.apply_custom_keybinds(cx);
+    });
     let terminal = &terminals[0];
     terminal.update(&mut window, |view, _| {
         feed(view, b"\r\nfixture launcher: distribution does not exist\r\n");

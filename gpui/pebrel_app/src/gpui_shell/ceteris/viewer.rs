@@ -36,11 +36,11 @@ use gpui::{
 use crate::ceteris::file_viewer::{
     FileKind, FileList, FileStamp, Placement, RefreshWatch, Removal,
 };
+use crate::gpui_shell::ceteris::shape_loader::{ShapeLoader, centered_overlay};
 use crate::gpui_shell::code_tab::{CodeTabView, CodeTabViewEvent};
 use crate::gpui_shell::copy_feedback::CopyFeedback;
 use crate::gpui_shell::doc_tabs::{DocTabView, DocTabViewEvent, ImageTabView};
 use crate::gpui_shell::prelude::*;
-use crate::gpui_shell::ceteris::shape_loader::{ShapeLoader, centered_overlay};
 use crate::i18n::Message;
 
 mod header;
@@ -144,6 +144,8 @@ pub(crate) fn close(pane_id: u64, cx: &mut App) {
     if cx.has_global::<Viewers>() && cx.global_mut::<Viewers>().0.remove(&pane_id).is_some() {
         log::info!("ceteris viewer close pane_id={pane_id}");
     }
+    // Every pane close passes here, so the pane's last answer page goes too.
+    crate::ceteris::last_answer::forget(&std::env::temp_dir(), pane_id);
 }
 
 /// Lay out a pane's terminal element with its viewer, if it has one.

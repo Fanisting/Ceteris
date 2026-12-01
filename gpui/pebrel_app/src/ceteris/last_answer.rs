@@ -513,6 +513,21 @@ pub(crate) fn write_page(dir: &Path, text: &str) -> std::io::Result<PathBuf> {
     Ok(path)
 }
 
+/// Removes the page folder of `pane_id`; the viewer calls it when the pane
+/// closes. No folder means no page was shown. Other failures are logged with
+/// the path, since a leftover page in the temp folder harms nothing.
+pub(crate) fn forget(temp: &Path, pane_id: u64) {
+    let dir = page_dir(temp, pane_id);
+    match std::fs::remove_dir_all(&dir) {
+        Ok(()) => log::info!("ceteris last answer: removed {}", dir.display()),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {},
+        Err(error) => log::warn!(
+            "ceteris last answer: could not remove {}: {error}. A file in it may be open; it is left in the temp folder",
+            dir.display()
+        ),
+    }
+}
+
 #[cfg(test)]
 #[path = "last_answer_tests.rs"]
 mod tests;

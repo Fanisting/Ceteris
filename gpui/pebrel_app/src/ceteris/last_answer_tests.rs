@@ -343,3 +343,14 @@ fn codex_lookup_by_id_and_by_the_rollouts_folder() {
     );
     assert_eq!(last_answer_lookup::find(ModelAgent::Codex, &dirs, &cwds, Some("nope")), None);
 }
+
+#[test]
+fn forgetting_a_pane_removes_its_page_folder_only() {
+    let temp = tempfile::tempdir().unwrap();
+    write_page(&page_dir(temp.path(), 1), "one").unwrap();
+    write_page(&page_dir(temp.path(), 2), "two").unwrap();
+    forget(temp.path(), 1);
+    forget(temp.path(), 3);
+    assert!(!page_dir(temp.path(), 1).exists());
+    assert!(page_dir(temp.path(), 2).join(PAGE_FILE_NAME).is_file());
+}

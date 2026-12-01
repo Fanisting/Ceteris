@@ -14,6 +14,6 @@ All cargo runs set `CETERIS_CONFIG_DIR`, `PEBREL_CONFIG_DIR`, `CLAUDE_CONFIG_DIR
 ## Not done
 
 - WSL tabs: the transcript lives in the distro, so only the Stop hook answer is shown (Electron reads `\\wsl$`).
-- The answer page folder is not removed when the tab closes.
+- (done on gpui/updates) The answer page folder is removed when its pane closes.
 - The transcript lookup does not prefer files written since the tab opened (the pane has no open time); without a hook session id it takes the newest file of the folder.
 - Prices of the recommended models are a snapshot; the live `/models` list with prices is not fetched.

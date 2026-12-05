@@ -37,7 +37,7 @@ Small hook edits in hotspots: `session.rs` (register PTY and SSH panes, `spawn_l
 ## Tests
 
 * `cargo test -p pebrel --bin ceteris --features gpui-test-support -- link`: 168 passed (2026-12-04). New in w8: image paste round trip through a real host and client (`host/tests.rs`), output stats (5), local echo (7), banner states (2).
-* Full `--bin ceteris` run and `i18n_contract`: see the w8 report.
+* Full `cargo test -p pebrel --bin ceteris --features gpui-test-support` (2026-12-04): 3692 passed, 7 failed, all known before this branch or flaky: cli completions, settings agents centering, backup wizard, mobile three states, palette language, `issue_353` completion, sidebar spinner. `i18n_contract`: 24 passed.
 * Sandbox (2026-12-04, `D:/cgpui/link-tmp/link-run.ps1`: two `--new-instance` app runs with temp config dirs, loopback port 38991, `CETERIS_LINK_QA_VIEW=h1`, `CETERIS_LINK_DELAY_MS=600`): the client switched to the host view and streamed the host's PowerShell tab; typing on the client reached the host; local echo drew `bcd` 150 ms after typing, before the delayed echo (`D:/cgpui/shots/link-w8-local-echo.png`); the "Link slow" pill showed; the badge menu in a host view lists only Local and the host (`D:/cgpui/shots/link-w8-host-view-menu.png`). The sandbox found and fixed a panic (the badge read its workspace during render) and cursor overlays drawn one padding off (this also fixes the type ahead text position).
 
 ## Missing or untested

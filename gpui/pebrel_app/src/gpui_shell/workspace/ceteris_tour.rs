@@ -163,7 +163,8 @@ impl NebulaWorkspace {
         }
     }
 
-    fn ceteris_pane_view(
+    /// The terminal view of pane `pane` in any tab of this window.
+    pub(super) fn ceteris_pane_view(
         &self,
         pane: u64,
     ) -> Option<gpui::Entity<crate::gpui_shell::terminal::view::TerminalView>> {

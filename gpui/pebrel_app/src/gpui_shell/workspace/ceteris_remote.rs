@@ -56,13 +56,4 @@ impl NebulaWorkspace {
         let view = panes.first()?.view.read(cx);
         Some((view.ssh_destination.clone()?, view.cwd.clone()))
     }
-
-    fn ceteris_pane_view(&self, pane_id: u64) -> Option<Entity<TerminalView>> {
-        self.tabs.iter().find_map(|tab| match tab {
-            WorkspaceTab::Terminal { panes, .. } => {
-                panes.iter().find(|pane| pane.id == pane_id).map(|pane| pane.view.clone())
-            },
-            _ => None,
-        })
-    }
 }

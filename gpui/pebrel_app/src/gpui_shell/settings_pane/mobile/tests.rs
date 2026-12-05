@@ -118,7 +118,11 @@ fn failed_network_change_restores_the_committed_interface(cx: &mut gpui::TestApp
 fn mobile_three_states_and_manual_copy_use_the_rendered_controls(cx: &mut gpui::TestAppContext) {
     cx.update(|cx| {
         gpui_component::init(cx);
-        cx.set_global(crate::gpui_shell::config::Settings::load(ThemeName::Nord));
+        // English labels: the width check below measures "Pause", and an unset language
+        // follows the machine locale (two CJK glyphs render narrower than 48 px).
+        let mut settings = crate::gpui_shell::config::Settings::load(ThemeName::Nord);
+        settings.ui_language = crate::display::UiLanguage::EnUs;
+        cx.set_global(settings);
     });
     let mut owner = None;
     let (_, cx) = cx.add_window_view(|window, cx| {

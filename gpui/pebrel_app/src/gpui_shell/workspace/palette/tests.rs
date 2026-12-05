@@ -46,6 +46,9 @@ fn command_palette_labels_follow_the_active_language(cx: &mut TestAppContext) {
                     })
                     .expect("built-in command must remain available")
             };
+            // Opening the window reloads Settings from disk (the appearance observer), and
+            // an unset language follows the machine locale; pin English for this check.
+            cx.update_global::<Settings, _>(|settings, _| settings.ui_language = UiLanguage::EnUs);
             let english = row(workspace, cx, PaletteAction::NewTab);
             assert_eq!(english.label, "New tab");
             assert_eq!(row(workspace, cx, PaletteAction::CloseTab).label, "Close tab");

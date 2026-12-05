@@ -8,10 +8,10 @@
 //! Rules (resume flags, lines) live in `crate::ceteris::agent_reload`; the
 //! update itself in `agent_updates::run_update_then`.
 
-use gpui::{AnyWindowHandle, App, Entity, IntoElement as _, ParentElement as _, Styled as _};
+use gpui::{AnyWindowHandle, App, Entity, IntoElement as _, ParentElement as _, Styled as _, div};
 use gpui_component::button::{Button, ButtonVariants as _};
 use gpui_component::notification::Notification;
-use gpui_component::{Sizable as _, h_flex};
+use gpui_component::{Sizable as _, h_flex, v_flex};
 
 use crate::ai_agents::AgentStatus;
 use crate::ceteris::agent_reload::{self as rules, CONTINUE_TEXT, ClosedTab};

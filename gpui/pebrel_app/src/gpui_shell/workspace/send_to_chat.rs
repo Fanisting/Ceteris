@@ -133,6 +133,8 @@ impl NebulaWorkspace {
         let source_entity_id = source.entity_id();
         let paste_source = source.downgrade();
         let source = source.downgrade();
+        let clear_source = source.clone();
+        let search_source = source.clone();
         let copy_item = PopupMenuItem::new(language.text(crate::i18n::Message::CommonCopy))
             .icon(IconName::Copy)
             .disabled(selection.is_empty())
@@ -150,7 +152,6 @@ impl NebulaWorkspace {
                     source.update(cx, |view, cx| view.paste(window, cx));
                 }
             });
-        let clear_source = source.clone();
         let clear_item = PopupMenuItem::new(
             language.text(crate::i18n::Message::CeterisSessionsClearTerminal),
         )
@@ -160,7 +161,6 @@ impl NebulaWorkspace {
                 view.update(cx, |view, cx| view.ceteris_clear(cx));
             }
         });
-        let search_source = source.clone();
         let search_item = PopupMenuItem::new(
             language.text(crate::i18n::Message::CeterisSessionsSearchTerminal),
         )

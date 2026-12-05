@@ -165,3 +165,38 @@ Electron app typed `claude --continue` / `codex resume --last` into new tabs).
   provider store. Still to check: SSH profiles and Link pairings once remote and Link land.
 - `appearance.uiZoom` has no mapping.
 - Two channels installed at once both own `ceteris-hook` entries in agent configs.
+
+## Test health (w8-tests, 2026-12-04)
+
+`cargo test -p pebrel --bin ceteris --features gpui-test-support` on gpui/settings after
+merging rewrite/gpui 9db0f5e. Causes and fixes:
+
+- Agents and backup pages sat at the left edge (code bug): the md3 page fade wrapped each
+  settings page in a full width block div, which undid the column's `items_center`.
+  `ceteris::look::page_enter` now animates the content column itself.
+- Palette and mobile tests (stale tests): settings loaded from disk follow the machine
+  locale when no language is saved, and opening a workspace window reloads them, so a zh-CN
+  machine saw Chinese labels and a 46 px Pause button. Both tests pin English.
+- `cli::tests::completions` (stale snapshot): 6b41f68 changed the close tab and pane help.
+  Windows snapshots regenerated; the Unix ones got the same text by hand (not regenerated
+  on Unix).
+- Sidebar spinner test (shared state): test panes all start at id 1 and `tab_control` kept
+  one process wide table, so a folder another test recorded gave this test's tab a FOLDERS
+  row with its own spinner. The table is per thread under `cfg(test)`.
+- Completion tests (shared state and timing): `HISTORY_REVISION` was process wide, so any
+  test recording a command made other tests drop their pending result as stale; it is per
+  thread under `cfg(test)`. The 3 s git metadata budget is 30 s in tests.
+
+Still seen once each in full runs, not reproduced: a real `pwsh.exe` child
+(`powershell_cmd_launchers_inherit_the_prepared_windows_directory`) exiting 0xC000013A and a
+real bash child (`wsl_prompt_command_executes_repeatedly_without_checkout_carriage_returns`)
+failing with empty output. Other process wide tables keyed by pane id
+(`remote_tabs`, `template_launch::HELD`, `choice_notice::SHOWN`) could cause the same kind of
+cross test leak as `tab_control` did.
+
+agents-c leftovers (24 modified files, never committed): every hunk is rustfmt output (line
+reflow and sorted `mod` lists), no behaviour change. 18 files are already rustfmt clean on
+rewrite/gpui; the other 6 (`ceteris/mod.rs`, `gpui_shell/ceteris/mod.rs`, `settings_pane.rs`,
+`terminal/view.rs`, `workspace.rs`, `windowing.rs`) differ only in `mod` order on code that
+has moved on. Nothing ported: a formatting pass over hotspot module lists belongs to one
+quiet moment on rewrite/gpui, not to a feature branch.

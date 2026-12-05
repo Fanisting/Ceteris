@@ -37,7 +37,8 @@ pub(crate) fn banner(state: &ClientState, laggy: bool, has_tabs: bool) -> Option
 
 pub(crate) fn render_layer(cx: &mut Context<NebulaWorkspace>) -> Option<AnyElement> {
     let me = cx.entity();
-    let service = link_service::service(cx);
+    // Workspace tests render without the Link service; no service, no host window.
+    let service = cx.try_global::<link_service::LinkService>()?;
     let host = service.view_of(&me)?.to_owned();
     let view = service.hosts.get(&host)?;
     let shown = banner(&view.state, view.laggy, !view.tabs.is_empty())?;

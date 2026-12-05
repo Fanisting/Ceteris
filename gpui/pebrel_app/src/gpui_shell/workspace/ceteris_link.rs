@@ -242,7 +242,10 @@ impl NebulaWorkspace {
         cx: &mut Context<Self>,
     ) -> bool {
         let me = cx.entity();
-        let service = crate::gpui_shell::ceteris::link_service::service(cx);
+        // Workspace tests run without the Link service: every window is local.
+        let Some(service) = cx.try_global::<crate::gpui_shell::ceteris::link_service::LinkService>() else {
+            return false;
+        };
         let Some(host) = service.view_of(&me).map(str::to_owned) else { return false };
         let target = service
             .hosts

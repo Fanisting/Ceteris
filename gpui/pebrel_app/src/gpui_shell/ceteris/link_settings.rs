@@ -120,6 +120,10 @@ fn small(id: impl Into<SharedString>, label: &str) -> Button {
 }
 
 pub(crate) fn rows(pane: &mut SettingsPane, window: &mut Window, cx: &mut Context<SettingsPane>) -> Vec<AnyElement> {
+    // Settings tests render the page without the Link service; no rows then.
+    if cx.try_global::<link_service::LinkService>().is_none() {
+        return Vec::new();
+    }
     let language = crate::gpui_shell::config::ui_language(cx);
     let link = pane.runtime.ceteris.link.clone();
     form(window, cx);

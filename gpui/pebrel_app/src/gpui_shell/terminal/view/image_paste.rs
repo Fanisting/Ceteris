@@ -13,6 +13,7 @@ use crate::gpui_shell::prelude::{ButtonVariant, confirm_dialog};
 use crate::gpui_shell::toast::{self, ToastKind};
 use crate::i18n::Message;
 
+mod ceteris_link;
 mod lifetime;
 use lifetime::{Attachment, Attachments, ImageOwner, Retire};
 
@@ -127,6 +128,9 @@ impl TerminalView {
     }
 
     fn paste_image(&mut self, bytes: Vec<u8>, window: &mut Window, cx: &mut Context<Self>) {
+        if self.ceteris_link_pane() {
+            return self.ceteris_link_paste_image(bytes, window, cx);
+        }
         self.image_paste.attachments.forget_disconnected_files();
         let issue = if self.session.is_none() || self.exited.is_some() {
             Some(Message::CommonImagePasteExpired)

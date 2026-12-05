@@ -491,6 +491,7 @@ mod tests {
                 },
                 TerminalLaunch::Ssh { .. }
                 | TerminalLaunch::Serial { .. }
+                | TerminalLaunch::Link { .. }
                 | TerminalLaunch::Command { .. } => {
                     panic!("a local split stays local")
                 },

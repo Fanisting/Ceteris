@@ -1,0 +1,192 @@
+//! The title bar badge (`link-views`, port of Electron `view-menu.ts`): names
+//! the machine this window shows (Local, a Link host, or SSH while the
+//! sidebar lists remote folders) and opens the menu that switches.
+//!
+//! Menu, top to bottom: the views that exist (Local and connected hosts);
+//! then saved hosts not connected yet and the saved SSH servers; then Add a
+//! Link host, Add a remote folder, and the remote setup guide (ADR-032).
+//! Inside a host view only the views are offered: settings, SSH servers and
+//! new connections there would act on the wrong machine.
+//!
+//! With nothing remote set up and the setup question never answered, the
+//! badge asks that question instead of opening the menu.
+//!
+//! Picking a host that is not connected connects it first; its window fills
+//! in as the host's tabs arrive (`link_banner.rs` covers the wait). Picking
+//! an SSH server switches the sidebar to its remote folders.
+//!
+//! Do not keep state here; the service owns views and connections.
+
+use gpui::{AnyElement, Context, IntoElement as _, ParentElement as _, Styled as _, div, px};
+use gpui_component::button::{Button, ButtonVariants as _};
+use gpui_component::menu::{DropdownMenu as _, PopupMenuItem};
+use gpui_component::{ActiveTheme as _, Sizable as _, h_flex};
+
+use super::link_service;
+use super::remote_folders::Segment;
+use crate::ceteris::link::client::ClientState;
+use crate::gpui_shell::workspace::NebulaWorkspace;
+use crate::i18n::Message;
+
+/// `workspace` is the window being drawn; it cannot be read through `cx`
+/// while it renders.
+pub(crate) fn render(workspace: &NebulaWorkspace, cx: &mut Context<NebulaWorkspace>) -> AnyElement {
+    let me = cx.entity();
+    let language = crate::gpui_shell::config::ui_language(cx);
+    let saved =
+        crate::gpui_shell::config::ceteris(cx).map(|c| c.link.hosts.clone()).unwrap_or_default();
+    // Workspace tests render without the Link service; then there is no badge.
+    let Some(service) = cx.try_global::<link_service::LinkService>() else {
+        return div().into_any_element();
+    };
+    let current = service.view_of(&me).map(str::to_owned);
+    let segment = workspace.ceteris_sidebar().segment;
+    let theme = cx.theme();
+    let (muted, warning, danger, success) =
+        (theme.muted_foreground, theme.warning, theme.danger, theme.success);
+    let name_of = |id: &str| {
+        saved
+            .iter()
+            .find(|h| h.id == id)
+            .map(|h| if h.label.is_empty() { h.host.clone() } else { h.label.clone() })
+            .unwrap_or_else(|| id.to_owned())
+    };
+    let (text, dot) = match &current {
+        None if segment == Segment::Remote => {
+            (language.text(Message::CeterisLinkBadgeSsh).to_owned(), None)
+        },
+        None => (language.text(Message::CeterisLinkBadgeLocal).to_owned(), None),
+        Some(host) => {
+            let view = service.hosts.get(host);
+            let name = name_of(host);
+            match view.map(|v| (&v.state, v.laggy)) {
+                Some((ClientState::Connected { .. }, false)) => (name, Some(success)),
+                Some((ClientState::Connected { .. }, true)) => (
+                    format!("{name} · {}", language.text(Message::CeterisLinkBannerSlow)),
+                    Some(warning),
+                ),
+                Some((ClientState::Connecting { .. } | ClientState::Retrying { .. }, _)) => (
+                    language.format(Message::CeterisLinkBannerReconnecting, &[("host", &name)]),
+                    Some(warning),
+                ),
+                _ => (name, Some(danger)),
+            }
+        },
+    };
+    // Views first (Local and connected hosts), then hosts still to connect.
+    let mut views: Vec<(String, String)> = Vec::new();
+    let mut to_connect: Vec<(String, String)> = Vec::new();
+    for host in &saved {
+        let state = service.hosts.get(&host.id).map(|v| &v.state);
+        match state {
+            Some(ClientState::Connected { .. }) => views.push((host.id.clone(), name_of(&host.id))),
+            Some(ClientState::Connecting { .. } | ClientState::Retrying { .. }) => {
+                let connecting = language.text(Message::CeterisLinkStateConnecting);
+                to_connect
+                    .push((host.id.clone(), format!("{}  ({connecting})", name_of(&host.id))));
+            },
+            _ => to_connect.push((host.id.clone(), name_of(&host.id))),
+        }
+    }
+    let label = |message| language.text(message).to_owned();
+    let (local_label, settings_label, hosts_title, ssh_title) = (
+        label(Message::CeterisLinkMenuLocal),
+        label(Message::CeterisLinkMenuSettings),
+        label(Message::CeterisLinkMenuHosts),
+        label(Message::CeterisLinkMenuSsh),
+    );
+    let (add_link, add_ssh, guide) = (
+        label(Message::CeterisLinkMenuAddLink),
+        label(Message::CeterisLinkMenuAddSsh),
+        label(Message::CeterisLinkMenuSetupGuide),
+    );
+    let in_host_view = current.is_some();
+    let ask_first = !in_host_view && saved.is_empty() && super::remote_setup::should_ask(cx);
+    let content = h_flex()
+        .gap_1()
+        .items_center()
+        .children(dot.map(|color| div().size(px(6.0)).rounded_full().bg(color)))
+        .child(div().text_xs().text_color(muted).child(text));
+    let button = Button::new("ceteris-link-badge")
+        .ghost()
+        .xsmall()
+        .tooltip(language.text(Message::CeterisLinkBadgeTooltip))
+        .child(content);
+    if ask_first {
+        return button
+            .on_click(|_, window, cx| super::remote_setup::ask(window, cx))
+            .into_any_element();
+    }
+    let menu_owner = me.clone();
+    button
+        .dropdown_menu(move |mut menu, _, _| {
+            let local_owner = menu_owner.clone();
+            let local_checked = current.is_none() && segment == Segment::Local;
+            menu =
+                menu.item(PopupMenuItem::new(local_label.clone()).checked(local_checked).on_click(
+                    move |_, _, cx| {
+                        local_owner.update(cx, |workspace, cx| {
+                            workspace.ceteris_sidebar_mut().segment = Segment::Local;
+                            cx.notify();
+                        });
+                        link_service::switch_view(&local_owner, None, cx);
+                    },
+                ));
+            for (id, name) in &views {
+                let (owner, id) = (menu_owner.clone(), id.clone());
+                let checked = current.as_deref() == Some(id.as_str());
+                menu =
+                    menu.item(PopupMenuItem::new(name.clone()).checked(checked).on_click(
+                        move |_, _, cx| link_service::switch_view(&owner, Some(&id), cx),
+                    ));
+            }
+            if in_host_view {
+                return menu;
+            }
+            let servers = super::remote_picker::server_labels().unwrap_or_else(|error| {
+                log::warn!("link badge: cannot list SSH servers: {error}");
+                Vec::new()
+            });
+            if !to_connect.is_empty() {
+                menu = menu.separator().label(hosts_title.clone());
+            }
+            for (id, name) in &to_connect {
+                let (owner, id) = (menu_owner.clone(), id.clone());
+                menu = menu.item(PopupMenuItem::new(name.clone()).on_click(move |_, _, cx| {
+                    link_service::set_connected(&id, true, cx);
+                    link_service::switch_view(&owner, Some(&id), cx);
+                }));
+            }
+            if !servers.is_empty() {
+                menu = menu.separator().label(ssh_title.clone());
+            }
+            for (_, name) in servers {
+                let owner = menu_owner.clone();
+                menu = menu.item(PopupMenuItem::new(name).on_click(move |_, _, cx| {
+                    owner.update(cx, |workspace, cx| {
+                        workspace.ceteris_sidebar_mut().segment = Segment::Remote;
+                        cx.notify();
+                    });
+                }));
+            }
+            let settings_owner = menu_owner.clone();
+            let link_owner = menu_owner.clone();
+            menu.separator()
+                .item(PopupMenuItem::new(add_link.clone()).on_click(move |_, window, cx| {
+                    link_owner
+                        .update(cx, |workspace, cx| workspace.ceteris_open_settings(window, cx));
+                }))
+                .item(PopupMenuItem::new(add_ssh.clone()).on_click(|_, window, cx| {
+                    super::remote_picker::open(window, cx);
+                }))
+                .item(PopupMenuItem::new(guide.clone()).on_click(|_, window, cx| {
+                    super::remote_setup::ask(window, cx);
+                }))
+                .separator()
+                .item(PopupMenuItem::new(settings_label.clone()).on_click(move |_, window, cx| {
+                    settings_owner
+                        .update(cx, |workspace, cx| workspace.ceteris_open_settings(window, cx));
+                }))
+        })
+        .into_any_element()
+}

@@ -163,7 +163,9 @@ pub(crate) fn startup_shell(shell_id: Option<String>) -> Option<pebrel_terminal:
         TerminalLaunch::Local { shell, .. } => shell,
         TerminalLaunch::Profile { profile, .. } => Some(crate::profile_launch::shell(&profile)),
         TerminalLaunch::Command { shell, .. } => Some(shell),
-        TerminalLaunch::Ssh { .. } | TerminalLaunch::Serial { .. } => return None,
+        TerminalLaunch::Ssh { .. }
+        | TerminalLaunch::Serial { .. }
+        | TerminalLaunch::Link { .. } => return None,
     };
     crate::platform::shell::snapshot_shell(shell)
 }

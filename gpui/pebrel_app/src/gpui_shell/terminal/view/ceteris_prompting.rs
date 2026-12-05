@@ -138,6 +138,9 @@ impl TerminalView {
         if !next_prompt::is_focus_report(&bytes) && self.ceteris_prompting.suggestion.is_some() {
             self.ceteris_clear_suggestion(cx);
         }
+        if self.ceteris_link_pane() {
+            return self.ceteris_link_filter(bytes, cx);
+        }
         let Some(settings) = crate::gpui_shell::config::ceteris(cx) else { return bytes };
         let names = &settings.name_commands;
         if !names.enabled || self.ceteris_agent("").is_none() {
@@ -186,6 +189,7 @@ impl TerminalView {
         let mut out: Vec<AnyElement> = self.next_prompt_chip(cx).into_iter().collect();
         out.extend(self.ceteris_first_output_loader(cx));
         out.extend(self.ceteris_model_overlay(cx));
+        out.extend(self.ceteris_link_overlay(cx));
         out
     }
 

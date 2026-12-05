@@ -65,9 +65,14 @@ pub fn spawn_session_resuming<H: SshEventHost>(
 ) -> io::Result<EventLoopSender> {
     let (sender, receiver) = EventLoopSender::standalone()?;
     let origin = start.origin;
-    runtime()?.spawn(crate::ssh_prompt::with_origin(
+    let link_key = Arc::as_ptr(&terminal) as usize;
+    let session = crate::ssh_prompt::with_origin(
         origin,
         lifecycle::run(destination, start, initial_size, terminal, event_proxy, receiver),
-    ));
+    );
+    runtime()?.spawn(async move {
+        session.await;
+        crate::ceteris::link::panes::release_ssh(link_key);
+    });
     Ok(sender)
 }

@@ -50,6 +50,7 @@ static ROWS: &[(RowsFn, Message)] = &[
     (super::electron_import::rows, Message::CeterisSearchElectronImport),
     (super::archive::rows, Message::CeterisSearchArchive),
     (super::data_bundle::rows, Message::CeterisSearchDataBundle),
+    (super::link_settings::rows, Message::CeterisLinkSearch),
     (super::remote_setup::rows, Message::CeterisSearchRemoteSetup),
 ];
 

@@ -20,6 +20,7 @@ pub mod explorer;
 pub mod look;
 pub mod tour;
 pub mod extensions;
+pub mod link;
 pub mod name_commands;
 pub mod next_prompt;
 pub mod profile;
@@ -53,6 +54,7 @@ pub struct CeterisSettings {
     pub remote: remote::RemoteSettings,
     pub behavior: behavior::BehaviorSettings,
     pub log_level: logs::LogLevel,
+    pub link: link::LinkSettings,
 }
 
 impl CeterisSettings {
@@ -75,6 +77,7 @@ impl CeterisSettings {
             remote: remote::RemoteSettings::from_raw(raw),
             behavior: behavior::BehaviorSettings::from_raw(raw),
             log_level: logs::LogLevel::from_raw(raw),
+            link: link::LinkSettings::from_raw(raw),
         }
     }
 }
@@ -114,6 +117,9 @@ pub(crate) const RESET_KEYS: &[&str] = &[
     behavior::BRACKETED_PASTE_KEY,
     behavior::NEW_TERMINAL_SHELL_KEY,
     logs::LOG_LEVEL_KEY,
+    link::LinkSettings::RESET_KEYS[0],
+    link::LinkSettings::RESET_KEYS[1],
+    link::LinkSettings::RESET_KEYS[2],
 ];
 
 /// Value kinds that Luau `ui` defaults accept for Ceteris keys. Add one match
@@ -133,6 +139,7 @@ pub(crate) fn ui_value_kind(key: &str) -> Option<UiValueKind> {
         .or_else(|| ExtensionSettings::kind(key))
         .or_else(|| remote::RemoteSettings::kind(key))
         .or_else(|| behavior_value_kind(key))
+        .or_else(|| link::LinkSettings::kind(key))
 }
 
 /// Terminal behaviour and log level keys (`behavior.rs`, `logs.rs`).

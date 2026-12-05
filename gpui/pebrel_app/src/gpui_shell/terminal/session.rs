@@ -326,6 +326,14 @@ pub fn spawn(
     if let Some(token) = options.env.get(crate::ai_hook::remote::TOKEN_ENV) {
         event_loop.set_remote_hook_token(token.clone());
     }
+    // Ceteris Link: make this pane streamable (`ceteris/link/panes.rs`).
+    if let Some(pane_id) =
+        options.env.get(crate::agent_env::PANE_ENV).and_then(|id| id.parse::<u64>().ok())
+    {
+        let screen: Arc<dyn crate::ceteris::link::screen::PaneTerm> = term.clone();
+        let pane = crate::ceteris::link::panes::register(pane_id, screen, event_loop.channel());
+        event_loop.set_output_tap(Box::new(move |bytes| pane.tap(bytes)));
+    }
     let mut notifier = Notifier(event_loop.channel());
     // Seed the stream with the geometry used to open the PTY before any child output is read.
     notifier.on_cell_metrics(window_size);
@@ -384,10 +392,61 @@ pub fn spawn_serial(
     ))
 }
 
+/// Starts a pane of another Ceteris over Ceteris Link: no PTY, host output is
+/// parsed into the grid on the connection's thread
+/// (`ceteris/link/remote_pane.rs`). Fails when the host is not connected.
+pub fn spawn_link(
+    host: &str,
+    remote: u64,
+    local: u64,
+    window_size: WindowSize,
+    term_config: Config,
+    automatic_command_views: Arc<AtomicBool>,
+    cx: &gpui::App,
+) -> std::io::Result<SpawnedSession> {
+    let term_config = crate::ssh_session::terminal_config(term_config);
+    let (proxy, rx, stage_rx) = EventProxy::channel(Arc::clone(&automatic_command_views));
+    let grid = GridSize {
+        columns: window_size.num_cols as usize,
+        screen_lines: window_size.num_lines as usize,
+    };
+    let term = Arc::new(FairMutex::new(Term::new(term_config, &grid, proxy.clone())));
+    let native_prompt = proxy.events.native_prompt.clone();
+    let remote_connection = proxy.remote_connection.clone();
+    let gone_text = crate::gpui_shell::config::ui_language(cx)
+        .text(crate::i18n::Message::CeterisLinkPaneGone)
+        .to_owned();
+    let pane = crate::ceteris::link::remote_pane::RemotePane {
+        host,
+        remote,
+        local,
+        gone_text,
+        cols: window_size.num_cols,
+        rows: window_size.num_lines,
+    };
+    let sender = crate::ceteris::link::remote_pane::spawn_session(pane, Arc::clone(&term), proxy)?;
+    Ok((
+        TerminalSession {
+            term,
+            notifier: Notifier(sender),
+            native_prompt,
+            shell_pid: 0,
+            remote_connection,
+            resume_target: Default::default(),
+            tmux_activity: Default::default(),
+            multiplexer_client: Default::default(),
+            automatic_command_views,
+        },
+        rx,
+        stage_rx,
+    ))
+}
+
 /// 启动一个 SSH 直连会话（russh，与旧壳 `create_ssh_pane` 同一业务层）：
 /// 地址解析/认证/代理/跳板全部在共享 Runtime 内完成；连接失败的原因由
 /// 业务层写进 grid，阶段流交给视图画连接横幅。
 pub fn spawn_ssh(
+    pane_id: u64,
     destination: String,
     start: crate::ssh_session::SshStart,
     window_size: WindowSize,
@@ -415,6 +474,9 @@ pub fn spawn_ssh(
         Arc::clone(&term),
         proxy,
     )?;
+    // Ceteris Link: the SSH session taps its output for the host (`ceteris/link/panes.rs`).
+    let screen: Arc<dyn crate::ceteris::link::screen::PaneTerm> = term.clone();
+    crate::ceteris::link::panes::register_ssh(pane_id, screen, sender.clone(), Arc::as_ptr(&term) as usize);
 
     Ok((
         TerminalSession {

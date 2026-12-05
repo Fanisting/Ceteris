@@ -117,6 +117,7 @@ mod ceteris_coordinator_row;
 pub(crate) mod ceteris_theme_watch;
 mod ceteris_tour;
 mod ceteris_font_sync;
+pub(crate) mod ceteris_link;
 pub(crate) use ceteris_bridge::{CeterisTab, SidebarMetrics};
 
 // 调用点分散在设置页与窗口层，原样再导出以免拆分波及它们。
@@ -1115,6 +1116,10 @@ impl NebulaWorkspace {
     }
 
     fn add_terminal(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        // A Ceteris Link host window opens the tab on the host (`ceteris_link.rs`).
+        if self.ceteris_link_add_terminal(window, cx) {
+            return;
+        }
         // 旧壳合同（window_context `spawn_tab` 一族）：新 tab 的 cwd 先取
         // 设置页的「启动目录」（存在且是目录才算数），否则继承聚焦 pane
         // 的 cwd——`startup_directory=` 因此在两壳有同一效果。WSL 来宾目录

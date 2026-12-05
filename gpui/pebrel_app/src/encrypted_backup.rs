@@ -305,6 +305,8 @@ fn filter_settings(bytes: Vec<u8>) -> Vec<u8> {
             let key = String::from_utf8_lossy(key).trim().to_ascii_lowercase();
             !key.starts_with("ssh_proxy_")
                 && !matches!(key.as_str(), "pinned_hosts" | "saved_hosts" | "hidden_hosts")
+                // Ceteris Link tokens never leave the machine in a backup.
+                && !pebrel_settings::ceteris::link::LinkSettings::SECRET_KEYS.contains(&key.as_str())
         })
         .fold(Vec::new(), |mut output, line| {
             if !output.is_empty() {
@@ -608,6 +610,20 @@ mod tests {
         .unwrap();
         assert_eq!(archive.entries.len(), 1);
         assert_eq!(archive.entries[0].name, "fonts/regular.ttf");
+    }
+
+    #[test]
+    fn link_tokens_are_left_out_of_backups() {
+        let filtered = filter_settings(
+            b"theme=dark
+ceteris_link_token=abc
+ceteris_link_hosts=a,A,h,1,t,1
+ceteris_link_port=1
+"
+                .to_vec(),
+        );
+        assert_eq!(filtered, b"theme=dark
+ceteris_link_port=1");
     }
 
     #[test]

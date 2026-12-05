@@ -26,4 +26,13 @@ pub enum TerminalLaunch {
     Serial {
         destination: String,
     },
+    /// A pane of another Ceteris over Ceteris Link (`ceteris/link`).
+    Link {
+        /// Saved host id.
+        host: String,
+        /// Pane id on the host.
+        pane: u64,
+        /// Host name shown in the pane title until the host reports one.
+        label: String,
+    },
 }

@@ -22,7 +22,7 @@ use pebrel_terminal::index::{Column, Line, Point};
 use pebrel_terminal::term::TermMode;
 
 use super::TerminalView;
-use crate::ceteris::link::connections;
+use crate::ceteris::link::{connections, local_echo};
 use crate::ceteris::link::type_ahead::{self, SUBMIT_DELAY_MS, TypeAhead, Write};
 
 const PASTE_START: &str = "\x1b[200~";
@@ -31,6 +31,28 @@ const PASTE_END: &str = "\x1b[201~";
 #[derive(Default)]
 struct HeldInput(HashMap<u64, TypeAhead>);
 impl Global for HeldInput {}
+
+/// Image pastes on their way to the host, by pane, with their start.
+#[derive(Default)]
+struct ImagePills(HashMap<u64, std::time::Instant>);
+impl Global for ImagePills {}
+
+/// "Uploading the image" shows once a paste has taken this long (ADR-062).
+const IMAGE_PILL_DELAY: Duration = Duration::from_millis(150);
+
+pub(super) fn start_image_pill(pane: u64, cx: &mut Context<TerminalView>) {
+    cx.default_global::<ImagePills>().0.insert(pane, std::time::Instant::now());
+    cx.spawn(async move |view, cx| {
+        cx.background_executor().timer(IMAGE_PILL_DELAY).await;
+        let _ = view.update(cx, |_, cx| cx.notify());
+    })
+    .detach();
+}
+
+pub(super) fn stop_image_pill(pane: u64, cx: &mut Context<TerminalView>) {
+    cx.default_global::<ImagePills>().0.remove(&pane);
+    cx.notify();
+}
 
 /// How long the long paste pill waits for the agent at most.
 const PILL_LIMIT: Duration = Duration::from_secs(20);
@@ -61,6 +83,7 @@ struct Screen {
     ready: bool,
     bracketed: bool,
     markers: usize,
+    alternate: bool,
 }
 
 impl TerminalView {
@@ -75,12 +98,13 @@ impl TerminalView {
     }
 
     fn ceteris_link_screen(&self) -> Screen {
-        let Some(session) = &self.session else { return Screen { ready: false, bracketed: false, markers: 0 } };
+        let none = Screen { ready: false, bracketed: false, markers: 0, alternate: false };
+        let Some(session) = &self.session else { return none };
         let term = session.term.lock();
         let lines = term.screen_lines();
         let columns = term.columns();
         if lines == 0 || columns == 0 {
-            return Screen { ready: false, bracketed: false, markers: 0 };
+            return none;
         }
         let rows: Vec<String> = (0..lines as i32)
             .map(|line| {
@@ -95,7 +119,44 @@ impl TerminalView {
             ready: type_ahead::agent_prompt_ready(&rows, cursor, mode.contains(TermMode::ALT_SCREEN)),
             bracketed: mode.contains(TermMode::BRACKETED_PASTE),
             markers: rows.iter().map(|row| paste_markers(row)).sum(),
+            alternate: mode.contains(TermMode::ALT_SCREEN),
         }
+    }
+
+    /// The host pane's agent, as the host reported it in its tab list.
+    fn ceteris_link_agent(&self, cx: &Context<Self>) -> bool {
+        let Some((host, remote)) = connections::remote_of(self.pane_id) else { return false };
+        let service = crate::gpui_shell::ceteris::link_service::service(cx);
+        service.hosts.get(&host).is_some_and(|view| {
+            view.tabs.iter().flat_map(|tab| &tab.panes).any(|pane| pane.id == remote && pane.agent.is_some())
+        })
+    }
+
+    /// The last heartbeat round trip to this pane's host, in ms.
+    fn ceteris_link_round_trip(&self, cx: &Context<Self>) -> u64 {
+        connections::remote_of(self.pane_id)
+            .and_then(|(host, _)| crate::gpui_shell::ceteris::link_service::service(cx).hosts.get(&host)?.round_trip)
+            .unwrap_or(0)
+    }
+
+    /// Shell panes (no agent, no full screen program) predict typed keys
+    /// until the host echoes them (`ceteris/link/local_echo.rs`).
+    fn ceteris_link_echo(&self, data: &str, screen: &Screen, agent: bool, cx: &mut Context<Self>) {
+        let pane = self.pane_id;
+        if agent || screen.alternate {
+            local_echo::with(pane, |echo| echo.reset());
+            return;
+        }
+        local_echo::with(pane, |echo| echo.note_input(data, local_echo::now_ms()));
+        let round_trip = self.ceteris_link_round_trip(cx);
+        cx.spawn(async move |view, cx| {
+            let wait = local_echo::ECHO_WAIT_MS + round_trip + 20;
+            cx.background_executor().timer(Duration::from_millis(wait)).await;
+            if local_echo::with(pane, |echo| echo.tick(local_echo::now_ms(), round_trip)) {
+                let _ = view.update(cx, |_, cx| cx.notify());
+            }
+        })
+        .detach();
     }
 
     /// Takes bytes on their way to a Link pane and returns what to send now.
@@ -107,14 +168,15 @@ impl TerminalView {
             .map(|c| c.name_commands.commands.clone())
             .unwrap_or_default();
         let pane = self.pane_id;
-        if cx.try_global::<HeldInput>().is_none() {
-            cx.set_global(HeldInput::default());
-        }
-        let held = cx.global_mut::<HeldInput>().0.entry(pane).or_default();
-        if !screen.ready && !held.is_live() {
+        let agent = self.ceteris_link_agent(cx);
+        let live = cx.try_global::<HeldInput>().and_then(|held| held.0.get(&pane)).is_some_and(TypeAhead::is_live);
+        if !screen.ready && !live {
             // An approval prompt or a shell: keys go at once, held text waits.
+            self.ceteris_link_echo(&data, &screen, agent, cx);
             return bytes;
         }
+        local_echo::with(pane, |echo| echo.reset());
+        let held = cx.default_global::<HeldInput>().0.entry(pane).or_default();
         let pasted = data.strip_prefix(PASTE_START).and_then(|d| d.strip_suffix(PASTE_END));
         let writes = match pasted {
             Some(text) if type_ahead::is_long_paste(text) && !held.is_live() => {
@@ -169,13 +231,28 @@ impl TerminalView {
         if !self.ceteris_link_pane() {
             return Vec::new();
         }
-        self.ceteris_link_held_text(cx).into_iter().chain(self.ceteris_link_paste_pill(cx)).collect()
+        self.ceteris_link_held_text(cx)
+            .into_iter()
+            .chain(self.ceteris_link_echo_text(cx))
+            .chain(self.ceteris_link_paste_pill(cx))
+            .chain(self.ceteris_link_image_pill(cx))
+            .collect()
+    }
+
+    /// "Uploading the image" while a pasted image travels to the host.
+    fn ceteris_link_image_pill(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
+        let since = *cx.try_global::<ImagePills>()?.0.get(&self.pane_id)?;
+        if since.elapsed() < IMAGE_PILL_DELAY {
+            return None;
+        }
+        let text = crate::gpui_shell::config::ui_language(cx).text(crate::i18n::Message::CeterisLinkUploadingImage);
+        Some(pill(text.into(), cx))
     }
 
     /// "Sending N lines" until the agent draws the paste or the limit passes.
     fn ceteris_link_paste_pill(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
-        let pill = cx.try_global::<PastePills>()?.0.get(&self.pane_id)?;
-        let (lines, since, before) = (pill.lines, pill.since, pill.markers);
+        let pending = cx.try_global::<PastePills>()?.0.get(&self.pane_id)?;
+        let (lines, since, before) = (pending.lines, pending.since, pending.markers);
         if since.elapsed() >= PILL_LIMIT || self.ceteris_link_screen().markers > before {
             cx.global_mut::<PastePills>().0.remove(&self.pane_id);
             return None;
@@ -185,19 +262,28 @@ impl TerminalView {
             crate::i18n::Message::CeterisLinkSendingLines,
             &[("lines", &lines.to_string())],
         );
+        Some(pill(text, cx))
+    }
+
+    /// Predicted keys of a shell pane, drawn from the cursor on.
+    fn ceteris_link_echo_text(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
+        let text = local_echo::with(self.pane_id, |echo| echo.text());
+        if text.is_empty() {
+            return None;
+        }
+        let anchor = self.ime_bounds;
         let theme = cx.theme();
         Some(
             div()
                 .absolute()
-                .left(px(16.0))
-                .bottom(px(12.0))
-                .px(px(12.0))
-                .py(px(6.0))
-                .rounded(px(8.0))
-                .bg(theme.secondary)
-                .text_color(theme.secondary_foreground)
-                .text_sm()
-                .shadow_md()
+                .left(anchor.origin.x - self.origin.x)
+                .top(anchor.origin.y - self.origin.y)
+                .h(self.line_height)
+                .flex()
+                .items_center()
+                .bg(theme.background)
+                .text_color(theme.foreground)
+                .font_family(theme.mono_font_family.clone())
                 .child(text)
                 .into_any_element(),
         )
@@ -241,6 +327,24 @@ impl TerminalView {
                 .into_any_element(),
         )
     }
+}
+
+/// A pill at the bottom left of the pane.
+fn pill(text: String, cx: &mut Context<TerminalView>) -> AnyElement {
+    let theme = cx.theme();
+    div()
+        .absolute()
+        .left(px(16.0))
+        .bottom(px(12.0))
+        .px(px(12.0))
+        .py(px(6.0))
+        .rounded(px(8.0))
+        .bg(theme.secondary)
+        .text_color(theme.secondary_foreground)
+        .text_sm()
+        .shadow_md()
+        .child(text)
+        .into_any_element()
 }
 
 /// Text to type: lines go as one bracketed paste when the program asked for

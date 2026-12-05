@@ -50,6 +50,12 @@ const PROBE_CHUNK: usize = 48 * 1024;
 /// Runs one allowed Runtime API call; errors are shown to the client user.
 pub(crate) type CommandRunner = Arc<dyn Fn(&str, Value) -> Result<Value, String> + Send + Sync>;
 
+/// Saves an image a client pasted into a pane (pane, bytes, extension) and
+/// calls back with the path to type; in the app the pane's view stages it as
+/// it would its own paste (`terminal/view/image_paste/ceteris_link.rs`).
+pub(crate) type ImageStager =
+    Arc<dyn Fn(u64, Vec<u8>, String, Box<dyn FnOnce(Result<String, String>) + Send>) + Send + Sync>;
+
 /// The tabs this host shares, with every connection that wants changes.
 #[derive(Default)]
 pub(crate) struct TabsBoard {
@@ -130,6 +136,7 @@ struct Shared {
     clients: Mutex<Vec<Slot>>,
     board: Arc<TabsBoard>,
     commands: CommandRunner,
+    images: ImageStager,
     on_change: Box<dyn Fn() + Send + Sync>,
 }
 
@@ -153,6 +160,7 @@ impl Host {
         options: HostOptions,
         board: Arc<TabsBoard>,
         commands: CommandRunner,
+        images: ImageStager,
         on_change: Box<dyn Fn() + Send + Sync>,
     ) -> io::Result<Self> {
         if options.token.is_empty() {
@@ -181,6 +189,7 @@ impl Host {
             clients: Mutex::new(Vec::new()),
             board,
             commands,
+            images,
             on_change,
         });
         panes::hosting_started();
@@ -410,6 +419,10 @@ fn read_loop(
                 run_command(call, method, params, outbox.clone(), Arc::clone(&shared.commands));
                 true
             },
+            Message::PasteImage { id: call, pane, image, extension } => {
+                paste_image(call, pane, &image, extension, outbox.clone(), &shared.images);
+                true
+            },
             Message::Probe { id: probe, bytes } => send(Outgoing::Probe { id: probe, bytes }),
             Message::ProbeData { id: probe, data } => {
                 *uploads.entry(probe).or_default() += data.len() as u64;
@@ -427,6 +440,35 @@ fn read_loop(
         if !alive {
             return;
         }
+    }
+}
+
+/// Largest pasted image a host takes, decoded (the client sends at most 5 MB).
+const MAX_PASTE_IMAGE_BYTES: usize = 6 * 1024 * 1024;
+
+fn paste_image(call: u64, pane: u64, image: &str, extension: String, outbox: Sender<Outgoing>, images: &ImageStager) {
+    let answer = move |outcome: Result<String, String>| {
+        let message = match outcome {
+            Ok(path) => Message::CommandResult { id: call, ok: true, result: Some(Value::String(path)), error: None },
+            Err(error) => Message::CommandResult { id: call, ok: false, result: None, error: Some(error) },
+        };
+        let _ = outbox.send(Outgoing::Send(message));
+    };
+    let decoded = base64::engine::general_purpose::STANDARD
+        .decode(image)
+        .map_err(|error| format!("paste image: the image is not valid base64: {error}"))
+        .and_then(|bytes| {
+            if bytes.len() > MAX_PASTE_IMAGE_BYTES {
+                Err(format!("paste image: {} KB is over the {} KB limit", bytes.len() / 1024, MAX_PASTE_IMAGE_BYTES / 1024))
+            } else if !matches!(extension.as_str(), "png" | "jpg") {
+                Err(format!("paste image: unsupported image type {extension:?}; expected png or jpg"))
+            } else {
+                Ok(bytes)
+            }
+        });
+    match decoded {
+        Ok(bytes) => images(pane, bytes, extension, Box::new(answer)),
+        Err(error) => answer(Err(error)),
     }
 }
 

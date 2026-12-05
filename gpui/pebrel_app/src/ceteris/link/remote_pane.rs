@@ -51,6 +51,7 @@ struct TermSink<H: EventListener> {
     gone: Arc<AtomicBool>,
     host: String,
     remote: u64,
+    local: u64,
     /// The size the view last asked for; the host adopts it after a screen.
     view_size: Mutex<(u16, u16)>,
 }
@@ -93,6 +94,9 @@ impl<H: EventListener + Send + Sync> PaneSink for TermSink<H> {
     }
 
     fn output(&self, bytes: &[u8]) {
+        // Before the feed: the redraw it triggers must not show the guess and
+        // the echo side by side.
+        super::local_echo::note_output(self.local, bytes);
         self.feed(bytes);
     }
 
@@ -153,9 +157,10 @@ where
         gone: Arc::clone(&gone),
         host: pane.host.to_owned(),
         remote: pane.remote,
+        local: pane.local,
         view_size: Mutex::new((pane.cols, pane.rows)),
     });
-    connections::mark_remote(pane.local);
+    connections::mark_remote(pane.local, pane.host, pane.remote);
     let registered: Arc<dyn PaneSink> = sink.clone();
     connections::subscribe(pane.host, pane.remote, Arc::clone(&registered));
     let (host, remote, local) = (pane.host.to_owned(), pane.remote, pane.local);
@@ -213,6 +218,7 @@ where
         }
         connections::unsubscribe(&host, remote, &registered);
         connections::unmark_remote(local);
+        super::local_echo::forget(local);
     })?;
     Ok(sender)
 }

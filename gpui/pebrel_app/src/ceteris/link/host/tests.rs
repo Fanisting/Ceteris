@@ -149,6 +149,9 @@ fn start_host(token: &str) -> Setup {
         },
         Arc::clone(&board),
         commands,
+        Arc::new(|pane, bytes: Vec<u8>, extension, done: Box<dyn FnOnce(Result<String, String>) + Send>| {
+            done(Ok(format!("/tmp/{pane}-{}.{extension}", bytes.len())))
+        }),
         Box::new(|| {}),
     )
     .unwrap();
@@ -348,4 +351,15 @@ fn link_tabs_keeps_terminal_tabs_and_drops_remote_panes() {
     assert_eq!(tabs[0].id, "w3:t0");
     assert_eq!(tabs[0].panes.iter().map(|p| p.id).collect::<Vec<_>>(), [1]);
     assert!(tabs[0].active);
+}
+
+#[test]
+fn a_pasted_image_comes_back_as_the_path_the_host_saved() {
+    let setup = start_host("token-5");
+    let (connection, events) = connect(&setup, "token-5");
+    wait_event(&events, "connected", |e| matches!(e, ClientEvent::State(ClientState::Connected { .. })));
+    let saved = connection.paste_image(42, &[7u8; 300], "png").recv_timeout(Duration::from_secs(5)).unwrap();
+    assert_eq!(saved.unwrap(), "/tmp/42-300.png");
+    let refused = connection.paste_image(42, &[7u8; 3], "gif").recv_timeout(Duration::from_secs(5)).unwrap();
+    assert!(refused.unwrap_err().contains("unsupported"));
 }

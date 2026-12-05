@@ -23,12 +23,14 @@ use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
+use base64::Engine as _;
 use serde_json::Value;
 use zeroize::Zeroizing;
 
 use super::handshake::{self, LinkFailure, SecureReader, SecureWriter};
 use super::liveness::{self, HEARTBEAT_INTERVAL_MS, Liveness};
-use super::message::{Bytes, FEATURE_DEFLATE, FEATURES, LinkTab, Message};
+use super::output_stats::{OutputStats, PaneTraffic};
+use super::message::{Bytes, FEATURE_DEFLATE, FEATURE_PASTE_IMAGE, FEATURES, LinkTab, Message};
 
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(8);
 const COMMAND_TIMEOUT: Duration = Duration::from_secs(30);
@@ -102,6 +104,9 @@ struct Shared {
     /// Pong waiters of the connection test, by ping `t`.
     pings: Mutex<HashMap<u64, Sender<Instant>>>,
     probes: Mutex<HashMap<u64, Sender<(u64, Instant)>>>,
+    /// Features the host declared in its last `auth-ok`.
+    host_features: Mutex<Vec<String>>,
+    stats: Mutex<OutputStats>,
 }
 
 impl Shared {
@@ -144,6 +149,8 @@ impl Connection {
             commands: Mutex::new(HashMap::new()),
             pings: Mutex::new(HashMap::new()),
             probes: Mutex::new(HashMap::new()),
+            host_features: Mutex::new(Vec::new()),
+            stats: Mutex::new(OutputStats::default()),
         });
         let session = Arc::clone(&shared);
         std::thread::Builder::new()
@@ -188,10 +195,34 @@ impl Connection {
     /// Runs a host Runtime API call; the receiver gets the result or an error
     /// (also when the connection drops or 30 s pass).
     pub(crate) fn command(&self, method: &str, params: Value) -> Receiver<Result<Value, String>> {
+        self.request(method, |id| Message::Command { id, method: method.to_owned(), params })
+    }
+
+    /// Sends an image pasted into host pane `pane`; the receiver gets the
+    /// path the host saved it under, to type into the pane.
+    pub(crate) fn paste_image(&self, pane: u64, image: &[u8], extension: &str) -> Receiver<Result<Value, String>> {
+        if !self.host_has(FEATURE_PASTE_IMAGE) {
+            let (reply, receiver) = mpsc::channel();
+            let _ = reply.send(Err(
+                "the host does not take pasted images; update Ceteris on the host".into()
+            ));
+            return receiver;
+        }
+        let image = base64::engine::general_purpose::STANDARD.encode(image);
+        self.request("paste image", |id| Message::PasteImage {
+            id,
+            pane,
+            image,
+            extension: extension.to_owned(),
+        })
+    }
+
+    /// Sends a message that the host answers with a `command-result`.
+    fn request(&self, method: &str, message: impl FnOnce(u64) -> Message) -> Receiver<Result<Value, String>> {
         let (reply, receiver) = mpsc::channel();
         let id = self.shared.next_command.fetch_add(1, Ordering::Relaxed);
         self.shared.commands.lock().unwrap_or_else(|p| p.into_inner()).insert(id, reply.clone());
-        let message = Message::Command { id, method: method.to_owned(), params };
+        let message = message(id);
         if !self.shared.send(Out::Send(message)) {
             self.shared.commands.lock().unwrap_or_else(|p| p.into_inner()).remove(&id);
             let _ = reply.send(Err(format!("{method}: not connected to the host")));
@@ -208,6 +239,16 @@ impl Connection {
             },
         );
         receiver
+    }
+
+    /// Whether the host declared `feature` when this connection last came up.
+    pub(crate) fn host_has(&self, feature: &str) -> bool {
+        self.shared.host_features.lock().unwrap_or_else(|p| p.into_inner()).iter().any(|f| f == feature)
+    }
+
+    /// Remote panes with the most output in the last five minutes.
+    pub(crate) fn busiest(&self, limit: usize) -> Vec<PaneTraffic> {
+        self.shared.stats.lock().unwrap_or_else(|p| p.into_inner()).busiest(now_ms(), limit)
     }
 
     /// One ping for the connection test; the receiver gets the pong's arrival.
@@ -336,6 +377,7 @@ fn session(shared: &Arc<Shared>, connected: &mut bool) -> Result<(), LinkFailure
     };
     stream.set_read_timeout(None)?;
     let deflate = features.iter().any(|f| f == FEATURE_DEFLATE);
+    *shared.host_features.lock().unwrap_or_else(|p| p.into_inner()) = features;
     let mut writer = SecureWriter::new(stream.try_clone()?, established.send, deflate);
     let mut reader = SecureReader::new(io::BufReader::new(stream.try_clone()?), established.receive);
     *shared.socket.lock().unwrap_or_else(|p| p.into_inner()) = Some(stream.try_clone()?);
@@ -369,6 +411,17 @@ fn now_ms() -> u64 {
     START.get_or_init(Instant::now).elapsed().as_millis() as u64
 }
 
+/// `CETERIS_LINK_DELAY_MS`: extra latency on everything this client sends,
+/// to try type ahead and the slow hints on a fast network. Testing only.
+fn test_delay() -> Option<Duration> {
+    static DELAY: std::sync::OnceLock<Option<Duration>> = std::sync::OnceLock::new();
+    *DELAY.get_or_init(|| {
+        let ms = std::env::var("CETERIS_LINK_DELAY_MS").ok()?.parse::<u64>().ok().filter(|ms| *ms > 0)?;
+        log::warn!("link client: CETERIS_LINK_DELAY_MS adds {ms} ms to every message sent");
+        Some(Duration::from_millis(ms))
+    })
+}
+
 fn write_loop(
     writer: &mut SecureWriter<TcpStream>,
     inbox: Receiver<Out>,
@@ -383,6 +436,9 @@ fn write_loop(
         let check_at = liveness.lock().unwrap_or_else(|p| p.into_inner()).next_check_at(now);
         let wait = next_ping.min(check_at).saturating_sub(now).clamp(10, 1_000);
         let item = inbox.recv_timeout(Duration::from_millis(wait));
+        if let (Ok(_), Some(delay)) = (&item, test_delay()) {
+            std::thread::sleep(delay);
+        }
         let now = now_ms();
         let sent = match item {
             Ok(Out::Send(message)) => writer.send(&message),
@@ -444,6 +500,9 @@ fn read_loop(
             Message::Attached { pane, seq, screen, cols, rows } => {
                 let mut panes = shared.panes.lock().unwrap_or_else(|p| p.into_inner());
                 if let Some(entry) = panes.get_mut(&pane) {
+                    if screen.is_some() && entry.delivered.is_some() {
+                        shared.stats.lock().unwrap_or_else(|p| p.into_inner()).note_replay(pane, now);
+                    }
                     entry.sink.attached(screen.as_ref().map(|s| s.0.as_slice()), cols, rows);
                     entry.delivered = Some(seq);
                 }
@@ -463,11 +522,13 @@ fn read_loop(
                              asking for a fresh screen"
                         );
                         entry.delivered = None;
+                        shared.stats.lock().unwrap_or_else(|p| p.into_inner()).note_replay(pane, now);
                         shared.send(Out::Send(Message::Attach { pane, after: None }));
                         continue;
                     }
                     entry.sink.output(&data.0[skip..]);
                     entry.delivered = Some(seq);
+                    shared.stats.lock().unwrap_or_else(|p| p.into_inner()).note_output(pane, &data.0[skip..], now);
                 }
             },
             Message::PaneSize { pane, cols, rows } => {
@@ -479,6 +540,7 @@ fn read_loop(
                 if let Some(entry) = shared.panes.lock().unwrap_or_else(|p| p.into_inner()).remove(&pane) {
                     entry.sink.gone();
                 }
+                shared.stats.lock().unwrap_or_else(|p| p.into_inner()).forget(pane);
             },
             Message::CommandResult { id, ok, result, error } => {
                 if let Some(reply) = shared.commands.lock().unwrap_or_else(|p| p.into_inner()).remove(&id) {

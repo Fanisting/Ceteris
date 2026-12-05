@@ -20,6 +20,7 @@ use pebrel_settings::ceteris::link::{BindChoice, LinkSettings, SavedHost, Secret
 
 use super::link_service::{self, HostView};
 use crate::ceteris::link::client::ClientState;
+use crate::ceteris::link::message::LinkTab;
 use crate::ceteris::link::test_runner::{Path, TestReport};
 use crate::gpui_shell::settings_pane::SettingsPane;
 use crate::i18n::{Message, UiLanguage};
@@ -302,7 +303,8 @@ pub(crate) fn rows(pane: &mut SettingsPane, window: &mut Window, cx: &mut Contex
             ));
         let mut block = v_flex().gap_1().child(line);
         if let Some(Some(result)) = tests.get(&id) {
-            block = block.child(test_card(&title, result, language, muted));
+            let tabs = view.map(|view| view.tabs.as_slice()).unwrap_or_default();
+            block = block.child(test_card(&title, result, tabs, language, muted));
         }
         host_rows.push(block.into_any_element());
     }
@@ -411,10 +413,19 @@ fn rate(bytes_per_second: f64) -> String {
     }
 }
 
+fn size(bytes: u64) -> String {
+    if bytes >= 1024 * 1024 {
+        format!("{:.1} MB", bytes as f64 / 1024.0 / 1024.0)
+    } else {
+        format!("{} KB", bytes.div_ceil(1024))
+    }
+}
+
 /// The result card under a host row (ADR-055).
 fn test_card(
     title: &str,
     result: &Result<TestReport, String>,
+    tabs: &[LinkTab],
     language: UiLanguage,
     muted: gpui::Hsla,
 ) -> gpui::Div {
@@ -451,14 +462,36 @@ fn test_card(
             if let Some(up) = report.upload {
                 lines.push(language.format(Message::CeterisLinkTestUp, &[("rate", &rate(up))]));
             }
-            if report.round_trips.is_some() {
-                let on = language.text(Message::CeterisLinkTestOn);
-                lines.push(language.format(Message::CeterisLinkTestCompression, &[("state", on)]));
+            if let Some(on) = report.compression {
+                let state = language.text(if on { Message::CeterisLinkTestOn } else { Message::CeterisLinkTestOff });
+                lines.push(language.format(Message::CeterisLinkTestCompression, &[("state", state)]));
+            }
+            if !report.busiest.is_empty() {
+                lines.push(language.text(Message::CeterisLinkTestBusyTabs).to_owned());
+            }
+            for traffic in &report.busiest {
+                let title = tabs
+                    .iter()
+                    .find(|tab| tab.panes.iter().any(|pane| pane.id == traffic.pane))
+                    .map_or_else(|| format!("#{}", traffic.pane), |tab| tab.title.clone());
+                let row = if traffic.heavy() { Message::CeterisLinkTestTabHeavy } else { Message::CeterisLinkTestTabRow };
+                lines.push(language.format(
+                    row,
+                    &[
+                        ("title", &title),
+                        ("total", &size(traffic.bytes)),
+                        ("burst", &size(traffic.largest_burst)),
+                        ("redraws", &traffic.redraws.to_string()),
+                        ("replays", &traffic.replays.to_string()),
+                    ],
+                ));
             }
             let advice = if matches!(report.path, Path::Relay(_)) {
                 Message::CeterisLinkTestAdviceRelay
             } else if report.round_trips.as_ref().is_some_and(|r| r.median_ms > 150.0) {
                 Message::CeterisLinkTestAdviceSlow
+            } else if report.busiest.iter().any(|traffic| traffic.heavy()) {
+                Message::CeterisLinkTestAdviceBurst
             } else {
                 Message::CeterisLinkTestAdviceGood
             };

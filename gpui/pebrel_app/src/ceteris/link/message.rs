@@ -25,8 +25,10 @@ use super::MAX_FRAME_BYTES;
 pub(crate) const FEATURE_DEFLATE: &str = "deflate";
 /// The host answers bandwidth probes (connection test, ADR-055).
 pub(crate) const FEATURE_PROBE: &str = "probe";
+/// The host takes pasted images for its panes (ADR-062).
+pub(crate) const FEATURE_PASTE_IMAGE: &str = "paste-image";
 /// Features this build declares in `auth` and `auth-ok`.
-pub(crate) const FEATURES: &[&str] = &[FEATURE_DEFLATE, FEATURE_PROBE];
+pub(crate) const FEATURES: &[&str] = &[FEATURE_DEFLATE, FEATURE_PROBE, FEATURE_PASTE_IMAGE];
 
 /// Smaller messages are sent as JSON even when deflate is on.
 pub(crate) const DEFLATE_MIN_BYTES: usize = 512;
@@ -197,6 +199,18 @@ pub(crate) enum Message {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         error: Option<String>,
     },
+    /// Client to host: an image pasted into `pane`. The host saves it where
+    /// the pane's program can read it (a temp file, the WSL view of one, or
+    /// an SFTP upload for an SSH pane) and answers with a `command-result`
+    /// whose result is the path to type. Base64, because image bytes as
+    /// latin1 JSON can grow sixfold and a 5 MB image must fit one frame.
+    PasteImage {
+        id: u64,
+        pane: u64,
+        image: String,
+        /// `png` or `jpg`.
+        extension: String,
+    },
     /// Client to host: send `bytes` random bytes back (download test).
     Probe { id: u64, bytes: u32 },
     /// Test data, never compressed (random bytes would not shrink).
@@ -213,7 +227,7 @@ pub(crate) enum Message {
 impl Message {
     /// Probe data is random and would only grow under deflate.
     fn compressible(&self) -> bool {
-        !matches!(self, Self::ProbeData { .. })
+        !matches!(self, Self::ProbeData { .. } | Self::PasteImage { .. })
     }
 }
 

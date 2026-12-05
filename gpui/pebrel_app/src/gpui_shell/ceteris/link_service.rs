@@ -28,7 +28,7 @@ use gpui::{App, AppContext as _, Entity, Global, WeakEntity};
 use pebrel_settings::ceteris::link::{BindChoice, LinkSettings, SavedHost};
 
 use crate::ceteris::link::client::{ClientEvent, ClientOptions, ClientState, Connection};
-use crate::ceteris::link::host::{CommandRunner, Host, HostOptions, TabsBoard, link_tabs};
+use crate::ceteris::link::host::{CommandRunner, Host, HostOptions, ImageStager, TabsBoard, link_tabs};
 use crate::ceteris::link::message::LinkTab;
 use crate::ceteris::link::{connections, test_runner};
 use crate::gpui_shell::workspace::NebulaWorkspace;
@@ -55,6 +55,8 @@ enum ServiceEvent {
     Client { host: String, event: ClientEvent },
     HostClients,
     Test { host: String, result: Result<test_runner::TestReport, String> },
+    /// A client pasted an image into a pane of this machine.
+    PasteImage { pane: u64, bytes: Vec<u8>, extension: String, done: Box<dyn FnOnce(Result<String, String>) + Send> },
 }
 
 pub(crate) struct LinkService {
@@ -234,6 +236,13 @@ fn start_host(
         crate::runtime_api::ceteris_link::call(method, params, Duration::from_secs(20))
             .map_err(|error| format!("{}: {}", error.code, error.message))
     });
+    let image_events = events.clone();
+    let images: ImageStager = Arc::new(move |pane, bytes, extension, done| {
+        if let Err(refused) = image_events.unbounded_send(ServiceEvent::PasteImage { pane, bytes, extension, done }) {
+            let ServiceEvent::PasteImage { done, .. } = refused.into_inner() else { unreachable!() };
+            done(Err("paste image: this Ceteris is shutting down".into()));
+        }
+    });
     let host = Host::start(
         HostOptions {
             bind: address,
@@ -243,6 +252,7 @@ fn start_host(
         },
         Arc::clone(&board),
         commands,
+        images,
         Box::new(move || {
             let _ = events.unbounded_send(ServiceEvent::HostClients);
         }),
@@ -342,6 +352,10 @@ pub(crate) fn set_connected(host: &str, on: bool, cx: &mut App) {
 fn handle(event: ServiceEvent, cx: &mut App) {
     match event {
         ServiceEvent::HostClients => {},
+        ServiceEvent::PasteImage { pane, bytes, extension, done } => {
+            stage_pasted_image(pane, bytes, &extension, done, cx);
+            return;
+        },
         ServiceEvent::Test { host, result } => {
             cx.global_mut::<LinkService>().tests.insert(host, Some(result));
         },
@@ -372,6 +386,23 @@ fn handle(event: ServiceEvent, cx: &mut App) {
         },
     }
     cx.refresh_windows();
+}
+
+/// Saves a client's pasted image the way pane `pane` saves its own paste.
+fn stage_pasted_image(
+    pane: u64,
+    bytes: Vec<u8>,
+    extension: &str,
+    done: Box<dyn FnOnce(Result<String, String>) + Send>,
+    cx: &mut App,
+) {
+    let Some(view) = crate::gpui_shell::workspace::windowing::notification_view(pane, cx) else {
+        done(Err(format!("paste image: pane {pane} is no longer open on the host")));
+        return;
+    };
+    let extension = if extension == "jpg" { "jpg" } else { "png" };
+    let staged = view.update(cx, |view, cx| view.ceteris_link_stage_image(bytes, extension, cx));
+    cx.spawn(async move |_| done(staged.await)).detach();
 }
 
 fn sync_all_windows(cx: &mut App) {

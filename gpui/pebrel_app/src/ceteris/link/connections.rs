@@ -6,7 +6,7 @@
 //! remote pane set keeps those panes out of what this machine itself hosts
 //! (no Link chains) and out of saved sessions.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 
 use super::client::{Connection, PaneSink};
@@ -14,7 +14,8 @@ use super::client::{Connection, PaneSink};
 static CONNECTIONS: Mutex<Option<HashMap<String, Arc<Connection>>>> = Mutex::new(None);
 /// Remote pane sinks by host, so a replaced connection serves them too.
 static SINKS: Mutex<Option<HashMap<String, HashMap<u64, Arc<dyn PaneSink>>>>> = Mutex::new(None);
-static REMOTE_PANES: Mutex<Option<HashSet<u64>>> = Mutex::new(None);
+/// Local pane id to the (host id, host pane id) it shows.
+static REMOTE_PANES: Mutex<Option<HashMap<u64, (String, u64)>>> = Mutex::new(None);
 
 /// Registers a connection and subscribes every remote pane of that host.
 pub(crate) fn insert(host: &str, connection: Arc<Connection>) {
@@ -65,8 +66,12 @@ pub(crate) fn unsubscribe(host: &str, pane: u64, sink: &Arc<dyn PaneSink>) {
     }
 }
 
-pub(crate) fn mark_remote(local_pane: u64) {
-    REMOTE_PANES.lock().unwrap_or_else(|p| p.into_inner()).get_or_insert_with(HashSet::new).insert(local_pane);
+pub(crate) fn mark_remote(local_pane: u64, host: &str, remote: u64) {
+    REMOTE_PANES
+        .lock()
+        .unwrap_or_else(|p| p.into_inner())
+        .get_or_insert_with(HashMap::new)
+        .insert(local_pane, (host.to_owned(), remote));
 }
 
 pub(crate) fn unmark_remote(local_pane: u64) {
@@ -77,5 +82,10 @@ pub(crate) fn unmark_remote(local_pane: u64) {
 
 /// True when the local pane shows a pane of another machine.
 pub(crate) fn is_remote(local_pane: u64) -> bool {
-    REMOTE_PANES.lock().unwrap_or_else(|p| p.into_inner()).as_ref().is_some_and(|set| set.contains(&local_pane))
+    REMOTE_PANES.lock().unwrap_or_else(|p| p.into_inner()).as_ref().is_some_and(|set| set.contains_key(&local_pane))
+}
+
+/// The host id and host pane a local pane shows.
+pub(crate) fn remote_of(local_pane: u64) -> Option<(String, u64)> {
+    REMOTE_PANES.lock().unwrap_or_else(|p| p.into_inner()).as_ref()?.get(&local_pane).cloned()
 }

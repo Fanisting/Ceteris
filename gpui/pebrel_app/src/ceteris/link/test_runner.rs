@@ -2,7 +2,8 @@
 //!
 //! Connected: 20 pings 100 ms apart (median, p95, jitter, loss), a 1 MB
 //! download and upload probe timed against the fastest round trip, whether
-//! deflate is on, and the Tailscale path. Not connected: a bare TCP connect
+//! deflate is on, the Tailscale path, and the remote tabs with the most
+//! output in the last five minutes (`output_stats.rs`). Not connected: a bare TCP connect
 //! to the port (no handshake) and the Tailscale path.
 //!
 //! Runs on its own thread for about five seconds; never on the UI thread.
@@ -14,6 +15,8 @@ use std::time::{Duration, Instant};
 use base64::Engine as _;
 
 use super::client::Connection;
+use super::message::FEATURE_DEFLATE;
+use super::output_stats::PaneTraffic;
 
 const PINGS: u64 = 20;
 const PROBE_BYTES: u32 = 1024 * 1024;
@@ -44,6 +47,10 @@ pub(crate) struct TestReport {
     /// Bytes per second.
     pub download: Option<f64>,
     pub upload: Option<f64>,
+    /// Whether messages are deflated; `None` when not connected.
+    pub compression: Option<bool>,
+    /// Remote panes with the most output in the last five minutes.
+    pub busiest: Vec<PaneTraffic>,
 }
 
 /// Median, 95th percentile and mean absolute difference of consecutive
@@ -76,7 +83,15 @@ pub(crate) fn round_trip_stats(samples: &[f64], sent: u64) -> RoundTrips {
 pub(crate) fn run(host: &str, port: u16, connection: Option<&Connection>) -> Result<TestReport, String> {
     let path = tailscale_path(host);
     let Some(connection) = connection else {
-        return Ok(TestReport { path, port: Some(port_check(host, port)), round_trips: None, download: None, upload: None });
+        return Ok(TestReport {
+            path,
+            port: Some(port_check(host, port)),
+            round_trips: None,
+            download: None,
+            upload: None,
+            compression: None,
+            busiest: Vec::new(),
+        });
     };
     let mut samples = Vec::new();
     for n in 0..PINGS {
@@ -104,7 +119,15 @@ pub(crate) fn run(host: &str, port: u16, connection: Option<&Connection>) -> Res
         .probe_upload(2, chunks)
         .and_then(|done| done.recv_timeout(Duration::from_secs(30)).ok())
         .map(|(chars, at)| rate(chars, at.duration_since(start).as_secs_f64()));
-    Ok(TestReport { path, port: None, round_trips: Some(round_trips), download, upload })
+    Ok(TestReport {
+        path,
+        port: None,
+        round_trips: Some(round_trips),
+        download,
+        upload,
+        compression: Some(connection.host_has(FEATURE_DEFLATE)),
+        busiest: connection.busiest(5),
+    })
 }
 
 fn port_check(host: &str, port: u16) -> Result<(), String> {

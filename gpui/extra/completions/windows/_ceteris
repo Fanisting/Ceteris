@@ -2061,11 +2061,11 @@ _ceteris__ctl_commands() {
 'close-window:Close an idle window. Omitting --window targets the uniquely resolved window' \
 'focus:Focus a window or one of its panes' \
 'new-tab:Open a terminal tab, optionally running a program instead of the default shell' \
-'close-tab:Close an idle tab by its zero-based index' \
+'close-tab:Close a tab by its zero-based index, even while busy' \
 'rename-tab:Set a tab'\''s custom name. An empty value restores the generated title' \
 'move-tab:Move a tab to another index in the same window' \
 'split:Split the focused pane in the target window' \
-'close-pane:Close an idle pane' \
+'close-pane:Close a pane, even while busy' \
 'notify-pane:Notify the user about a pane with the built-in bell flash/sound and a toast' \
 'zoom-pane:Explicitly enable or disable focused-pane zoom for the pane'\''s tab' \
 'resize-pane:Set this pane'\''s share of its direct parent split' \
@@ -2170,11 +2170,11 @@ _ceteris__ctl__help_commands() {
 'close-window:Close an idle window. Omitting --window targets the uniquely resolved window' \
 'focus:Focus a window or one of its panes' \
 'new-tab:Open a terminal tab, optionally running a program instead of the default shell' \
-'close-tab:Close an idle tab by its zero-based index' \
+'close-tab:Close a tab by its zero-based index, even while busy' \
 'rename-tab:Set a tab'\''s custom name. An empty value restores the generated title' \
 'move-tab:Move a tab to another index in the same window' \
 'split:Split the focused pane in the target window' \
-'close-pane:Close an idle pane' \
+'close-pane:Close a pane, even while busy' \
 'notify-pane:Notify the user about a pane with the built-in bell flash/sound and a toast' \
 'zoom-pane:Explicitly enable or disable focused-pane zoom for the pane'\''s tab' \
 'resize-pane:Set this pane'\''s share of its direct parent split' \
@@ -2551,11 +2551,11 @@ _ceteris__help__ctl_commands() {
 'close-window:Close an idle window. Omitting --window targets the uniquely resolved window' \
 'focus:Focus a window or one of its panes' \
 'new-tab:Open a terminal tab, optionally running a program instead of the default shell' \
-'close-tab:Close an idle tab by its zero-based index' \
+'close-tab:Close a tab by its zero-based index, even while busy' \
 'rename-tab:Set a tab'\''s custom name. An empty value restores the generated title' \
 'move-tab:Move a tab to another index in the same window' \
 'split:Split the focused pane in the target window' \
-'close-pane:Close an idle pane' \
+'close-pane:Close a pane, even while busy' \
 'notify-pane:Notify the user about a pane with the built-in bell flash/sound and a toast' \
 'zoom-pane:Explicitly enable or disable focused-pane zoom for the pane'\''s tab' \
 'resize-pane:Set this pane'\''s share of its direct parent split' \
@@ -2759,7 +2759,7 @@ _ceteris__help__pane_commands() {
 'paste:Paste bounded UTF-8 text as one bracketed block' \
 'wait:Block until a pane reaches a semantic task state' \
 'exec:Execute an argv vector as an independent non-TTY child and capture both streams' \
-'close:Close an idle pane' \
+'close:Close a pane, even while busy' \
 'zoom:Explicitly enable or disable focused-pane zoom for the pane'\''s tab' \
 'resize:Set this pane'\''s share of its direct parent split' \
     )
@@ -2877,7 +2877,7 @@ _ceteris__help__ssh_commands() {
 _ceteris__help__tab_commands() {
     local commands; commands=(
 'new:Open a terminal tab, optionally running a program instead of the default shell' \
-'close:Close an idle tab' \
+'close:Close a tab, even while busy' \
 'rename:Set a tab'\''s custom name. Pass an empty name to restore the generated title' \
 'move:Move a tab to another index in the same window' \
     )
@@ -2981,7 +2981,7 @@ _ceteris__pane_commands() {
 'paste:Paste bounded UTF-8 text as one bracketed block' \
 'wait:Block until a pane reaches a semantic task state' \
 'exec:Execute an argv vector as an independent non-TTY child and capture both streams' \
-'close:Close an idle pane' \
+'close:Close a pane, even while busy' \
 'zoom:Explicitly enable or disable focused-pane zoom for the pane'\''s tab' \
 'resize:Set this pane'\''s share of its direct parent split' \
 'help:Print this message or the help of the given subcommand(s)' \
@@ -3007,7 +3007,7 @@ _ceteris__pane__help_commands() {
 'paste:Paste bounded UTF-8 text as one bracketed block' \
 'wait:Block until a pane reaches a semantic task state' \
 'exec:Execute an argv vector as an independent non-TTY child and capture both streams' \
-'close:Close an idle pane' \
+'close:Close a pane, even while busy' \
 'zoom:Explicitly enable or disable focused-pane zoom for the pane'\''s tab' \
 'resize:Set this pane'\''s share of its direct parent split' \
 'help:Print this message or the help of the given subcommand(s)' \
@@ -3221,7 +3221,7 @@ _ceteris__ssh_commands() {
 _ceteris__tab_commands() {
     local commands; commands=(
 'new:Open a terminal tab, optionally running a program instead of the default shell' \
-'close:Close an idle tab' \
+'close:Close a tab, even while busy' \
 'rename:Set a tab'\''s custom name. Pass an empty name to restore the generated title' \
 'move:Move a tab to another index in the same window' \
 'help:Print this message or the help of the given subcommand(s)' \
@@ -3237,7 +3237,7 @@ _ceteris__tab__close_commands() {
 _ceteris__tab__help_commands() {
     local commands; commands=(
 'new:Open a terminal tab, optionally running a program instead of the default shell' \
-'close:Close an idle tab' \
+'close:Close a tab, even while busy' \
 'rename:Set a tab'\''s custom name. Pass an empty name to restore the generated title' \
 'move:Move a tab to another index in the same window' \
 'help:Print this message or the help of the given subcommand(s)' \

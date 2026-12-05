@@ -337,11 +337,31 @@ pub(crate) fn cache_key(cwd: &str, env: &SuggestEnv, line: &str, style: Completi
     format!("{key}\0history={}", history_revision())
 }
 
+#[cfg(not(test))]
 static HISTORY_REVISION: AtomicU64 = AtomicU64::new(0);
+
+// Tests run in parallel in one process. A test that records a command bumped the shared
+// counter and an unrelated test then dropped its pending completion result as stale (an
+// empty suggestion). Each test thread counts its own revisions; the app keeps one per
+// process.
+#[cfg(test)]
+thread_local! {
+    static HISTORY_REVISION: AtomicU64 = const { AtomicU64::new(0) };
+}
+
+#[cfg(not(test))]
+fn with_history_revision<T>(use_counter: impl FnOnce(&AtomicU64) -> T) -> T {
+    use_counter(&HISTORY_REVISION)
+}
+
+#[cfg(test)]
+fn with_history_revision<T>(use_counter: impl FnOnce(&AtomicU64) -> T) -> T {
+    HISTORY_REVISION.with(use_counter)
+}
 
 /// Reading the revision never initializes history or performs filesystem I/O.
 pub(crate) fn history_revision() -> u64 {
-    HISTORY_REVISION.load(Ordering::Acquire)
+    with_history_revision(|revision| revision.load(Ordering::Acquire))
 }
 
 /// Run on a worker. The shared lock orders file removal with concurrent records.
@@ -349,7 +369,7 @@ pub(crate) fn clear_command_history() -> Result<(), String> {
     let mut history = shared().history.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
     let result = history.clear_at(&crate::platform::dirs::data_dir());
     // Even a partial clear invalidates every pending query and cached result.
-    HISTORY_REVISION.fetch_add(1, Ordering::Release);
+    with_history_revision(|revision| revision.fetch_add(1, Ordering::Release));
     result
 }
 
@@ -360,7 +380,7 @@ pub(crate) fn record_command(scope: &HistoryScope, line: &str, cwd: &str) {
         .unwrap_or_else(std::sync::PoisonError::into_inner)
         .record(scope, line, cwd);
     // Repeating a command changes its rank even when the candidate text is unchanged.
-    HISTORY_REVISION.fetch_add(1, Ordering::Release);
+    with_history_revision(|revision| revision.fetch_add(1, Ordering::Release));
 }
 
 pub(crate) fn record_directory(cwd: &str) {
@@ -932,6 +952,18 @@ mod tests {
         assert!(result.suggestion.is_empty());
         assert!(result.pending_remote_dir.is_none());
         assert_eq!(query("git switch feature/", &active).completion_items.len(), 3);
+    }
+
+    #[test]
+    fn parallel_tests_do_not_share_the_history_revision() {
+        let before = history_revision();
+        std::thread::spawn(|| {
+            let scope = crate::nebula_history::HistoryScope::Wsl("revision-isolation".into());
+            record_command(&scope, "echo revision-isolation", "/revision-isolation");
+        })
+        .join()
+        .expect("recording thread");
+        assert_eq!(history_revision(), before, "another test's command must not stale ours");
     }
 
     #[test]

@@ -223,6 +223,12 @@ fn complete(
     complete_available(cache, execution, cwd, context, cancelled).unwrap_or_default()
 }
 
+/// Total budget of the two metadata reads of one query. Tests check results, not latency:
+/// in a full parallel run (thousands of tests beside other builds) one `git` spawn took
+/// longer than 1 s and the 3 s budget expired, so a correct query came back empty.
+const QUERY_BUDGET: Duration =
+    if cfg!(test) { Duration::from_secs(30) } else { Duration::from_secs(3) };
+
 fn query(
     execution: &Execution,
     cwd: &str,
@@ -230,7 +236,7 @@ fn query(
     cancelled: &dyn Fn() -> bool,
 ) -> Option<Repository> {
     // 两次元数据读取共用总预算；缓存命中及逐字筛选不再启动子进程。
-    let deadline = Instant::now() + Duration::from_secs(3);
+    let deadline = Instant::now() + QUERY_BUDGET;
     let stopped = || cancelled() || Instant::now() >= deadline;
     let mut remaining = 1024 * 1024;
     let mut read = |args: &[&str]| {

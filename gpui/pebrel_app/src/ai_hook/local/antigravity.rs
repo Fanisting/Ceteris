@@ -8,7 +8,10 @@ use serde_json::{Value, json};
 
 use super::extended::{command_for, owns_command};
 
-const GROUP: &str = "ceteris";
+/// This channel's hook group: `ceteris` on stable, `ceteris-beta` on beta.
+fn group_name() -> &'static str {
+    pebrel_settings::channel::CHANNEL.hook_file_stem()
+}
 
 /// Antigravity event and helper event. The payload carries no event name, so each command
 /// passes it as an argument. Tool events are left out: 1.2.7 was observed ignoring them.
@@ -72,20 +75,20 @@ fn edit(raw: &str, helper: &str, enabled: bool) -> io::Result<(String, bool, boo
     let mut doc: Value = serde_json::from_str(raw).map_err(io::Error::other)?;
     let root = doc.as_object_mut().ok_or_else(|| invalid("Expected a JSON object"))?;
     let desired = desired_group(helper);
-    let current = root.get(GROUP).cloned();
+    let current = root.get(group_name()).cloned();
     let installed = current.as_ref().is_some_and(holds_ours);
     let mut changed = false;
     match current {
         None if enabled => {
-            root.insert(GROUP.into(), desired);
+            root.insert(group_name().into(), desired);
             changed = true;
         },
         Some(group) if only_ours(&group) => {
             if !enabled {
-                root.shift_remove(GROUP);
+                root.shift_remove(group_name());
                 changed = true;
             } else if group != desired {
-                root.insert(GROUP.into(), desired);
+                root.insert(group_name().into(), desired);
                 changed = true;
             }
         },

@@ -410,14 +410,14 @@ impl TerminalView {
                 || self.interactive_login_in_foreground())
     }
 
-    /// 前台仍是提交时判定的交互式 SSH 登录（`ssh host`、`pebrel ssh host`）。远端集成
+    /// 前台仍是提交时判定的交互式 SSH 登录（`ssh host`、`ceteris ssh host`）。远端集成
     /// 一旦上报别的程序（`NEBULA|…|make`），身份就不再是 SSH 客户端本身。
     fn interactive_login_in_foreground(&self) -> bool {
         self.interactive_login
             && self
                 .running_program
                 .as_deref()
-                .is_none_or(|program| matches!(program, "ssh" | "pebrel" | "nebula"))
+                .is_none_or(|program| matches!(program, "ssh" | "ceteris"))
     }
 
     /// 在确知提交行的边界判定交互式 SSH 登录：`ssh host make`、`-N`/`-T`/`-W` 等

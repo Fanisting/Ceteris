@@ -163,6 +163,11 @@ pub fn run_shell(
             let event = match command {
                 crate::tray::GpuiTrayCommand::Focus(pane) => GpuiShellEvent::TrayFocus(pane),
                 crate::tray::GpuiTrayCommand::Quit => GpuiShellEvent::TrayQuit,
+                crate::tray::GpuiTrayCommand::Window(command) => {
+                    GpuiShellEvent::Ceteris(Box::new(move |cx| {
+                        workspace::windowing::ceteris_windows::run_tray_command(command, cx)
+                    }))
+                },
             };
             let _ = tx.send(event);
         }

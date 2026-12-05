@@ -4,9 +4,12 @@ $builder = Join-Path $PSScriptRoot '../build-windows-product.ps1'
 $originalTarget = $env:CARGO_TARGET_DIR
 $originalDirectory = (Get-Location).Path
 $global:ProductBuildCalls = @()
+$global:ProductBuildChannels = @()
 $global:ProductBuildExit = 0
+$originalChannel = $env:CETERIS_CHANNEL
 function global:cargo {
     $global:ProductBuildCalls += ,@($args)
+    $global:ProductBuildChannels += $env:CETERIS_CHANNEL
     $global:LASTEXITCODE = $global:ProductBuildExit
 }
 try {
@@ -26,8 +29,13 @@ try {
     }
     if ('--workspace' -in $arguments) { throw 'Packaging must not build the acceptance lab' }
     if ($env:CARGO_TARGET_DIR -ne 'preserve-caller-target') { throw 'Caller target changed' }
+    if ($global:ProductBuildChannels[0] -ne 'stable') { throw 'The default build must be the stable channel' }
+    if ($env:CETERIS_CHANNEL -ne $originalChannel) { throw 'Caller CETERIS_CHANNEL changed' }
     & $builder -Configuration debug -TargetDirectory target -SkipRuntime
     if ('--release' -in $global:ProductBuildCalls[1]) { throw 'Debug build selected release' }
+    & $builder -Configuration release -TargetDirectory target -SkipRuntime -Channel beta
+    if ($global:ProductBuildChannels[2] -ne 'beta') { throw 'A beta build must compile with CETERIS_CHANNEL=beta' }
+    if ($env:CETERIS_CHANNEL -ne $originalChannel) { throw 'Caller CETERIS_CHANNEL changed' }
     $global:ProductBuildExit = 27
     $failed = $false
     try { & $builder -Configuration release -TargetDirectory target -SkipRuntime } catch {
@@ -48,6 +56,7 @@ try {
     Write-Output 'build-windows-product.tests.ps1: PASS'
 } finally {
     $env:CARGO_TARGET_DIR = $originalTarget
+    $env:CETERIS_CHANNEL = $originalChannel
     Remove-Item Function:\cargo
-    Remove-Variable ProductBuildCalls,ProductBuildExit -Scope Global
+    Remove-Variable ProductBuildCalls,ProductBuildChannels,ProductBuildExit -Scope Global
 }

@@ -49,7 +49,7 @@ try {
     }
 
     & $packageScript -Version 'unreleased' -SkipBuild -AllowStale -OutputDirectory $resolvedOutput -TargetDirectory $TargetDirectory
-    $zipPath = Join-Path $resolvedOutput 'Pebrel-vunreleased-windows-x64.zip'
+    $zipPath = Join-Path $resolvedOutput 'Ceteris-vunreleased-windows-x64.zip'
     if (-not (Test-Path -LiteralPath $zipPath -PathType Leaf)) {
         throw "Packaging script did not create $zipPath"
     }
@@ -78,7 +78,7 @@ try {
         'licenses/LICENSE-MLUA'
         'licenses/THIRD-PARTY-NOTICES'
         'ceteris.exe'
-        'pebrel.com'
+        'ceteris.com'
         'runtime/OpenConsole.exe'
         'runtime/conpty.dll'
         'runtime/ceteris-hook.exe'
@@ -99,7 +99,7 @@ try {
     }
 
     $rootFiles = @($actual | Where-Object { -not $_.Contains('/') })
-    if (@(Compare-Object -ReferenceObject @('README.md', 'README.zh-CN.md', 'pebrel.com', 'ceteris.exe') -DifferenceObject $rootFiles).Count -ne 0) {
+    if (@(Compare-Object -ReferenceObject @('README.md', 'README.zh-CN.md', 'ceteris.com', 'ceteris.exe') -DifferenceObject $rootFiles).Count -ne 0) {
         throw "ZIP root must contain the English and Chinese READMEs and ceteris.exe"
     }
 

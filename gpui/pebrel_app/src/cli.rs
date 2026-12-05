@@ -426,7 +426,7 @@ pub enum PaneCommand {
     Wait(PaneWaitOptions),
     /// Execute an argv vector as an independent non-TTY child and capture both streams.
     Exec(PaneExecOptions),
-    /// Close an idle pane.
+    /// Close a pane, even while busy.
     Close(PaneCloseOptions),
     /// Explicitly enable or disable focused-pane zoom for the pane's tab.
     Zoom(PaneZoomOptions),
@@ -1048,7 +1048,7 @@ pub enum ControlCommand {
     },
     /// Open a terminal tab, optionally running a program instead of the default shell.
     NewTab(TabLaunchOptions),
-    /// Close an idle tab by its zero-based index.
+    /// Close a tab by its zero-based index, even while busy.
     CloseTab {
         #[clap(long)]
         window: Option<u64>,
@@ -1083,7 +1083,7 @@ pub enum ControlCommand {
         #[clap(long, value_enum, default_value = "right")]
         direction: ControlSplitDirection,
     },
-    /// Close an idle pane.
+    /// Close a pane, even while busy.
     ClosePane {
         #[clap(long)]
         window: Option<u64>,

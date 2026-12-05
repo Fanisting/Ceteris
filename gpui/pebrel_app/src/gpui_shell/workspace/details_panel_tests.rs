@@ -107,6 +107,7 @@ fn switching_to_instant_removes_closed_panel_geometry(cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
+#[ignore = "Ceteris never makes the user type a path (path_bar.rs, 软件定义书 13.2); the current crumb opens no field"]
 fn file_path_edit_navigates_and_keeps_the_last_directory_on_error_or_escape(
     cx: &mut TestAppContext,
 ) {

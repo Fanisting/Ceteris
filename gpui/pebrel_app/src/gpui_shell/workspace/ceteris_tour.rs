@@ -17,6 +17,9 @@
 //! Hooks: `workspace/render.rs` draws [`NebulaWorkspace::render_ceteris_tour`];
 //! `tab_role.rs::set_tab_role` calls [`NebulaWorkspace::ceteris_tour_role_set`].
 //!
+//! The Fintuner steps carry "Set it up for me" (`profile::set_up_fintuner`),
+//! the one action the tour takes for the user.
+//!
 //! Not ported: the animated cursor and the spotlight; the bubble names the
 //! target instead. Do not click or press Enter for the user here.
 
@@ -152,7 +155,16 @@ impl NebulaWorkspace {
         cx.notify();
     }
 
-    fn ceteris_pane_view(
+    /// The Fintuner shortcut opened `pane` and types its brief itself.
+    pub(crate) fn ceteris_tour_mark_briefed(&mut self, pane: u64, cx: &mut Context<Self>) {
+        let id = cx.entity_id();
+        if let Some(state) = cx.default_global::<Tours>().0.get_mut(&id) {
+            state.briefed.insert(pane);
+        }
+    }
+
+    /// The terminal view of pane `pane` in any tab of this window.
+    pub(super) fn ceteris_pane_view(
         &self,
         pane: u64,
     ) -> Option<gpui::Entity<crate::gpui_shell::terminal::view::TerminalView>> {
@@ -276,6 +288,19 @@ impl NebulaWorkspace {
                     s.start_seen = true;
                     s.fintuner_baseline = Some(tabs);
                 })),
+            TourStep::FintunerOpen | TourStep::FintunerRightClick | TourStep::FintunerPick => {
+                // ADR-024: the one place the tour acts for the user. It opens the
+                // main agent as the Fintuner and pastes the brief, never sends it.
+                actions = actions.child(
+                    Button::new("ceteris-tour-set-up-fintuner")
+                        .label(language.text(Message::CeterisProfileFintunerButton))
+                        .ghost()
+                        .small()
+                        .on_click(cx.listener(|_, _, _, cx| {
+                            crate::gpui_shell::ceteris::profile::set_up_fintuner(cx);
+                        })),
+                )
+            },
             TourStep::Finish => {
                 actions = actions.child(
                     Button::new("ceteris-tour-done")

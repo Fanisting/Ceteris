@@ -1,6 +1,7 @@
 //! About page additions (Electron "About and data"): version with commit
 //! and build date, license and acknowledgments, the data folder path and
-//! buttons that open the data and logs folders.
+//! buttons that open the data and logs folders, and the update card (status,
+//! Download, Release notes, Check now; `ceteris-update-check`).
 
 use gpui::{
     AnyElement, App, InteractiveElement as _, IntoElement as _, ParentElement as _, Styled as _,
@@ -80,6 +81,45 @@ pub(crate) fn data_card(cx: &App) -> AnyElement {
                     )
                     .ghost(),
                 ),
+        )
+        .into_any_element()
+}
+
+/// Card with the update status, Download and Release notes while an update
+/// is known, and Check now. The check itself lives in `update_notice.rs`.
+pub(crate) fn update_card(cx: &App) -> AnyElement {
+    let language = crate::gpui_shell::config::ui_language(cx);
+    let muted = cx.theme().muted_foreground;
+    let notes = super::update_notice::available(cx).map(|release| {
+        let url = release.html_url.clone();
+        Button::new("about-update-notes")
+            .debug_selector(|| "about-update-notes".to_owned())
+            .label(language.text(Message::CeterisUpdateReleaseNotes))
+            .small()
+            .ghost()
+            .on_click(move |_, _, cx| cx.open_url(&url))
+    });
+    crate::gpui_shell::theme::settings_card(v_flex(), cx)
+        .flex_1()
+        .min_w(px(280.0))
+        .gap_2()
+        .child(
+            div()
+                .text_size(px(12.0))
+                .text_color(muted)
+                .child(language.text(Message::CeterisUpdateAboutTitle)),
+        )
+        .child(
+            div()
+                .id("about-update-status")
+                .debug_selector(|| "about-update-status".to_owned())
+                .child(super::update_notice::status_text(cx)),
+        )
+        .child(
+            h_flex()
+                .gap_2()
+                .child(super::update_notice::action_buttons("about-update", cx))
+                .children(notes),
         )
         .into_any_element()
 }

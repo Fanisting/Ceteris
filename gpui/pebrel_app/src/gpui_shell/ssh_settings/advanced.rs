@@ -289,6 +289,7 @@ impl SettingsPane {
 
     pub(super) fn ssh_editor_advanced(&self, window: &Window, cx: &mut Context<Self>) -> gpui::Div {
         let language = crate::gpui_shell::config::ui_language(cx);
+        let tmux = self.ceteris_tmux_section(cx);
         let editor = self.ssh_editor.as_ref().expect("open SSH editor");
         let theme = cx.theme();
         let custom_proxy = matches!(
@@ -517,7 +518,7 @@ impl SettingsPane {
                                     }
                                     section.child(
                                         v_flex().h(px((choices.len() as f32 * 42.0).min(168.0)))
-                                            .overflow_y_scrollbar().rounded_md().border_1().border_color(theme.border)
+                                            .overflow_y_scrollbar().rounded(crate::gpui_shell::ceteris::look::block_radius()).border_1().border_color(theme.border)
                                             .child(v_flex().children(choices.into_iter().enumerate().map(|(index, (host, label))| {
                                                 let host = host.clone();
                                                 let selected = host == self.ssh_jump_host_input.read(cx).value().as_ref();
@@ -548,8 +549,9 @@ impl SettingsPane {
                         "The network proxy connects to the first SSH host; the jump host forwards to the target.",
                     ), cx).mt_3()),
             )
+            .child(tmux)
             .child(
-                v_flex().mt_5().p_3().gap_2().rounded_md().bg(theme.group_box)
+                v_flex().mt_5().p_3().gap_2().rounded(crate::gpui_shell::ceteris::look::block_radius()).bg(theme.group_box)
                     .child(div().text_xs().font_medium().child(language.pick("连接规则预览", "Connection rule preview")))
                     .child(editor_hint(route.unwrap_or_else(|| language.pick(
                         "填写有效的代理和跳板信息后显示连接规则。",

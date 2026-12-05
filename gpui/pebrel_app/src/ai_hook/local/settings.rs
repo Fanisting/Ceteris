@@ -28,11 +28,11 @@ pub(super) fn configuration(agent: AgentHook) -> Option<(PathBuf, bool)> {
         },
         AgentHook::OpenCode => {
             let dir = opencode_config_dir()?;
-            (dir.join("plugins/ceteris.js"), dir.is_dir())
+            (dir.join("plugins").join(super::hook_file("js")), dir.is_dir())
         },
         AgentHook::Pi => {
             let dir = pi_agent_dir()?;
-            (dir.join("extensions/ceteris.ts"), dir.is_dir())
+            (dir.join("extensions").join(super::hook_file("ts")), dir.is_dir())
         },
         AgentHook::Kimi => {
             let dir = kimi::kimi_config_dir()?;

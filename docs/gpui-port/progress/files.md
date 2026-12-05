@@ -51,3 +51,11 @@ Julia and Fortran have very large generated parsers (slower clean builds, a few 
 - Slow second click on the selected tree row renames it (0.5 to 1.5 s).
 - Sandbox screenshots in D:/cgpui/shots: files-pdf-scroll.png, files-pdf-slides.png (via CETERIS_DEV_PDF=slides,page=2), files-code-r.png, files-code-stata.png, files-svg.png.
 - Known: in the default dark theme the highlight theme's comment colour is close to the text colour, so R and Stata comments read as plain text; that is the theme, not the grammars. Links were tested in the engine, not clicked in the sandbox (clicks need the foreground).
+
+## 2026-12-01 round: remote files in the viewer (on w4-remote's gpui/remote e48a00b)
+
+- Remote copies open read only (no typing, block or object edits, no save) with a "Remote, read only" chip whose tooltip is server:path (`viewer/remote.rs`, `file_editor/ceteris.rs`).
+- A failed background refresh shows "Cannot refresh: reason. Click to retry."; a refused login shows "Sign-in needed ... Click to sign in." and never prompts from the background; the click retries with the user present (`remote_view::retry`).
+- A recopied remote PDF keeps its view entity, so the PDF view keeps page and zoom through its own swap (GPUI test).
+- tabctl.open_file and the open-written hook work for panes in SSH folders: paths resolve against the remote folder, a background stat checks each file, and `tab.open` gets `remote` so files open through `remote_view`.
+- Debug stub `CETERIS_DEV_REMOTE=<local>|<server>|<path>|<state>` for screenshots without a server: D:/cgpui/shots/files-remote-cannot.png, files-remote-signin.png.

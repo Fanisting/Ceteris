@@ -318,17 +318,15 @@ impl TextFileView {
             heading_base_font_size: px(reader_presentation::HEADING_BASE),
             table: {
                 let mut frame = div()
-                    .rounded(px(6.0))
+                    .rounded(crate::gpui_shell::ceteris::look::block_radius())
                     .rounded_t(px(reader_presentation::TABLE_TOP_RADIUS))
                     .overflow_hidden();
                 let mut style = frame.style().clone();
                 style.overflow.x = Some(gpui::Overflow::Scroll);
                 style
             },
-            inline_code: gpui::HighlightStyle {
-                background_color: Some(super::super::theme::inline_code_background(cx)),
-                ..Default::default()
-            },
+            // Ceteris OnePage look: inline code pills.
+            inline_code: crate::gpui_shell::ceteris::onepage::inline_code(cx.theme().is_dark()),
             inline_code_radius: px(reader_presentation::INLINE_CODE_RADIUS),
             code_block: {
                 let mut surface = div().rounded(px(reader_presentation::CODE_RADIUS));

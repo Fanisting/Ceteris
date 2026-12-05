@@ -104,11 +104,15 @@ use tab_presentation::TabPresentation;
 mod ceteris_access;
 mod ceteris_bridge;
 pub(crate) mod ceteris_shelf;
+mod ceteris_layout;
+mod ceteris_tab_items;
 mod tab_scroll;
 mod top_tabs;
 mod vcs_panel;
 mod window_titlebar;
 pub(crate) mod windowing;
+mod ceteris_accent_watch;
+mod ceteris_remote;
 mod ceteris_coordinator_row;
 pub(crate) mod ceteris_theme_watch;
 mod ceteris_tour;
@@ -198,6 +202,7 @@ fn title_bar_panel_controls() -> gpui::Div {
 pub fn init(cx: &mut App) {
     keyboard_bindings::init(cx);
     ceteris_theme_watch::init(cx);
+    ceteris_accent_watch::init(cx);
     ceteris_font_sync::install(cx);
 }
 
@@ -2249,7 +2254,12 @@ impl NebulaWorkspace {
                     })
                     .on_mouse_down(
                         MouseButton::Left,
-                        cx.listener(move |this, _: &MouseDownEvent, _, cx| {
+                        cx.listener(move |this, event: &MouseDownEvent, _, cx| {
+                            // Ceteris: double click resets the divider to half.
+                            if event.click_count >= 2 {
+                                this.ceteris_reset_divider(tab_ix, &drag_path, cx);
+                                return;
+                            }
                             this.split_drag = Some(SplitDrag {
                                 tab: tab_ix,
                                 path: drag_path.clone(),

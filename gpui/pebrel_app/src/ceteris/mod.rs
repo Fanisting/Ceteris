@@ -68,8 +68,24 @@ pub mod text_drafts;
 pub(crate) mod update_check;
 pub mod stata_highlight;
 
+pub(crate) mod known_hosts_history;
+pub(crate) mod remote_access;
+pub(crate) mod remote_launch;
+pub(crate) mod remote_paste;
+pub(crate) mod remote_profile;
+pub(crate) mod remote_tabs;
+pub(crate) mod sftp_policy;
 pub(crate) mod choice_prompt;
 pub(crate) mod coordinator_tour;
+pub(crate) mod cwd_drift;
+pub(crate) mod link_policy;
+pub(crate) mod recommended_fonts;
 pub(crate) mod pebble;
 pub(crate) mod shape_loader;
 pub(crate) mod link;
+
+pub(crate) mod last_answer;
+pub(crate) mod last_answer_lookup;
+pub(crate) mod push_voice_cards;
+pub(crate) mod main_agent;
+pub mod remote_entry;

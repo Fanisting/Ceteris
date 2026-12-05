@@ -46,6 +46,7 @@ pub(crate) mod pdf;
 pub(crate) mod profile;
 pub(crate) mod prompts;
 pub(crate) mod choice_panel;
+pub(crate) mod explorer_menu;
 pub(crate) mod pebble;
 pub(crate) mod quit;
 pub(crate) mod sessions_settings;
@@ -58,6 +59,7 @@ pub(crate) mod template_editor;
 pub(crate) mod titlebar;
 pub(crate) mod update_notice;
 pub(crate) mod viewer;
+pub(crate) mod windows;
 
 /// Ceteris settings for code that only runs once the shell is up.
 ///
@@ -83,5 +85,11 @@ pub(crate) fn init(cx: &mut gpui::App) {
         }
     })
     .detach();
+    windows::init(cx);
 }
 pub(crate) mod shelf_box;
+pub(crate) mod voice_cards;
+pub(crate) mod remote_folders;
+pub(crate) mod remote_picker;
+pub(crate) mod remote_setup;
+pub(crate) mod remote_view;

@@ -101,17 +101,6 @@ impl TerminalView {
         self.ceteris_done.take_settled(std::time::Instant::now())
     }
 
-    /// Ceteris show-last-answer (ADR-064) on Pebrel's answer reader: the
-    /// final answer the agent reported in its Stop hook, as a read-only page
-    /// over the pane (Markdown with math).
-    pub(crate) fn has_last_answer(&self) -> bool {
-        self.answers.latest.is_some()
-    }
-
-    pub(crate) fn show_last_answer(&mut self, window: &mut gpui::Window, cx: &mut Context<Self>) {
-        self.open_answer(window, cx);
-    }
-
     /// The screen tail for the AI voice's answer excerpt.
     pub(crate) fn ceteris_screen_text(&self) -> Option<String> {
         self.screen_tail_text()

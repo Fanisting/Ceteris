@@ -4,7 +4,6 @@
 //! `open_window` 把 pane 接回去。GPUI 用 **hide + mux ATTACH reveal** 对齐
 //! 用户可见行为：关窗不杀 PTY，第二次启动回到同一套会话。
 
-use std::path::Path;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -17,7 +16,7 @@ use crate::gpui_shell::GpuiShellEvent;
 use crate::gpui_shell::terminal::view::InputOrigin;
 use crate::runtime_api::{
     ApiError, RuntimeCommand, RuntimeDispatch, RuntimeLayout, RuntimePane, RuntimeSnapshot,
-    RuntimeSplitDirection, RuntimeTab, RuntimeTaskState, RuntimeWindow,
+    RuntimeSplitDirection, RuntimeTab, RuntimeWindow,
 };
 
 /// 关窗处置。`tray` 故意不参与：旧壳无托盘也会 detach，GPUI 一律 hide，
@@ -424,16 +423,7 @@ impl NebulaWorkspace {
                         format!("pane {pane_id} does not exist"),
                     ));
                 };
-                if let Some(process) = self.busy_process_in_tab(tab_ix, Some(*pane_id), cx) {
-                    return Err(runtime_close_confirmation(
-                        process,
-                        json!({
-                            "target": "pane",
-                            "window_id": self.runtime_window_id,
-                            "pane_id": pane_id
-                        }),
-                    ));
-                }
+                // Ceteris: busy panes close at once, like the in-app close.
                 self.close_pane(tab_ix, *pane_id, window, cx);
                 let action = json!({
                     "window_id": self.runtime_window_id,
@@ -1160,40 +1150,6 @@ impl NebulaWorkspace {
         self.tabs
             .iter()
             .any(|tab| matches!(tab, WorkspaceTab::Terminal { panes, .. } if !panes.is_empty()))
-    }
-
-    pub(super) fn publish_tray_agents(&self, cx: &App) {
-        crate::tray::update(self.tray_agents(cx));
-    }
-
-    fn tray_agents(&self, cx: &App) -> Vec<crate::tray::TrayAgent> {
-        let window = winit::window::WindowId::dummy();
-        let mut agents = Vec::new();
-        for tab in &self.tabs {
-            let WorkspaceTab::Terminal { panes, .. } = tab else { continue };
-            for pane in panes {
-                let view = pane.view.read(cx);
-                let Some(agent) = view.runtime_agent() else {
-                    continue;
-                };
-                let place = Path::new(view.cwd.trim())
-                    .file_name()
-                    .map(|name| name.to_string_lossy().into_owned())
-                    .unwrap_or_default();
-                let label = if place.is_empty() {
-                    agent.display_name
-                } else {
-                    format!("{} · {place}", agent.display_name)
-                };
-                agents.push(crate::tray::TrayAgent {
-                    window,
-                    pane: pane.id,
-                    label,
-                    needs_attention: view.runtime_task_state() == RuntimeTaskState::Attention,
-                });
-            }
-        }
-        agents
     }
 }
 

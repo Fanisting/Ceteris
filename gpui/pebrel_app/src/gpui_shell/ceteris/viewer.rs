@@ -9,8 +9,7 @@
 //!   field is added to `NebulaWorkspace`.
 //! - The body reuses Pebrel's views: `TextFileView` (Markdown, rendered
 //!   first), `CodeTabView` (text, code and data files) and `ImageTabView`.
-//!   PDFs go to [`PDF_VIEW`] once a PDF view registers there; until then they
-//!   open in the system viewer exactly as Pebrel does.
+//!   PDFs go to [`PDF_VIEW`], the MuPDF view of `gpui_shell/ceteris/pdf`.
 //! - Placement (`ceteris::file_viewer::Placement`): beside a lone terminal the
 //!   viewer takes the left half; in split panes it covers its own pane. The
 //!   workspace side of that lives in `workspace/ceteris_viewer.rs`.
@@ -36,16 +35,20 @@ use gpui::{
 use crate::ceteris::file_viewer::{
     FileKind, FileList, FileStamp, Placement, RefreshWatch, Removal,
 };
+use crate::gpui_shell::ceteris::shape_loader::{ShapeLoader, centered_overlay};
 use crate::gpui_shell::code_tab::{CodeTabView, CodeTabViewEvent};
 use crate::gpui_shell::copy_feedback::CopyFeedback;
 use crate::gpui_shell::doc_tabs::{DocTabView, DocTabViewEvent, ImageTabView};
 use crate::gpui_shell::prelude::*;
-use crate::gpui_shell::ceteris::shape_loader::{ShapeLoader, centered_overlay};
 use crate::i18n::Message;
 
 mod header;
 mod lint;
+pub(crate) mod page;
 mod pdf_mode;
+mod remote;
+#[cfg(debug_assertions)]
+pub(crate) mod remote_dev;
 mod stata;
 
 /// Poll interval of the live refresh for local files.
@@ -138,12 +141,33 @@ pub(crate) fn flush_drafts(cx: &mut App) {
     }
 }
 
+pub(crate) use remote::{open_remote_beside, set_remote_state};
+
 /// Close the viewer of `pane_id`. Drafts of unsaved edits stay with the
 /// editor views' own guards; closing never asks.
 pub(crate) fn close(pane_id: u64, cx: &mut App) {
     if cx.has_global::<Viewers>() && cx.global_mut::<Viewers>().0.remove(&pane_id).is_some() {
         log::info!("ceteris viewer close pane_id={pane_id}");
     }
+    // Every pane close passes here, so the pane's last answer page goes too.
+    crate::ceteris::last_answer::forget(&std::env::temp_dir(), pane_id);
+}
+
+/// Move the viewer of `from` to pane `to`, which has none (a file over the
+/// new tab page staying on screen beside the terminal that opened there).
+///
+/// # Panics
+/// When `from` has no viewer or `to` already has one: the caller checks both.
+pub(crate) fn rekey(from: u64, to: u64, cx: &mut App) {
+    let viewer = cx.global_mut::<Viewers>().0.remove(&from).unwrap_or_else(|| {
+        panic!("ceteris viewer rekey: no viewer under {from}; check viewer_for first")
+    });
+    viewer.update(cx, |viewer, cx| {
+        viewer.pane_id = to;
+        cx.notify();
+    });
+    let replaced = cx.global_mut::<Viewers>().0.insert(to, viewer);
+    assert!(replaced.is_none(), "ceteris viewer rekey: pane {to} already had a viewer");
 }
 
 /// Lay out a pane's terminal element with its viewer, if it has one.
@@ -327,6 +351,8 @@ pub(crate) struct FileViewer {
     lint: lint::LintState,
     stata: stata::StataColours,
     pdf_modes: pdf_mode::PdfModes,
+    /// Local copies of remote files, by copy path (read only, see `remote.rs`).
+    remote: HashMap<PathBuf, crate::ceteris::remote_entry::RemoteEntry>,
     /// The shown file changed on disk while it has unsaved edits.
     changed_on_disk: bool,
     /// When the shown file was opened; the loader shows after 300 ms.
@@ -358,6 +384,7 @@ impl FileViewer {
             lint: Default::default(),
             stata: Default::default(),
             pdf_modes: Default::default(),
+            remote: HashMap::new(),
             changed_on_disk: false,
             opened_at: std::time::Instant::now(),
             _loader: Self::spawn_loader(cx),
@@ -397,6 +424,7 @@ impl FileViewer {
 
     /// Take a file off the pills. The last one closes the viewer.
     pub(super) fn remove(&mut self, path: &Path, window: &mut Window, cx: &mut Context<Self>) {
+        self.remote.remove(path);
         match self.list.remove(path) {
             Removal::Empty => self.close(window, cx),
             Removal::ShowNeighbour(_) => self.show_current(window, cx),
@@ -457,6 +485,7 @@ impl FileViewer {
         self.lint.clear();
         self.clear_stata();
         self.attach_pdf_mode(cx);
+        self.apply_remote_read_only(cx);
         self.watch.loaded(stamp(self.list.shown()));
         self.contents_copied.update(cx, |feedback, cx| feedback.clear(cx));
         cx.notify();
@@ -546,6 +575,7 @@ impl Render for FileViewer {
             // covering card.
             .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
             .child(header)
+            .children(self.render_remote_state(cx))
             .when(self.changed_on_disk, |viewer| {
                 viewer.child(
                     div()

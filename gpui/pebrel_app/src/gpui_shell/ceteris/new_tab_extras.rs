@@ -175,7 +175,9 @@ pub(crate) fn main_change(
                         let saved = super::profile::persist(
                             &[(ProfileSettings::MAIN_AGENT_KEY, id.clone())],
                             cx,
-                        );
+                        )
+                        .map_err(|error| error.to_string())
+                        .and_then(|()| super::folder_store::main_agent_first(cx, &id));
                         if let Err(error) = saved {
                             log::error!("ceteris new tab page: main agent {id} not saved: {error}");
                             crate::gpui_shell::toast::toast(

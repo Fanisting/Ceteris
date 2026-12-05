@@ -142,3 +142,19 @@ fn unsaved_edits_come_back_as_a_draft(cx: &mut TestAppContext) {
     assert_eq!(text, "typed, not saved");
     store.remove(&paths[0]).unwrap();
 }
+
+#[gpui::test]
+fn a_page_viewer_moves_beside_a_pane_with_its_files(cx: &mut TestAppContext) {
+    let dir = tempfile::tempdir().unwrap();
+    let paths = files(dir.path(), &[("a.md", "# A"), ("b.txt", "bee")]);
+    let mut window = window(cx);
+    let key = page::page_key(gpui::EntityId::from(5u64));
+    window.update(|window, cx| open_beside(key, paths.clone(), window, cx));
+    window.run_until_parked();
+    window.update(|_, cx| rekey(key, 11, cx));
+    assert_eq!(shown(key, &mut window), None);
+    assert_eq!(shown(11, &mut window), Some((paths[0].clone(), 2)));
+    let viewer = window.update(|_, cx| viewer_for(11, cx).unwrap());
+    window.update(|window, cx| viewer.update(cx, |viewer, cx| viewer.close(window, cx)));
+    assert_eq!(shown(11, &mut window), None, "closing uses the new key");
+}

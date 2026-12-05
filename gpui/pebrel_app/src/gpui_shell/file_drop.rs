@@ -49,7 +49,7 @@ impl Render for FileDragGhost {
         div()
             .px_2()
             .py_1()
-            .rounded_md()
+            .rounded(crate::gpui_shell::ceteris::look::block_radius())
             .border_1()
             .border_color(theme.border)
             .bg(theme.popover)

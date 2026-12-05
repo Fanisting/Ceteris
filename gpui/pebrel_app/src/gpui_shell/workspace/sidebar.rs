@@ -769,7 +769,7 @@ impl NebulaWorkspace {
                                         this.add_terminal(window, cx);
                                     }),
                                 )
-                                    .rounded_md()
+                                    .rounded(crate::gpui_shell::ceteris::look::block_radius())
                                     .text_color(muted)
                                     .hover(|button| button.bg(hover_bg).text_color(theme.foreground))
                                     .tooltip(|window, cx| {
@@ -791,7 +791,7 @@ impl NebulaWorkspace {
                                     .flex_shrink_0()
                                     .items_center()
                                     .justify_center()
-                                    .rounded_md()
+                                    .rounded(crate::gpui_shell::ceteris::look::block_radius())
                                     .cursor_pointer()
                                     .text_color(muted)
                                     .hover(|button| button.bg(hover_bg).text_color(theme.foreground))
@@ -959,6 +959,9 @@ impl NebulaWorkspace {
                             })),
                     )
                     .child(
+                        // Ceteris: the dot shows a known update; the click
+                        // then opens About (`update_notice.rs`).
+                        div().relative().child(
                         toolbar_button("open-settings", IconName::Settings, false)
                             .selected(settings_active)
                             .when(settings_active, |button| {
@@ -966,8 +969,10 @@ impl NebulaWorkspace {
                             })
                             .tooltip(language.text(Message::ChromeSettingsShortcut))
                             .on_click(cx.listener(|this, _, window, cx| {
-                                this.toggle_settings(window, cx);
+                                this.ceteris_toggle_settings(window, cx);
                             })),
+                        )
+                        .children(crate::gpui_shell::ceteris::update_notice::settings_dot(cx)),
                     )
                     .child(crate::gpui_shell::ceteris::titlebar::app_name())
                     .child(link_badge),

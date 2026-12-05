@@ -18,8 +18,19 @@ use super::{TerminalView, TerminalViewEvent};
 
 impl TerminalView {
     /// The label of an agent tab, or `None` to keep Pebrel's label (no
-    /// agent, exited, or static titles chosen).
+    /// agent, exited, static titles chosen, or a remote tab still waiting
+    /// for a task: it keeps its host name, as the Electron build names SSH
+    /// sessions `profile:path`, never New Tab).
     pub(super) fn ceteris_tab_label(&self, cx: &App) -> Option<String> {
+        let label = self.ceteris_agent_label(cx)?;
+        let new_tab =
+            crate::gpui_shell::config::ui_language(cx).text(Message::CeterisAgentTitlesNewTab);
+        (label != new_tab || self.ssh_destination.is_none()).then_some(label)
+    }
+
+    /// The Ceteris label of an agent tab, or `None` when this is no running
+    /// agent tab Ceteris names.
+    fn ceteris_agent_label(&self, cx: &App) -> Option<String> {
         if crate::gpui_shell::config::static_tab_titles(cx) || self.exited.is_some() {
             return None;
         }
@@ -57,7 +68,7 @@ impl TerminalView {
             && matches!(status, AgentStatus::Done | AgentStatus::Idle);
         let Some(settings) = crate::gpui_shell::config::ceteris(cx) else { return };
         let settings = settings.agent_titles.clone();
-        if !finished || !settings.ai || self.ceteris_tab_label(cx).is_none() {
+        if !finished || !settings.ai || self.ceteris_agent_label(cx).is_none() {
             return;
         }
         let Some(now) = screen(self) else { return };

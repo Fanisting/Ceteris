@@ -430,6 +430,11 @@ pub(super) fn tab_row(
     let key = tab.key;
     let status = workspace.ceteris_status_glyph(tab.activity, tab.active, m.label_px, cx);
     let icon = tab_icon(tab, cx);
+    let drift = tab
+        .cwd_drift
+        .clone()
+        .filter(|_| tab.renaming.is_none())
+        .map(|cwd| cwd_drift_icon(key, &cwd, frame.language, cx));
     let title: AnyElement = match &tab.renaming {
         Some(input) => div()
             .flex_1()
@@ -492,7 +497,26 @@ pub(super) fn tab_row(
         .child(h_flex().w(px(14.0)).flex_shrink_0().justify_center().children(status))
         .child(icon)
         .child(title)
+        .children(drift)
         .when(tab.foreign, |row| row.child(Icon::new(IconName::ExternalLink).xsmall()))
+        .into_any_element()
+}
+
+/// ADR-008: the tab stays in its folder after a `cd`; this icon says the
+/// shell is elsewhere and its tooltip names the real cwd.
+fn cwd_drift_icon(
+    key: u64,
+    cwd: &str,
+    language: crate::display::UiLanguage,
+    cx: &Context<NebulaWorkspace>,
+) -> AnyElement {
+    let text = language.format(Message::CeterisWindowsCwdDrift, &[("cwd", cwd)]);
+    div()
+        .id(("ceteris-tab-cwd-drift", key as usize))
+        .debug_selector(move || format!("ceteris-tab-cwd-drift-{key}"))
+        .flex_shrink_0()
+        .child(Icon::new(IconName::TriangleAlert).xsmall().text_color(cx.theme().warning))
+        .tooltip(tooltip(text))
         .into_any_element()
 }
 
@@ -622,13 +646,66 @@ pub(crate) fn top_ghost(
 ) -> Option<AnyElement> {
     let folder = super::selected_folder(workspace)?;
     let language = crate::gpui_shell::config::ui_language(cx);
-    let (strip, _) = ghost_strip(workspace, &folder, height, language, cx);
+    let (strip, shown) = ghost_strip(workspace, &folder, height, language, cx);
+    // Tabs on top: the first run tip floats under the strip, above the tabs.
+    let tip = quick_launch_tip(shown, language, cx).map(|tip| {
+        div().absolute().top(px(height + 6.0)).left_0().child(
+            gpui::deferred(gpui::anchored().snap_to_window_with_margin(px(8.0)).child(
+                tip.w(px(260.0)).shadow_md().debug_selector(|| "ceteris-top-quick-launch-tip".into()),
+            ))
+            .with_priority(2),
+        )
+    });
     Some(
-        strip
-            .debug_selector(|| "ceteris-top-ghost-tab".into())
-            .mx_1()
-            .children(menus::render_menu(workspace.ceteris_sidebar()))
+        div()
+            .relative()
+            .child(
+                strip
+                    .debug_selector(|| "ceteris-top-ghost-tab".into())
+                    .mx_1()
+                    .children(menus::render_menu(workspace.ceteris_sidebar())),
+            )
+            .children(tip)
             .into_any_element(),
+    )
+}
+
+/// The first run tip under the quick launch strip: shown until dismissed or
+/// a quick launch icon is used, and only once the extension setup card
+/// (ADR-041) was answered, so first start cards come one at a time.
+fn quick_launch_tip(
+    shown: usize,
+    language: crate::display::UiLanguage,
+    cx: &mut Context<NebulaWorkspace>,
+) -> Option<gpui::Div> {
+    let tip_seen = folder_store::get(cx).settings.quick_launch_tip_seen;
+    let setup_answered = crate::gpui_shell::config::ceteris(cx)
+        .is_some_and(|ceteris| ceteris.extensions.setup_seen);
+    if tip_seen || shown == 0 || !setup_answered {
+        return None;
+    }
+    let hover = cx.theme().list_hover;
+    Some(
+        v_flex()
+            .p_2()
+            .gap_1()
+            .rounded(px(crate::display::UI_CORNER_RADIUS_LOGICAL))
+            .bg(cx.theme().popover)
+            .text_color(cx.theme().popover_foreground)
+            .text_size(px(12.0))
+            .child(language.text(Message::CeterisSidebarQuickLaunchTip))
+            .child(
+                h_flex().justify_end().child(
+                    div()
+                        .id("ceteris-quick-launch-tip-ok")
+                        .px_2()
+                        .rounded(crate::gpui_shell::ceteris::look::block_radius())
+                        .cursor_pointer()
+                        .hover(move |s| s.bg(hover))
+                        .on_click(cx.listener(|_, _, window, cx| mark_tip_seen(window, cx)))
+                        .child(language.text(Message::CeterisSidebarGotIt)),
+                ),
+            ),
     )
 }
 
@@ -642,38 +719,10 @@ fn ghost_row(
     let (row, shown) =
         ghost_strip(workspace, folder, frame.metrics.row_height * 0.82, frame.language, cx);
     let row = row.ml(px(TAB_INDENT - 4.0));
-    let tip_seen = folder_store::get(cx).settings.quick_launch_tip_seen;
-    let hover = cx.theme().list_hover;
-    let language = frame.language;
-    if tip_seen || shown == 0 {
+    let Some(tip) = quick_launch_tip(shown, frame.language, cx) else {
         return row.into_any_element();
-    }    v_flex()
-        .gap_1()
-        .child(row)
-        .child(
-            v_flex()
-                .ml(px(TAB_INDENT - 4.0))
-                .p_2()
-                .gap_1()
-                .rounded(px(crate::display::UI_CORNER_RADIUS_LOGICAL))
-                .bg(cx.theme().popover)
-                .text_color(cx.theme().popover_foreground)
-                .text_size(px(12.0))
-                .child(language.text(Message::CeterisSidebarQuickLaunchTip))
-                .child(
-                    h_flex().justify_end().child(
-                        div()
-                            .id("ceteris-quick-launch-tip-ok")
-                            .px_2()
-                            .rounded(crate::gpui_shell::ceteris::look::block_radius())
-                            .cursor_pointer()
-                            .hover(move |s| s.bg(hover))
-                            .on_click(cx.listener(|_, _, window, cx| mark_tip_seen(window, cx)))
-                            .child(language.text(Message::CeterisSidebarGotIt)),
-                    ),
-                ),
-        )
-        .into_any_element()
+    };
+    v_flex().gap_1().child(row).child(tip.ml(px(TAB_INDENT - 4.0))).into_any_element()
 }
 
 fn mark_tip_seen(window: &mut Window, cx: &mut gpui::App) {
@@ -689,8 +738,10 @@ fn mark_tip_seen(window: &mut Window, cx: &mut gpui::App) {
     );
 }
 
-/// Pebble view: folders as outlined capsules that wrap like words. A click
-/// opens that folder's tabs under a back row.
+/// Pebble view: folders as outlined capsules that wrap like words, each as
+/// wide as its name (cut only at the sidebar width). A click opens that
+/// folder's tabs under a back row; a drag onto another pebble reorders the
+/// list (saved in bookmarks.json), like dragging folder rows.
 pub(super) fn blocks(
     workspace: &NebulaWorkspace,
     frame: &Frame,
@@ -703,8 +754,8 @@ pub(super) fn blocks(
         return open_block(workspace, frame, shown, &open, window, cx);
     }
     let theme = cx.theme();
-    let (border, primary, muted, hover) =
-        (theme.border, theme.primary, theme.muted_foreground, theme.list_hover);
+    let (border, primary, muted, hover, drop_bg) =
+        (theme.border, theme.primary, theme.muted_foreground, theme.list_hover, theme.drop_target);
     let colors = folder_store::get(cx).folders.tag_colors().clone();
     let mut wrap = h_flex()
         .id("ceteris-folder-blocks")
@@ -722,13 +773,16 @@ pub(super) fn blocks(
             .get(&folder.id)
             .map(|b| b.tags.clone())
             .unwrap_or_default();
-        let (open_id, menu_id) = (folder.id.clone(), folder.id.clone());
+        let (open_id, menu_id, drop_id) = (folder.id.clone(), folder.id.clone(), folder.id.clone());
+        let drag = FolderDrag { id: folder.id.clone(), name: name.clone() };
         let dots = status_dots(frame, &folder.id, cx);
         wrap = wrap.child(
             h_flex()
                 .id(("ceteris-pebble", position))
                 .debug_selector(move || format!("ceteris-pebble-{position}"))
                 .h(px(26.0))
+                .max_w_full()
+                .min_w_0()
                 .px_3()
                 .gap_1()
                 .items_center()
@@ -740,6 +794,20 @@ pub(super) fn blocks(
                 .cursor_pointer()
                 .hover(move |s| s.bg(hover))
                 .when(folder.temporary, |p| p.opacity(0.6))
+                .when(!folder.temporary, |pebble| {
+                    pebble
+                        .on_drag(drag, |drag, _, _, cx| {
+                            cx.new(|_| FolderDragPreview(drag.name.clone()))
+                        })
+                        .drag_over::<FolderDrag>(move |style, _, _, _| style.bg(drop_bg))
+                        .on_drop(cx.listener(move |_, drag: &FolderDrag, window, cx| {
+                            let (moving, target) = (drag.id.clone(), drop_id.clone());
+                            log::info!("ceteris pebble dropped folder={moving} onto={target}");
+                            folder_store::mutate(window, cx, move |folders| {
+                                folders.move_onto(&moving, &target)
+                            });
+                        }))
+                })
                 .on_click(cx.listener(move |this, _, window, cx| {
                     this.ceteris_sidebar_mut().block_open = Some(open_id.clone());
                     select_folder(this, &open_id, window, cx);
@@ -752,7 +820,7 @@ pub(super) fn blocks(
                     }),
                 )
                 .child(tag_dots(&tags, &colors))
-                .child(div().max_w(px(160.0)).truncate().child(name))
+                .child(div().min_w_0().truncate().child(name))
                 .children(dots),
         );
     }

@@ -25,7 +25,7 @@ use gpui::{
     AnyElement, AsyncWindowContext, Context, InteractiveElement as _, IntoElement as _,
     ParentElement as _, Styled as _, Task, WeakEntity, Window, div, px,
 };
-use gpui_component::{ActiveTheme as _, Sizable as _};
+use gpui_component::{ActiveTheme as _, Sizable as _, h_flex};
 
 use crate::ai_agents::AgentStatus;
 use crate::ceteris::agent_model::ModelAgent;
@@ -326,9 +326,53 @@ impl TerminalView {
         .detach();
     }
 
-    /// The bracket buttons (top right) and, during a switch, the veil.
+    /// Like [`Self::type_when_agent_ready`] for a brief the user must not
+    /// lose (the Fintuner shortcut): when the agent never becomes ready, the
+    /// brief goes to the clipboard and a notice says so (Electron tour).
+    pub(crate) fn type_brief_when_agent_ready(
+        &mut self,
+        line: String,
+        text: String,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let pane = self.pane_id;
+        cx.spawn_in(window, async move |this, cx| {
+            let ready = {
+                let mut live = LivePane { view: this, cx: &mut *cx };
+                let ready = agent_model_switch::wait_for_agent(&mut live, &line).await;
+                if ready == agent_model_switch::Ready::Ready && live.write(&text) {
+                    return;
+                }
+                ready
+            };
+            log::warn!(
+                "fintuner brief: pane={pane} agent not ready ({ready:?}); the brief goes to the \
+                 clipboard"
+            );
+            let shown = cx.update(|window, cx| {
+                cx.write_to_clipboard(gpui::ClipboardItem::new_string(text));
+                let language = crate::gpui_shell::config::ui_language(cx);
+                toast::toast(
+                    window,
+                    cx,
+                    ToastKind::Info,
+                    language.text(Message::CeterisProfileFintunerBriefCopied),
+                );
+            });
+            if let Err(error) = shown {
+                log::warn!("fintuner brief: pane={pane} window closed before the copy: {error}");
+            }
+        })
+        .detach();
+    }
+
+    /// The bracket buttons and the done bell (top right) and, during a
+    /// switch, the veil. Agents without model buttons still get the bell.
     pub(super) fn ceteris_model_overlay(&self, cx: &mut Context<Self>) -> Vec<AnyElement> {
-        let Some(agent) = self.ceteris_model_agent() else { return Vec::new() };
+        let Some(agent) = self.ceteris_model_agent() else {
+            return self.ceteris_bell_button(cx).map(top_right).into_iter().collect();
+        };
         let state = &self.ceteris_prompting.model;
         if let Some(text) = state.switching.clone() {
             let theme = cx.theme();
@@ -372,8 +416,13 @@ impl TerminalView {
             on_pick,
             cx,
         );
-        vec![div().absolute().top(px(6.0)).right(px(14.0)).child(buttons).into_any_element()]
+        let bell = self.ceteris_bell_button(cx);
+        vec![top_right(h_flex().gap_1().child(buttons).children(bell).into_any_element())]
     }
+}
+
+fn top_right(element: AnyElement) -> AnyElement {
+    div().absolute().top(px(6.0)).right(px(14.0)).child(element).into_any_element()
 }
 
 fn target_label(agent: ModelAgent, pick: &ModelEffort, cx: &gpui::App) -> String {

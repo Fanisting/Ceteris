@@ -502,7 +502,7 @@ impl SettingsPane {
                     .id(SharedString::from(format!("theme-foreground-palette-{index}")))
                     .debug_selector(move || format!("theme-foreground-palette-{index}"))
                     .size(px(SWATCH_SIZE))
-                    .rounded(px(6.0))
+                    .rounded(crate::gpui_shell::ceteris::look::block_radius())
                     .p(px(4.0))
                     .track_focus(&focus.clone().tab_stop(true))
                     .role(Role::RadioButton)

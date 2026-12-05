@@ -2089,6 +2089,29 @@
     "handover_unconfirmed": "运行中的 Ceteris 未确认打开请求，标签页或窗口可能已经创建。请先检查已有窗口，再决定是否重试；本次启动不会重复发送请求。"
   },
   "ceteris": {
+    "fonts": {
+      "recommended": "推荐",
+      "not_installed": "未安装"
+    },
+    "explorer_menu": {
+      "title": "资源管理器",
+      "label": "资源管理器右键菜单",
+      "description": "在资源管理器的文件夹和文件夹空白处加上“在 Ceteris 中打开”。这是系统状态，实时读取。",
+      "verb": "在 Ceteris 中打开",
+      "checking": "正在检查…",
+      "off": "未开启",
+      "on": "已开启",
+      "other": "已开启，但打开的是另一份 Ceteris",
+      "failed": "读取菜单失败：{error}",
+      "dev_build": "开发版不能修改。",
+      "turn_on": "开启",
+      "turn_off": "关闭",
+      "new_window_label": "从资源管理器打开的文件夹用新窗口",
+      "new_window_description": "Ceteris 运行时，从资源管理器打开的文件夹开在新窗口里。关闭后：开在最近窗口的新标签里。"
+    },
+    "links": {
+      "refused": "未打开：终端里只打开 http 和 https 链接。{target}"
+    },
     "tour": {
       "intro_title": "三个角色",
       "intro_body": "这是推荐用法，不是内置功能：Coordinator、Worker 和 Fintuner 都是普通的 agent 标签（Claude Code、Codex 等），角色看你交给它的任务。",
@@ -2138,6 +2161,7 @@
       "busy": "上一个回答还在发送。"
     },
     "look": {
+      "reading_folder": "正在读取文件夹…",
       "starting": "正在启动…",
       "rows_title": "外观",
       "line_height_label": "终端行高",
@@ -2167,6 +2191,7 @@
       "open_in_explorer": "在文件资源管理器中打开",
       "pin": "固定到顶部",
       "pins_unreadable": "无法读取固定的文件夹；重新固定会开始一个新列表。",
+      "unpin": "取消固定",
       "large_page": "只读，第 {page} / {count} 页",
       "page_failed": "无法读取这一页：{error}",
       "opening": "正在打开…",
@@ -2178,7 +2203,10 @@
       "rename": "重命名",
       "rename_entry": "重命名 {name}",
       "draft_restored": "上次未保存的修改已恢复。保存即可保留，撤销可回到文件内容。",
-      "changed_on_disk": "编辑期间此文件在磁盘上已被修改。保存不会覆盖它；请先复制你的修改，再重新打开文件。"
+      "changed_on_disk": "编辑期间此文件在磁盘上已被修改。保存不会覆盖它；请先复制你的修改，再重新打开文件。",
+      "remote_read_only": "远程文件，只读",
+      "remote_cannot_refresh": "无法刷新：{error}。点击重试。",
+      "remote_sign_in": "需要登录才能继续更新此文件。点击登录。"
     },
     "prompts": {
       "title": "提示词",
@@ -2191,10 +2219,25 @@
       "save": "保存"
     },
     "update": {
-      "available": "Ceteris {version} 已发布,可从 {url} 下载",
+      "available": "Ceteris {version} 可以更新了(你现在用的是 {current})。",
       "rows_title": "更新",
       "check_label": "检查 Ceteris 新版本",
-      "check_description": "启动后不久及每 6 小时读取 GitHub 最新发布,在应用内提示。Ceteris 永远不会自己下载或安装。"
+      "check_description": "启动后不久及每 6 小时读取 GitHub 最新发布,在应用内提示。Ceteris 永远不会自己下载或安装。Beta 和开发版不自动检查。",
+      "download": "下载",
+      "details": "详情",
+      "download_version": "下载 v{version}",
+      "check_now": "立即检查",
+      "check_now_label": "现在检查新版本",
+      "check_now_description": "向 GitHub 查询最新发布。所有渠道都可用。",
+      "status_checking": "正在检查 GitHub…",
+      "status_never": "还没检查过。",
+      "status_never_channel": "这个版本不自动检查。点立即检查来查看。",
+      "status_checked": "上次检查 {time}。",
+      "status_available_installer": "有新版本 v{version}(当前 v{current})。下载的是适合本机的安装包。",
+      "status_failed": "上次检查失败:{error}。",
+      "status_current": "已是最新(v{current})。",
+      "about_title": "更新",
+      "release_notes": "更新说明"
     },
     "name_commands": {
       "rows_title": "name: 命令",
@@ -2235,7 +2278,17 @@
       "openrouter_label": "OpenRouter",
       "openrouter_description": "在浏览器里登录 OpenRouter，并把密钥保存到 Windows 凭据管理器。密钥只会发给 OpenRouter。",
       "openrouter_connect": "连接 OpenRouter",
-      "openrouter_done": "已连接 OpenRouter，下一条提示建议将使用它。"
+      "openrouter_done": "已连接 OpenRouter，下一条提示建议将使用它。",
+      "recommended_label": "推荐模型",
+      "recommended_description": "适合下一步提示的 OpenRouter 模型。每轮回答完都会调用一次,所以便宜和快比聪明更重要。点一个就用它;其他模型名可以在 供应商 里手动填写。",
+      "model_llama": "Llama 3.1 8B:最快最便宜,约 0.16 秒",
+      "model_ministral": "Ministral 3 8B:同样小而便宜,更新",
+      "model_qwen": "Qwen3.7 Flash:便宜,中文更好",
+      "model_gemini": "Gemini 2.5 Flash Lite:快,读屏更准",
+      "model_haiku": "Claude Haiku 5.5:最懂代码,价格略高",
+      "recommended_connect_first": "请先连接 OpenRouter:推荐的模型在那里运行。",
+      "recommended_saved": "下一步提示建议现在用 OpenRouter 上的 {model}。",
+      "recommended_prices": "价格是每百万 token 的输入 / 输出价,按 OpenRouter 在 {date} 的标价。"
     },
     "notices": {
       "done_body": "{agent} 在 {folder} 完成了",
@@ -2256,12 +2309,50 @@
       "settings_include_answer_label": "附上回答的结尾",
       "settings_include_answer_description": "连同名字一起发送 agent 屏幕最后 600 个字符，让通知能说出做成了什么。关闭时只发名字。",
       "settings_voice_pick_label": "口吻",
-      "settings_voice_pick_description": "A 团子，B 最后一口，C 小猫，D 副本，E 贴纸本。",
+      "settings_voice_pick_description": "选一种语气;下面是这种语气在测试里真实写出的两条通知。",
       "voice_mascot": "团子",
       "voice_nudge": "最后一口",
       "voice_cat": "小猫",
       "voice_quest": "副本",
-      "voice_stickers": "贴纸本"
+      "voice_stickers": "贴纸本",
+      "voice_blurb_mascot": "一只圆滚滚的小团子在旁边陪你,为 agent 的成果骄傲。软萌,带颜文字,叫你的名字。",
+      "voice_blurb_nudge": "暖心啦啦队。说清做好了什么,和只剩你的一小步,像甜点的最后一口。最不闹,最催你收尾。",
+      "voice_blurb_cat": "agent 变成一只小猫,叼回成果在门口等你夸。喵、爪爪、摇尾巴。最可爱,也最话多。",
+      "voice_blurb_quest": "可爱 RPG。一轮回答是副本,结果是战利品,你点开去领。卡住了就是 Boss 选择,绝不算胜利。",
+      "voice_blurb_stickers": "陪你记今天的贴纸本。每轮回答是一张贴纸,点开就收下一张。贴纸数由 Ceteris 自己数。",
+      "example_mascot_done": "{name}！42个测试全绿啦\n登录测试修好了，mock时钟重置搞定 ฅ^•ﻌ•^ฅ 回来看看要不要提交？",
+      "example_mascot_wait": "{name}，来拍板啦！\n日期有两种写法，团子不敢猜 (๑•̀ㅂ•́)و✧ 等你一句话就继续跑～",
+      "example_nudge_done": "{name}，修好啦！\n42个登录测试全绿✨ 只差你看一眼点个commit，最后一口甜的～",
+      "example_nudge_wait": "{name}，快回来~\n清洗跑到第3步啦，就差你拍板日期格式，点一下就能继续！✨",
+      "example_cat_done": "{name}，抓到猎物啦\n叼回第2节1400字，nyaa～两个引用没查到，等你摸摸头 (ฅ'ω'ฅ)",
+      "example_cat_wait": "{name}，爪子停住啦\n日期列两种格式咬不准，312行等你拍板，nya~ (ฅ`ω´ฅ)",
+      "example_quest_done": "🎉 副本通关 +42XP\n{name}，登录测试修复完成！战利品：42项全绿。要一键拾取（commit）吗？",
+      "example_quest_wait": "{name}，魔王挡路啦!\n日期格式二选一，勇者定夺才能继续领取战利品⚔️",
+      "example_stickers_done": "第6张贴纸等你！\n{name}，登录测试修好啦，42个全绿～要提交吗？点我收贴纸 (๑•̀ㅂ•́)و",
+      "example_stickers_wait": "{name}，贴纸在等你～\n第3步卡住啦：日期有两种格式，等你选哪个对！第7张贴纸先留着 (｡•ᴗ•｡)✧",
+      "example_name": "小可爱",
+      "examples_caption": "这个语气写出来的样子 (真实输出):",
+      "example_kind_done": "回答完",
+      "example_kind_wait": "等你决定",
+      "sample_button": "用这个语气发一条真的试试",
+      "sample_sending": "AI 正在写…",
+      "sample_sent": "已发送,看屏幕右下角。内容是 AI 按一轮假想的\"修好登录测试\"写的。",
+      "sample_plain": "AI 没写出来,发了普通测试通知。原因:{error}",
+      "sample_tab": "修复登录测试",
+      "voice_not_connected": "还没连接 OpenRouter:在 下一步提示建议 里点 连接 OpenRouter。连好之前发的是普通通知。",
+      "settings_voice_model_label": "模型",
+      "settings_voice_model_description": "AI 写通知用的 OpenRouter 模型 id。留空用 z-ai/glm-5.3-flash (测试里又快又便宜,也最老实)。",
+      "settings_voice_model_save": "保存",
+      "settings_voice_model_saved": "AI 写通知现在用 {model}。",
+      "test_label": "测试",
+      "test_description": "在这台电脑上弹一条通知,看 Windows 是否允许 Ceteris 通知。",
+      "test_button": "发一条测试通知",
+      "test_title": "Ceteris 测试通知",
+      "test_body": "通知可以用。打开铃铛的标签在 agent 回答完时会这样提醒你。",
+      "test_sent": "已发送。没看到的话,检查 Windows 设置 → 系统 → 通知,以及勿扰模式。",
+      "bell_on_tip": "回答完会弹系统通知。点一下关掉",
+      "bell_off_tip": "回答完时弹系统通知。点一下打开",
+      "bell_on_toast": "{agent} 回答完时会弹系统通知 (Ceteris 不在前台时),点通知回到这个标签。"
     },
     "settings": {
       "title": "Ceteris",
@@ -2315,7 +2406,16 @@
       "shelved_toast": "{name} 已放进收纳盒",
       "folder_drop_new_tab": "已在 {path} 打开新标签",
       "ssh_drop_upload_label": "拖到 SSH 标签上的文件上传到服务器",
-      "ssh_drop_upload_description": "关闭时只输入拖入的路径。Ceteris 默认不管理远程文件。"
+      "ssh_drop_upload_description": "关闭时只输入拖入的路径。Ceteris 默认不管理远程文件。",
+      "copy_initial_path": "复制初始路径",
+      "copy_pid": "复制 PID",
+      "show_in_explorer": "在资源管理器中显示",
+      "initial_path_copied": "已复制初始路径",
+      "pid_copied": "已复制 PID {pid}",
+      "explorer_failed": "无法在资源管理器中打开 {path}：{error}",
+      "clear_terminal": "清屏",
+      "search_terminal": "搜索",
+      "focus_window": "在专注模式窗口中打开"
     },
     "sidebar": {
       "folders": "文件夹",
@@ -2435,13 +2535,15 @@
       "profile": "你的称呼 名字 用户名 fintuner 主 agent",
       "agent_notices": "通知 铃铛 完成通知 ai 口吻 小庆祝 鹅卵石",
       "look": "外观 行高 终端行距",
+      "explorer_menu": "资源管理器 右键菜单 在 Ceteris 中打开 文件夹 窗口 explorer",
       "extensions": "扩展 插件 ceteris-tabs claude code codex mcp",
       "templates": "启动模板 模板 命令 参数 环境变量 env 管理员 admin shell 默认 隐藏 先启动 shell 命令退出后",
       "sessions": "恢复标签 重新打开 收纳盒 闲置标签 收起 应用内快捷键 键盘",
       "behavior": "右键 粘贴 菜单 括号粘贴 新终端 shell 上次使用 退出确认 日志级别 日志",
       "electron_import": "从 ceteris electron 导入 旧数据 迁移",
       "archive": "导出 导入 设置存档 备份",
-      "data_bundle": "数据包 换电脑 迁移到另一台电脑 导出 导入 对话"
+      "data_bundle": "数据包 换电脑 迁移到另一台电脑 导出 导入 对话",
+      "remote_setup": "远程 ssh 服务器 连接 另一台电脑 主机 客户端 设置 指南 tmux"
     },
     "shelf_box": {
       "tip": "收纳盒里有 {count} 个标签,点开可以拿回来。"
@@ -2599,7 +2701,7 @@
       "failed": "{agent} 更新失败。它的终端标签保持打开，可以查看输出。",
       "rows_title": "智能体更新",
       "check_label": "检查智能体的新版本",
-      "check_description": "启动 30 秒后以及之后每 6 小时检查已安装的智能体命令行，有新版本时提示。",
+      "check_description": "启动 30 秒后以及之后每 6 小时检查已安装的智能体命令行，有新版本时提示。Beta 和开发版不自动检查。",
       "auto_label": "自动更新智能体",
       "auto_description": "提示 30 秒后在终端标签里运行更新。会等到这个智能体没有打开的标签再更新，因为 Windows 会锁住正在运行的程序。",
       "check_now_label": "立即检查智能体",
@@ -2610,7 +2712,9 @@
       "ask": "完整重载会关闭 {tabs} 个 {agent} 标签，更新 {agent}，再在原文件夹里带着对话重新打开它们。",
       "fresh": "这个智能体没有恢复对话的参数，它的标签会以新对话重新打开。",
       "update_only": "只更新",
-      "done": "{agent} {version} 已就绪，重新打开了 {tabs} 个标签。"
+      "done": "{agent} {version} 已就绪，重新打开了 {tabs} 个标签。",
+      "by_hand": "有 {count} 个 shell 标签里手动运行着 {agent}。Ceteris 无法重新打开它们；请先在那里退出 {agent}，否则 Windows 会锁住它的 exe，更新会失败。",
+      "go_to_tab": "转到标签"
     },
     "profile": {
       "main_agent_title": "你最常用哪个智能体？",
@@ -2625,6 +2729,7 @@
       "fintuner_label": "Fintuner",
       "fintuner_description": "在这个文件夹里以 Fintuner 身份打开你的主智能体并填入任务说明。按回车前不会发送。",
       "fintuner_button": "帮我设置",
+      "fintuner_brief_copied": "智能体没有及时启动，Fintuner 的说明已复制到剪贴板。等它准备好后粘贴进去。",
       "fintuner_brief": "你是这个项目的 Fintuner。读这个文件夹最近的 agent 对话记录（Claude Code 在 ~/.claude/projects，Codex 在 ~/.codex/sessions，其他 agent 看它自己的历史目录），找出三类问题：哪里浪费了时间或 token；哪些步骤可以合并，或交给 Coordinator 自动做；哪些问题反复来问我，其实可以定成规则。给我一份按收益排序的改进清单，每条写清楚具体怎么改。"
     },
     "quit": {
@@ -2632,6 +2737,23 @@
       "body": "还有 {count} 个终端在运行，退出会把它们全部停止。",
       "cancel": "取消",
       "confirm": "退出"
+    },
+    "windows": {
+      "title": "{app} · 窗口 {number}",
+      "channel_beta": "测试版",
+      "channel_dev": "开发版",
+      "tray_new_window": "打开新窗口",
+      "tray_show_all": "显示所有窗口",
+      "tray_close_all": "关闭所有窗口 ({count})",
+      "tray_sessions": "正在运行的会话 ({count})",
+      "tray_needs_you": "等你处理",
+      "tray_window": "窗口 {number}",
+      "tray_settings": "设置…",
+      "tray_quit": "完全退出 {app}",
+      "tray_quit_running": "完全退出 {app} ({count} 个会话运行中)",
+      "tray_tooltip_empty": "{app}: 没有会话",
+      "tray_tooltip": "{app}: {count} 个会话 ({running} 个运行中,{needs} 个等你处理)",
+      "cwd_drift": "终端已离开这个标签的文件夹，现在在 {cwd}"
     },
     "import": {
       "label": "从 Ceteris（Electron 版）导入",
@@ -2645,7 +2767,7 @@
       "skipped_items": {
         "ssh_folders": "{count} 个服务器已删除的 SSH 文件夹",
         "shell": "默认 shell \"{shell}\"（请在设置里重新选择）",
-        "auto_start": "登录时启动（请在设置里重新打开）",
+        "next_prompt_address": "下一句提示的地址 {address}（请在设置里重新选择服务商）",
         "open_router": "OpenRouter 密钥（请重新登录 OpenRouter）",
         "ssh": "SSH 服务器及其保存的密码"
       },
@@ -2686,6 +2808,50 @@
       "chats_none": "只要设置",
       "chats_all": "包含对话",
       "exported": "数据包已生成在 {path}。"
+    },
+    "last_answer": {
+      "title": "上一条回答",
+      "by_folder": "这个标签没有对话 id,显示的是这个文件夹里最新的对话,可能属于别的标签。",
+      "earlier_turn": "最新的提问还没有回答,这是上一个提问的回答。",
+      "working": "agent 还在工作,这是它目前最新的一段文字。",
+      "source": "来源",
+      "stop_hook": "agent 停下时报告的回答 (Stop hook)",
+      "none": "这段对话里还没有回答。",
+      "cut": "回答超过 {kib} KiB,后面的部分没有显示。完整内容在终端里或上面的来源文件里。",
+      "no_transcript": "还没有可显示的回答:找不到这个标签的对话文件。给 agent 发一条消息,等它写了再试。",
+      "failed": "没能显示上一条回答:{error}"
+    },
+    "remote": {
+      "folder_missing": "文件夹 {folder} 已不在列表里，可能在另一个窗口被移除了。",
+      "profiles_unreadable": "无法读取保存的 SSH 服务器：{error}。请检查数据目录里的 ssh_profiles.json。",
+      "profile_missing": "这个文件夹的 SSH 服务器 {profile} 已不在保存列表里。请在设置的 SSH 里重新添加，再打开文件夹。",
+      "cannot_show": "Ceteris 无法显示 {file}。",
+      "open_failed": "无法打开远程文件：{error}",
+      "read_only": "Ceteris 里的远程文件夹是只读的：不能上传、复制或删除服务器上的文件。",
+      "host_key_changed": "警告：{host} 的主机密钥变了。之前：{previous}。现在：{current}。连接可能正被拦截，Ceteris 没有连接。如果服务器重装过，并且你已向管理员核实了新指纹，请删除 ~/.ssh/known_hosts 第 {line} 行后重新连接。",
+      "segment_local": "本地",
+      "segment_remote": "远程",
+      "picker_title": "添加远程文件夹",
+      "picker_description": "选择服务器，再点进它的文件夹。点“添加”把当前显示的文件夹加入列表。",
+      "picker_add": "添加",
+      "picker_no_servers": "还没有保存的 SSH 服务器。请先在设置的 SSH 里添加。",
+      "picker_choose_server": "选择服务器：",
+      "picker_connecting": "正在连接服务器……",
+      "picker_type_path": "无法连接服务器。你仍可以输入文件夹路径（以 / 或 ~ 开头）并添加。",
+      "picker_retry": "重试",
+      "picker_empty": "这里没有子文件夹。",
+      "setup_title": "连接另一台电脑?",
+      "setup_description": "你自己的 AI agent 可以带你配置 SSH:它会读 Ceteris 附带的指南,检查已有的配置,经你同意后安装缺少的部分,并添加服务器。这台电脑是去连别人的,还是让别人连进来的?",
+      "setup_client": "连到另一台电脑",
+      "setup_host": "让别人连进来",
+      "setup_later": "以后再说",
+      "setup_no_agent": "没有安装任何 AI agent,无法带你完成配置。请先安装一个,再试一次。",
+      "setup_group": "远程设置",
+      "setup_row": "用你的主 agent 打开一个标签,输入一行指向设置指南的提示。按 Enter 之前不会发送。",
+      "tmux_title": "远程文件夹里的 tmux",
+      "tmux_attach": "连接文件夹的 tmux 会话,没有就新建",
+      "tmux_fail": "tmux 缺失或启动失败时结束标签",
+      "tmux_hint": "会话按文件夹命名(ceteris-<文件夹>),在 Ceteris 自己的 tmux 服务器上,断线后工作不丢。退出 tmux 回到远程 shell。"
     }
   },
   "ceteris_tabs": {

@@ -447,8 +447,7 @@ pub fn spawn_link(
 /// 业务层写进 grid，阶段流交给视图画连接横幅。
 pub fn spawn_ssh(
     destination: String,
-    initial_remote_cwd: Option<String>,
-    resume_target: Option<crate::ssh_session::ResumeTarget>,
+    start: crate::ssh_session::SshStart,
     window_size: WindowSize,
     term_config: Config,
     automatic_command_views: Arc<AtomicBool>,
@@ -463,14 +462,13 @@ pub fn spawn_ssh(
     let term = Arc::new(FairMutex::new(Term::new(term_config, &grid, proxy.clone())));
     let native_prompt = proxy.events.native_prompt.clone();
     let remote_connection = proxy.remote_connection.clone();
-    *proxy.resume_target.lock().unwrap() = resume_target.clone();
+    *proxy.resume_target.lock().unwrap() = start.resume_target.clone();
     let resume_state = proxy.resume_target.clone();
     let tmux_activity = proxy.tmux_activity.clone();
     let multiplexer_client = proxy.multiplexer_client.clone();
     let sender = crate::ssh_session::spawn_session_resuming(
         destination,
-        initial_remote_cwd,
-        resume_target,
+        start,
         window_size,
         Arc::clone(&term),
         proxy,

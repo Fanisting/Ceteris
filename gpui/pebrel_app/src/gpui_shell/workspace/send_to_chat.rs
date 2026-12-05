@@ -133,6 +133,8 @@ impl NebulaWorkspace {
         let source_entity_id = source.entity_id();
         let paste_source = source.downgrade();
         let source = source.downgrade();
+        let clear_source = source.clone();
+        let search_source = source.clone();
         let copy_item = PopupMenuItem::new(language.text(crate::i18n::Message::CommonCopy))
             .icon(IconName::Copy)
             .disabled(selection.is_empty())
@@ -150,7 +152,32 @@ impl NebulaWorkspace {
                     source.update(cx, |view, cx| view.paste(window, cx));
                 }
             });
-        let mut items = vec![copy_item, paste_item, copy_cwd, PopupMenuItem::separator()];
+        let clear_item = PopupMenuItem::new(
+            language.text(crate::i18n::Message::CeterisSessionsClearTerminal),
+        )
+        .icon(IconName::Delete)
+        .on_click(move |_, _, cx| {
+            if let Some(view) = clear_source.upgrade() {
+                view.update(cx, |view, cx| view.ceteris_clear(cx));
+            }
+        });
+        let search_item = PopupMenuItem::new(
+            language.text(crate::i18n::Message::CeterisSessionsSearchTerminal),
+        )
+        .icon(IconName::Search)
+        .on_click(move |_, window, cx| {
+            if let Some(view) = search_source.upgrade() {
+                view.update(cx, |view, cx| view.open_reading(false, window, cx));
+            }
+        });
+        let mut items = vec![
+            copy_item,
+            paste_item,
+            clear_item,
+            search_item,
+            copy_cwd,
+            PopupMenuItem::separator(),
+        ];
         for (label, icon, direction) in [
             (
                 crate::i18n::Message::TabMenuSplitLeftRight,
@@ -273,7 +300,7 @@ impl NebulaWorkspace {
         cx.notify();
     }
 
-    pub(super) fn render_selection_context_menu(&self) -> Option<AnyElement> {
+    pub(super) fn render_selection_context_menu(&self, cx: &App) -> Option<AnyElement> {
         let state = self.selection_context_menu.as_ref()?;
         Some(
             deferred(
@@ -284,7 +311,7 @@ impl NebulaWorkspace {
                     .child(
                         div()
                             .debug_selector(|| "terminal-selection-context-menu".to_owned())
-                            .child(state.menu.clone()),
+                            .child(crate::gpui_shell::ceteris::look::menu_enter("selection-menu", state.menu.clone(), cx)),
                     ),
             )
             .with_priority(1)

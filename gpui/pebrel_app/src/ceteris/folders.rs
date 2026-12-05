@@ -255,6 +255,40 @@ impl Folders {
         }
     }
 
+    /// Adds a folder on an SSH server (`profile` is the profile id) at the
+    /// end of the list, or finds it there. Returns its id and whether it was
+    /// added.
+    ///
+    /// # Errors
+    /// An empty profile id.
+    pub(crate) fn ensure_remote(
+        &mut self,
+        profile: &str,
+        path: &str,
+        now_ms: u64,
+    ) -> Result<(FolderId, bool), FolderError> {
+        if profile.trim().is_empty() {
+            return Err(FolderError::InvalidPath(format!(
+                "remote folder {path:?} has no SSH server; pick the server again"
+            )));
+        }
+        let id = ssh_folder_id(profile, path);
+        if self.get(&id).is_some() {
+            return Ok((id, false));
+        }
+        self.bookmarks.push(Bookmark {
+            id: new_uuid(),
+            path: normalize_remote(path),
+            kind: Some("ssh".into()),
+            ssh_profile_id: Some(profile.to_owned()),
+            tags: Vec::new(),
+            display_name: None,
+            default_template_id: None,
+            added_at: now_ms,
+        });
+        Ok((id, true))
+    }
+
     /// Removes a folder from the list. The folder on disk is untouched.
     ///
     /// # Errors
@@ -300,6 +334,21 @@ impl Folders {
         let to = to.min(self.bookmarks.len());
         self.bookmarks.insert(to, bookmark);
         Ok(())
+    }
+
+    /// Moves `id` to where `target` is: a folder dragged down lands after
+    /// the target, one dragged up lands before it (the drop on a folder row
+    /// or a pebble).
+    ///
+    /// # Errors
+    /// [`FolderError::NotInList`] for either folder.
+    pub(crate) fn move_onto(&mut self, id: &str, target: &str) -> Result<(), FolderError> {
+        let to = self
+            .bookmarks
+            .iter()
+            .position(|b| b.folder_id() == target)
+            .ok_or_else(|| FolderError::NotInList(target.to_owned()))?;
+        self.move_to(id, to)
     }
 
     /// Replaces the order with `ids`, which must name every folder once.

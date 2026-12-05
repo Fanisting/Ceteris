@@ -5,6 +5,8 @@ mod activity_tests;
 mod agent_activity;
 mod application_mouse;
 mod broadcast;
+mod ceteris_answer;
+mod ceteris_bell;
 mod ceteris_choice;
 mod ceteris_first_output;
 mod ceteris_idle;
@@ -357,6 +359,8 @@ pub struct TerminalView {
     /// shell 集成 `NEBULA|cwd|branch|program` 标题上报的工作目录；tab 标签
     /// 的第一优先来源（与旧壳 `nebula_state.cwd` 同源同义）。
     pub cwd: String,
+    /// Ceteris: folder the session started in (tab menu "Copy initial path").
+    ceteris_initial_cwd: String,
     /// 同上标题协议的 git 分支字段（当前仅存备用）。
     pub branch: String,
     /// 标题协议第 4 字段：远端 `nebula ssh` 上报的运行中程序，本地为空。
@@ -1063,7 +1067,8 @@ impl TerminalView {
     }
 
     pub fn cursor_visible(&self) -> bool {
-        self.cursor_visible
+        // Ceteris: the underline cursor of an ended session never blinks.
+        self.cursor_visible || self.exited.is_some()
     }
 
     /// 输出驱动的渲染帧按 [`OUTPUT_FRAME_MIN_INTERVAL`] 合并：间隔内的批次
@@ -1864,7 +1869,7 @@ impl Render for TerminalView {
                         .left_2()
                         .px_2()
                         .py_1()
-                        .rounded_md()
+                        .rounded(crate::gpui_shell::ceteris::look::block_radius())
                         .bg(gpui::opaque_grey(0.2, 0.9))
                         .text_sm()
                         .child(exited.clone()),

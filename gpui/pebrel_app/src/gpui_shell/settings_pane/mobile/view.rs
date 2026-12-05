@@ -238,7 +238,7 @@ impl SettingsPane {
                 })
                 .small()
                 .h(px(28.0))
-                .rounded(px(6.0))
+                .rounded(crate::gpui_shell::ceteris::look::block_radius())
                 .custom(
                     gpui_component::button::ButtonCustomVariant::new(cx)
                         .foreground(if selected {
@@ -274,7 +274,7 @@ impl SettingsPane {
                 "mobile-connection-mode",
                 usize::from(mode == Mode::Relay),
                 h_flex().h(px(28.0)).children(buttons),
-                div().rounded(px(6.0)).bg(crate::gpui_shell::theme::settings_panel_bg(cx)),
+                div().rounded(crate::gpui_shell::ceteris::look::block_radius()).bg(crate::gpui_shell::theme::settings_panel_bg(cx)),
             ));
         let mut steps = v_flex()
             .id("mobile-pairing-steps")

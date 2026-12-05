@@ -76,7 +76,7 @@ impl SettingsPane {
                     h_flex()
                         .gap_3()
                         .p_3()
-                        .rounded_md()
+                        .rounded(crate::gpui_shell::ceteris::look::block_radius())
                         .bg(cx.theme().muted)
                         .flex_wrap()
                         .child(div().flex_1().child(l.text(Message::BackupFlowRestored)))

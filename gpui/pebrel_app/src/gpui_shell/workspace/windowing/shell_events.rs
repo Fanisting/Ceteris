@@ -39,7 +39,13 @@ pub(crate) fn dispatch_shell_events(events: Vec<GpuiShellEvent>, cx: &mut App) {
             GpuiShellEvent::RuntimeControl(dispatch) => dispatch_runtime(dispatch, cx),
             GpuiShellEvent::ElevatedLaunch(request) => elevated_launch::dispatch(request, cx),
             GpuiShellEvent::SshPrompt(request) => {
-                let Some(entry) = entries_by_mru(cx).into_iter().next() else {
+                // The window that started the connection answers; another
+                // window only when that one has closed meanwhile.
+                let entries = entries_by_mru(cx);
+                let owner = entries.iter().position(|entry| {
+                    request.origin.window == Some(entry.handle.window_id().as_u64())
+                });
+                let Some(entry) = entries.into_iter().nth(owner.unwrap_or(0)) else {
                     request.respond(crate::ssh_prompt::PromptResponse::Cancel);
                     continue;
                 };

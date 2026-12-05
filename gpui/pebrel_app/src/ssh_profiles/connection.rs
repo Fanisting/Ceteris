@@ -89,10 +89,17 @@ impl SshConnectionOptions {
             }
         }
         if self.jump_mode == SshHostJumpMode::Host {
-            validate_ssh_destination(&self.jump_host)
-                .map_err(|_| "跳板地址无效，请填写单个 SSH 别名或 user@host:port".to_owned())?;
-            if normalized_destination(&self.jump_host) == normalized_destination(destination) {
-                return Err("不能将目标主机自身设为跳板".to_owned());
+            // A ProxyJump chain `a,b,c` (Ceteris `proxyJump[]`) is valid when
+            // every hop is a valid destination and none is the target itself.
+            let hops: Vec<&str> = self.jump_host.split(',').map(str::trim).collect();
+            for hop in &hops {
+                validate_ssh_destination(hop).map_err(|_| {
+                    "跳板地址无效，请填写 SSH 别名或 user@host:port，多级跳板用逗号分隔"
+                        .to_owned()
+                })?;
+                if normalized_destination(hop) == normalized_destination(destination) {
+                    return Err("不能将目标主机自身设为跳板".to_owned());
+                }
             }
         }
         Ok(())

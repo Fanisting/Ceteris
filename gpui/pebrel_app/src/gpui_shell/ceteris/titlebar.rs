@@ -1,11 +1,15 @@
 //! The app name in the title bar (`window-chrome`), with its easter egg: a
 //! click makes the name hop, throws a ring of small stars and hearts, and a
 //! bubble under it says "You found me!", a different line on each click.
-//! Purely decorative: no data, settings or notifications.
+//! Beta and dev builds add their channel after the name, as Electron's
+//! "Ceteris Beta" and "Ceteris (dev)" labels. Purely decorative: no data,
+//! settings or notifications.
 //!
-//! Hook: `workspace/sidebar.rs::render_sidebar_title_bar` appends [`app_name`]
+//! Hooks: `workspace/sidebar.rs::render_sidebar_title_bar` appends [`app_name`]
 //! to its left button group, which already blocks window dragging, so the
-//! click reaches the name and the rest of the title bar still drags.
+//! click reaches the name and the rest of the title bar still drags. With tabs
+//! on top, `workspace/top_tabs.rs` puts [`top_tabs_app_name`] before the strip
+//! and keeps [`top_tabs_width`] out of the tab width budget.
 //!
 //! Key design:
 //! - The bubble and sparkles are `deferred`, so they paint above the sidebar
@@ -24,6 +28,14 @@ use gpui::{
 use gpui_component::ActiveTheme as _;
 
 use crate::i18n::Message;
+
+/// Room for "Ceteris" in 16 px Segoe Script with its padding, and for the
+/// channel chip. Fixed so the top tab strip can budget its width without
+/// measuring text.
+const NAME_W: f32 = 80.0;
+const CHANNEL_W: f32 = 52.0;
+/// Space between the name block and the first tab.
+const TOP_TABS_GAP: f32 = 8.0;
 
 /// How long the bubble stays, as in the Electron build.
 const SHOW: Duration = Duration::from_millis(2600);
@@ -62,6 +74,26 @@ pub(crate) fn app_name() -> AppName {
     AppName
 }
 
+/// Width the name takes at the start of the top tab strip.
+pub(crate) fn top_tabs_width(cx: &App) -> f32 {
+    let channel = super::windows::channel_label(crate::gpui_shell::config::ui_language(cx));
+    NAME_W + if channel.is_some() { CHANNEL_W } else { 0.0 } + TOP_TABS_GAP
+}
+
+/// The name for the start of the top tab strip: a fixed width block that
+/// blocks window dragging so clicks reach the easter egg.
+pub(crate) fn top_tabs_app_name(cx: &App) -> gpui::Div {
+    div()
+        .h_full()
+        .w(px(top_tabs_width(cx) - TOP_TABS_GAP))
+        .mr(px(TOP_TABS_GAP))
+        .flex_shrink_0()
+        .flex()
+        .items_center()
+        .occlude()
+        .child(app_name())
+}
+
 #[derive(IntoElement)]
 pub(crate) struct AppName;
 
@@ -92,6 +124,20 @@ impl RenderOnce for AppName {
             .font_weight(FontWeight::NORMAL)
             .text_color(theme.primary)
             .child(crate::brand::NAME);
+        let channel = super::windows::channel_label(language).map(|label| {
+            div()
+                .ml(px(6.0))
+                .px(px(6.0))
+                .py(px(1.0))
+                .rounded(px(super::look::BLOCK_RADIUS))
+                .border_1()
+                .border_color(theme.border)
+                .text_size(px(11.0))
+                .text_color(theme.muted_foreground)
+                .whitespace_nowrap()
+                .debug_selector(|| "ceteris-channel-label".to_owned())
+                .child(label)
+        });
         let click_egg = egg.clone();
         let mut root = div()
             .id("ceteris-app-name")
@@ -102,6 +148,7 @@ impl RenderOnce for AppName {
             .px(px(4.0))
             .cursor_pointer()
             .child(name)
+            .children(channel)
             .on_click(move |_, _, cx| {
                 click_egg.update(cx, |egg, cx| {
                     let line = egg.clicks % LINES.len();

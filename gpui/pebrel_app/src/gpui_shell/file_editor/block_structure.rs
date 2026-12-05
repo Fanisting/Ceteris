@@ -275,15 +275,29 @@ fn build(
             }
             StructureNode::Table { rows, align: table.align.clone(), span: range }
         },
-        Node::Blockquote(quote) => StructureNode::Quote(if quote.children.is_empty() {
-            vec![StructureNode::Text(add(parts, range.end..range.end, PartKind::Rich, None))]
-        } else {
-            quote
-                .children
-                .iter()
-                .map(|node| build(node, source, offset, parts))
-                .collect::<Option<Vec<_>>>()?
-        }),
+        Node::Blockquote(quote) => {
+            let first_part = parts.len();
+            let children = if quote.children.is_empty() {
+                vec![StructureNode::Text(add(parts, range.end..range.end, PartKind::Rich, None))]
+            } else {
+                quote
+                    .children
+                    .iter()
+                    .map(|node| build(node, source, offset, parts))
+                    .collect::<Option<Vec<_>>>()?
+            };
+            // A paragraph's range inside a quote still holds the `>` of its
+            // later lines; drawn as is, each such line became a nested quote.
+            for part in &mut parts[first_part..] {
+                if matches!(part.kind, PartKind::Rich) && part.preview.is_none() {
+                    let raw = &source[part.range.clone()];
+                    if raw.contains('\n') {
+                        part.preview = Some(strip_quote_markers(raw));
+                    }
+                }
+            }
+            StructureNode::Quote(children)
+        },
         Node::Code(code) => {
             let body = fenced_body(source, range.clone()).unwrap_or(range.clone());
             let language = code.lang.clone().unwrap_or_default();
@@ -310,6 +324,22 @@ fn build(
         )),
         _ => StructureNode::Text(add(parts, range, PartKind::Source, None)),
     })
+}
+
+/// `raw` without the `>` markers (and one space after each) that start its
+/// second and later lines. The first line starts after the markers already.
+fn strip_quote_markers(raw: &str) -> String {
+    let mut lines = raw.split('\n');
+    let mut out = lines.next().unwrap_or_default().to_owned();
+    for line in lines {
+        out.push('\n');
+        let mut rest = line.trim_start();
+        while let Some(after) = rest.strip_prefix('>') {
+            rest = after.strip_prefix(' ').unwrap_or(after).trim_start_matches(' ');
+        }
+        out.push_str(if line.trim_start().starts_with('>') { rest } else { line });
+    }
+    out
 }
 
 fn fenced_body(source: &str, range: Range<usize>) -> Option<Range<usize>> {
@@ -362,6 +392,16 @@ mod tests {
         let before = structure.parts[2].range.clone();
         structure.replace_part(0, "**中文**".len());
         assert_eq!(structure.parts[2].range, before.start + 3..before.end + 3);
+    }
+
+    #[test]
+    fn quote_paragraph_lines_preview_without_their_markers() {
+        let source = "> One line\n> two line\n>\n> > deep\n> > deeper";
+        let structure = parse(source);
+        let previews: Vec<_> = structure.parts.iter().map(|part| part.preview.as_deref()).collect();
+        assert_eq!(previews, [Some("One line\ntwo line"), Some("deep\ndeeper")]);
+        let single = parse("> just one");
+        assert_eq!(single.parts[0].preview, None, "nothing to strip");
     }
 
     #[test]

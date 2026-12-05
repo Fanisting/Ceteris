@@ -28,6 +28,7 @@ use crate::gpui_shell::settings_pane::{SettingsPane, SettingsPaneEvent, SshStatu
 use crate::gpui_shell::widgets::NebulaButton;
 
 mod advanced;
+mod ceteris_tmux;
 mod editor;
 pub(super) mod library;
 #[cfg(all(test, feature = "gpui-test-support"))]
@@ -167,6 +168,8 @@ pub(super) struct SshEditorState {
     pub(super) revision: u64,
     pub(super) test_request_id: Option<u64>,
     pub(super) test_status: Option<SshEditorTestStatus>,
+    /// Ceteris id and tmux policy of the host, edited in `ceteris_tmux.rs`.
+    pub(super) ceteris: crate::ceteris::remote_profile::CeterisProfile,
 }
 
 impl SshEditorState {
@@ -191,6 +194,7 @@ impl SshEditorState {
             revision: 0,
             test_request_id: None,
             test_status: None,
+            ceteris: Default::default(),
         }
     }
 
@@ -424,6 +428,7 @@ impl SettingsPane {
             editor.private_keys = profile.private_keys.clone();
             editor.connection = profile.connection.clone();
             editor.original_connection = profile.connection.clone();
+            editor.ceteris = profile.ceteris.clone();
         }
         let organization =
             profiles.organization(editor.original_destination.as_deref().unwrap_or_default());
@@ -776,6 +781,7 @@ impl SettingsPane {
             label: Some(label),
             icon: editor.icon.clone(),
             connection: connection.clone(),
+            ceteris: editor.ceteris.clone(),
         });
         if let Err(error) = profiles.set_organization(&destination, organization) {
             self.ssh_status = Some(SshStatus::Error(error));
@@ -982,7 +988,7 @@ impl SettingsPane {
                     .w_full()
                     .px_2()
                     .items_center()
-                    .rounded_md()
+                    .rounded(crate::gpui_shell::ceteris::look::block_radius())
                     .cursor_pointer()
                     .when(selected, |row| row.bg(theme.list_active))
                     .hover(|row| row.bg(theme.list_hover))
@@ -1227,7 +1233,7 @@ impl SettingsPane {
                         .px_2()
                         .gap_2()
                         .items_center()
-                        .rounded_md()
+                        .rounded(crate::gpui_shell::ceteris::look::block_radius())
                         .cursor_pointer()
                         .when(selected, |row| row.bg(selected_bg))
                         .hover(|row| row.bg(hover_bg))

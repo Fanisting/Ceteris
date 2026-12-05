@@ -63,6 +63,8 @@ impl NebulaWorkspace {
         let crashed = crate::session::was_crash(&session);
         crate::session::mark_boot_attempt(&mut session);
         crate::ceteris::session_restore::apply(&mut session);
+        let shelved = crate::ceteris::session_restore::take_shelved(&mut session);
+        self.shelve_restored_tabs(shelved, window, cx);
         let mut restored = 0usize;
         for tab in &session.tabs {
             if self.restore_tab(tab, resume_ai, window, cx) {

@@ -7,8 +7,14 @@ param(
     [ValidateSet('release')]
     [string] $Configuration = 'release',
 
-    [ValidateSet('NebulaTerminal', 'Pebrel')]
-    [string] $PackageBrand = 'Pebrel',
+    # Release channel (scripts/channel.ps1): picks the exe, launcher and
+    # installer names and the installer identity.
+    [ValidateSet('stable', 'beta', 'dev')]
+    [string] $Channel = 'stable',
+
+    # Defaults to the channel's brand (Ceteris, CeterisBeta, CeterisDev).
+    [ValidateSet('NebulaTerminal', 'Pebrel', 'Ceteris', 'CeterisBeta', 'CeterisDev')]
+    [string] $PackageBrand,
 
     [ValidateSet('x64', 'arm64')]
     [string] $Architecture = 'x64',
@@ -28,6 +34,11 @@ $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 
 $repo = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
+. (Join-Path $PSScriptRoot 'channel.ps1')
+$channelNames = Get-CeterisChannel -Channel $Channel
+if ([string]::IsNullOrWhiteSpace($PackageBrand)) {
+    $PackageBrand = $channelNames.PackageBrand
+}
 $manifestPath = Join-Path $repo 'pebrel_app\Cargo.toml'
 $installerScript = Join-Path $PSScriptRoot 'installer.iss'
 $translationPath = Join-Path $repo 'target\installer-tools\ChineseSimplified.isl'
@@ -97,7 +108,7 @@ if (-not (Test-Path -LiteralPath $installerScript -PathType Leaf)) {
 }
 
 if (-not $SkipBuild) {
-    & (Join-Path $PSScriptRoot 'build-windows-product.ps1') -Configuration $Configuration -TargetDirectory $cargoTargetRoot
+    & (Join-Path $PSScriptRoot 'build-windows-product.ps1') -Configuration $Configuration -TargetDirectory $cargoTargetRoot -Channel $Channel
 }
 
 $missing = @($requiredFiles | Where-Object { -not (Test-Path -LiteralPath $_ -PathType Leaf) })
@@ -156,11 +167,14 @@ $versionText = & $packagedExe --version 2>&1 | Out-String
 if ($versionText -notmatch [regex]::Escape($Version)) {
     throw "ceteris.exe reports `"$($versionText.Trim())`" but the installer version is $Version. The staged exe does not match this release."
 }
+Assert-CeterisChannelBuild -VersionText $versionText -Names $channelNames -Exe $packagedExe
 
 if ($ValidateOnly) {
     [PSCustomObject]@{
         InstallerScript = $installerScript
         Version = $Version
+        Channel = $Channel
+        Setup = $setupPath
         Configuration = $Configuration
         Architecture = $Architecture
         Files = $requiredFiles.Count
@@ -220,7 +234,7 @@ if (-not $translationValid) {
 
 Push-Location $PSScriptRoot
 try {
-    & $InnoCompiler "/DAppVersion=$Version" "/DNumericVersion=$numericVersion" "/DConfiguration=$Configuration" "/DPackageBrand=$PackageBrand" "/DArchitecture=$Architecture" "/DBuildRoot=$targetRoot" "/O$outputRoot" $installerScript
+    & $InnoCompiler "/DAppVersion=$Version" "/DNumericVersion=$numericVersion" "/DConfiguration=$Configuration" "/DPackageBrand=$PackageBrand" "/DChannel=$Channel" "/DArchitecture=$Architecture" "/DBuildRoot=$targetRoot" "/O$outputRoot" $installerScript
     if ($LASTEXITCODE -ne 0) {
         throw "Inno Setup compilation failed with exit code $LASTEXITCODE"
     }

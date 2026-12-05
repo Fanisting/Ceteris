@@ -3,10 +3,12 @@
 //! (`open_file`, the open-written hook).
 //!
 //! Routing (Electron `MainPane` + `pdf-view-store`): a file the viewer can
-//! show opens beside the focused pane of the active terminal tab. With no
+//! show opens over the folder's new tab page while that page is shown
+//! (`ceteris/viewer/page.rs`), else beside the focused pane of the active
+//! terminal tab. With no
 //! terminal tab active it falls back to Pebrel's document tab ("full"
 //! placement). Files the viewer cannot show keep Pebrel's route (system
-//! handler), which is also where PDFs go until a PDF view is registered.
+//! handler).
 //!
 //! Do not keep viewer state here; it lives in the viewer's global.
 
@@ -42,8 +44,28 @@ impl NebulaWorkspace {
         }
     }
 
-    /// Open `path` beside the active terminal pane when the viewer can show
-    /// it. Returns false when the caller should use Pebrel's route.
+    /// The only terminal pane on screen (a one pane or zoomed terminal tab),
+    /// which a file can sit beside.
+    pub(crate) fn ceteris_lone_terminal_pane(&self) -> Option<u64> {
+        match self.tabs.get(self.active) {
+            Some(WorkspaceTab::Terminal { tree, focused, zoomed, .. })
+                if *zoomed || tree.is_leaf() =>
+            {
+                Some(*focused)
+            },
+            _ => None,
+        }
+    }
+
+    /// The pane the debug-only remote stub opens beside.
+    #[cfg(debug_assertions)]
+    pub(super) fn ceteris_viewer_pane_for_dev(&self) -> Option<u64> {
+        self.ceteris_viewer_pane()
+    }
+
+    /// Open `path` over the new tab page or beside the active terminal pane
+    /// when the viewer can show it. Returns false when the caller should use
+    /// Pebrel's route.
     pub(super) fn ceteris_open_beside(
         &mut self,
         path: &std::path::Path,
@@ -52,6 +74,13 @@ impl NebulaWorkspace {
     ) -> bool {
         if !viewer::shows_in_app(path) {
             return false;
+        }
+        let page = self.ceteris_sidebar().launch_page.as_ref().map(|page| page.folder.clone());
+        if let Some(folder) = page.filter(|_| !self.settings_open) {
+            let key = viewer::page::page_key(cx.entity_id());
+            viewer::page::open_over_page(key, folder, vec![path.to_path_buf()], window, cx);
+            cx.notify();
+            return true;
         }
         let Some(pane_id) = self.ceteris_viewer_pane() else { return false };
         viewer::open_beside(pane_id, vec![path.to_path_buf()], window, cx);
@@ -86,7 +115,7 @@ impl NebulaWorkspace {
         if let Some(path) = paths.iter().find(|path| !viewer::shows_in_app(path)) {
             return Err(format!(
                 "Ceteris cannot show {} beside a terminal. It shows Markdown, text, code and \
-                 data files and images; PDFs open in the system viewer for now.",
+                 data files, PDFs and images; open other files with their own program.",
                 path.display()
             ));
         }

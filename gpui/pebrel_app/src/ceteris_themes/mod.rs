@@ -15,6 +15,7 @@
 //!
 //! Do not put rendering or picker state here; `gpui_shell` owns those.
 
+pub(crate) mod accent_follow;
 mod catalog;
 mod css_color;
 pub(crate) mod custom_css;

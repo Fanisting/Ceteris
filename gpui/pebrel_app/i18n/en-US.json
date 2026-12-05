@@ -2089,6 +2089,29 @@
     "handover_unconfirmed": "The running Ceteris instance did not confirm the open request. It may already have opened the tab or window. Check the existing window before trying again; this launch will not retry."
   },
   "ceteris": {
+    "fonts": {
+      "recommended": "Recommended",
+      "not_installed": "Not installed"
+    },
+    "explorer_menu": {
+      "title": "Explorer",
+      "label": "Right-click menu in Explorer",
+      "description": "Adds \"Open in Ceteris\" to folders and folder backgrounds in File Explorer. This is the system's state, read live.",
+      "verb": "Open in Ceteris",
+      "checking": "Checking…",
+      "off": "Off",
+      "on": "On",
+      "other": "On, but it opens another Ceteris copy",
+      "failed": "Could not read the menu: {error}",
+      "dev_build": "Development builds cannot change it.",
+      "turn_on": "Turn on",
+      "turn_off": "Turn off",
+      "new_window_label": "Open Explorer folders in a new window",
+      "new_window_description": "While Ceteris runs, a folder opened from Explorer gets a new window. Off: a tab in the most recent window."
+    },
+    "links": {
+      "refused": "Not opened: only http and https links open from the terminal. {target}"
+    },
     "tour": {
       "intro_title": "Three roles",
       "intro_body": "A recommended setup, not built-in features: Coordinator, Workers and the Fintuner are all plain agent tabs (Claude Code, Codex and others), and the role is the job you give them.",
@@ -2138,6 +2161,7 @@
       "busy": "Still sending the last answer."
     },
     "look": {
+      "reading_folder": "Reading the folder…",
       "starting": "Starting…",
       "rows_title": "Look",
       "line_height_label": "Terminal line height",
@@ -2167,6 +2191,7 @@
       "open_in_explorer": "Open in File Explorer",
       "pin": "Pin to top",
       "pins_unreadable": "Pinned folders could not be read; pinning again starts a new list.",
+      "unpin": "Unpin",
       "large_page": "Read only, page {page} of {count}",
       "page_failed": "Cannot read this page: {error}",
       "opening": "Opening…",
@@ -2178,7 +2203,10 @@
       "rename": "Rename",
       "rename_entry": "Rename {name}",
       "draft_restored": "Unsaved edits from last time are back. Save to keep them, or undo to return to the file.",
-      "changed_on_disk": "This file changed on disk while you were editing. Saving will not overwrite it; copy your edits, then reopen the file."
+      "changed_on_disk": "This file changed on disk while you were editing. Saving will not overwrite it; copy your edits, then reopen the file.",
+      "remote_read_only": "Remote, read only",
+      "remote_cannot_refresh": "Cannot refresh: {error}. Click to retry.",
+      "remote_sign_in": "Sign-in needed to keep this file up to date. Click to sign in."
     },
     "prompts": {
       "title": "Prompts",
@@ -2191,10 +2219,25 @@
       "save": "Save"
     },
     "update": {
-      "available": "Ceteris {version} is available. Download it from {url}",
+      "available": "Ceteris {version} is available (you have {current}).",
       "rows_title": "Updates",
       "check_label": "Check for new Ceteris versions",
-      "check_description": "Reads the latest GitHub release shortly after start and every 6 hours and shows a notice in the app. Ceteris never downloads or installs anything itself."
+      "check_description": "Reads the latest GitHub release shortly after start and every 6 hours and shows a notice in the app. Ceteris never downloads or installs anything itself. Beta and dev builds do not check on their own.",
+      "download": "Download",
+      "details": "Details",
+      "download_version": "Download v{version}",
+      "check_now": "Check now",
+      "check_now_label": "Check for a new version now",
+      "check_now_description": "Asks GitHub for the latest release. Works in every channel.",
+      "status_checking": "Checking GitHub…",
+      "status_never": "Not checked yet.",
+      "status_never_channel": "This build does not check on its own. Press Check now to look.",
+      "status_checked": "Last checked {time}.",
+      "status_available_installer": "v{version} is available (you have v{current}). Download gets the installer for this computer.",
+      "status_failed": "The last check failed: {error}.",
+      "status_current": "Up to date (v{current}).",
+      "about_title": "Updates",
+      "release_notes": "Release notes"
     },
     "name_commands": {
       "rows_title": "name: commands",
@@ -2235,7 +2278,17 @@
       "openrouter_label": "OpenRouter",
       "openrouter_description": "Signs in to OpenRouter in your browser and saves the key in Windows Credential Manager. The key is only sent to OpenRouter.",
       "openrouter_connect": "Connect OpenRouter",
-      "openrouter_done": "OpenRouter is connected and used for next prompt suggestions."
+      "openrouter_done": "OpenRouter is connected and used for next prompt suggestions.",
+      "recommended_label": "Recommended models",
+      "recommended_description": "OpenRouter models for suggestions. One goes out after every finished turn, so cheap and fast matter more than clever. Click one to use it; any other model id can be typed in Providers.",
+      "model_llama": "Llama 3.1 8B: fastest and cheapest, about 0.16 s",
+      "model_ministral": "Ministral 3 8B: also small and cheap, newer",
+      "model_qwen": "Qwen3.7 Flash: cheap, better at Chinese",
+      "model_gemini": "Gemini 2.5 Flash Lite: fast, reads the screen better",
+      "model_haiku": "Claude Haiku 5.5: best at code, costs a little more",
+      "recommended_connect_first": "Connect OpenRouter first: the recommended models run there.",
+      "recommended_saved": "Next prompt suggestions now use {model} on OpenRouter.",
+      "recommended_prices": "Prices per million tokens, input / output, as OpenRouter listed them on {date}."
     },
     "notices": {
       "done_body": "{agent} finished in {folder}",
@@ -2256,12 +2309,50 @@
       "settings_include_answer_label": "Share the end of the answer",
       "settings_include_answer_description": "Send the last 600 characters of the agent's screen with the names, so the notification can say what happened. Off sends names only.",
       "settings_voice_pick_label": "Voice",
-      "settings_voice_pick_description": "A Mascot, B Last bite, C Cat, D Quest, E Sticker book.",
+      "settings_voice_pick_description": "Pick a voice; its card shows two real notifications it wrote in our test.",
       "voice_mascot": "Mascot",
       "voice_nudge": "Last bite",
       "voice_cat": "Cat",
       "voice_quest": "Quest",
-      "voice_stickers": "Sticker book"
+      "voice_stickers": "Sticker book",
+      "voice_blurb_mascot": "A round fluffy creature beside you, proud of the agent. Soft, bouncy, with kaomoji.",
+      "voice_blurb_nudge": "A warm cheerleader. What is ready and the one small step left, like the last bite of dessert.",
+      "voice_blurb_cat": "The agent is a cat that brought something back and waits for praise. nya~, paws, tail wags.",
+      "voice_blurb_quest": "A cute RPG. The turn is a quest, the result is loot, your click claims it. Stuck means a boss choice.",
+      "voice_blurb_stickers": "A cozy companion keeping today's sticker book. Each finished turn is a sticker; clicking collects it.",
+      "example_mascot_done": "{name}, sec 2 is drafted! (≧▽≦)\n1,400 words on pricing, reference prices & fees ฅ^•ﻌ•^ฅ Two sneaky TODO citations want your eyes!",
+      "example_mascot_wait": "{name}, agent needs you! (｡•̀ᴗ-)✧\nStopped at step 3 after 14 min: 312 date rows, two formats. Pick day-first or month-first and I'll keep going! ฅ^•ﻌ•^ฅ",
+      "example_nudge_done": "{name}, Section 2 is ready! ✨\nYour related work draft is done: 3 strands, ~1,400 words. Just check 2 unverified citations in sec2.tex 🍰",
+      "example_nudge_wait": "A tiny choice awaits, {name}\nSteps 1-2 done! The script paused at step 3: pick day-first or month-first for 312 dates, then I'll finish the clean 🍒",
+      "example_cat_done": "Nya~ brought the draft!\n{name}, 26 min of pawing and sec2.tex is done, 1,400 words, 3 strands. Two TODO cites still need you. (＾• ω •＾)",
+      "example_cat_wait": "nya~ I need a decision! 🐾\n{name}, I cleaned steps 1-2, then paused at 312 dates in two formats. Day-first or month-first? Your call, nya~ (≧◡≦)",
+      "example_quest_done": "📜 Sec 2 quest complete!\n{name}: 1,400 words of loot in sec2.tex. 2 TODO citations need your seal.",
+      "example_quest_wait": "⚔️ Boss choice, {name}!\nQuest paused after 14 min! 312 dates have two formats. Day-first or month-first? Your call to unlock the next step 🗝️",
+      "example_stickers_done": "Sticker #6 is ready, {name}! ✨\nAll 42 login tests pass now (clock reset fixed it). Ready to commit? Click to collect today's sticker! (^_^)",
+      "example_stickers_wait": "{name}, a sticker needs you\nThe turn paused at step 3: 312 date rows in two formats. Your choice unlocks sticker #7. (◕ᴗ◕✿)",
+      "example_name": "friend",
+      "examples_caption": "What this voice writes (real outputs):",
+      "example_kind_done": "done",
+      "example_kind_wait": "needs you",
+      "sample_button": "Send a real one in this voice",
+      "sample_sending": "Writing…",
+      "sample_sent": "Sent; look at the corner of the screen. The AI wrote it for a made up \"login tests fixed\" turn.",
+      "sample_plain": "The AI wrote nothing, so the plain test went out. Reason: {error}",
+      "sample_tab": "Fix login tests",
+      "voice_not_connected": "OpenRouter is not connected yet: click Connect OpenRouter under Next prompt suggestions. Until then you get plain notifications.",
+      "settings_voice_model_label": "Model",
+      "settings_voice_model_description": "An OpenRouter model id for the AI-written notifications. Empty uses z-ai/glm-5.3-flash (fast, cheap and honest in our test).",
+      "settings_voice_model_save": "Save",
+      "settings_voice_model_saved": "AI-written notifications now use {model}.",
+      "test_label": "Test",
+      "test_description": "Shows one notification on this computer, to check that Windows lets Ceteris notify.",
+      "test_button": "Send a test notification",
+      "test_title": "Ceteris test notification",
+      "test_body": "Notifications work. A tab with its bell on notifies you like this when its agent finishes.",
+      "test_sent": "Sent. If nothing appeared, check Windows Settings, System, Notifications, and Do Not Disturb.",
+      "bell_on_tip": "Notifies you when this tab finishes. Click to turn off",
+      "bell_off_tip": "Notify me when this tab finishes. Click to turn on",
+      "bell_on_toast": "You get a system notification when {agent} finishes while Ceteris is in the background. Click it to come back to this tab."
     },
     "settings": {
       "title": "Ceteris",
@@ -2315,7 +2406,16 @@
       "shelved_toast": "{name} was put in the shelf",
       "folder_drop_new_tab": "Opened a new tab in {path}",
       "ssh_drop_upload_label": "Upload files dropped on SSH tabs",
-      "ssh_drop_upload_description": "Off types the dropped paths instead. Ceteris does not manage remote files by default."
+      "ssh_drop_upload_description": "Off types the dropped paths instead. Ceteris does not manage remote files by default.",
+      "copy_initial_path": "Copy initial path",
+      "copy_pid": "Copy PID",
+      "show_in_explorer": "Show in Explorer",
+      "initial_path_copied": "Initial path copied",
+      "pid_copied": "PID {pid} copied",
+      "explorer_failed": "Could not open Explorer at {path}: {error}",
+      "clear_terminal": "Clear",
+      "search_terminal": "Search",
+      "focus_window": "Open in focus mode window"
     },
     "sidebar": {
       "folders": "FOLDERS",
@@ -2435,13 +2535,15 @@
       "profile": "your name user name fintuner main agent",
       "agent_notices": "notifications bell done notice ai voice tone celebration pebble",
       "look": "look line height terminal spacing",
+      "explorer_menu": "explorer right-click context menu open in ceteris folder window",
       "extensions": "extensions plugin ceteris-tabs claude code codex mcp marketplace",
       "templates": "launch templates template command arguments args environment variables env admin shell default hide shell first after exit",
       "sessions": "session restore reopen tabs shelf idle tabs put away in-app shortcuts keyboard",
       "behavior": "right click paste menu bracketed paste new terminal shell last used confirm quit log level logs",
       "electron_import": "import from ceteris electron old data migrate",
       "archive": "export import settings archive backup",
-      "data_bundle": "data bundle move to another pc export import chats transfer"
+      "data_bundle": "data bundle move to another pc export import chats transfer",
+      "remote_setup": "remote ssh server connect another computer host client setup guide tmux"
     },
     "shelf_box": {
       "tip": "{count} tabs in the shelf. Click to see them and bring one back."
@@ -2599,7 +2701,7 @@
       "failed": "The {agent} update failed. Its terminal tab stays open with the output.",
       "rows_title": "Agent updates",
       "check_label": "Check agents for new versions",
-      "check_description": "Checks the installed agent CLIs 30 seconds after start and every 6 hours, and shows a notice when one is outdated.",
+      "check_description": "Checks the installed agent CLIs 30 seconds after start and every 6 hours, and shows a notice when one is outdated. Beta and dev builds do not check on their own.",
       "auto_label": "Update agents automatically",
       "auto_description": "After a 30 second notice, runs the update in a terminal tab. Waits until the agent has no open tabs, since Windows locks a running program.",
       "check_now_label": "Check agents now",
@@ -2610,7 +2712,9 @@
       "ask": "Full reload closes the {tabs} {agent} tabs, updates {agent} and reopens them in their folders with their conversations.",
       "fresh": "This agent has no resume flag, so its tabs reopen with a new conversation.",
       "update_only": "Update only",
-      "done": "{agent} {version} is ready; {tabs} tabs reopened."
+      "done": "{agent} {version} is ready; {tabs} tabs reopened.",
+      "by_hand": "{count} shell tabs run {agent} typed by hand. Ceteris cannot reopen those; quit {agent} there first, or Windows keeps its exe locked and the update fails.",
+      "go_to_tab": "Go to tab"
     },
     "profile": {
       "main_agent_title": "Which agent do you use most?",
@@ -2625,6 +2729,7 @@
       "fintuner_label": "Fintuner",
       "fintuner_description": "Opens your main agent in this folder as a Fintuner and types its brief. Nothing is sent until you press Enter.",
       "fintuner_button": "Set it up for me",
+      "fintuner_brief_copied": "The agent did not start in time, so the Fintuner brief is on the clipboard. Paste it into the tab when it is ready.",
       "fintuner_brief": "You are this project's Fintuner. Read the recent agent chat history for this folder (Claude Code keeps it under ~/.claude/projects, Codex under ~/.codex/sessions, other agents in their own history folder) and look for three things: where time or tokens went to waste; which steps could be merged or handed to the Coordinator; and which questions keep coming back to me and could become rules. Give me a list of improvements ranked by payoff, each saying exactly what to change."
     },
     "quit": {
@@ -2632,6 +2737,23 @@
       "body": "{count} terminals are still running. Quitting stops them.",
       "cancel": "Cancel",
       "confirm": "Quit"
+    },
+    "windows": {
+      "title": "{app} · Window {number}",
+      "channel_beta": "Beta",
+      "channel_dev": "Dev",
+      "tray_new_window": "New window",
+      "tray_show_all": "Show all windows",
+      "tray_close_all": "Close all windows ({count})",
+      "tray_sessions": "Running sessions ({count})",
+      "tray_needs_you": "needs you",
+      "tray_window": "Window {number}",
+      "tray_settings": "Settings…",
+      "tray_quit": "Quit {app}",
+      "tray_quit_running": "Quit {app} ({count} sessions running)",
+      "tray_tooltip_empty": "{app}: no sessions",
+      "tray_tooltip": "{app}: {count} sessions ({running} running, {needs} need you)",
+      "cwd_drift": "The shell left this tab's folder. It is now in {cwd}"
     },
     "import": {
       "label": "Import from Ceteris (Electron)",
@@ -2645,7 +2767,7 @@
       "skipped_items": {
         "ssh_folders": "{count} SSH folders whose server was deleted",
         "shell": "the default shell \"{shell}\" (choose it again in Settings)",
-        "auto_start": "start at sign in (turn it on again in Settings)",
+        "next_prompt_address": "the next prompt address {address} (choose a provider again in Settings)",
         "open_router": "the OpenRouter key (sign in to OpenRouter again)",
         "ssh": "SSH servers and their saved passwords"
       },
@@ -2686,6 +2808,50 @@
       "chats_none": "Settings only",
       "chats_all": "Include chats",
       "exported": "Data bundle created in {path}."
+    },
+    "last_answer": {
+      "title": "Last answer",
+      "by_folder": "This tab has no conversation id, so this is the newest conversation in its folder; it may belong to another tab.",
+      "earlier_turn": "The newest prompt has no answer yet; this is the answer to the prompt before it.",
+      "working": "The agent is still working; this is its newest text so far.",
+      "source": "Source",
+      "stop_hook": "the answer the agent reported when it stopped (Stop hook)",
+      "none": "No answer in this conversation yet.",
+      "cut": "The answer is longer than {kib} KiB; the rest is not shown. The terminal and the source file above have all of it.",
+      "no_transcript": "No answer to show yet: Ceteris found no conversation file for this tab. Send the agent a prompt and try again once it has written.",
+      "failed": "Could not show the last answer: {error}"
+    },
+    "remote": {
+      "folder_missing": "The folder {folder} is no longer in the list; it may have been removed in another window.",
+      "profiles_unreadable": "Could not read the saved SSH servers: {error}. Check ssh_profiles.json in the data folder.",
+      "profile_missing": "The SSH server {profile} of this folder is no longer saved. Add it again in Settings, SSH, then open the folder.",
+      "cannot_show": "{file} cannot be shown in Ceteris.",
+      "open_failed": "Could not open the remote file: {error}",
+      "read_only": "Remote folders are read only in Ceteris: no upload, copy or delete on the server.",
+      "host_key_changed": "WARNING: the host key of {host} changed. Before: {previous}. Now: {current}. Someone may be intercepting the connection. Ceteris did not connect. If the server was reinstalled and you checked the new fingerprint with its owner, delete line {line} of ~/.ssh/known_hosts and connect again.",
+      "segment_local": "Local",
+      "segment_remote": "Remote",
+      "picker_title": "Add a remote folder",
+      "picker_description": "Pick a server, then click through its folders. Add puts the folder shown in the list.",
+      "picker_add": "Add",
+      "picker_no_servers": "No SSH servers are saved yet. Add one in Settings, SSH.",
+      "picker_choose_server": "Choose a server:",
+      "picker_connecting": "Connecting to the server...",
+      "picker_type_path": "The server cannot be reached. You can still type the folder path (starting with / or ~) and add it.",
+      "picker_retry": "Try again",
+      "picker_empty": "No subfolders here.",
+      "setup_title": "Connect another computer?",
+      "setup_description": "Your own AI agent can set up SSH with you: it reads a guide that comes with Ceteris, checks what is already there, installs what is missing with your okay, and adds the server. Is this computer the one you connect from, or the one others connect to?",
+      "setup_client": "Connect to another computer",
+      "setup_host": "Let others connect here",
+      "setup_later": "Not now",
+      "setup_no_agent": "No AI agent is installed, so nobody can walk you through the setup. Install one, then try again.",
+      "setup_group": "Remote setup",
+      "setup_row": "Opens your main agent with a one-line prompt that points it at the setup guide. Nothing is sent until you press Enter.",
+      "tmux_title": "tmux in remote folders",
+      "tmux_attach": "Attach to the folder's tmux session, or create it",
+      "tmux_fail": "End the tab when tmux is missing or fails",
+      "tmux_hint": "The session is named after the folder (ceteris-<folder>) on Ceteris's own tmux server, so work survives a dropped connection. Leaving tmux returns to the remote shell."
     }
   },
   "ceteris_tabs": {

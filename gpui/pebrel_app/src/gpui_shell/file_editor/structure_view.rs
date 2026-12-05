@@ -116,7 +116,7 @@ impl TextFileView {
                             .focusable()
                             .tab_stop(true)
                             .cursor_pointer()
-                            .rounded(px(6.0))
+                            .rounded(crate::gpui_shell::ceteris::look::block_radius())
                             .focus_visible(|style| style.bg(cx.theme().muted.opacity(0.35)))
                             .on_key_down(cx.listener(
                                 move |view, event: &gpui::KeyDownEvent, window, cx| {
@@ -150,7 +150,7 @@ impl TextFileView {
                         div()
                             .px_3()
                             .py_2()
-                            .rounded_md()
+                            .rounded(crate::gpui_shell::ceteris::look::block_radius())
                             .bg(super::super::theme::code_block_background(cx))
                             .child(self.render_live_input(cx))
                             .into_any_element()
@@ -181,19 +181,7 @@ impl TextFileView {
                     .into_any_element()
             },
             StructureNode::Quote(children) => {
-                let mut column = v_flex()
-                    .w_full()
-                    .min_w_0()
-                    .pl_4()
-                    .border_l_2()
-                    .border_color(cx.theme().border)
-                    .gap_2();
-                for child in children {
-                    column = column.child(
-                        self.render_structure_node(child, structure, source, block, window, cx),
-                    );
-                }
-                column.into_any_element()
+                self.render_onepage_quote(children, false, structure, source, block, window, cx)
             },
             StructureNode::List(items) => {
                 let mut list = v_flex().w_full().min_w_0().gap(px(3.0));
@@ -261,29 +249,36 @@ impl TextFileView {
             },
             StructureNode::Table { rows, align, span } => {
                 let columns = align.len().max(1);
+                // Ceteris OnePage look: accent header rule and a light grid.
+                let dark = cx.theme().is_dark();
+                let grid = crate::gpui_shell::ceteris::onepage::table_grid(dark);
                 let mut table = v_flex()
                     .min_w(px(columns as f32 * 100.0))
                     .w_full()
                     .border_1()
-                    .border_color(cx.theme().border)
-                    .rounded(px(6.0))
+                    .border_color(grid)
+                    .rounded(crate::gpui_shell::ceteris::look::block_radius())
                     .rounded_t(px(reader_presentation::TABLE_TOP_RADIUS))
                     .overflow_hidden();
                 for (row_index, row) in rows.iter().enumerate() {
                     let mut line = h_flex()
                         .w_full()
                         .items_stretch()
-                        .when(row_index > 0, |row| row.border_t_1().border_color(cx.theme().border))
-                        .when(row_index == 0, |row| row.bg(cx.theme().muted));
+                        .when(row_index > 1, |row| row.border_t_1().border_color(grid))
+                        .when(row_index == 0, |row| {
+                            row.border_b_2()
+                                .border_color(crate::gpui_shell::ceteris::onepage::table_rule(dark))
+                                .text_color(crate::gpui_shell::ceteris::onepage::table_head(dark))
+                        });
                     for column in 0..columns {
                         let cell = div()
                             .flex_1()
                             .min_w_0()
                             .min_h(px(36.0))
-                            .px(px(10.0))
-                            .py(px(6.0))
-                            .when(column > 0, |cell| {
-                                cell.border_l_1().border_color(cx.theme().border)
+                            .px(px(12.0))
+                            .py(px(8.0))
+                            .when(column > 0 && row_index > 0, |cell| {
+                                cell.border_l_1().border_color(grid)
                             })
                             .when(row_index == 0, |cell| cell.font_semibold())
                             .when(align.get(column) == Some(&AlignKind::Right), |cell| {
@@ -361,10 +356,10 @@ impl TextFileView {
                     image_base: self.path.parent().map(std::sync::Arc::from),
                     highlight_theme: cx.theme().highlight_theme.clone(),
                     is_dark: cx.theme().is_dark(),
-                    inline_code: gpui::HighlightStyle {
-                        background_color: Some(super::super::theme::inline_code_background(cx)),
-                        ..Default::default()
-                    },
+                    // Ceteris OnePage look: inline code pills.
+                    inline_code: crate::gpui_shell::ceteris::onepage::inline_code(
+                        cx.theme().is_dark(),
+                    ),
                     inline_code_radius: px(reader_presentation::INLINE_CODE_RADIUS),
                     ..Default::default()
                 })
@@ -384,5 +379,31 @@ impl TextFileView {
             }))
             .child(content)
             .into_any_element()
+    }
+
+    /// Ceteris OnePage quote (`gpui_shell/ceteris/onepage.rs`): the outer
+    /// quote gets the floating bar on a tinted card, a quote inside it only
+    /// its own bar.
+    #[allow(clippy::too_many_arguments)]
+    fn render_onepage_quote(
+        &self,
+        children: &[StructureNode],
+        nested: bool,
+        structure: &BlockStructure,
+        source: &str,
+        block: usize,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> gpui::AnyElement {
+        let rendered = children
+            .iter()
+            .map(|child| match child {
+                StructureNode::Quote(inner) => {
+                    self.render_onepage_quote(inner, true, structure, source, block, window, cx)
+                },
+                other => self.render_structure_node(other, structure, source, block, window, cx),
+            })
+            .collect();
+        crate::gpui_shell::ceteris::onepage::quote(nested, cx.theme().is_dark(), rendered)
     }
 }

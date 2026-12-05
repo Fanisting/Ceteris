@@ -76,7 +76,21 @@ impl NebulaWorkspace {
                 self.activate_tab(index, window, cx);
                 self.runtime_result(json!({"window_id": window_id, "tab_id": tab_id}), window, cx)
             },
-            Request::Open { path, beside_pane: Some(pane_id), also } => {
+            Request::Open { path, beside_pane: Some(pane_id), also, remote: Some(server) } => {
+                // Remote files open as read only copies; the copy and any login
+                // question run in the remote viewer (one call per file).
+                for remote_path in std::iter::once(path).chain(also.iter()) {
+                    crate::gpui_shell::ceteris::remote_view::open(
+                        *pane_id,
+                        server.clone(),
+                        remote_path.to_string_lossy().replace('\\', "/"),
+                        window,
+                        cx,
+                    );
+                }
+                self.runtime_result(json!({"window_id": window_id, "pane_id": pane_id}), window, cx)
+            },
+            Request::Open { path, beside_pane: Some(pane_id), also, remote: None } => {
                 let mut paths = vec![path.clone()];
                 paths.extend(also.iter().cloned());
                 self.ceteris_show_files_beside(*pane_id, paths, window, cx)
@@ -125,12 +139,7 @@ impl NebulaWorkspace {
                 ));
             }
         }
-        if let Some(process) = self.busy_process_in_tab(index, None, cx) {
-            return Err(ApiError::new(
-                "confirmation_required",
-                format!("{process} is still running; confirm closure on the computer"),
-            ));
-        }
+        // Ceteris: busy tabs close at once (Electron close_tab killed the session).
         let tab_id = self.tab_meta[index].runtime_id.0.clone();
         self.close_tab(index, window, cx);
         if self.tab_meta.iter().any(|meta| meta.runtime_id.0 == tab_id) {

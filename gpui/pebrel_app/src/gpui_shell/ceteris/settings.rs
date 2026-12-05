@@ -43,6 +43,7 @@ static ROWS: &[(RowsFn, Message)] = &[
     (super::agent_notices_settings::rows, Message::CeterisSearchAgentNotices),
     (super::sessions_settings::rows, Message::CeterisSearchSessions),
     (super::look::rows, Message::CeterisSearchLook),
+    (super::explorer_menu::rows, Message::CeterisSearchExplorerMenu),
     (super::extensions::rows, Message::CeterisSearchExtensions),
     (super::template_editor::rows, Message::CeterisSearchTemplates),
     (behavior_rows, Message::CeterisSearchBehavior),
@@ -50,6 +51,7 @@ static ROWS: &[(RowsFn, Message)] = &[
     (super::archive::rows, Message::CeterisSearchArchive),
     (super::data_bundle::rows, Message::CeterisSearchDataBundle),
     (super::link_settings::rows, Message::CeterisLinkSearch),
+    (super::remote_setup::rows, Message::CeterisSearchRemoteSetup),
 ];
 
 /// Whether `query` matches any feature's words, for the settings search to

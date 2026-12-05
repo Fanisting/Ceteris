@@ -573,7 +573,7 @@ impl SettingsPane {
                             .id(("theme-foreground-swatch", index))
                             .debug_selector(move || format!("theme-foreground-swatch-{index}"))
                             .size(px(32.0))
-                            .rounded(px(6.0))
+                            .rounded(crate::gpui_shell::ceteris::look::block_radius())
                             .p(px(3.0))
                             .track_focus(&focus.clone().tab_stop(true))
                             .role(gpui::accesskit::Role::RadioButton)

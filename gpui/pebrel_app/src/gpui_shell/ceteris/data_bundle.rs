@@ -3,8 +3,10 @@
 //!
 //! Export asks which agents' chats to include, showing their sizes first.
 //! Import reuses the settings archive confirm dialog, then copies the bundled
-//! chats (add or update only). Reopening the bundled tabs belongs to the
-//! session restore package; this file reports how many tabs the bundle holds.
+//! chats (add or update only). Once the import is confirmed and written, the
+//! bundled tabs whose folders exist here reopen in the active window with
+//! their template ([`reopen_bundled_tabs`]); agents start fresh, their chats
+//! are on disk to resume from.
 
 use std::path::PathBuf;
 
@@ -206,12 +208,16 @@ fn start_import(_pane: &mut SettingsPane, window: &mut Window, cx: &mut Context<
                 let source_home = manifest["home"].as_str().unwrap_or_default().to_owned();
                 let (tabs, missing) = data_bundle::read_tabs(&dir, &source_home, &home_text())
                     .map_err(|error| error.to_string())?;
-                Ok::<_, String>((plan, dir, source_home, tabs.len(), missing))
+                Ok::<_, String>((plan, dir, source_home, tabs, missing))
             })
             .await;
         let _ = pane.update_in(cx, |pane, window, cx| match planned {
             Ok((plan, dir, source_home, tabs, missing)) => {
-                log::info!("data bundle: {tabs} tabs to reopen, {missing} folders missing here");
+                log::info!(
+                    "data bundle: {} tabs to reopen, {missing} folders missing here",
+                    tabs.len()
+                );
+                cx.set_global(PendingBundleTabs { source: plan.source.clone(), tabs });
                 let roots = agent_roots();
                 let home = home_text();
                 // Chats are only added or updated, never deleted, and only after
@@ -244,4 +250,46 @@ fn start_import(_pane: &mut SettingsPane, window: &mut Window, cx: &mut Context<
         });
     })
     .detach();
+}
+
+/// Tabs of the bundle being imported, reopened only after that import is
+/// confirmed and written (keyed by the bundle folder, so a cancelled bundle
+/// never reopens tabs on a later settings archive import).
+struct PendingBundleTabs {
+    source: PathBuf,
+    tabs: Vec<BundleTab>,
+}
+
+impl gpui::Global for PendingBundleTabs {}
+
+/// Called after an import from `source` was written: reopen its bundled tabs
+/// in the active window, each in its folder with its template.
+pub(super) fn reopen_bundled_tabs(source: &std::path::Path, cx: &mut App) {
+    let Some(pending) = cx.try_global::<PendingBundleTabs>() else { return };
+    if pending.source != source {
+        return;
+    }
+    let tabs = cx.remove_global::<PendingBundleTabs>().tabs;
+    let Some((handle, workspace)) = super::agent_updates::active_workspace(cx) else {
+        log::warn!("data bundle: no window to reopen {} bundled tabs in", tabs.len());
+        return;
+    };
+    let count = tabs.len();
+    let reopened = handle.update(cx, |_, window, cx| {
+        workspace.update(cx, |workspace, cx| {
+            for tab in &tabs {
+                super::folder_sidebar::launch_template(
+                    workspace,
+                    &tab.path_id,
+                    &tab.template_id,
+                    window,
+                    cx,
+                );
+            }
+        })
+    });
+    match reopened {
+        Ok(()) => log::info!("data bundle: reopened {count} bundled tabs"),
+        Err(error) => log::warn!("data bundle: reopening {count} tabs failed: {error}"),
+    }
 }

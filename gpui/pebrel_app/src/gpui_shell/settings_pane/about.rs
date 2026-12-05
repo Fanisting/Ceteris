@@ -43,7 +43,7 @@ impl SettingsPane {
             .px_3()
             .gap_3()
             .items_center()
-            .rounded_md()
+            .rounded(crate::gpui_shell::ceteris::look::block_radius())
             .cursor_pointer()
             .hover(move |row| row.bg(hover))
             .child(Icon::new(icon).small().text_color(muted))
@@ -73,8 +73,8 @@ impl SettingsPane {
         let muted = theme.muted_foreground;
         let ink = theme.foreground;
         let base_px = self.font_size_px(cx);
-        // Ceteris has no update feed yet, so the page shows the version and
-        // project links only; no update check, no channel, no sponsor page.
+        // Ceteris shows its own update card (`ceteris/about.rs`) and no
+        // sponsor page.
         let identity =
             h_flex()
                 .w_full()
@@ -154,7 +154,23 @@ impl SettingsPane {
                 .items_start()
                 .gap_4()
                 .child(actions)
+                .child(crate::gpui_shell::ceteris::about::update_card(cx))
                 .child(crate::gpui_shell::ceteris::about::data_card(cx)),
         )
+    }
+}
+
+impl SettingsPane {
+    /// Shows the About page with the search cleared (update Details).
+    pub(in crate::gpui_shell) fn show_about(
+        &mut self,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.settings_search_input.update(cx, |input, cx| input.set_value("", window, cx));
+        self.search_origin_section = None;
+        self.active_section =
+            SECTION_IDS.iter().position(|section| *section == "application").unwrap();
+        cx.notify();
     }
 }

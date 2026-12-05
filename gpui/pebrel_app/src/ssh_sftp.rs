@@ -1045,7 +1045,7 @@ pub(crate) fn upload_clipboard_image_result(
 ) {
     upload_clipboard_image_using(
         async move { crate::ssh_session::open_sftp(&destination).await },
-        png,
+        crate::ceteris::remote_paste::PasteImage { bytes: png, extension: "png", tab: 0 },
         on_finished,
     );
 }
@@ -1053,10 +1053,10 @@ pub(crate) fn upload_clipboard_image_result(
 /// Clipboard bytes belong to the authenticated pane, never a newly resolved alias.
 pub(crate) fn upload_clipboard_image_on_pane(
     connection: crate::ssh_session::PaneConnection,
-    png: Vec<u8>,
+    image: crate::ceteris::remote_paste::PasteImage,
     on_finished: impl FnOnce(Result<String, String>) + Send + 'static,
 ) {
-    upload_clipboard_image_using(async move { connection.open_sftp().await }, png, on_finished);
+    upload_clipboard_image_using(async move { connection.open_sftp().await }, image, on_finished);
 }
 
 pub(crate) fn remove_clipboard_images_on_pane(
@@ -1097,7 +1097,7 @@ pub(crate) fn remove_clipboard_images_on_pane(
 
 fn upload_clipboard_image_using(
     open: impl std::future::Future<Output = Result<SftpSession, SftpError>> + Send + 'static,
-    png: Vec<u8>,
+    image: crate::ceteris::remote_paste::PasteImage,
     on_finished: impl FnOnce(Result<String, String>) + Send + 'static,
 ) {
     let runtime = match crate::ssh_session::runtime() {
@@ -1112,12 +1112,14 @@ fn upload_clipboard_image_using(
             .duration_since(std::time::UNIX_EPOCH)
             .map(|elapsed| elapsed.as_millis())
             .unwrap_or(0);
-        // `/tmp` 而不是远端 cwd：绝对路径对远端的命令行工具一样可读，且不往
-        // 用户的项目目录里排泄粘贴产物；`~` 需要展开，这里没有 shell。
+        // Ceteris (ADR-062): a private folder per tab under ~/.cache/ceteris/paste,
+        // never the project folder; the path is absolute so any tool can read it.
         let nonce = TRANSFER_NONCE.fetch_add(1, Ordering::Relaxed);
-        let remote = format!("/tmp/pebrel-paste-{stamp}-{}-{nonce}.png", std::process::id());
+        let mut remote = String::new();
         let upload = async {
             let sftp = open.await?;
+            let folder = crate::ceteris::remote_paste::ensure_folder(&sftp, image.tab).await?;
+            remote = format!("{folder}/paste-{stamp}-{nonce}.{}", image.extension);
             let attributes = russh_sftp::protocol::FileAttributes {
                 permissions: Some(0o600),
                 ..russh_sftp::protocol::FileAttributes::empty()
@@ -1130,7 +1132,7 @@ fn upload_clipboard_image_using(
                 )
                 .await?;
             if let Err(error) = async {
-                file.write_all(&png).await?;
+                file.write_all(&image.bytes).await?;
                 file.shutdown().await
             }
             .await

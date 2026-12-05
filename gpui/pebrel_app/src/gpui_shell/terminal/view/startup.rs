@@ -267,8 +267,14 @@ impl TerminalView {
                 crate::session::LaunchSession::Ssh { host: destination.clone() },
                 session::spawn_ssh(
                     destination,
-                    cwd,
-                    resume_target,
+                    crate::ssh_session::SshStart {
+                        cwd,
+                        resume_target,
+                        prelude: crate::ceteris::remote_tabs::prelude(pane_id),
+                        origin: crate::ssh_prompt::PromptOrigin::window(
+                            window.window_handle().window_id().as_u64(),
+                        ),
+                    },
                     initial,
                     term_config,
                     automatic_command_views,
@@ -421,6 +427,7 @@ impl TerminalView {
             marked_text: None,
             ime_bounds: Bounds::default(),
             title: initial_title,
+            ceteris_initial_cwd: initial_cwd.clone(),
             cwd: initial_cwd,
             branch: String::new(),
             running_program: None,

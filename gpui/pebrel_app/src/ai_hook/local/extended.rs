@@ -25,9 +25,12 @@ pub(super) fn directory(agent: AgentHook) -> Option<PathBuf> {
 }
 
 pub(super) fn path(agent: AgentHook) -> Option<PathBuf> {
-    let suffix =
-        if agent == AgentHook::OhMyPi { "extensions/ceteris.ts" } else { "hooks/ceteris.json" };
-    Some(directory(agent)?.join(suffix))
+    let (folder, file) = if agent == AgentHook::OhMyPi {
+        ("extensions", super::hook_file("ts"))
+    } else {
+        ("hooks", super::hook_file("json"))
+    };
+    Some(directory(agent)?.join(folder).join(file))
 }
 
 pub(super) fn content(agent: AgentHook, helper: &str) -> io::Result<String> {
@@ -130,7 +133,8 @@ pub(super) fn owns_command(command: &str, tail: &str) -> bool {
         return false;
     }
     let filename = helper.rsplit(['/', '\\']).next().unwrap_or("");
-    filename.eq_ignore_ascii_case("ceteris-hook.exe") && script_tail == tail
+    let helper_name = format!("{}.exe", pebrel_settings::channel::CHANNEL.hook_helper());
+    filename.eq_ignore_ascii_case(&helper_name) && script_tail == tail
 }
 
 pub(super) fn encoded_powershell(script: &str) -> String {

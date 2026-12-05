@@ -5,7 +5,7 @@
 
 [Setup]
 AppId=PebrelInstallerMigrationFixture
-AppName=Pebrel Installer Migration Fixture
+AppName=Ceteris Installer Helper Fixture
 AppVersion=0.0.0
 DefaultDirName={#FixtureRoot}
 CreateAppDir=no
@@ -16,7 +16,7 @@ Compression=none
 SetupLogging=no
 
 [CustomMessages]
-OpenInPebrelWsl=Open in Pebrel (WSL)
+OpenInCeterisNextWsl=Open in Pebrel (WSL)
 WslMenuConflict=Preserved an edited or foreign submenu: %1.
 WslMenuRegistrationFailed=Unable to register the WSL context submenu.
 
@@ -26,12 +26,6 @@ WslMenuRegistrationFailed=Unable to register the WSL context submenu.
 var
   Checks: Integer;
 
-function FixtureOpenFile(FileName: string; Access, Share: LongWord;
-  Security: Integer; Creation, Flags: LongWord; Template: Integer): LongWord;
-  external 'CreateFileW@kernel32.dll stdcall';
-function FixtureCloseHandle(Handle: LongWord): Boolean;
-  external 'CloseHandle@kernel32.dll stdcall';
-
 procedure Check(Condition: Boolean; Name: string);
 begin
   if not Condition then
@@ -39,25 +33,8 @@ begin
   Checks := Checks + 1;
 end;
 
-procedure WriteFixtureFile(Root, Relative: string);
-var
-  FileName: string;
-begin
-  FileName := AddBackslash(Root) + Relative;
-  Check(ForceDirectories(ExtractFileDir(FileName)), 'create fixture parent');
-  Check(SaveStringToFile(FileName, 'fixture data', False), 'write fixture file');
-end;
-
 procedure CheckPlanning;
 begin
-  Check(SuggestedInstallDir('', 'D:\Programs\Pebrel') = 'D:\Programs\Pebrel', 'fresh install default');
-  Check(SuggestedInstallDir('D:\Program Files\Nebula Terminal', '') =
-    'D:\Program Files\Pebrel', 'legacy directory uses the same parent');
-  Check(SuggestedInstallDir('D:\apps\Custom Terminal', '') =
-    'D:\apps\Custom Terminal', 'custom install directory is preserved');
-  Check(SuggestedInstallDir('D:\apps\Pebrel', '') = 'D:\apps\Pebrel', 'Pebrel upgrades stay in place');
-  Check(SuggestedInstallDir('D:\apps\NEBULA TERMINAL\', '') =
-    'D:\apps\Pebrel', 'legacy directory comparison is case insensitive');
   Check(PathContainsDirectory('D:\tools;"D:\Programs\Pebrel\";D:\other',
     'd:\programs\pebrel'), 'PATH recognizes quotes, case and trailing slash');
   Check(not PathContainsDirectory('D:\apps\Pebrel-old', 'D:\apps\Pebrel'), 'PATH requires a full entry');
@@ -65,124 +42,6 @@ begin
     'D:\apps\Nebula Terminal') = 'D:\tools;D:\other', 'PATH preserves unrelated entries');
   Check(RemovePathDirectory('D:\apps\Nebula Terminal;D:\apps\Nebula Terminal',
     'D:\apps\Nebula Terminal') = '', 'PATH removes duplicate owned entries');
-  Check(IsLegacyUninstaller('D:\apps\Nebula Terminal',
-    'D:\apps\Nebula Terminal\unins003.exe'), 'registered numbered uninstaller accepted');
-  Check(not IsLegacyUninstaller('D:\apps\Nebula Terminal',
-    'D:\other\unins000.exe'), 'uninstaller must belong to the previous installation');
-  Check(not IsLegacyUninstaller('D:\apps\Nebula Terminal',
-    'D:\apps\Nebula Terminal\other.exe'), 'arbitrary executable is not an uninstaller');
-end;
-
-procedure CheckPayloadMigration(Root: string);
-var
-  OldDir, NewDir: string;
-begin
-  OldDir := Root + '\move\Nebula Terminal';
-  NewDir := Root + '\move\Pebrel';
-  WriteFixtureFile(OldDir, 'ceteris.exe');
-  WriteFixtureFile(OldDir, 'runtime\ceteris-hook.exe');
-  WriteFixtureFile(OldDir, 'runtime\conpty.dll');
-  WriteFixtureFile(OldDir, 'docs\CHANGELOG.md');
-  WriteFixtureFile(OldDir, 'data\nebula.toml');
-  WriteFixtureFile(OldDir, 'notes.txt');
-  WriteFixtureFile(OldDir, 'docs\custom.md');
-  WriteFixtureFile(OldDir, 'unins003.exe');
-  WriteFixtureFile(OldDir, 'unins003.dat');
-  WriteFixtureFile(NewDir, 'ceteris.exe');
-  RemoveLegacyPayload(OldDir, NewDir, OldDir + '\unins003.exe');
-  Check(not FileExists(OldDir + '\ceteris.exe'), 'old executable removed');
-  Check(not FileExists(OldDir + '\runtime\ceteris-hook.exe'), 'old helper removed');
-  Check(not FileExists(OldDir + '\unins003.dat'), 'only registered old uninstall log removed');
-  Check(FileExists(OldDir + '\data\nebula.toml'), 'configuration preserved');
-  Check(FileExists(OldDir + '\notes.txt'), 'unknown root file preserved');
-  Check(FileExists(OldDir + '\docs\custom.md'), 'unknown child file preserved');
-  Check(FileExists(NewDir + '\ceteris.exe'), 'new executable preserved');
-  RemoveLegacyPayload(OldDir, NewDir, OldDir + '\unins003.exe');
-  Check(FileExists(OldDir + '\data\nebula.toml'), 'retry is idempotent');
-
-  OldDir := Root + '\custom';
-  WriteFixtureFile(OldDir, 'ceteris.exe');
-  WriteFixtureFile(OldDir, 'runtime\ceteris-hook.exe');
-  WriteFixtureFile(OldDir, 'ceteris.exe');
-  WriteFixtureFile(OldDir, 'runtime\ceteris-hook.exe');
-  WriteFixtureFile(OldDir, 'runtime\conpty.dll');
-  WriteFixtureFile(OldDir, 'docs\CHANGELOG.md');
-  WriteFixtureFile(OldDir, 'unins000.dat');
-  RemoveLegacyPayload(OldDir, OldDir, OldDir + '\unins000.exe');
-  Check(not FileExists(OldDir + '\ceteris.exe'), 'in-place rename removes old executable');
-  Check(FileExists(OldDir + '\ceteris.exe'), 'in-place rename preserves new executable');
-  Check(FileExists(OldDir + '\runtime\ceteris-hook.exe'), 'in-place rename preserves new helper');
-  Check(FileExists(OldDir + '\runtime\conpty.dll'), 'in-place rename preserves shared runtime');
-  Check(FileExists(OldDir + '\docs\CHANGELOG.md'), 'in-place rename preserves current documentation');
-  Check(FileExists(OldDir + '\unins000.dat'), 'in-place upgrade keeps the appended uninstall log');
-end;
-
-procedure CheckFailures(Root: string);
-var
-  OldDir, Ignored: string;
-  Failed: Boolean;
-  Handle: LongWord;
-begin
-  OldDir := Root + '\locked';
-  WriteFixtureFile(OldDir, 'ceteris.exe');
-  Handle := FixtureOpenFile(OldDir + '\ceteris.exe', $80000000, 0, 0, 3, 0, 0);
-  Check(Handle <> $FFFFFFFF, 'lock fixture executable');
-  Failed := False;
-  try
-    try
-      RemoveLegacyPayload(OldDir, Root + '\new', '');
-    except
-      Failed := True;
-    end;
-  finally
-    FixtureCloseHandle(Handle);
-  end;
-  Check(Failed, 'locked old executable produces an error');
-  Check(FileExists(OldDir + '\ceteris.exe'), 'locked file remains intact');
-  RemoveLegacyPayload(OldDir, Root + '\new', '');
-  Check(not FileExists(OldDir + '\ceteris.exe'), 'retry succeeds after unlocking');
-
-  Failed := False;
-  try
-    Ignored := SafePayloadPath(Root, '..\outside.exe');
-  except
-    Failed := True;
-  end;
-  Check(Failed, 'relative path cannot escape the old installation');
-  Failed := False;
-  try
-    RemoveLegacyFile(Root + '\linked-install', 'ceteris.exe');
-  except
-    Failed := True;
-  end;
-  Check(Failed, 'linked directory is rejected');
-  Check(FileExists(Root + '\link-target\ceteris.exe'), 'linked target file is preserved');
-  Check(IsExecutableRunning(ExpandConstant('{srcexe}')), 'running executable is detected without termination');
-  Check(not IsExecutableRunning(Root + '\not-running.exe'), 'absent executable does not block installation');
-end;
-
-procedure CheckShortcuts(Root: string);
-var
-  Shell, Shortcut: Variant;
-  OldExe, NewExe, OldLink, NewLink: string;
-begin
-  OldExe := Root + '\shortcuts\ceteris.exe';
-  NewExe := Root + '\shortcuts\ceteris.exe';
-  OldLink := Root + '\shortcuts\Nebula Terminal.lnk';
-  NewLink := Root + '\shortcuts\Pebrel.lnk';
-  WriteFixtureFile(Root, 'shortcuts\ceteris.exe');
-  WriteFixtureFile(Root, 'shortcuts\ceteris.exe');
-  Shell := CreateOleObject('WScript.Shell');
-  Shortcut := Shell.CreateShortcut(OldLink);
-  Shortcut.TargetPath := OldExe;
-  Shortcut.Save;
-  Shortcut := Shell.CreateShortcut(NewLink);
-  Shortcut.TargetPath := NewExe;
-  Shortcut.Save;
-  RemoveOwnedShortcut(OldLink, OldExe);
-  RemoveOwnedShortcut(NewLink, OldExe);
-  Check(not FileExists(OldLink), 'shortcut pointing at the old program is removed');
-  Check(FileExists(NewLink), 'shortcut pointing at another program is preserved');
 end;
 
 procedure CheckEditedWslVerbs(ShellRoot, Menu, Executable, DirectoryArgument: string;
@@ -192,8 +51,8 @@ var
   Verb, Flat, Suffix, Value: string;
   Failed: Boolean;
 begin
-  Verb := Menu + '\shell\PebrelWsl0';
-  Flat := ShellRoot + '\PebrelWslLegacy';
+  Verb := Menu + '\shell\CeterisNextWsl0';
+  Flat := ShellRoot + '\CeterisNextWslLegacy';
   for Depth := 0 to 1 do begin
     if Depth = 0 then Suffix := '\Custom' else Suffix := '\command\Custom';
     Check(RegWriteStringValue(HKCU, Verb + Suffix, '', 'keep'), 'seed edited cascade verb');
@@ -231,10 +90,10 @@ begin
   try
     for Index := 0 to 1 do begin
       ShellRoot := RegistryRoot + '\root' + IntToStr(Index);
-      Menu := ShellRoot + '\PebrelWslMenu';
+      Menu := ShellRoot + '\CeterisNextWslMenu';
       Check(RegWriteStringValue(HKCU, ShellRoot + '\Pebrel\command', '', 'ordinary-open'), 'seed ordinary entry');
-      Check(RegWriteStringValue(HKCU, ShellRoot + '\PebrelWslForeign\command', '', ForeignCommand), 'seed foreign entry');
-      Check(RegWriteStringValue(HKCU, ShellRoot + '\PebrelWsl0\command', '',
+      Check(RegWriteStringValue(HKCU, ShellRoot + '\CeterisNextWslForeign\command', '', ForeignCommand), 'seed foreign entry');
+      Check(RegWriteStringValue(HKCU, ShellRoot + '\CeterisNextWsl0\command', '',
         '"' + Executable + '" --gpui --shell "wsl:Old" --working-directory "%1"'), 'seed old flat entry');
       SetArrayLength(Distros, 3);
       Distros[0] := 'Debian';
@@ -242,17 +101,17 @@ begin
       Distros[2] := '开发环境';
       if Index = 0 then Value := '%1' else Value := '%V';
       RegisterWslContextMenuAt(ShellRoot, Executable, Value, Distros);
-      Check(not RegKeyExists(HKCU, ShellRoot + '\PebrelWsl0'), 'migrate old flat entry');
+      Check(not RegKeyExists(HKCU, ShellRoot + '\CeterisNextWsl0'), 'migrate old flat entry');
       Check(RegGetSubkeyNames(HKCU, ShellRoot, Names) and (GetArrayLength(Names) = 3), 'only normal, cascade and foreign roots remain');
       Check(RegGetSubkeyNames(HKCU, Menu + '\shell', Names) and (GetArrayLength(Names) = 3), 'three distros live inside cascade');
       CheckEditedWslVerbs(ShellRoot, Menu, Executable, Value, Distros);
       Check(RegQueryStringValue(HKCU, Menu, 'SubCommands', Value) and (Value = ''), 'enable static cascade');
-      Check(RegQueryStringValue(HKCU, Menu + '\shell\PebrelWsl1\command', '', Value), 'child command exists');
+      Check(RegQueryStringValue(HKCU, Menu + '\shell\CeterisNextWsl1\command', '', Value), 'child command exists');
       if Index = 0 then
         Check(Value = '"' + Executable + '" --gpui --shell "wsl:Ubuntu Test" --working-directory "%1"', 'selected directory argv')
       else
         Check(Value = '"' + Executable + '" --gpui --shell "wsl:Ubuntu Test" --working-directory "%V"', 'background directory argv');
-      Check(RegQueryStringValue(HKCU, Menu + '\shell\PebrelWsl2', 'MUIVerb', Value) and (Value = '开发环境'), 'Unicode label retained');
+      Check(RegQueryStringValue(HKCU, Menu + '\shell\CeterisNextWsl2', 'MUIVerb', Value) and (Value = '开发环境'), 'Unicode label retained');
       RegisterWslContextMenuAt(ShellRoot, Executable, '%1', Distros);
       Check(RegGetSubkeyNames(HKCU, Menu + '\shell', Names) and (GetArrayLength(Names) = 3), 'repeat registration has no duplicates');
       SetArrayLength(Distros, 1);
@@ -274,7 +133,7 @@ begin
       SetArrayLength(Distros, 0);
       RegisterWslContextMenuAt(ShellRoot, Executable, '%1', Distros);
       Check(not RegKeyExists(HKCU, Menu), 'zero distros removes empty cascade');
-      Check(RegQueryStringValue(HKCU, ShellRoot + '\PebrelWslForeign\command', '', Value) and (Value = ForeignCommand), 'foreign entry preserved');
+      Check(RegQueryStringValue(HKCU, ShellRoot + '\CeterisNextWslForeign\command', '', Value) and (Value = ForeignCommand), 'foreign entry preserved');
       Check(RegQueryStringValue(HKCU, ShellRoot + '\Pebrel\command', '', Value) and (Value = 'ordinary-open'), 'ordinary entry preserved');
     end;
   finally
@@ -289,11 +148,8 @@ begin
   Root := ExpandConstant('{#FixtureRoot}');
   try
     CheckPlanning;
-    CheckPayloadMigration(Root);
-    CheckFailures(Root);
-    CheckShortcuts(Root);
     CheckContextMenus(Root);
-    Report := 'PASS: ' + IntToStr(Checks) + ' migration checks';
+    Report := 'PASS: ' + IntToStr(Checks) + ' install helper checks';
   except
     Report := 'FAIL: ' + GetExceptionMessage;
   end;

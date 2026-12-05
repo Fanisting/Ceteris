@@ -3,6 +3,10 @@ param(
     [ValidateSet('debug', 'release')]
     [string] $Configuration = 'release',
     [string] $TargetDirectory,
+    # Release channel compiled in (CETERIS_CHANNEL): data folder, app id and
+    # names. scripts/channel.ps1 has the package names that go with it.
+    [ValidateSet('stable', 'beta', 'dev')]
+    [string] $Channel = 'stable',
     # Tests only: the pinned ConPTY runtime is fetched from NuGet otherwise.
     [switch] $SkipRuntime
 )
@@ -24,9 +28,11 @@ if (-not $SkipRuntime) {
     & (Join-Path $PSScriptRoot 'prepare-windows-runtime.ps1') -Destination (Join-Path $repo 'assets\windows\conhost')
 }
 $previousTargetDirectory = $env:CARGO_TARGET_DIR
+$previousChannel = $env:CETERIS_CHANNEL
 Push-Location $repo
 try {
     $env:CARGO_TARGET_DIR = [IO.Path]::GetFullPath($TargetDirectory)
+    $env:CETERIS_CHANNEL = $Channel
     # Keep the feature graph identical for the initial build, ZIP and installer.
     # The acceptance lab is tested by CI but does not supply a packaged binary.
     $arguments = @(
@@ -43,5 +49,6 @@ try {
     }
 } finally {
     $env:CARGO_TARGET_DIR = $previousTargetDirectory
+    $env:CETERIS_CHANNEL = $previousChannel
     Pop-Location
 }

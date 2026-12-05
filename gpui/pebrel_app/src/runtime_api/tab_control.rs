@@ -95,6 +95,9 @@ pub(super) trait Backend {
     /// Whether the file viewer shows this file beside the caller's terminal
     /// pane (Ceteris); the others open as document tabs (PDFs for now).
     fn shows_beside(&self, path: &Path) -> bool;
+    /// Whether `path` is a file on `server` (background check: never asks for a
+    /// login; a refused login comes back as the error).
+    fn remote_is_file(&self, server: &str, path: &str) -> Result<bool, String>;
     /// Adds a preset prompt; `Err` carries the reason it was refused.
     fn add_prompt(
         &self,
@@ -744,15 +747,13 @@ fn open_file(
     caller: &Located<'_>,
     args: &Map<String, Value>,
 ) -> Result<Value, ApiError> {
-    if caller.pane.ssh_destination.is_some() {
-        return Err(bad_request(
-            "Showing files in an SSH folder is not supported; open them from the file tree.",
-        ));
-    }
     let target = match args.get("tab") {
         None | Some(Value::Null) => *caller,
         reference => target(view, caller, reference, true)?,
     };
+    if let Some(server) = target.pane.ssh_destination.clone() {
+        return open_remote_files(backend, &target, &server, caller.pane.id, args);
+    }
     let mut files: Vec<(PathBuf, String, &'static str)> = Vec::new();
     for raw in requested_paths(args)? {
         let raw_path = Path::new(&raw);
@@ -842,6 +843,88 @@ fn open_file(
     Ok(result)
 }
 
+/// `open_file` for a pane in an SSH folder: paths resolve against the pane's
+/// remote folder and open through the remote viewer (a read only local copy).
+fn open_remote_files(
+    backend: &dyn Backend,
+    target: &Located<'_>,
+    server: &str,
+    caller_id: u64,
+    args: &Map<String, Value>,
+) -> Result<Value, ApiError> {
+    let mut files: Vec<(String, String, &'static str)> = Vec::new();
+    for raw in requested_paths(args)? {
+        let relative = !(raw.starts_with('/') || raw.starts_with('~'));
+        if relative && target.pane.cwd.is_empty() {
+            return Err(bad_request(format!(
+                "Tab {} has not reported its folder on {server}; give an absolute path for {raw}.",
+                target.pane.id
+            )));
+        }
+        let path = crate::ceteris::remote_entry::resolve_remote_path(&target.pane.cwd, &raw);
+        if files.iter().any(|(seen, ..)| *seen == path) {
+            continue;
+        }
+        let name = path.rsplit('/').next().unwrap_or(&path).to_owned();
+        let kind = backend
+            .file_kind(Path::new(&name))
+            .filter(|_| backend.shows_beside(Path::new(&name)))
+            .ok_or_else(|| {
+                bad_request(format!(
+                    "Ceteris cannot show \"{name}\" from {server}. It shows Markdown, text, code and data files, PDFs and images."
+                ))
+            })?;
+        files.push((path, name, kind));
+    }
+    let mut missing = Vec::new();
+    for (path, ..) in &files {
+        match backend.remote_is_file(server, path) {
+            Ok(true) => {},
+            Ok(false) => missing.push(path.clone()),
+            Err(error) => {
+                return Err(code_error(
+                    "remote_unavailable",
+                    format!("Cannot check {path} on {server}: {error}. Nothing was shown."),
+                ));
+            },
+        }
+    }
+    if !missing.is_empty() {
+        return Err(code_error(
+            "target_not_found",
+            format!("No file at {} on {server}; nothing was shown.", missing.join(", ")),
+        ));
+    }
+    let (first, rest) = files.split_first().expect("requested_paths returns at least one path");
+    let also: Vec<&String> = rest.iter().map(|(path, ..)| path).collect();
+    backend.run(
+        "tab.open",
+        json!({
+            "window_id": target.window_id,
+            "path": first.0,
+            "beside_pane": target.pane.id,
+            "also": also,
+            "remote": server,
+        }),
+    )?;
+    log::info!(
+        "tabctl open_file remote pane_id={} server={server} path={} more={} by pane {caller_id}",
+        target.pane.id,
+        first.0,
+        files.len() - 1
+    );
+    let listed: Vec<Value> = files
+        .iter()
+        .map(|(path, name, kind)| {
+            json!({ "path": path, "name": name, "kind": kind, "server": server })
+        })
+        .collect();
+    let mut result = listed[0].clone();
+    result["tab"] = summarize(backend, target, caller_id)?;
+    result["files"] = Value::Array(listed);
+    Ok(result)
+}
+
 fn add_prompt(
     backend: &dyn Backend,
     caller_id: u64,
@@ -925,6 +1008,23 @@ impl Backend for LiveBackend<'_> {
 
     fn shows_beside(&self, path: &Path) -> bool {
         crate::gpui_shell::ceteris::viewer::shows_in_app(path)
+    }
+
+    fn remote_is_file(&self, server: &str, path: &str) -> Result<bool, String> {
+        let runtime = crate::ssh_session::runtime().map_err(|error| error.to_string())?;
+        let stat = runtime.block_on(crate::ceteris::remote_access::stat(
+            server,
+            path,
+            crate::ceteris::sftp_policy::Asker::Background,
+            crate::ssh_prompt::PromptOrigin::BACKGROUND,
+        ));
+        match stat {
+            Ok(_) => Ok(true),
+            Err(error) if error.contains("is a folder") || error.contains("cannot stat") => {
+                Ok(false)
+            },
+            Err(error) => Err(error),
+        }
     }
 
     fn add_prompt(

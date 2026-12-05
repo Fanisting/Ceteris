@@ -21,10 +21,6 @@ $previousTmp = $env:TMP
 try {
     $env:TEMP = $root
     $env:TMP = $root
-    $target = Join-Path $root 'link-target'
-    New-Item -ItemType Directory -Path $target | Out-Null
-    [System.IO.File]::WriteAllText((Join-Path $target 'ceteris.exe'), 'fixture data')
-    New-Item -ItemType Junction -Path (Join-Path $root 'linked-install') -Target $target | Out-Null
     & $InnoCompiler '/Q' "/DFixtureRoot=$root" "/O$root" $fixture
     if ($LASTEXITCODE -ne 0) { throw 'Migration fixture compilation failed.' }
     $executable = Join-Path $root 'installer-migration-fixture.exe'
@@ -46,7 +42,7 @@ try {
         [System.IO.File]::WriteAllText((Join-Path $payload $name), 'Syntax fixture, not a runtime executable.')
     }
     & $InnoCompiler '/Q' '/DAppVersion=0.0.0' '/DNumericVersion=0.0.0.0' `
-        '/DPackageBrand=PebrelInstallerSyntaxFixture' "/DBuildRoot=$payload" "/O$syntaxOutput" `
+        '/DPackageBrand=CeterisInstallerSyntaxFixture' "/DBuildRoot=$payload" "/O$syntaxOutput" `
         (Join-Path $repo 'scripts\installer.iss')
     if ($LASTEXITCODE -ne 0) { throw 'Full installer syntax compilation failed.' }
     Write-Output 'installer-migration.tests.ps1: full installer compilation PASS (not executed)'

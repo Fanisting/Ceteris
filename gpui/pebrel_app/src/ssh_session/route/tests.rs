@@ -153,20 +153,47 @@ fn resolved_alias_cycles_are_rejected_before_opening_any_transport() {
 }
 
 #[test]
-fn two_hops_are_supported_and_a_third_is_rejected() {
+fn nested_jump_profiles_are_followed_up_to_the_depth_limit() {
     let (destination, mut profile) = host("root@target");
-    jump(&mut profile, "jump@near-target");
-    let (first_destination, mut first_profile) = host("jump@near-target");
-    jump(&mut first_profile, "jump@near-client");
-    let (second_destination, second_profile) = host("jump@near-client");
-    let mut hosts = HashMap::from([
-        ("jump@near-target".to_owned(), (first_destination, first_profile)),
-        ("jump@near-client".to_owned(), (second_destination, second_profile)),
+    jump(&mut profile, "jump@hop0");
+    let mut hosts = HashMap::new();
+    for index in 0..9 {
+        let name = format!("jump@hop{index}");
+        let (hop_destination, mut hop_profile) = host(&name);
+        if index < 8 {
+            jump(&mut hop_profile, &format!("jump@hop{}", index + 1));
+        }
+        hosts.insert(name, (hop_destination, hop_profile));
+    }
+    let error = resolve(destination.clone(), profile.clone(), &global_proxy(), &hosts).err();
+    assert!(error.unwrap().contains("8 级"));
+    hosts.get_mut("jump@hop7").unwrap().1.connection.jump_mode = SshHostJumpMode::None;
+    assert!(resolve(destination, profile, &global_proxy(), &hosts).is_ok());
+}
+
+#[test]
+fn a_proxy_jump_chain_connects_through_its_first_hop_first() {
+    let (destination, mut profile) = host("root@target");
+    jump(&mut profile, "a@first, b@second ,c@third");
+    // The hops' own jump settings are ignored inside a chain, as with ssh -J.
+    let (third, mut third_profile) = host("c@third");
+    jump(&mut third_profile, "x@elsewhere");
+    let hosts = HashMap::from([
+        ("a@first".to_owned(), host("a@first")),
+        ("b@second".to_owned(), host("b@second")),
+        ("c@third".to_owned(), (third, third_profile)),
     ]);
-    assert!(resolve(destination.clone(), profile.clone(), &global_proxy(), &hosts).is_ok());
-    jump(&mut hosts.get_mut("jump@near-client").unwrap().1, "jump@third");
-    let error = resolve(destination, profile, &global_proxy(), &hosts).err().unwrap();
-    assert!(error.contains("2 级"));
+    let route = resolve(destination, profile, &global_proxy(), &hosts).unwrap();
+    let mut order = Vec::new();
+    let mut current = &route;
+    while let RouteTransport::Jump(next) = &current.transport {
+        order.push(next.destination.host.clone());
+        current = next;
+    }
+    assert_eq!(order, ["third", "second", "first"]);
+    let (destination, mut profile) = host("root@target");
+    jump(&mut profile, "a@first,root@target");
+    assert!(resolve(destination, profile, &global_proxy(), &hosts).is_err());
 }
 
 #[test]

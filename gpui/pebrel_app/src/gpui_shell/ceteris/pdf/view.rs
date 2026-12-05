@@ -210,7 +210,7 @@ impl PdfView {
                         Message::CeterisPdfModeSlides,
                     ),
                 ]),
-                div().rounded(px(6.0)).bg(theme.background),
+                div().rounded(crate::gpui_shell::ceteris::look::block_radius()).bg(theme.background),
             ));
         let counter = (total > 0).then(|| {
             language.format(

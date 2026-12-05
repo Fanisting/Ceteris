@@ -29,6 +29,8 @@ const VERSION: u32 = 1;
 pub(crate) enum ShelfReason {
     Idle,
     Manual,
+    /// Custom command, SSH or Admin Shell tab put away at launch.
+    Restore,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]

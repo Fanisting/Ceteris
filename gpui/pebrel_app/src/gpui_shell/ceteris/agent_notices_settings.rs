@@ -1,25 +1,21 @@
 //! Settings rows of the Ceteris agent notices: done notifications (ADR-048),
 //! Pebrel's notifications for every agent, the AI voice (ADR-057) and
 //! celebrations (ADR-027). Fields live in `pebrel_settings::ceteris::agent_notices`.
+//! The voice cards, model row and test notification are drawn by `voice_cards.rs`.
 //!
 //! Writes go through `SettingsPane::switch_row` and `SettingsPane::persist`,
 //! which save the key and reload every window; do not write files here.
 
-use gpui::{
-    AnyElement, Context, InteractiveElement as _, IntoElement as _, ParentElement as _,
-    Styled as _, Window,
-};
-use gpui_component::button::{Button, ButtonVariants as _};
-use gpui_component::{Sizable as _, h_flex};
+use gpui::{AnyElement, Context, IntoElement as _, Window};
 use pebrel_settings::RuntimeSettings;
-use pebrel_settings::ceteris::agent_notices::{self as keys, NoticeVoice};
+use pebrel_settings::ceteris::agent_notices as keys;
 
 use crate::gpui_shell::settings_pane::SettingsPane;
 use crate::i18n::Message;
 
 pub(crate) fn rows(
     pane: &mut SettingsPane,
-    _window: &mut Window,
+    window: &mut Window,
     cx: &mut Context<SettingsPane>,
 ) -> Vec<AnyElement> {
     let language = crate::gpui_shell::config::ui_language(cx);
@@ -69,45 +65,15 @@ pub(crate) fn rows(
                 .into_any_element()
         })
         .collect();
-    // The voice picker follows the two voice switches (rows 2 and 3).
-    rows.insert(4, voice_picker(pane, current.voice, language, cx));
-    rows
-}
-
-fn voice_name(voice: NoticeVoice) -> Message {
-    match voice {
-        NoticeVoice::Mascot => Message::CeterisNoticesVoiceMascot,
-        NoticeVoice::Nudge => Message::CeterisNoticesVoiceNudge,
-        NoticeVoice::Cat => Message::CeterisNoticesVoiceCat,
-        NoticeVoice::Quest => Message::CeterisNoticesVoiceQuest,
-        NoticeVoice::Stickers => Message::CeterisNoticesVoiceStickers,
+    // Electron order: the switches of the voice, then its cards and model
+    // (only while the voice is on), and the test notification last.
+    if current.voice_enabled {
+        let model = super::voice_cards::model_row(pane, window, cx);
+        rows.insert(4, model);
+        rows.insert(4, super::voice_cards::voice_block(pane, cx));
     }
-}
-
-/// Five buttons, A to E, the chosen one filled.
-fn voice_picker(
-    pane: &SettingsPane,
-    chosen: NoticeVoice,
-    language: crate::i18n::UiLanguage,
-    cx: &mut Context<SettingsPane>,
-) -> AnyElement {
-    let buttons = NoticeVoice::ALL.into_iter().zip('A'..='E').map(|(voice, letter)| {
-        let button = Button::new(voice.id())
-            .debug_selector(move || format!("ceteris-voice-{}", voice.id()))
-            .label(format!("{letter} {}", language.text(voice_name(voice))))
-            .small()
-            .on_click(cx.listener(move |pane, _, _, cx| {
-                pane.persist(&[(keys::VOICE, voice.id().to_owned())], cx);
-            }));
-        if voice == chosen { button.primary() } else { button.ghost() }
-    });
-    pane.row(
-        language.text(Message::CeterisNoticesSettingsVoicePickLabel),
-        language.text(Message::CeterisNoticesSettingsVoicePickDescription),
-        h_flex().gap_1().flex_wrap().children(buttons),
-        cx,
-    )
-    .into_any_element()
+    rows.insert(rows.len() - 2, super::voice_cards::test_row(pane, cx));
+    rows
 }
 
 /// Reset markers of the boolean keys above.

@@ -16,7 +16,7 @@ use russh::{Channel, ChannelMsg, ChannelReadHalf, ChannelWriteHalf, client};
 use tokio::sync::{mpsc, watch};
 
 use super::{
-    ResumeTarget, SessionError, SharedSession, SshDestination, SshEventHost, SshStage, resume,
+    SessionError, SharedSession, SshDestination, SshEventHost, SshStage, resume,
 };
 
 pub(super) const NETWORK_TIMEOUT: Duration = Duration::from_secs(20);
@@ -161,8 +161,7 @@ fn input_bridge(receiver: Receiver<Msg>) -> (mpsc::UnboundedReceiver<Msg>, watch
 
 pub(super) async fn run<H: SshEventHost>(
     destination: String,
-    initial_remote_cwd: Option<String>,
-    resume_target: Option<ResumeTarget>,
+    start: super::SshStart,
     initial_size: WindowSize,
     terminal: Arc<FairMutex<Term<H>>>,
     event_proxy: H,
@@ -187,8 +186,7 @@ pub(super) async fn run<H: SshEventHost>(
         let (mut channel, hook_token) = match open_shell(
             &acquired,
             initial_size,
-            initial_remote_cwd.as_deref(),
-            resume_target.as_ref(),
+            &start,
             &event_proxy,
         )
         .await
@@ -200,14 +198,7 @@ pub(super) async fn run<H: SshEventHost>(
                 acquired =
                     super::authenticated_session_at(&resolved, &profile, Some(&event_proxy), 0)
                         .await?;
-                open_shell(
-                    &acquired,
-                    initial_size,
-                    initial_remote_cwd.as_deref(),
-                    resume_target.as_ref(),
-                    &event_proxy,
-                )
-                .await?
+                open_shell(&acquired, initial_size, &start, &event_proxy).await?
             },
             Err(error) => return Err(error),
         };
@@ -220,7 +211,7 @@ pub(super) async fn run<H: SshEventHost>(
         let result = tokio::select! {
             biased;
             result = pump(&mut channel, hook_token.clone(), initial_size, &terminal, &event_proxy, &mut input) => result,
-            never = resume::monitor(&acquired.session, identity, resume_target.as_ref(), tmux_helper.as_deref(), &hook_token, &event_proxy) => match never {},
+            never = resume::monitor(&acquired.session, identity, start.resume_target.as_ref(), tmux_helper.as_deref(), &hook_token, &event_proxy) => match never {},
         };
         if result.is_err() || acquired.session.is_closed() {
             super::evict_pooled_session(&acquired.key, &acquired.session).await;
@@ -359,18 +350,16 @@ impl Drop for ShellChannel {
 async fn open_shell<H: SshEventHost>(
     acquired: &super::AcquiredSession,
     size: WindowSize,
-    remote_cwd: Option<&str>,
-    target: Option<&ResumeTarget>,
+    start: &super::SshStart,
     progress: &H,
 ) -> Result<(ShellChannel, String), SessionError> {
-    open_shell_with_budget(acquired, size, remote_cwd, target, progress, NETWORK_TIMEOUT).await
+    open_shell_with_budget(acquired, size, start, progress, NETWORK_TIMEOUT).await
 }
 
 async fn open_shell_with_budget<H: SshEventHost>(
     acquired: &super::AcquiredSession,
     size: WindowSize,
-    remote_cwd: Option<&str>,
-    target: Option<&ResumeTarget>,
+    start: &super::SshStart,
     progress: &H,
     budget: Duration,
 ) -> Result<(ShellChannel, String), SessionError> {
@@ -380,7 +369,7 @@ async fn open_shell_with_budget<H: SshEventHost>(
     let result = network_with_budget(
         "shell channel",
         budget,
-        open_shell_channel(&acquired.session, size, remote_cwd, target),
+        open_shell_channel(&acquired.session, size, start),
     )
     .await;
     if result.is_ok() {
@@ -392,9 +381,12 @@ async fn open_shell_with_budget<H: SshEventHost>(
 async fn open_shell_channel(
     session: &SharedSession,
     size: WindowSize,
-    remote_cwd: Option<&str>,
-    target: Option<&ResumeTarget>,
+    start: &super::SshStart,
 ) -> Result<(ShellChannel, String), SessionError> {
+    let (remote_cwd, target) = (start.cwd.as_deref(), start.resume_target.as_ref());
+    // A reattached tmux pane already sits in its folder; running the folder's
+    // tmux step again would attach a second time after the user detaches.
+    let prelude = start.prelude.as_deref().filter(|_| target.is_none());
     let hook_token = super::remote_hook_token()?;
     let posix = resume::supported(session, size).await;
     let integration =
@@ -406,6 +398,7 @@ async fn open_shell_channel(
             integration.as_ref().map(|prepared| prepared.bootstrap.as_str()),
             target,
             remote_cwd,
+            prelude,
         );
         match super::integration::start(&mut channel, &command).await {
             Ok(()) => {
@@ -420,6 +413,11 @@ async fn open_shell_channel(
                 channel = open_pty(session, size).await?;
             },
         }
+    }
+    if prelude.is_some() {
+        log::warn!(
+            "SSH host has no POSIX shell for the Ceteris folder start; opening its plain shell"
+        );
     }
     channel.set_env(false, "CETERIS_REMOTE_HOOK_TOKEN", hook_token.clone()).await?;
     let _ = channel.set_env(false, "CETERIS_PANE_REMOTE", "1").await;

@@ -92,9 +92,10 @@ fn workspace_in(window: &Window, cx: &App) -> Option<Entity<NebulaWorkspace>> {
 }
 
 fn mark_seen(cx: &mut App) {
-    if let Err(error) =
-        super::profile::persist(&[(ExtensionSettings::SETUP_SEEN_KEY, "1".into())], cx)
-    {
+    if let Err(error) = super::profile::persist(
+        &[(ExtensionSettings::SETUP_SEEN_KEY, ExtensionSettings::answered_value())],
+        cx,
+    ) {
         log::error!("ceteris extensions: cannot save that the setup card was answered: {error}");
     }
 }

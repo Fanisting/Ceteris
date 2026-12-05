@@ -75,8 +75,8 @@ pub(crate) struct Release {
     pub version: String,
     pub name: String,
     pub html_url: String,
-    /// The Windows installer for this CPU, when the release has one.
-    pub download_url: Option<String>,
+    /// This channel's Windows installer for this CPU.
+    pub download_url: String,
 }
 
 /// Reads a `releases/latest` reply. Drafts, prereleases and tags that are
@@ -89,17 +89,24 @@ pub(crate) fn parse_release(value: &serde_json::Value) -> Option<Release> {
     parse_version(tag)?;
     let html_url = value["html_url"].as_str().filter(|url| url.starts_with("https://"))?;
     let arch = if cfg!(target_arch = "aarch64") { ["arm64", "aarch64"] } else { ["x64", "amd64"] };
+    // `<brand>-v<version>-windows-<arch>-setup.exe` (scripts/installer.iss).
+    // The brand prefix keeps out the other channels' installers and the
+    // Electron app's `Ceteris-Setup-<version>-x64.exe`.
+    let prefix = format!("{}-v", super::channel::current().package_brand().to_lowercase());
+    // A release without that installer is not offered at all: the Electron
+    // releases on the same repository (`Ceteris-Setup-*`) and other
+    // channels' releases must not raise a notice here.
     let download_url = value["assets"].as_array().and_then(|assets| {
         assets.iter().find_map(|asset| {
             let name = asset["name"].as_str()?.to_lowercase();
             let url = asset["browser_download_url"].as_str()?;
             (url.starts_with("https://")
-                && name.ends_with(".exe")
-                && name.contains("setup")
+                && name.starts_with(&prefix)
+                && name.ends_with("-setup.exe")
                 && arch.iter().any(|token| name.contains(token)))
             .then(|| url.to_owned())
         })
-    });
+    })?;
     let name = value["name"].as_str().filter(|name| !name.is_empty()).unwrap_or(tag);
     Some(Release {
         version: tag.trim_start_matches('v').to_owned(),
@@ -160,6 +167,84 @@ pub(crate) fn check() -> Result<Option<Release>, String> {
     newer_release(&value, current_version())
 }
 
+/// What the settings button dot, the settings rows and About show, shared by
+/// every window. One check runs at a time.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub(crate) struct Status {
+    pub checking: bool,
+    /// The newest release found. Kept through a later failed check, so a
+    /// flaky network does not hide a known update.
+    pub release: Option<Release>,
+    /// Why the last check failed; cleared by the next good one.
+    pub error: Option<String>,
+    /// Unix seconds of the last finished check.
+    pub checked_at: Option<i64>,
+    /// The version the notice was raised for, so it shows once per version.
+    announced: Option<String>,
+}
+
+impl Status {
+    /// Marks a check as running. `false` when one already runs.
+    pub(crate) fn begin(&mut self) -> bool {
+        !std::mem::replace(&mut self.checking, true)
+    }
+
+    /// Records a finished check at `now` and returns the release to announce
+    /// in a notice: a newer version than the last one announced.
+    pub(crate) fn finish(
+        &mut self,
+        result: Result<Option<Release>, String>,
+        now: i64,
+    ) -> Option<Release> {
+        self.checking = false;
+        self.checked_at = Some(now);
+        match result {
+            Ok(release) => {
+                self.error = None;
+                self.release = release;
+            },
+            Err(error) => self.error = Some(error),
+        }
+        let release = self.release.as_ref()?;
+        if self.announced.as_deref() == Some(release.version.as_str()) {
+            return None;
+        }
+        self.announced = Some(release.version.clone());
+        Some(release.clone())
+    }
+}
+
+/// Debug builds only: `CETERIS_UPDATE_FEED_FILE` names a JSON file that
+/// stands in for the GitHub reply, so sandbox runs can show an update
+/// without the network.
+#[cfg(debug_assertions)]
+fn fake_feed() -> Option<Result<Option<Release>, String>> {
+    let path = std::env::var_os("CETERIS_UPDATE_FEED_FILE")?;
+    let path = std::path::PathBuf::from(path);
+    Some(
+        std::fs::read_to_string(&path)
+            .map_err(|error| format!("update feed file {}: {error}", path.display()))
+            .and_then(|text| {
+                serde_json::from_str::<serde_json::Value>(&text).map_err(|error| {
+                    format!("update feed file {} is not JSON: {error}", path.display())
+                })
+            })
+            .and_then(|value| newer_release(&value, current_version())),
+    )
+}
+
+/// [`check`], or the fake feed of a debug sandbox run. Blocking.
+///
+/// # Errors
+/// As [`check`].
+pub(crate) fn fetch() -> Result<Option<Release>, String> {
+    #[cfg(debug_assertions)]
+    if let Some(result) = fake_feed() {
+        return result;
+    }
+    check()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -181,8 +266,11 @@ mod tests {
             "tag_name": tag, "name": "", "html_url": "https://github.com/x/releases/1",
             "draft": false, "prerelease": false,
             "assets": [
-                {"name": "Ceteris-Setup-1.0.0-x64.exe", "browser_download_url": "https://dl/x64.exe"},
-                {"name": "Ceteris-Setup-1.0.0-arm64.exe", "browser_download_url": "http://dl/arm.exe"},
+                {"name": "Ceteris-Setup-9.0.0-x64.exe", "browser_download_url": "https://dl/electron.exe"},
+                {"name": "CeterisBeta-v9.0.0-windows-x64-setup.exe", "browser_download_url": "https://dl/beta.exe"},
+                {"name": "Ceteris-v9.0.0-windows-x64.zip", "browser_download_url": "https://dl/x64.zip"},
+                {"name": "Ceteris-v9.0.0-windows-x64-setup.exe", "browser_download_url": "https://dl/x64.exe"},
+                {"name": "Ceteris-v9.0.0-windows-arm64-setup.exe", "browser_download_url": "http://dl/arm.exe"},
             ],
         })
     }
@@ -192,8 +280,11 @@ mod tests {
         let found = newer_release(&release("v9.0.0"), "1.0.0").unwrap().unwrap();
         assert_eq!(found.version, "9.0.0");
         assert_eq!(found.name, "v9.0.0");
-        if cfg!(target_arch = "x86_64") {
-            assert_eq!(found.download_url.as_deref(), Some("https://dl/x64.exe"));
+        if cfg!(target_arch = "x86_64")
+            && super::super::channel::current().package_brand() == "Ceteris"
+        {
+            // Not the Electron setup, the beta setup or the zip.
+            assert_eq!(found.download_url, "https://dl/x64.exe");
         }
         assert_eq!(newer_release(&release("v1.0.0"), "1.0.0"), Ok(None));
     }
@@ -207,5 +298,90 @@ mod tests {
         pre["prerelease"] = json!(true);
         assert_eq!(parse_release(&pre), None);
         assert_eq!(parse_release(&release("nightly")), None);
+    }
+    fn found(version: &str) -> Release {
+        Release {
+            version: version.to_owned(),
+            name: version.to_owned(),
+            html_url: "https://github.com/x/releases/1".to_owned(),
+            download_url: "https://dl/x64.exe".to_owned(),
+        }
+    }
+
+    #[test]
+    fn a_found_release_is_announced_once_per_version() {
+        let mut status = Status::default();
+        assert!(status.begin());
+        assert!(!status.begin(), "a second check waits for the first");
+        assert_eq!(status.finish(Ok(Some(found("9.0.0"))), 10), Some(found("9.0.0")));
+        assert!(!status.checking);
+        assert_eq!(status.checked_at, Some(10));
+        status.begin();
+        assert_eq!(status.finish(Ok(Some(found("9.0.0"))), 20), None);
+        assert_eq!(status.release, Some(found("9.0.0")));
+        status.begin();
+        assert_eq!(status.finish(Ok(Some(found("9.1.0"))), 30), Some(found("9.1.0")));
+    }
+
+    #[test]
+    fn a_failed_check_keeps_the_known_release_and_a_good_one_clears_the_error() {
+        let mut status = Status::default();
+        status.begin();
+        status.finish(Ok(Some(found("9.0.0"))), 10);
+        status.begin();
+        assert_eq!(status.finish(Err("offline".to_owned()), 20), None);
+        assert_eq!(status.release, Some(found("9.0.0")));
+        assert_eq!(status.error.as_deref(), Some("offline"));
+        status.begin();
+        assert_eq!(status.finish(Ok(None), 30), None);
+        assert_eq!((status.release, status.error), (None, None));
+    }
+
+    /// A newer release whose only installer is the Electron app's (or
+    /// another channel's) is no update for this build.
+    #[test]
+    fn a_release_without_this_channels_installer_is_skipped() {
+        let mut electron = release("v9.0.0");
+        electron["assets"] = json!([
+            {"name": "Ceteris-Setup-9.0.0-x64.exe", "browser_download_url": "https://dl/electron.exe"},
+            {"name": "Ceteris-Setup-9.0.0-arm64.exe", "browser_download_url": "https://dl/electron-arm.exe"},
+        ]);
+        assert_eq!(newer_release(&electron, "1.0.0"), Ok(None));
+        let mut other_channel = release("v9.0.0");
+        other_channel["assets"] = json!([
+            {"name": "CeterisBeta-v9.0.0-windows-x64-setup.exe", "browser_download_url": "https://dl/b.exe"},
+            {"name": "CeterisDev-v9.0.0-windows-x64-setup.exe", "browser_download_url": "https://dl/d.exe"},
+        ]);
+        if super::super::channel::current().package_brand() == "Ceteris" {
+            assert_eq!(newer_release(&other_channel, "1.0.0"), Ok(None));
+        }
+        let mut none = release("v9.0.0");
+        none["assets"] = json!([]);
+        assert_eq!(parse_release(&none), None);
+    }
+
+    /// The debug feed file stands in for GitHub: an Electron release in it
+    /// raises nothing, a GPUI one does. The only test that sets the variable.
+    #[cfg(debug_assertions)]
+    #[test]
+    fn the_fake_feed_skips_electron_releases() {
+        let directory = tempfile::tempdir().unwrap();
+        let path = directory.path().join("feed.json");
+        let mut electron = release("v9.0.0");
+        electron["assets"] = json!([
+            {"name": "Ceteris-Setup-9.0.0-x64.exe", "browser_download_url": "https://dl/electron.exe"},
+        ]);
+        std::fs::write(&path, electron.to_string()).unwrap();
+        // SAFETY: no other test reads or writes CETERIS_UPDATE_FEED_FILE.
+        unsafe { std::env::set_var("CETERIS_UPDATE_FEED_FILE", &path) };
+        assert_eq!(fetch(), Ok(None));
+        std::fs::write(&path, release("v9.0.0").to_string()).unwrap();
+        let found = fetch();
+        unsafe { std::env::remove_var("CETERIS_UPDATE_FEED_FILE") };
+        if cfg!(target_arch = "x86_64")
+            && super::super::channel::current().package_brand() == "Ceteris"
+        {
+            assert_eq!(found.unwrap().map(|release| release.version), Some("9.0.0".to_owned()));
+        }
     }
 }

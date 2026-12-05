@@ -187,7 +187,7 @@ pub(super) fn collapse_hint(left: bool, width: f32, cx: &App) -> gpui::Div {
         .when(!left, |hint| hint.right(px(width + 12.0)))
         .px_3()
         .py_2()
-        .rounded_md()
+        .rounded(crate::gpui_shell::ceteris::look::block_radius())
         .shadow_sm()
         .bg(cx.theme().popover)
         .text_color(cx.theme().popover_foreground)

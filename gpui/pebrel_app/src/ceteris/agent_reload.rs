@@ -35,6 +35,16 @@ pub(crate) struct ClosedTab {
     pub name: Option<String>,
     /// The agent was mid turn: it gets `continue` once its prompt is quiet.
     pub was_working: bool,
+    /// Worker, Coordinator or Fintuner, restored on the reopened tab.
+    pub role: crate::tab_control::Role,
+}
+
+/// Whether `running_program` (a pane's foreground program as the shell
+/// reports it) is `command`, ignoring case, a path and `.exe`.
+pub(crate) fn runs_command(running_program: &str, command: &str) -> bool {
+    let name = running_program.rsplit(['\\', '/']).next().unwrap_or(running_program);
+    let name = name.strip_suffix(".exe").or_else(|| name.strip_suffix(".EXE")).unwrap_or(name);
+    name.eq_ignore_ascii_case(command)
 }
 
 /// The text sent to a reopened tab that was working; blocked tabs get none.
@@ -51,5 +61,12 @@ mod tests {
         assert_eq!(reopen_line("kiro", "kiro-cli"), "kiro-cli chat --resume");
         assert_eq!(reopen_line("aider", "aider"), "aider");
         assert!(resume_args("goose").is_none());
+    }
+
+    #[test]
+    fn hand_run_programs_match_by_name() {
+        assert!(runs_command("claude", "claude"));
+        assert!(runs_command(r"C:\tools\Codex.EXE", "codex"));
+        assert!(!runs_command("claude-ext", "claude"));
     }
 }

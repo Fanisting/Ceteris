@@ -56,16 +56,17 @@ pub(crate) fn menu_enter(
     .into_any_element()
 }
 
-/// The settings page content fading in when the page changes (150 ms). `id`
-/// carries the page, so a new page starts a new fade. Never used on the
-/// terminal: its focus and output must not wait for motion.
+/// The settings page column fading in when the page changes (150 ms). `id`
+/// carries the page, so a new page starts a new fade. Animates the column
+/// itself, not a wrapper: a wrapping block div would stretch to full width and
+/// undo the column's `items_center`, which pushed centered pages to the left.
+/// Never used on the terminal: its focus and output must not wait for motion.
 pub(crate) fn page_enter(
     id: impl Into<gpui::ElementId>,
-    content: gpui::AnyElement,
+    body: gpui::Div,
     cx: &gpui::App,
 ) -> gpui::AnyElement {
-    use gpui::{AnimationExt as _, IntoElement as _, ParentElement as _, Styled as _};
-    let body = gpui::div().size_full().child(content);
+    use gpui::{AnimationExt as _, IntoElement as _, Styled as _};
     if cx.reduce_motion() {
         return body.into_any_element();
     }

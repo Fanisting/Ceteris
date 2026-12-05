@@ -1601,12 +1601,7 @@ impl Render for SettingsPane {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         crate::gpui_shell::theme::sync_component_focus_ring(window, cx);
         let nav = self.render_nav(window, cx);
-        // Ceteris md3-look: content fades in when the page changes.
-        let content = crate::gpui_shell::ceteris::look::page_enter(
-            ("settings-page", self.active_section),
-            self.section_content(window, cx),
-            cx,
-        );
+        let content = self.section_content(window, cx);
         // 设置页复用 UI 西文与本机中文回退，终端字体不参与表单排版。
         let base_px = self.font_size_px(cx);
         let font_picker_open = self.font_picker_open;
@@ -1707,7 +1702,11 @@ impl Render for SettingsPane {
                                     .w_full()
                                     .flex()
                                     .justify_center()
-                                    .child(
+                                    // Ceteris md3-look: the column itself fades in when the
+                                    // page changes; a wrapper around the page would undo
+                                    // the column's centering below.
+                                    .child(crate::gpui_shell::ceteris::look::page_enter(
+                                        ("settings-page", self.active_section),
                                         v_flex()
                                             .debug_selector(|| "settings-content-column".into())
                                             .w_full()
@@ -1722,7 +1721,8 @@ impl Render for SettingsPane {
                                             })
                                             .when(application_page, |content| content.max_w(px(960.0)))
                                             .child(content),
-                                    ),
+                                        cx,
+                                    )),
                             ),
                     ),
             )

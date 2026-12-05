@@ -2652,6 +2652,23 @@
       "cancel": "Cancel",
       "confirm": "Quit"
     },
+    "windows": {
+      "title": "{app} · Window {number}",
+      "channel_beta": "Beta",
+      "channel_dev": "Dev",
+      "tray_new_window": "New window",
+      "tray_show_all": "Show all windows",
+      "tray_close_all": "Close all windows ({count})",
+      "tray_sessions": "Running sessions ({count})",
+      "tray_needs_you": "needs you",
+      "tray_window": "Window {number}",
+      "tray_settings": "Settings…",
+      "tray_quit": "Quit {app}",
+      "tray_quit_running": "Quit {app} ({count} sessions running)",
+      "tray_tooltip_empty": "{app}: no sessions",
+      "tray_tooltip": "{app}: {count} sessions ({running} running, {needs} need you)",
+      "cwd_drift": "The shell left this tab's folder. It is now in {cwd}"
+    },
     "import": {
       "label": "Import from Ceteris (Electron)",
       "description": "Copies folders and tags, templates, prompts, shelved and reopened tabs, and matching settings from the Electron app's data folder. Pick that folder yourself; nothing is read until you do.",

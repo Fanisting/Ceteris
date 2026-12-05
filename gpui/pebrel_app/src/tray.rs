@@ -21,10 +21,44 @@ use winit::window::WindowId;
 
 /// GPUI 托盘动作：聚焦某个 pane，或真正退出驻留进程。
 /// 旧壳 `tray::init(EventLoopProxy)` 路径不使用此枚举，菜单也没有「退出」。
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum GpuiTrayCommand {
     Focus(Option<u64>),
     Quit,
+    /// Ceteris window items of the tray menu (`tray-lifecycle`).
+    Window(TrayWindowCommand),
+}
+
+/// Ceteris tray items that act on windows; run by
+/// `gpui_shell::workspace::windowing::ceteris_windows::run_tray_command`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TrayWindowCommand {
+    NewWindow,
+    ShowAllWindows,
+    /// Close every open window the way its close button does (hide and keep
+    /// its tabs); the app stays in the tray.
+    CloseAllWindows,
+    OpenSettings,
+}
+
+/// The whole Ceteris tray menu, built and localized on the UI thread by
+/// `gpui_shell::ceteris::windows::tray_menu`. The tray thread only renders it,
+/// so it never reads settings or workspaces.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TrayMenu {
+    pub items: Vec<TrayItem>,
+    pub tooltip: String,
+    /// Draw the attention dot on the icon.
+    pub attention: bool,
+    /// What a left click does.
+    pub click: GpuiTrayCommand,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum TrayItem {
+    Command { label: String, command: GpuiTrayCommand },
+    Separator,
+    Submenu { label: String, items: Vec<TrayItem> },
 }
 
 /// 托盘菜单里的一行：一个正在跑 AI CLI 的 pane。
@@ -44,13 +78,13 @@ pub use win::init;
 #[cfg(all(windows, feature = "gpui-shell"))]
 pub use win::init_gpui;
 #[cfg(windows)]
-pub use win::{refresh_app_icon, set_enabled, shutdown, update};
+pub use win::{refresh_app_icon, set_enabled, shutdown, update, update_menu};
 
 #[cfg(all(not(windows), feature = "legacy-shell"))]
 pub fn init(_proxy: winit::event_loop::EventLoopProxy<crate::event::Event>) {}
 #[cfg(not(windows))]
 pub use crate::platform::tray_native::{
-    init_gpui, refresh_app_icon, set_enabled, shutdown, update,
+    init_gpui, refresh_app_icon, set_enabled, shutdown, update, update_menu,
 };
 
 #[cfg(windows)]
@@ -62,7 +96,7 @@ mod win {
     #[cfg(feature = "legacy-shell")]
     use winit::event_loop::EventLoopProxy;
 
-    use super::TrayAgent;
+    use super::{GpuiTrayCommand, TrayAgent, TrayItem, TrayMenu};
     #[cfg(feature = "legacy-shell")]
     use crate::event::{Event, EventType};
 
@@ -83,9 +117,14 @@ mod win {
     const MENU_SHOW: usize = 1;
     /// GPUI 驻留：hide 之后可能只剩托盘，需要一条真退出。旧壳没有此项。
     const MENU_QUIT: usize = 2;
+    /// First command id of a Ceteris [`TrayMenu`]; `MENU_CETERIS_BASE + i` runs
+    /// the i-th command in menu order (see [`build_ceteris_menu`]).
+    const MENU_CETERIS_BASE: usize = 2000;
 
     struct Shared {
         agents: Vec<TrayAgent>,
+        /// Set by the GPUI shell; when present it replaces the agent list menu.
+        menu: Option<TrayMenu>,
         enabled: bool,
     }
 
@@ -94,7 +133,8 @@ mod win {
     /// GPUI 主窗没有 winit `EventLoopProxy`：点击托盘时走命令回调。
     static GPUI_COMMAND: OnceLock<Box<dyn Fn(super::GpuiTrayCommand) + Send + Sync>> =
         OnceLock::new();
-    static STATE: Mutex<Shared> = Mutex::new(Shared { agents: Vec::new(), enabled: false });
+    static STATE: Mutex<Shared> =
+        Mutex::new(Shared { agents: Vec::new(), menu: None, enabled: false });
     /// 托盘窗口句柄（isize 形态跨线程存取；0 = 线程未起或窗口未建）。
     static HWND: AtomicIsize = AtomicIsize::new(0);
     static THREAD_STARTED: AtomicBool = AtomicBool::new(false);
@@ -134,6 +174,19 @@ mod win {
                 return;
             }
             shared.agents = agents;
+        }
+        post(WM_APP_REFRESH);
+    }
+
+    /// Publish the Ceteris tray menu. Unchanged menus do not wake the tray
+    /// thread, so the 1 Hz callers need no debounce.
+    pub fn update_menu(menu: TrayMenu) {
+        {
+            let mut shared = state();
+            if !shared.enabled || shared.menu.as_ref() == Some(&menu) {
+                return;
+            }
+            shared.menu = Some(menu);
         }
         post(WM_APP_REFRESH);
     }
@@ -270,7 +323,7 @@ mod win {
             WM_APP_TRAY => {
                 match lparam as u32 {
                     // 左键 = 最短路径：直达最需要人的 pane。
-                    WM_LBUTTONUP => focus_best(),
+                    WM_LBUTTONUP => left_click(),
                     WM_RBUTTONUP => show_menu(hwnd),
                     _ => {},
                 }
@@ -296,6 +349,14 @@ mod win {
             },
             // SAFETY: 转发给默认过程，参数原样透传。
             _ => unsafe { DefWindowProcW(hwnd, msg, wparam, lparam) },
+        }
+    }
+
+    fn left_click() {
+        let click = state().menu.as_ref().map(|menu| menu.click);
+        match (click, GPUI_COMMAND.get()) {
+            (Some(click), Some(command)) => command(click),
+            _ => focus_best(),
         }
     }
 
@@ -372,6 +433,72 @@ mod win {
         }
     }
 
+    /// Native popup for a Ceteris [`TrayMenu`], and the command of each id in
+    /// menu order (id `MENU_CETERIS_BASE + i` runs `commands[i]`). A null menu
+    /// means `CreatePopupMenu` failed.
+    fn build_ceteris_menu(
+        items: &[TrayItem],
+    ) -> (windows_sys::Win32::UI::WindowsAndMessaging::HMENU, Vec<GpuiTrayCommand>) {
+        use windows_sys::Win32::UI::WindowsAndMessaging::CreatePopupMenu;
+
+        let mut commands = Vec::new();
+        // SAFETY: the caller owns and destroys the menu; DestroyMenu also
+        // destroys the submenus attached with MF_POPUP.
+        let menu = unsafe { CreatePopupMenu() };
+        if !menu.is_null() {
+            append_ceteris_items(menu, items, &mut commands);
+        }
+        (menu, commands)
+    }
+
+    fn append_ceteris_items(
+        menu: windows_sys::Win32::UI::WindowsAndMessaging::HMENU,
+        items: &[TrayItem],
+        commands: &mut Vec<GpuiTrayCommand>,
+    ) {
+        use windows_sys::Win32::UI::WindowsAndMessaging::{
+            AppendMenuW, CreatePopupMenu, MF_POPUP, MF_SEPARATOR, MF_STRING,
+        };
+
+        for item in items {
+            // SAFETY: label buffers outlive AppendMenuW, which copies them; a
+            // submenu belongs to its parent once appended with MF_POPUP.
+            unsafe {
+                match item {
+                    TrayItem::Command { label, command } => {
+                        let text = wide(&menu_label(label));
+                        AppendMenuW(
+                            menu,
+                            MF_STRING,
+                            MENU_CETERIS_BASE + commands.len(),
+                            text.as_ptr(),
+                        );
+                        commands.push(*command);
+                    },
+                    TrayItem::Separator => {
+                        AppendMenuW(menu, MF_SEPARATOR, 0, std::ptr::null());
+                    },
+                    TrayItem::Submenu { label, items } => {
+                        let submenu = CreatePopupMenu();
+                        if submenu.is_null() {
+                            log::error!("tray: CreatePopupMenu failed for submenu {label:?}");
+                            continue;
+                        }
+                        append_ceteris_items(submenu, items, commands);
+                        let text = wide(&menu_label(label));
+                        AppendMenuW(menu, MF_POPUP, submenu as usize, text.as_ptr());
+                    },
+                }
+            }
+        }
+    }
+
+    /// Win32 menus read `&` as a mnemonic marker; tab titles and paths are
+    /// shown literally.
+    fn menu_label(text: &str) -> String {
+        text.replace('&', "&&")
+    }
+
     fn show_menu(hwnd: windows_sys::Win32::Foundation::HWND) {
         use windows_sys::Win32::Foundation::POINT;
         use windows_sys::Win32::UI::WindowsAndMessaging::{
@@ -382,12 +509,17 @@ mod win {
         // 菜单期间用快照：TrackPopupMenu 是模态泵，STATE 可能被 1 Hz 更新，
         // 命令 id 必须映射回打开菜单那一刻的清单。
         let agents = state().agents.clone();
+        let ceteris = state().menu.clone();
 
         // SAFETY: 菜单由本函数持有/销毁。SetForegroundWindow + WM_NULL 保留
         // TrackPopupMenu 在托盘场景中点外部收合的行为。
         unsafe {
-            let menu = build_menu(&agents, GPUI_COMMAND.get().is_some());
+            let (menu, commands) = match &ceteris {
+                Some(ceteris) => build_ceteris_menu(&ceteris.items),
+                None => (build_menu(&agents, GPUI_COMMAND.get().is_some()), Vec::new()),
+            };
             if menu.is_null() {
+                log::error!("tray: CreatePopupMenu failed; the tray menu cannot open");
                 return;
             }
             let mut point = POINT { x: 0, y: 0 };
@@ -405,7 +537,12 @@ mod win {
             windows_sys::Win32::UI::WindowsAndMessaging::PostMessageW(hwnd, WM_NULL, 0, 0);
             DestroyMenu(menu);
 
-            if cmd == MENU_SHOW {
+            if cmd >= MENU_CETERIS_BASE {
+                let picked = commands.get(cmd - MENU_CETERIS_BASE).copied();
+                if let (Some(picked), Some(command)) = (picked, GPUI_COMMAND.get()) {
+                    command(picked);
+                }
+            } else if cmd == MENU_SHOW {
                 send_focus(None);
             } else if cmd == MENU_QUIT {
                 if let Some(command) = GPUI_COMMAND.get() {
@@ -435,18 +572,25 @@ mod win {
     fn refresh_icon(hwnd: windows_sys::Win32::Foundation::HWND) {
         use windows_sys::Win32::UI::Shell::{NIF_ICON, NIF_TIP, NIM_MODIFY, Shell_NotifyIconW};
 
-        let (agent_count, attention_count) = {
+        let (agent_count, attention_count, ceteris) = {
             let shared = state();
             let attention = shared.agents.iter().filter(|agent| agent.needs_attention).count();
-            (shared.agents.len(), attention)
+            let ceteris = shared.menu.as_ref().map(|menu| (menu.tooltip.clone(), menu.attention));
+            (shared.agents.len(), attention, ceteris)
         };
         ICONS.with(|slot| {
             let slot = slot.borrow();
             let Some(icons) = slot.as_ref().filter(|icons| icons.added) else { return };
             let mut data = notify_data(hwnd);
             data.uFlags = NIF_ICON | NIF_TIP;
-            data.hIcon = (if attention_count > 0 { icons.attention } else { icons.normal }) as _;
-            let tip = if agent_count == 0 {
+            let attention = match &ceteris {
+                Some((_, attention)) => *attention,
+                None => attention_count > 0,
+            };
+            data.hIcon = (if attention { icons.attention } else { icons.normal }) as _;
+            let tip = if let Some((tooltip, _)) = &ceteris {
+                tooltip.clone()
+            } else if agent_count == 0 {
                 crate::brand::NAME.to_owned()
             } else if attention_count > 0 {
                 format!("{} — {attention_count} 个 agent 等待输入", crate::brand::NAME)
@@ -723,6 +867,61 @@ mod win {
                     }
                 }
             }
+        }
+
+        fn label_at(menu: HMENU, position: u32) -> String {
+            let mut text = [0u16; 256];
+            // SAFETY: the menu is live and the buffer is writable for its length.
+            let count = unsafe {
+                GetMenuStringW(menu, position, text.as_mut_ptr(), text.len() as i32, MF_BYPOSITION)
+            };
+            String::from_utf16(&text[..count as usize]).unwrap()
+        }
+
+        #[test]
+        fn ceteris_menu_numbers_commands_in_order_through_submenus() {
+            use super::super::{TrayItem, TrayWindowCommand};
+            use windows_sys::Win32::UI::WindowsAndMessaging::{GetSubMenu, MF_POPUP};
+
+            let command = |label: &str, command| TrayItem::Command { label: label.into(), command };
+            let items = vec![
+                command("New window", GpuiTrayCommand::Window(TrayWindowCommand::NewWindow)),
+                TrayItem::Separator,
+                TrayItem::Submenu {
+                    label: "Running sessions (2)".into(),
+                    items: vec![
+                        command("A & B", GpuiTrayCommand::Focus(Some(7))),
+                        command("C", GpuiTrayCommand::Focus(Some(9))),
+                    ],
+                },
+                command("Quit", GpuiTrayCommand::Quit),
+            ];
+            let (handle, commands) = build_ceteris_menu(&items);
+            let menu = Menu(handle);
+            assert!(!menu.0.is_null());
+            assert_eq!(
+                commands,
+                vec![
+                    GpuiTrayCommand::Window(TrayWindowCommand::NewWindow),
+                    GpuiTrayCommand::Focus(Some(7)),
+                    GpuiTrayCommand::Focus(Some(9)),
+                    GpuiTrayCommand::Quit,
+                ]
+            );
+            // SAFETY: handles are live until `menu` drops; positions are in range.
+            unsafe {
+                assert_eq!(GetMenuItemCount(menu.0), 4);
+                assert_eq!(GetMenuItemID(menu.0, 0), MENU_CETERIS_BASE as u32);
+                assert_ne!(GetMenuState(menu.0, 1, MF_BYPOSITION) & MF_SEPARATOR, 0);
+                assert_ne!(GetMenuState(menu.0, 2, MF_BYPOSITION) & MF_POPUP, 0);
+                assert_eq!(GetMenuItemID(menu.0, 3), (MENU_CETERIS_BASE + 3) as u32);
+                let sessions = GetSubMenu(menu.0, 2);
+                assert_eq!(GetMenuItemCount(sessions), 2);
+                assert_eq!(GetMenuItemID(sessions, 1), (MENU_CETERIS_BASE + 2) as u32);
+                // `&` is doubled so Windows shows it instead of underlining B.
+                assert_eq!(label_at(sessions, 0), "A && B");
+            }
+            assert_eq!(label_at(menu.0, 2), "Running sessions (2)");
         }
     }
 }

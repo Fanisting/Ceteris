@@ -217,11 +217,13 @@ impl NebulaWorkspace {
                     });
                 }
                 let Ok(retry_callbacks) = this.update(cx, |workspace, cx| {
-                    workspace.publish_tray_agents(cx);
                     workspace.ceteris_mark_active_seen(cx);
                     workspace.ceteris_deliver_done_notices(cx);
                     workspace.runtime_hub.has_pending_delegation_callbacks()
                 }) else { return };
+                // Ceteris: one tray menu for all windows, built outside the
+                // workspace update so it can read this window's tabs too.
+                cx.update(crate::gpui_shell::workspace::windowing::ceteris_windows::publish_tray);
                 if retry_callbacks {
                     cx.update(|cx| {
                         crate::gpui_shell::workspace::windowing::publish_runtime_snapshot(cx);

@@ -430,6 +430,11 @@ pub(super) fn tab_row(
     let key = tab.key;
     let status = workspace.ceteris_status_glyph(tab.activity, tab.active, m.label_px, cx);
     let icon = tab_icon(tab, cx);
+    let drift = tab
+        .cwd_drift
+        .clone()
+        .filter(|_| tab.renaming.is_none())
+        .map(|cwd| cwd_drift_icon(key, &cwd, frame.language, cx));
     let title: AnyElement = match &tab.renaming {
         Some(input) => div()
             .flex_1()
@@ -492,7 +497,26 @@ pub(super) fn tab_row(
         .child(h_flex().w(px(14.0)).flex_shrink_0().justify_center().children(status))
         .child(icon)
         .child(title)
+        .children(drift)
         .when(tab.foreign, |row| row.child(Icon::new(IconName::ExternalLink).xsmall()))
+        .into_any_element()
+}
+
+/// ADR-008: the tab stays in its folder after a `cd`; this icon says the
+/// shell is elsewhere and its tooltip names the real cwd.
+fn cwd_drift_icon(
+    key: u64,
+    cwd: &str,
+    language: crate::display::UiLanguage,
+    cx: &Context<NebulaWorkspace>,
+) -> AnyElement {
+    let text = language.format(Message::CeterisWindowsCwdDrift, &[("cwd", cwd)]);
+    div()
+        .id(("ceteris-tab-cwd-drift", key as usize))
+        .debug_selector(move || format!("ceteris-tab-cwd-drift-{key}"))
+        .flex_shrink_0()
+        .child(Icon::new(IconName::TriangleAlert).xsmall().text_color(cx.theme().warning))
+        .tooltip(tooltip(text))
         .into_any_element()
 }
 

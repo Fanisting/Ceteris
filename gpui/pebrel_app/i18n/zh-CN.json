@@ -2652,6 +2652,23 @@
       "cancel": "取消",
       "confirm": "退出"
     },
+    "windows": {
+      "title": "{app} · 窗口 {number}",
+      "channel_beta": "测试版",
+      "channel_dev": "开发版",
+      "tray_new_window": "打开新窗口",
+      "tray_show_all": "显示所有窗口",
+      "tray_close_all": "关闭所有窗口 ({count})",
+      "tray_sessions": "正在运行的会话 ({count})",
+      "tray_needs_you": "等你处理",
+      "tray_window": "窗口 {number}",
+      "tray_settings": "设置…",
+      "tray_quit": "完全退出 {app}",
+      "tray_quit_running": "完全退出 {app} ({count} 个会话运行中)",
+      "tray_tooltip_empty": "{app}: 没有会话",
+      "tray_tooltip": "{app}: {count} 个会话 ({running} 个运行中,{needs} 个等你处理)",
+      "cwd_drift": "终端已离开这个标签的文件夹，现在在 {cwd}"
+    },
     "import": {
       "label": "从 Ceteris（Electron 版）导入",
       "description": "从 Electron 版的数据文件夹复制文件夹和标签、模板、预设提示词、收纳与待恢复的标签，以及对应的设置。文件夹由你自己选，选之前不读取任何内容。",

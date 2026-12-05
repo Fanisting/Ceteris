@@ -103,6 +103,7 @@ pub(crate) struct TabSignature {
     activity: crate::gpui_shell::terminal::view::SidebarActivity,
     glyph: Option<&'static str>,
     logo: bool,
+    cwd_drift: Option<SharedString>,
 }
 
 impl SidebarState {
@@ -260,6 +261,7 @@ fn notify_other_windows(workspace: &mut NebulaWorkspace, cx: &mut Context<Nebula
             activity: tab.activity,
             glyph: tab.glyph,
             logo: tab.logo.is_some(),
+            cwd_drift: tab.cwd_drift,
         })
         .collect();
     let state = workspace.ceteris_sidebar_mut();

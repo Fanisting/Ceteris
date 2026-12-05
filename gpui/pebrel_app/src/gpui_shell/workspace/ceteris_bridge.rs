@@ -30,6 +30,8 @@ pub(crate) struct CeterisTab {
     pub renaming: Option<Entity<gpui_component::input::InputState>>,
     /// Held by another window: drawn faded, a click focuses that window.
     pub foreign: bool,
+    /// The live cwd when the shell has left the tab's folder (ADR-008).
+    pub cwd_drift: Option<SharedString>,
 }
 
 /// Sizes shared with Pebrel's TABS rows so both sections line up.
@@ -125,10 +127,19 @@ impl NebulaWorkspace {
             .into_iter()
             .map(|(ix, key)| {
                 let presentation = self.tab_presentation(ix, cx, dark);
+                let folder = crate::ceteris::tab_folders::folder(key);
+                let cwd_drift = match (&self.tabs[ix], &folder) {
+                    (WorkspaceTab::Terminal { panes, .. }, Some(folder)) => {
+                        panes.first().and_then(|pane| {
+                            crate::ceteris::cwd_drift::drift(folder, &pane.view.read(cx).cwd)
+                        })
+                    },
+                    _ => None,
+                };
                 CeterisTab {
                     ix,
                     key,
-                    folder: crate::ceteris::tab_folders::folder(key),
+                    folder,
                     title: presentation.title,
                     activity: presentation.activity,
                     logo: presentation.logo_image,
@@ -139,6 +150,7 @@ impl NebulaWorkspace {
                         && self.ceteris_sidebar.launch_page.is_none(),
                     renaming: presentation.renaming,
                     foreign: false,
+                    cwd_drift: cwd_drift.map(SharedString::from),
                 }
             })
             .collect()

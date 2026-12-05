@@ -55,6 +55,7 @@ pub(crate) mod template_editor;
 pub(crate) mod titlebar;
 pub(crate) mod update_notice;
 pub(crate) mod viewer;
+pub(crate) mod windows;
 
 /// Ceteris settings for code that only runs once the shell is up.
 ///
@@ -80,6 +81,7 @@ pub(crate) fn init(cx: &mut gpui::App) {
         }
     })
     .detach();
+    windows::init(cx);
 }
 pub(crate) mod shelf_box;
 pub(crate) mod voice_cards;

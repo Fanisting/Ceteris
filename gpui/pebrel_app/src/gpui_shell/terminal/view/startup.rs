@@ -266,6 +266,7 @@ impl TerminalView {
                 None,
                 crate::session::LaunchSession::Ssh { host: destination.clone() },
                 session::spawn_ssh(
+                    pane_id,
                     destination,
                     crate::ssh_session::SshStart {
                         cwd,

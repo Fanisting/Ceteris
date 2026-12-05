@@ -280,6 +280,8 @@ pub(super) struct ShellChannel {
     identity: Arc<std::sync::Mutex<Option<resume::PtyIdentity>>>,
     identity_input: Option<resume::IdentityInput>,
     tmux_helper: Option<String>,
+    /// Ceteris Link: this pane's output tap while the machine hosts.
+    link_tap: Option<Arc<crate::ceteris::link::panes::LocalPane>>,
 }
 
 /// The same close-on-drop ownership applies to shell and short-lived exec channels.
@@ -293,6 +295,7 @@ pub(super) fn own_channel(channel: Channel<client::Msg>) -> ShellChannel {
         identity: Default::default(),
         identity_input: None,
         tmux_helper: None,
+        link_tap: None,
     }
 }
 
@@ -494,6 +497,7 @@ async fn pump<H: SshEventHost>(
     let mut stream = StreamProcessor::default();
     stream.resize(initial_size);
     stream.set_remote_hook_token(hook_token);
+    channel.link_tap = crate::ceteris::link::panes::ssh_tap(terminal as *const _ as *const () as usize);
     let result = pump_stream(channel, &mut stream, terminal, event_proxy, input).await;
     if let Some(filter) = &mut channel.identity_input {
         let trailing = filter.finish();
@@ -616,11 +620,17 @@ fn feed_ready_output<H: SshEventHost>(
                         None => std::borrow::Cow::Borrowed(data.as_ref()),
                     };
                     stream.feed(&mut terminal, event_proxy, &filtered);
+                    if let Some(tap) = &channel.link_tap {
+                        tap.tap(&filtered);
+                    }
                 },
                 ChannelMsg::ExtendedData { data, .. } => {
                     bytes += data.len();
                     messages += 1;
                     stream.feed(&mut terminal, event_proxy, data.as_ref());
+                    if let Some(tap) = &channel.link_tap {
+                        tap.tap(data.as_ref());
+                    }
                 },
                 // Preserve EOF, exit status and other control messages in order.
                 control => {

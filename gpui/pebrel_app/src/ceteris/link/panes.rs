@@ -11,8 +11,11 @@
 //! pane) get a coalesced wake, never the bytes: each connection pulls from the
 //! ring at its own pace, which is the output flow control (ADR-051).
 //!
+//! SSH panes have no PTY: `session.rs::spawn_ssh` registers them with
+//! [`register_ssh`] and the SSH session taps its output under the same lock.
+//!
 //! The registry holds weak references: a pane disappears when its event loop
-//! thread ends and drops the tap. Do not keep a strong `Arc<LocalPane>` beyond
+//! thread (or SSH session) ends and drops the tap. Do not keep a strong `Arc<LocalPane>` beyond
 //! one operation outside the tap.
 
 use std::collections::HashMap;
@@ -161,6 +164,30 @@ pub(crate) fn register(id: u64, term: Arc<dyn PaneTerm>, sender: EventLoopSender
     panes.retain(|_, weak| weak.strong_count() > 0);
     panes.insert(id, Arc::downgrade(&pane));
     pane
+}
+
+/// SSH panes by the address of their terminal: the SSH session finds its
+/// tap there (`ssh_session/lifecycle.rs`), across reconnects of the same
+/// pane. Held strongly until the session ends ([`release_ssh`]).
+static SSH_TAPS: Mutex<Option<HashMap<usize, Arc<LocalPane>>>> = Mutex::new(None);
+
+/// Registers an SSH pane, whose bytes come from the SSH session instead of a
+/// PTY event loop. `key` is the address of its terminal.
+pub(crate) fn register_ssh(id: u64, term: Arc<dyn PaneTerm>, sender: EventLoopSender, key: usize) {
+    let pane = register(id, term, sender);
+    SSH_TAPS.lock().unwrap_or_else(|p| p.into_inner()).get_or_insert_with(HashMap::new).insert(key, pane);
+}
+
+/// The SSH pane whose terminal sits at `key`.
+pub(crate) fn ssh_tap(key: usize) -> Option<Arc<LocalPane>> {
+    SSH_TAPS.lock().unwrap_or_else(|p| p.into_inner()).as_ref()?.get(&key).cloned()
+}
+
+/// The SSH session of the terminal at `key` ended; the pane leaves the host.
+pub(crate) fn release_ssh(key: usize) {
+    if let Some(map) = SSH_TAPS.lock().unwrap_or_else(|p| p.into_inner()).as_mut() {
+        map.remove(&key);
+    }
 }
 
 /// The live pane with this id.

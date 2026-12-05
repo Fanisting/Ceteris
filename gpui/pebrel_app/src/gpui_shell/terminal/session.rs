@@ -446,6 +446,7 @@ pub fn spawn_link(
 /// 地址解析/认证/代理/跳板全部在共享 Runtime 内完成；连接失败的原因由
 /// 业务层写进 grid，阶段流交给视图画连接横幅。
 pub fn spawn_ssh(
+    pane_id: u64,
     destination: String,
     start: crate::ssh_session::SshStart,
     window_size: WindowSize,
@@ -473,6 +474,9 @@ pub fn spawn_ssh(
         Arc::clone(&term),
         proxy,
     )?;
+    // Ceteris Link: the SSH session taps its output for the host (`ceteris/link/panes.rs`).
+    let screen: Arc<dyn crate::ceteris::link::screen::PaneTerm> = term.clone();
+    crate::ceteris::link::panes::register_ssh(pane_id, screen, sender.clone(), Arc::as_ptr(&term) as usize);
 
     Ok((
         TerminalSession {

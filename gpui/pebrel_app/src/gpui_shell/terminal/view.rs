@@ -1066,7 +1066,8 @@ impl TerminalView {
     }
 
     pub fn cursor_visible(&self) -> bool {
-        self.cursor_visible
+        // Ceteris: the underline cursor of an ended session never blinks.
+        self.cursor_visible || self.exited.is_some()
     }
 
     /// 输出驱动的渲染帧按 [`OUTPUT_FRAME_MIN_INTERVAL`] 合并：间隔内的批次

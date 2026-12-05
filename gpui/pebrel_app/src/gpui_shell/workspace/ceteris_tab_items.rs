@@ -4,7 +4,13 @@
 //! Facts are read when the menu opens; the click only copies or opens. The
 //! Explorer command comes from `platform::file_manager`, never built here.
 //!
-//! Do not add items that act on other tabs here.
+//! Also the active tab marker of the top strip: a solid down triangle on
+//! the tab's top edge (the bottom edge belongs to the wave and approval bar).
+//!
+//! And the greyed tabs of other windows at the end of the top strip; a click
+//! focuses the window that holds the tab (one owner per session).
+//!
+//! Do not add menu items that act on other tabs here.
 
 use super::*;
 use crate::i18n::Message;
@@ -16,17 +22,25 @@ pub(super) struct SessionItems {
     initial_cwd: Option<String>,
     cwd: Option<String>,
     pid: Option<u32>,
+    workspace: gpui::WeakEntity<NebulaWorkspace>,
+    ix: usize,
 }
 
 impl NebulaWorkspace {
     /// `None` for tabs without a terminal (settings, documents).
-    pub(super) fn ceteris_session_items(&self, ix: usize, cx: &App) -> Option<SessionItems> {
+    pub(super) fn ceteris_session_items(
+        &self,
+        ix: usize,
+        cx: &Context<Self>,
+    ) -> Option<SessionItems> {
         let view = self.tabs.get(ix)?.focused_view()?.read(cx);
         let initial = view.ceteris_initial_cwd();
         Some(SessionItems {
             initial_cwd: (!initial.is_empty()).then(|| initial.to_owned()),
             cwd: view.working_directory().map(str::to_owned),
             pid: view.ceteris_shell_pid(),
+            workspace: cx.entity().downgrade(),
+            ix,
         })
     }
 }
@@ -41,7 +55,21 @@ impl SessionItems {
         let initial = self.initial_cwd.clone();
         let pid = self.pid;
         let folder = self.cwd.clone().or(self.initial_cwd.clone());
+        let (workspace, ix) = (self.workspace.clone(), self.ix);
         menu.item(
+            PopupMenuItem::new(language.text(Message::CeterisSessionsFocusWindow))
+                .icon(IconName::Maximize)
+                .on_click(move |_, _, cx| {
+                    let Some(workspace) = workspace.upgrade() else { return };
+                    workspace.update(cx, |workspace, cx| {
+                        let Some(payload) = workspace.cross_window_drag_payload(ix, cx) else {
+                            return;
+                        };
+                        cx.defer(move |cx| super::windowing::move_tab_to_focus_window(payload, cx));
+                    });
+                }),
+        )
+        .item(
             PopupMenuItem::new(language.text(Message::CeterisSessionsCopyInitialPath))
                 .icon(IconName::Folder)
                 .disabled(initial.is_none())
@@ -85,5 +113,68 @@ impl SessionItems {
                 }),
         )
         .separator()
+    }
+}
+
+/// Solid down triangle centred on the active top tab's upper edge.
+pub(super) fn active_tab_triangle(cx: &App) -> gpui::AnyElement {
+    h_flex()
+        .absolute()
+        .top(px(-3.0))
+        .left_0()
+        .right_0()
+        .justify_center()
+        .child(
+            div()
+                .text_size(px(8.0))
+                .line_height(px(8.0))
+                .text_color(cx.theme().primary)
+                .child("\u{25BC}"),
+        )
+        .into_any_element()
+}
+
+/// Greyed chips for the tabs other windows hold. Clicking one focuses its
+/// window and tab through the notification focus path.
+pub(super) fn other_window_tabs(workspace: &NebulaWorkspace, cx: &mut Context<NebulaWorkspace>) -> Vec<gpui::AnyElement> {
+    let tabs = super::windowing::ceteris_other_window_tabs(workspace.runtime_window_id, cx);
+    let muted = cx.theme().muted_foreground;
+    let border = cx.theme().border;
+    tabs.into_iter()
+        .map(|(window_id, title, pane_id)| {
+            div()
+                .id(SharedString::from(format!("ceteris-other-tab-{window_id}-{pane_id}")))
+                .debug_selector(move || format!("ceteris-other-tab-{pane_id}"))
+                .px_2()
+                .h_full()
+                .max_w(px(160.0))
+                .flex()
+                .items_center()
+                .rounded(px(6.0))
+                .border_1()
+                .border_color(border.opacity(0.5))
+                .text_xs()
+                .text_color(muted.opacity(0.7))
+                .cursor_pointer()
+                .child(div().truncate().child(title))
+                .on_click(move |_, _, cx| {
+                    super::windowing::focus_notification(Some(pane_id), cx);
+                })
+                .into_any_element()
+        })
+        .collect()
+}
+
+impl NebulaWorkspace {
+    /// Give the tab holding `pane_id` a role (full reload restores roles).
+    pub(crate) fn ceteris_set_pane_tab_role(
+        &mut self,
+        pane_id: u64,
+        role: crate::tab_control::Role,
+        cx: &mut Context<Self>,
+    ) {
+        if let Some(ix) = self.tab_of_pane(pane_id) {
+            self.set_tab_role(ix, role, cx);
+        }
     }
 }

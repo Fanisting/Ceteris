@@ -125,12 +125,7 @@ impl NebulaWorkspace {
                 ));
             }
         }
-        if let Some(process) = self.busy_process_in_tab(index, None, cx) {
-            return Err(ApiError::new(
-                "confirmation_required",
-                format!("{process} is still running; confirm closure on the computer"),
-            ));
-        }
+        // Ceteris: busy tabs close at once (Electron close_tab killed the session).
         let tab_id = self.tab_meta[index].runtime_id.0.clone();
         self.close_tab(index, window, cx);
         if self.tab_meta.iter().any(|meta| meta.runtime_id.0 == tab_id) {

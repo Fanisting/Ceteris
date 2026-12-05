@@ -148,6 +148,46 @@ impl NebulaWorkspace {
         );
     }
 
+    /// Launch-time tabs that wait in the shelf (reason `restore`).
+    pub(super) fn shelve_restored_tabs(
+        &mut self,
+        tabs: Vec<crate::session::TabSession>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if tabs.is_empty() {
+            return;
+        }
+        let now = shelf::now_ms();
+        let entries: Vec<ShelfEntry> = tabs
+            .into_iter()
+            .enumerate()
+            .map(|(ix, tab)| {
+                let name = tab.custom_name.clone().unwrap_or_else(|| match &tab.launch {
+                    Some(crate::session::LaunchSession::Ssh { host }) => host.clone(),
+                    Some(crate::session::LaunchSession::Command { name, .. }) => name.clone(),
+                    _ => tab.cwd.clone(),
+                });
+                ShelfEntry {
+                    id: format!("restore-{now}-{ix}"),
+                    name,
+                    tab,
+                    agent: None,
+                    shelved_at_ms: now,
+                    reason: ShelfReason::Restore,
+                }
+            })
+            .collect();
+        log::info!("ceteris shelf: {} tabs wait in the shelf after launch", entries.len());
+        if let Err(error) = update_store(cx, |shelf| {
+            for entry in entries.into_iter().rev() {
+                shelf.push(entry);
+            }
+        }) {
+            report(&error, window, cx);
+        }
+    }
+
     /// Reopen a shelf entry as a new tab in this window and focus it.
     fn reopen_from_shelf(&mut self, id: &str, window: &mut Window, cx: &mut Context<Self>) {
         let Some(entry) = store(cx).shelf.entries.iter().find(|entry| entry.id == id).cloned()

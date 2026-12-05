@@ -1693,3 +1693,49 @@ fn is_window_on_current_virtual_desktop(hwnd: isize) -> Option<bool> {
 
 #[cfg(test)]
 mod tests;
+
+/// Ceteris: terminal tabs of every other regular window as (window id, tab
+/// title, focused pane id), for the greyed tabs at the end of the top strip.
+pub(super) fn ceteris_other_window_tabs(this_window: u64, cx: &App) -> Vec<(u64, String, u64)> {
+    let Some(registry) = cx.try_global::<WindowRegistry>() else { return Vec::new() };
+    let mut out = Vec::new();
+    for entry in &registry.entries {
+        if entry.runtime_window_id == this_window || entry.role != WindowRole::Regular {
+            continue;
+        }
+        let Some(workspace) = entry.workspace.upgrade() else { continue };
+        let workspace = workspace.read(cx);
+        for (ix, tab) in workspace.tabs.iter().enumerate() {
+            if let WorkspaceTab::Terminal { focused, .. } = tab {
+                out.push((entry.runtime_window_id, workspace.tab_title(ix, cx).to_string(), *focused));
+            }
+        }
+    }
+    out
+}
+
+/// Ceteris "Open in focus mode window": the tab moves to a new window whose
+/// sidebar starts collapsed. The window is an ordinary equal window; the
+/// sidebar can be opened again like anywhere else.
+pub(crate) fn move_tab_to_focus_window(payload: CrossWindowTabDrag, cx: &mut App) {
+    let opened =
+        open_workspace_window(cx, WorkspaceStartup::Empty, None, None, true, WindowRole::Regular);
+    let Ok((target_window_id, target_workspace)) = opened else {
+        log::warn!("ceteris focus window: opening a window for the tab failed");
+        return;
+    };
+    let Some(entry) = entry_by_id(target_window_id, cx) else { return };
+    let target = target_workspace.downgrade();
+    let result = entry.handle.update(cx, move |_, window, cx| {
+        target.update(cx, |workspace, cx| {
+            let moved = workspace.accept_cross_window_tab(&payload, None, window, cx);
+            workspace.sidebar_collapsed = true;
+            cx.notify();
+            moved
+        })
+    });
+    if !matches!(result, Ok(Ok(true))) {
+        unregister(target_window_id, cx);
+        let _ = entry.handle.update(cx, |_, window, _| window.remove_window());
+    }
+}

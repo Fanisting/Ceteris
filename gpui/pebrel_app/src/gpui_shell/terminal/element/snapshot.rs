@@ -43,11 +43,17 @@ impl TerminalElement {
         // 换色，若让闪烁相位改变分段，整行会随闪烁重塑形而跳字。
         let projection = view.native_results.projection.borrow();
         let source_rows = projection.source_rows(rows);
-        let snapshot = RenderSnapshot::capture_rows(
+        let mut snapshot = RenderSnapshot::capture_rows(
             &term,
             &SnapshotConfig { rows: source_rows as u16, cols: cols as u16 },
             |row| !projection.covers(row),
         );
+        // Ceteris: an ended session shows a solid underline cursor.
+        if view.ceteris_exited()
+            && let Some(cursor) = snapshot.cursor.as_mut()
+        {
+            cursor.shape = CursorShape::Underline;
+        }
         let history = term.history_size();
         let dashed = super::super::osc_links::dashed_cells_where(
             &term,

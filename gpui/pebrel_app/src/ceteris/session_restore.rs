@@ -11,11 +11,15 @@
 //!    folder both would reopen the same conversation, so Ceteris never
 //!    guesses: those panes reopen as shells in their folder.
 //!
+//! 3. Custom command, SSH, serial and Admin Shell tabs do not reopen on their
+//!    own: [`take_shelved`] moves them to the shelf (reason `restore`), so a
+//!    password prompt or a UAC dialog never appears at launch.
+//!
 //! Do not touch panes with an id or session file here; their resume is exact.
 
 use std::collections::HashMap;
 
-use crate::session::{LayoutSession, Session};
+use crate::session::{LaunchSession, LayoutSession, Session, TabSession};
 
 /// Most tabs a cold restore reopens (Electron `restore.json` cap).
 pub(crate) const MAX_RESTORED_TABS: usize = 60;
@@ -46,6 +50,47 @@ pub(crate) fn apply(session: &mut Session) {
             drop_shared_guesses(layout, &guesses);
         }
     }
+}
+
+/// Launches that wait in the shelf instead of reopening at launch: a direct
+/// command (custom templates, Admin Shell), SSH and serial.
+fn waits_in_shelf(launch: Option<&LaunchSession>) -> bool {
+    matches!(
+        launch,
+        Some(LaunchSession::Command { .. } | LaunchSession::Ssh { .. } | LaunchSession::Serial { .. })
+    )
+}
+
+fn tab_waits_in_shelf(tab: &TabSession) -> bool {
+    waits_in_shelf(tab.launch.as_ref())
+        || tab.layout.as_ref().is_some_and(|layout| {
+            layout.leaves().into_iter().any(|leaf| match leaf {
+                LayoutSession::Pane { launch, .. } => waits_in_shelf(launch.as_ref()),
+                LayoutSession::Split { .. } => false,
+            })
+        })
+}
+
+/// Remove the tabs that wait in the shelf and return them, keeping the
+/// active tab pointing at the same tab when it stays.
+pub(crate) fn take_shelved(session: &mut Session) -> Vec<TabSession> {
+    let active = session.active_tab;
+    let mut kept = Vec::new();
+    let mut shelved = Vec::new();
+    let mut new_active = 0;
+    for (ix, tab) in std::mem::take(&mut session.tabs).into_iter().enumerate() {
+        if tab_waits_in_shelf(&tab) {
+            shelved.push(tab);
+        } else {
+            if ix <= active {
+                new_active = kept.len();
+            }
+            kept.push(tab);
+        }
+    }
+    session.tabs = kept;
+    session.active_tab = new_active.min(session.tabs.len().saturating_sub(1));
+    shelved
 }
 
 /// `(agent, folder)` of a pane whose resume would be a `--continue` guess.
@@ -172,6 +217,25 @@ mod tests {
         apply(&mut session);
         assert_eq!(session.tabs.len(), MAX_RESTORED_TABS);
         assert_eq!(session.active_tab, MAX_RESTORED_TABS - 1);
+    }
+
+    #[test]
+    fn command_ssh_and_serial_tabs_go_to_the_shelf() {
+        let mut ssh = tab(pane(r"C:", None));
+        ssh.launch = Some(LaunchSession::Ssh { host: "box".into() });
+        let mut custom = tab(pane(r"C:", None));
+        custom.launch = Some(LaunchSession::Command {
+            name: "x".into(),
+            program: "x.exe".into(),
+            args: vec![],
+        });
+        let shell = tab(pane(r"C:\c", Some(("claude", Some("id")))));
+        let mut session = Session::new(2, vec![ssh, custom, shell]);
+        let shelved = take_shelved(&mut session);
+        assert_eq!(shelved.len(), 2);
+        assert_eq!(session.tabs.len(), 1);
+        assert_eq!(session.tabs[0].cwd, r"C:\c");
+        assert_eq!(session.active_tab, 0);
     }
 
     #[test]

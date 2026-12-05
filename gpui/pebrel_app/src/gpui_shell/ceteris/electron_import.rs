@@ -160,6 +160,9 @@ pub(super) fn confirm(
                         toast(window, cx, ToastKind::Warning, error);
                     }
                     toast(window, cx, ToastKind::Info, language.text(Message::CeterisImportDone));
+                    // Deferred: the target window may be this one, mid update.
+                    let source = plan.source.clone();
+                    cx.defer(move |cx| super::data_bundle::reopen_bundled_tabs(&source, cx));
                 },
                 Err(error) => {
                     log::warn!("{error}");

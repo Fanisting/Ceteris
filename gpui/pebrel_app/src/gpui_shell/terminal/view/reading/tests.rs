@@ -1488,21 +1488,28 @@ fn search_input_and_overlay_mouse_never_write_pty_or_resize(cx: &mut TestAppCont
 }
 
 #[gpui::test]
-fn ctrl_f_is_raw_for_shell_agent_alt_and_mouse_but_explicit_search_works(cx: &mut TestAppContext) {
+fn ctrl_f_opens_search_for_shell_agent_alt_and_mouse(cx: &mut TestAppContext) {
+    // Ceteris key table (docs/键盘交互规范.md): Ctrl+F opens the search bar in
+    // every pane state and never reaches the PTY; Esc closes it.
     let (view, mut cx, receiver, proxy) = open(cx);
-    cx.simulate_keystrokes("ctrl-f");
-    assert_eq!(input(&receiver), b"\x06");
-    assert!(view.read_with(&cx, |view, _| view.reading.panel.is_none()));
-    view.update(&mut cx, |view, _| view.running_program = Some("codex".into()));
-    cx.simulate_keystrokes("ctrl-f");
-    assert_eq!(input(&receiver), b"\x06");
-    assert!(view.read_with(&cx, |view, _| view.reading.panel.is_none()));
-    view.update(&mut cx, |view, _| view.running_program = None);
-    for modes in [b"\x1b[?1049h".as_slice(), b"\x1b[?1049l\x1b[?1000h"] {
-        feed(&view, &mut cx, &proxy, modes);
+    for step in 0..4 {
+        match step {
+            1 => view.update(&mut cx, |view, _| view.running_program = Some("codex".into())),
+            2 => {
+                view.update(&mut cx, |view, _| view.running_program = None);
+                feed(&view, &mut cx, &proxy, b"[?1049h");
+            },
+            3 => feed(&view, &mut cx, &proxy, b"[?1049l[?1000h"),
+            _ => {},
+        }
         cx.simulate_keystrokes("ctrl-f");
-        assert_eq!(input(&receiver), b"\x06");
-        assert!(view.read_with(&cx, |view, _| view.reading.panel.is_none()));
+        draw(&mut cx);
+        assert!(input(&receiver).is_empty(), "step {step}");
+        assert!(view.read_with(&cx, |view, _| view.reading.panel.is_some()), "step {step}");
+        cx.simulate_keystrokes("escape");
+        draw(&mut cx);
+        assert!(view.read_with(&cx, |view, _| view.reading.panel.is_none()), "step {step}");
+        assert!(input(&receiver).is_empty(), "step {step}");
     }
     cx.update(|window, cx| view.update(cx, |view, cx| view.open_reading(false, window, cx)));
     draw(&mut cx);

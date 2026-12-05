@@ -472,6 +472,11 @@ mod tests {
         cx: &mut TestAppContext,
     ) {
         let (workspace, terminals, _receivers, mut window) = open_painted_workspace(&[1; 10], cx);
+        // Ctrl+Tab below is Pebrel's shortcut; Ceteris masks it by default.
+        workspace.update(&mut window, |workspace, cx| {
+            crate::gpui_shell::ceteris::shortcut_policy::set_for_test(true, cx);
+            workspace.apply_custom_keybinds(cx);
+        });
         for terminal in &terminals {
             terminal.update(&mut window, |view, cx| {
                 view.running_program = None;

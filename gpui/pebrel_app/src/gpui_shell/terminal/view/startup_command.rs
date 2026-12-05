@@ -482,6 +482,8 @@ mod prediction_tests {
                 )
             };
             let command = "claude --resume abc --fork-session";
+            // Ceteris shows a chip unless the user picked the native adapters.
+            cx.global_mut::<Settings>().ceteris.next_prompt.native = true;
             cx.global_mut::<Settings>().prompt_suggestions_enabled = true;
             view.exec_context = Some(context("bash"));
             view.suggest.suggest_env = crate::display::SuggestEnv::Local;

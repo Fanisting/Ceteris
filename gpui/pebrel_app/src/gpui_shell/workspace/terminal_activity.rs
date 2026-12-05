@@ -426,6 +426,26 @@ mod tests {
     }
 
     #[gpui::test]
+    fn title_bar_link_badge_asks_for_no_frames_when_it_mounts_again(cx: &mut TestAppContext) {
+        // The badge used to be a dropdown popover, which asks for a frame on
+        // every mount; it is mounted again on each sidebar toggle.
+        let (workspace, terminals, _receivers, mut window) = open_painted_workspace(&[1], cx);
+        for terminal in &terminals {
+            terminal.update(&mut window, |view, cx| {
+                view.running_program = None;
+                cx.notify();
+            });
+        }
+        draw(&mut window);
+        assert_spinner_stopped(&workspace, &mut window);
+        for _ in 0..2 {
+            window.dispatch_action(ToggleSidebar);
+            draw(&mut window);
+            assert_eq!(spinner_tick(&mut window), 0, "the title bar asks for no frames");
+        }
+    }
+
+    #[gpui::test]
     fn fullscreen_tui_paints_no_spinner_until_it_leaves_the_alternate_screen(
         cx: &mut TestAppContext,
     ) {

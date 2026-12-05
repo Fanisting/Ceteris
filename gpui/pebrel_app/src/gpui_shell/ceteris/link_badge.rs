@@ -8,8 +8,9 @@
 //! Inside a host view only the views are offered: settings, SSH servers and
 //! new connections there would act on the wrong machine.
 //!
-//! With nothing remote set up and the setup question never answered, the
-//! badge asks that question instead of opening the menu.
+//! Like Electron, the badge always opens its menu, even with nothing set up;
+//! the setup guide entry is there for that case. Rendering never reads the
+//! disk.
 //!
 //! Picking a host that is not connected connects it first; its window fills
 //! in as the host's tabs arrive (`link_banner.rs` covers the wait). Picking
@@ -17,9 +18,16 @@
 //!
 //! Do not keep state here; the service owns views and connections.
 
-use gpui::{AnyElement, Context, IntoElement as _, ParentElement as _, Styled as _, div, px};
+use std::collections::HashMap;
+use std::rc::Rc;
+
+use gpui::{
+    Anchor, AnyElement, App, AppContext as _, Context, DismissEvent, Entity, EntityId, Focusable as _, Global,
+    InteractiveElement as _, IntoElement as _, ParentElement as _, Pixels, Point, Styled as _, Subscription,
+    Window, anchored, deferred, div, point, px,
+};
 use gpui_component::button::{Button, ButtonVariants as _};
-use gpui_component::menu::{DropdownMenu as _, PopupMenuItem};
+use gpui_component::menu::{PopupMenu, PopupMenuItem};
 use gpui_component::{ActiveTheme as _, Sizable as _, h_flex};
 
 use super::link_service;
@@ -101,7 +109,6 @@ pub(crate) fn render(workspace: &NebulaWorkspace, cx: &mut Context<NebulaWorkspa
         label(Message::CeterisLinkMenuSetupGuide),
     );
     let in_host_view = current.is_some();
-    let ask_first = !in_host_view && saved.is_empty() && super::remote_setup::should_ask(cx);
     let content = h_flex()
         .gap_1()
         .items_center()
@@ -112,14 +119,8 @@ pub(crate) fn render(workspace: &NebulaWorkspace, cx: &mut Context<NebulaWorkspa
         .xsmall()
         .tooltip(language.text(Message::CeterisLinkBadgeTooltip))
         .child(content);
-    if ask_first {
-        return button
-            .on_click(|_, window, cx| super::remote_setup::ask(window, cx))
-            .into_any_element();
-    }
     let menu_owner = me.clone();
-    button
-        .dropdown_menu(move |mut menu, _, _| {
+    let build = move |mut menu: PopupMenu| -> PopupMenu {
             let local_owner = menu_owner.clone();
             let local_checked = current.is_none() && segment == Segment::Local;
             menu =
@@ -187,6 +188,60 @@ pub(crate) fn render(workspace: &NebulaWorkspace, cx: &mut Context<NebulaWorkspa
                     settings_owner
                         .update(cx, |workspace, cx| workspace.ceteris_open_settings(window, cx));
                 }))
-        })
+    };
+    let build: Rc<dyn Fn(PopupMenu) -> PopupMenu> = Rc::new(build);
+    button
+        .on_click(move |_, window, cx| open_menu(&me, Rc::clone(&build), window, cx))
         .into_any_element()
+}
+
+/// The open badge menu of one window.
+struct BadgeMenu {
+    menu: Entity<PopupMenu>,
+    position: Point<Pixels>,
+    _subscription: Subscription,
+}
+
+#[derive(Default)]
+struct BadgeMenus(HashMap<EntityId, BadgeMenu>);
+impl Global for BadgeMenus {}
+
+/// Opens the menu under the pointer. The workspace hosts it
+/// ([`render_menu`]) instead of a `dropdown_menu` popover: a popover asks for
+/// one animation frame each time it is mounted, which the title bar does on
+/// every layout switch and sidebar toggle.
+fn open_menu(
+    owner: &Entity<NebulaWorkspace>,
+    build: Rc<dyn Fn(PopupMenu) -> PopupMenu>,
+    window: &mut Window,
+    cx: &mut App,
+) {
+    let position = window.mouse_position() + point(px(0.0), px(10.0));
+    let menu = PopupMenu::build(window, cx, move |menu, _, _| build(menu));
+    menu.focus_handle(cx).focus(window, cx);
+    let key = owner.entity_id();
+    let subscription = owner.update(cx, |_, cx| {
+        cx.subscribe_in(&menu, window, move |_, _, _: &DismissEvent, _, cx| {
+            cx.default_global::<BadgeMenus>().0.remove(&key);
+            cx.notify();
+        })
+    });
+    cx.default_global::<BadgeMenus>().0.insert(key, BadgeMenu { menu, position, _subscription: subscription });
+    owner.update(cx, |_, cx| cx.notify());
+}
+
+/// The open badge menu of this window, as a layer of the workspace root.
+pub(crate) fn render_menu(cx: &Context<NebulaWorkspace>) -> Option<AnyElement> {
+    let open = cx.try_global::<BadgeMenus>()?.0.get(&cx.entity_id())?;
+    Some(
+        deferred(
+            anchored()
+                .position(open.position)
+                .anchor(Anchor::TopLeft)
+                .snap_to_window_with_margin(px(8.0))
+                .child(div().id("ceteris-link-badge-menu").child(open.menu.clone())),
+        )
+        .with_priority(3)
+        .into_any_element(),
+    )
 }

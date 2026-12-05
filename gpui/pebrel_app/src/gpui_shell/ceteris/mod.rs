@@ -85,3 +85,7 @@ pub(crate) fn init(cx: &mut gpui::App) {
 }
 pub(crate) mod shelf_box;
 pub(crate) mod voice_cards;
+pub(crate) mod remote_folders;
+pub(crate) mod remote_picker;
+pub(crate) mod remote_setup;
+pub(crate) mod remote_view;

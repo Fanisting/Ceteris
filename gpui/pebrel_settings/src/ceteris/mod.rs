@@ -23,6 +23,7 @@ pub mod extensions;
 pub mod name_commands;
 pub mod next_prompt;
 pub mod profile;
+pub mod remote;
 pub mod sessions;
 pub mod updates;
 
@@ -49,6 +50,7 @@ pub struct CeterisSettings {
     pub tour: tour::TourSettings,
     pub explorer: explorer::ExplorerSettings,
     pub extensions: ExtensionSettings,
+    pub remote: remote::RemoteSettings,
     pub behavior: behavior::BehaviorSettings,
     pub log_level: logs::LogLevel,
 }
@@ -70,6 +72,7 @@ impl CeterisSettings {
             tour: tour::TourSettings::from_raw(raw),
             explorer: explorer::ExplorerSettings::from_raw(raw),
             extensions: ExtensionSettings::from_raw(raw),
+            remote: remote::RemoteSettings::from_raw(raw),
             behavior: behavior::BehaviorSettings::from_raw(raw),
             log_level: logs::LogLevel::from_raw(raw),
         }
@@ -128,6 +131,7 @@ pub(crate) fn ui_value_kind(key: &str) -> Option<UiValueKind> {
         .or_else(|| tour::TourSettings::kind(key))
         .or_else(|| explorer::ExplorerSettings::kind(key))
         .or_else(|| ExtensionSettings::kind(key))
+        .or_else(|| remote::RemoteSettings::kind(key))
         .or_else(|| behavior_value_kind(key))
 }
 

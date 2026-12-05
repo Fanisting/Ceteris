@@ -112,6 +112,8 @@ mod vcs_panel;
 mod window_titlebar;
 pub(crate) mod windowing;
 mod ceteris_accent_watch;
+mod ceteris_bridge;
+mod ceteris_remote;
 mod ceteris_coordinator_row;
 pub(crate) mod ceteris_theme_watch;
 mod ceteris_tour;

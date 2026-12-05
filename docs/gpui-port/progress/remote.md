@@ -1,0 +1,18 @@
+# Remote: SSH, SFTP, tmux (agent w4-remote, branch gpui/remote)
+
+Feature ids from area E of `ceteris-features.md`, without Ceteris Link. Pebrel's native SSH
+(russh) is kept; the Electron `ssh.exe` spawning and the csc.exe askpass helper are not ported.
+Status values: done, partial, todo.
+
+| Feature | Status | Notes |
+| --- | --- | --- |
+| ssh-profiles | partial | Pebrel host library plus a `ceteris` object per host in `ssh_profiles.json` (`ceteris/remote_profile.rs`: Electron id, default remote folder, tmux mode, on missing, kept session name and policy, addedAt). ProxyJump chains `a,b,c` from the editor or `ssh -G`, up to 8 hops (`ssh_session/route.rs`). `~/.ssh/config` Include and Match: `ssh -G` resolves, the host list follows Include (Pebrel). ssh-agent: Pebrel's Auto mode. Host key history `known-hosts-history.json` in the Electron format; a changed key refuses the connection with old and new fingerprint (`ceteris/known_hosts_history.rs`). Missing: a known hosts list in Settings with the changed entries highlighted. |
+| ssh-remote-folders | partial | Local and Remote segment above the folder list, + in Remote opens the SFTP folder picker (`gpui_shell/ceteris/remote_picker.rs`), typed path only when the server cannot be reached. Tabs in a remote folder: SSH session whose start runs `cd` (and tmux) before the login shell; agent templates are typed into the remote shell once ready. Pebrel's reconnect button keeps the folder and start (`ceteris/remote_tabs.rs`). SSH tabs opened elsewhere join `ssh:<profile>:<cwd>`. Missing: folder label with the profile name, shape loader in the picker. |
+| ssh-tmux | done | Port of `buildRemoteLoginCommand` tmux part and `SMART_TMUX_SCRIPT` (`ceteris/remote_launch.rs`): session from the folder, choice list when another tab of the folder is open, fallback shell or fail, leaving tmux returns to the shell. Server `tmux -L ceteris-next` (decision for the user, see report). Editor checkboxes under Advanced in the SSH host editor. |
+| sftp-tree | partial | Pebrel's SFTP drawer follows the SSH pane; Ceteris makes it read only (`sftp_policy::REMOTE_TREE_WRITES`: no upload, drag upload, paste or remote copy; download kept). File click opens a local copy in the Ceteris viewer beside the pane, refreshed every 3 s after two equal stamps (`gpui_shell/ceteris/remote_view.rs`). Failure cache and 5 min idle close for Ceteris SFTP work (`ceteris/sftp_policy.rs`, `ceteris/remote_access.rs`). Missing: "cannot refresh" notice in the viewer, the Pebrel drawer's own requests do not go through the failure cache. |
+| ssh-askpass | partial | No helper exe: prompts come from russh in process. `ssh_prompt::PromptOrigin` sends a prompt to the window that started the work; background work fails with "Sign-in needed" instead of prompting; host key prompts carry the origin into russh's handler task. |
+| image-paste | done | Pebrel's pane image paste with the Ceteris target folder `~/.cache/ceteris/paste/<tab>/` (folders 0700, file 0600 exclusive), 5 MB limit with JPEG q90 (`ceteris/remote_paste.rs`). Local Windows tabs still get Pebrel's behaviour (a staged file path), not "unchanged". |
+| remote-setup-guide | done | Asked once when the sidebar switches to Remote with no host and no remote folder; main agent tab with a one-line prompt typed, not sent. Guides in `gpui/pebrel_app/guides/` (adapted to this build), compiled in and written to `guides/` in the data folder. Settings row on the Ceteris page. Setting `ceteris_remote_setup_guide_seen`. |
+
+No live SSH server was used. Tests: unit tests in each `ceteris/remote_*`, `sftp_policy`,
+`known_hosts_history`, route chain tests, prompt origin tests.

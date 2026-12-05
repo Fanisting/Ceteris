@@ -162,6 +162,7 @@ pub(super) fn startup(
     bootstrap: Option<&str>,
     target: Option<&ResumeTarget>,
     cwd: Option<&str>,
+    prelude: Option<&str>,
 ) -> String {
     // tty prints "not a tty" when startup has no terminal, as reported for JumpServer direct
     // connections. The filter shows malformed markers verbatim, so send one only on success.
@@ -179,6 +180,9 @@ pub(super) fn startup(
         "export CETERIS_REMOTE_HOOK_TOKEN={} CETERIS_PANE_REMOTE=1; ",
         quote(token)
     ));
+    if let Some(prelude) = prelude {
+        script.push_str(prelude);
+    }
     script.push_str(bootstrap.unwrap_or("exec \"${SHELL:-/bin/sh}\" -l"));
     posix(&script)
 }

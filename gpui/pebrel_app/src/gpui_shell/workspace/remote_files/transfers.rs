@@ -207,6 +207,14 @@ impl NebulaWorkspace {
         window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) {
+        if !crate::ceteris::sftp_policy::REMOTE_TREE_WRITES
+            && !matches!(pending, PendingRemoteTransfer::Download { .. })
+        {
+            self.remote_browser.error =
+                Some(workspace_ui_language().text(Message::CeterisRemoteReadOnly).to_owned());
+            cx.notify();
+            return;
+        }
         if !self.remote_transfer_target_matches(&target) {
             self.remote_browser.error =
                 Some(workspace_ui_language().text(Message::TransferTargetChanged).to_owned());
@@ -445,7 +453,8 @@ impl NebulaWorkspace {
         window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) {
-        if self.remote_transfer_working() || self.remote_browser.preflighting {
+        if !crate::ceteris::sftp_policy::REMOTE_TREE_WRITES
+            || self.remote_transfer_working() || self.remote_browser.preflighting {
             return;
         }
         let Some(target) = self.current_remote_transfer_target() else { return };
@@ -477,7 +486,8 @@ impl NebulaWorkspace {
         window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) {
-        if self.remote_transfer_working() || self.remote_browser.preflighting {
+        if !crate::ceteris::sftp_policy::REMOTE_TREE_WRITES
+            || self.remote_transfer_working() || self.remote_browser.preflighting {
             return;
         }
         let Some(target) = self.current_remote_transfer_target() else { return };

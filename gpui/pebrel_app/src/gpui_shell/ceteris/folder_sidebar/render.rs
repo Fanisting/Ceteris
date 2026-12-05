@@ -67,7 +67,10 @@ pub(crate) fn render_section(
     let tag_colors = store.folders.tag_colors().clone();
     let layout = store.settings.folder_layout;
     let facts = tab_facts(&frame.tabs);
-    let shown = visible_folders(&listed, &facts, &state.tag_filter, state.status_filter);
+    let shown = super::super::remote_folders::by_segment(
+        visible_folders(&listed, &facts, &state.tag_filter, state.status_filter),
+        state.segment,
+    );
     let running = facts.iter().filter(|f| f.status == Some(StatusFilter::Running)).count();
     let needs_you = facts.iter().filter(|f| f.status == Some(StatusFilter::NeedsYou)).count();
 
@@ -97,6 +100,7 @@ pub(crate) fn render_section(
             add_folders(paths.paths().to_vec(), window, cx);
         }))
         .child(filter_bar)
+        .child(super::super::remote_folders::segment_bar(workspace, cx))
         .child(header)
         .child(body)
         .children(menus::render_menu(state))
@@ -363,9 +367,15 @@ fn header(
                 .child(
                     icon_button("ceteris-add-folder", Icon::new(IconName::Plus))
                         .tooltip(tooltip(language.text(Message::CeterisSidebarAddFolder)))
-                        .on_click(cx.listener(move |_, _, window, cx| {
+                        .on_click(cx.listener(move |this, _, window, cx| {
                             cx.stop_propagation();
-                            pick_folders(language, window, cx);
+                            if this.ceteris_sidebar().segment
+                                == super::super::remote_folders::Segment::Remote
+                            {
+                                super::super::remote_picker::open(window, cx);
+                            } else {
+                                pick_folders(language, window, cx);
+                            }
                         })),
                 ),
         )

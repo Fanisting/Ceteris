@@ -2539,7 +2539,8 @@
       "behavior": "right click paste menu bracketed paste new terminal shell last used confirm quit log level logs",
       "electron_import": "import from ceteris electron old data migrate",
       "archive": "export import settings archive backup",
-      "data_bundle": "data bundle move to another pc export import chats transfer"
+      "data_bundle": "data bundle move to another pc export import chats transfer",
+      "remote_setup": "remote ssh server connect another computer host client setup guide tmux"
     },
     "shelf_box": {
       "tip": "{count} tabs in the shelf. Click to see them and bring one back."
@@ -2734,6 +2735,38 @@
       "cut": "The answer is longer than {kib} KiB; the rest is not shown. The terminal and the source file above have all of it.",
       "no_transcript": "No answer to show yet: Ceteris found no conversation file for this tab. Send the agent a prompt and try again once it has written.",
       "failed": "Could not show the last answer: {error}"
+    },
+    "remote": {
+      "folder_missing": "The folder {folder} is no longer in the list; it may have been removed in another window.",
+      "profiles_unreadable": "Could not read the saved SSH servers: {error}. Check ssh_profiles.json in the data folder.",
+      "profile_missing": "The SSH server {profile} of this folder is no longer saved. Add it again in Settings, SSH, then open the folder.",
+      "cannot_show": "{file} cannot be shown in Ceteris.",
+      "open_failed": "Could not open the remote file: {error}",
+      "read_only": "Remote folders are read only in Ceteris: no upload, copy or delete on the server.",
+      "host_key_changed": "WARNING: the host key of {host} changed. Before: {previous}. Now: {current}. Someone may be intercepting the connection. Ceteris did not connect. If the server was reinstalled and you checked the new fingerprint with its owner, delete line {line} of ~/.ssh/known_hosts and connect again.",
+      "segment_local": "Local",
+      "segment_remote": "Remote",
+      "picker_title": "Add a remote folder",
+      "picker_description": "Pick a server, then click through its folders. Add puts the folder shown in the list.",
+      "picker_add": "Add",
+      "picker_no_servers": "No SSH servers are saved yet. Add one in Settings, SSH.",
+      "picker_choose_server": "Choose a server:",
+      "picker_connecting": "Connecting to the server...",
+      "picker_type_path": "The server cannot be reached. You can still type the folder path (starting with / or ~) and add it.",
+      "picker_retry": "Try again",
+      "picker_empty": "No subfolders here.",
+      "setup_title": "Connect another computer?",
+      "setup_description": "Your own AI agent can set up SSH with you: it reads a guide that comes with Ceteris, checks what is already there, installs what is missing with your okay, and adds the server. Is this computer the one you connect from, or the one others connect to?",
+      "setup_client": "Connect to another computer",
+      "setup_host": "Let others connect here",
+      "setup_later": "Not now",
+      "setup_no_agent": "No AI agent is installed, so nobody can walk you through the setup. Install one, then try again.",
+      "setup_group": "Remote setup",
+      "setup_row": "Opens your main agent with a one-line prompt that points it at the setup guide. Nothing is sent until you press Enter.",
+      "tmux_title": "tmux in remote folders",
+      "tmux_attach": "Attach to the folder's tmux session, or create it",
+      "tmux_fail": "End the tab when tmux is missing or fails",
+      "tmux_hint": "The session is named after the folder (ceteris-<folder>) on Ceteris's own tmux server, so work survives a dropped connection. Leaving tmux returns to the remote shell."
     }
   },
   "ceteris_tabs": {

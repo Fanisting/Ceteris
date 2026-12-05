@@ -50,6 +50,7 @@ static ROWS: &[(RowsFn, Message)] = &[
     (super::electron_import::rows, Message::CeterisSearchElectronImport),
     (super::archive::rows, Message::CeterisSearchArchive),
     (super::data_bundle::rows, Message::CeterisSearchDataBundle),
+    (super::remote_setup::rows, Message::CeterisSearchRemoteSetup),
 ];
 
 /// Whether `query` matches any feature's words, for the settings search to

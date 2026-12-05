@@ -169,6 +169,7 @@ impl TerminalView {
         );
         let generation = self.image_paste.generation;
         let remaining = self.image_paste.attachments.remaining();
+        let pane_id = self.pane_id;
         self.image_paste.pending = true;
         let work = cx.background_executor().spawn(async move {
             let png =
@@ -176,7 +177,7 @@ impl TerminalView {
             if png.len() > remaining {
                 return Err(StageError::Budget);
             }
-            stage_image(staged_target, connection, png).await.map_err(StageError::Failed)
+            stage_image(staged_target, connection, png, pane_id).await.map_err(StageError::Failed)
         });
         cx.spawn_in(window, async move |this, cx| {
             let result = work.await;
@@ -395,13 +396,15 @@ async fn stage_image(
     target: ImageTarget,
     connection: Option<crate::ssh_session::PaneConnection>,
     png: Vec<u8>,
+    pane_id: u64,
 ) -> Result<StagedImage, String> {
-    let bytes = png.len();
     if let ImageTarget::Ssh(_) = target {
+        let image = crate::ceteris::remote_paste::fit(png, pane_id)?;
+        let bytes = image.bytes.len();
         let (sender, receiver) = futures::channel::oneshot::channel();
         let connection = connection.ok_or("SSH pane connection closed")?;
         let owner = connection.clone();
-        crate::ssh_sftp::upload_clipboard_image_on_pane(connection, png, move |result| {
+        crate::ssh_sftp::upload_clipboard_image_on_pane(connection, image, move |result| {
             let staged = result.map(|path| StagedImage {
                 attachment: Attachment::remote(path.clone(), owner, bytes),
                 path,
@@ -410,6 +413,7 @@ async fn stage_image(
         });
         return receiver.await.map_err(|_| "image upload stopped".to_owned())?;
     }
+    let bytes = png.len();
     let file = crate::clipboard::stage_image_png(&png).map_err(|error| error.to_string())?;
     let path = match target {
         ImageTarget::Host => file.to_str().ok_or("image path is not UTF-8")?.to_owned(),

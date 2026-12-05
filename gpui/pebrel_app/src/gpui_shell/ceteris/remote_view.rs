@@ -1,0 +1,212 @@
+//! Remote files in the Ceteris viewer: a file clicked in the SFTP tree of an
+//! SSH tab opens beside that tab's terminal, like a local file (Electron
+//! `features/remote-file-tree.md`, ch. 14.9).
+//!
+//! Key design:
+//! - The file is copied to a private temp folder (`remote_access::mirror`)
+//!   and the viewer shows the copy, so PDFs, images, Markdown and code use
+//!   the same views as local files.
+//! - Live refresh: every 3 s while the copy is shown, the server file is
+//!   stat'ed as background work (never prompts, honours the failure cache).
+//!   After two equal stamps that differ from the copy's, it is copied again;
+//!   the viewer's own refresh then rereads the local copy, keeping page and
+//!   zoom.
+//!
+//! Do not upload anything here: the copy is read only; edits stay local.
+
+use std::path::{Path, PathBuf};
+use std::time::Duration;
+
+use gpui::{App, AppContext as _, Context, Window};
+
+use crate::ceteris::remote_access::{self, RemoteStamp};
+use crate::ceteris::sftp_policy::Asker;
+use crate::gpui_shell::toast::{self, ToastKind};
+use crate::gpui_shell::workspace::NebulaWorkspace;
+use crate::i18n::Message;
+use crate::ssh_prompt::PromptOrigin;
+
+const REMOTE_POLL: Duration = Duration::from_secs(3);
+
+/// Decides when a changed remote file is copied again: the stamp must differ
+/// from the copy's and stay the same for two polls, so a file still being
+/// written is not copied half way.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct RemoteWatch {
+    copied: RemoteStamp,
+    last: Option<RemoteStamp>,
+}
+
+impl RemoteWatch {
+    pub(crate) fn new(copied: RemoteStamp) -> Self {
+        Self { copied, last: None }
+    }
+
+    /// Feeds one poll; `true` means copy now.
+    pub(crate) fn poll(&mut self, stamp: RemoteStamp) -> bool {
+        let settled = self.last == Some(stamp) && stamp != self.copied;
+        self.last = Some(stamp);
+        settled
+    }
+
+    pub(crate) fn copied(&mut self, stamp: RemoteStamp) {
+        self.copied = stamp;
+        self.last = None;
+    }
+}
+
+/// Runs `work` on the SSH runtime and hands its result to the caller's executor.
+async fn on_ssh_runtime<T: Send + 'static>(
+    work: impl std::future::Future<Output = T> + Send + 'static,
+) -> Option<T> {
+    let (sender, receiver) = tokio::sync::oneshot::channel();
+    crate::ssh_session::runtime().ok()?.spawn(async move {
+        let _ = sender.send(work.await);
+    });
+    receiver.await.ok()
+}
+
+fn window_origin(window: &Window) -> PromptOrigin {
+    PromptOrigin::window(window.window_handle().window_id().as_u64())
+}
+
+/// Opens `path` on `server` beside terminal pane `pane`.
+pub(crate) fn open(
+    pane: u64,
+    server: String,
+    path: String,
+    window: &mut Window,
+    cx: &mut Context<NebulaWorkspace>,
+) {
+    let language = crate::gpui_shell::config::ui_language(cx);
+    if !crate::gpui_shell::ceteris::viewer::shows_in_app(Path::new(&path)) {
+        toast::toast(
+            window,
+            cx,
+            ToastKind::Info,
+            language.format(Message::CeterisRemoteCannotShow, &[("file", &path)]),
+        );
+        return;
+    }
+    let origin = window_origin(window);
+    let (task_server, task_path) = (server.clone(), path.clone());
+    let copy = on_ssh_runtime(async move {
+        remote_access::mirror(&task_server, &task_path, Asker::User, origin).await
+    });
+    cx.spawn_in(window, async move |_, cx| {
+        let result = copy.await;
+        let _ = cx.update(|window, cx| match result {
+            Some(Ok((local, stamp))) => {
+                crate::gpui_shell::ceteris::viewer::open_beside(
+                    pane,
+                    vec![local.clone()],
+                    window,
+                    cx,
+                );
+                watch(pane, server, path, local, stamp, cx);
+            },
+            Some(Err(error)) => {
+                let message =
+                    language.format(Message::CeterisRemoteOpenFailed, &[("error", &error)]);
+                toast::toast(window, cx, ToastKind::Warning, message);
+            },
+            None => log::warn!("ceteris remote view: SSH runtime unavailable for {server}:{path}"),
+        });
+    })
+    .detach();
+}
+
+fn shown(pane: u64, local: &Path, cx: &App) -> bool {
+    crate::gpui_shell::ceteris::viewer::viewer_for(pane, cx)
+        .is_some_and(|viewer| viewer.read(cx).files().iter().any(|file| file == local))
+}
+
+fn watch(
+    pane: u64,
+    server: String,
+    path: String,
+    local: PathBuf,
+    stamp: RemoteStamp,
+    cx: &mut App,
+) {
+    cx.spawn(async move |cx| {
+        let mut rule = RemoteWatch::new(stamp);
+        let mut warned = false;
+        loop {
+            cx.background_executor().timer(REMOTE_POLL).await;
+            if !cx.update(|cx| shown(pane, &local, cx)) {
+                return;
+            }
+            let (task_server, task_path) = (server.clone(), path.clone());
+            let polled = on_ssh_runtime(async move {
+                remote_access::stat(
+                    &task_server,
+                    &task_path,
+                    Asker::Background,
+                    PromptOrigin::BACKGROUND,
+                )
+                .await
+            })
+            .await;
+            let stamp = match polled {
+                Some(Ok(stamp)) => stamp,
+                Some(Err(error)) => {
+                    // Keep the copy on screen; say once why it stopped following.
+                    if !warned {
+                        warned = true;
+                        log::warn!(
+                            "ceteris remote view: refresh of {server}:{path} paused: {error}"
+                        );
+                    }
+                    continue;
+                },
+                None => return,
+            };
+            warned = false;
+            if !rule.poll(stamp) {
+                continue;
+            }
+            let (task_server, task_path) = (server.clone(), path.clone());
+            let copied = on_ssh_runtime(async move {
+                remote_access::mirror(
+                    &task_server,
+                    &task_path,
+                    Asker::Background,
+                    PromptOrigin::BACKGROUND,
+                )
+                .await
+            })
+            .await;
+            match copied {
+                Some(Ok((_, stamp))) => rule.copied(stamp),
+                Some(Err(error)) => {
+                    log::warn!("ceteris remote view: recopy of {server}:{path}: {error}")
+                },
+                None => return,
+            }
+        }
+    })
+    .detach();
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn stamp(size: u64, mtime: u32) -> RemoteStamp {
+        RemoteStamp { size, mtime }
+    }
+
+    #[test]
+    fn a_change_is_copied_once_it_settles() {
+        let mut rule = RemoteWatch::new(stamp(10, 1));
+        assert!(!rule.poll(stamp(10, 1)));
+        assert!(!rule.poll(stamp(10, 1)));
+        assert!(!rule.poll(stamp(20, 2)));
+        assert!(!rule.poll(stamp(30, 3)));
+        assert!(rule.poll(stamp(30, 3)));
+        rule.copied(stamp(30, 3));
+        assert!(!rule.poll(stamp(30, 3)));
+        assert!(!rule.poll(stamp(30, 3)));
+    }
+}

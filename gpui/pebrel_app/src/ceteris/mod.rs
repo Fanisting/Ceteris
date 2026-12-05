@@ -68,6 +68,13 @@ pub mod text_drafts;
 pub(crate) mod update_check;
 pub mod stata_highlight;
 
+pub(crate) mod known_hosts_history;
+pub(crate) mod remote_access;
+pub(crate) mod remote_launch;
+pub(crate) mod remote_paste;
+pub(crate) mod remote_profile;
+pub(crate) mod remote_tabs;
+pub(crate) mod sftp_policy;
 pub(crate) mod choice_prompt;
 pub(crate) mod coordinator_tour;
 pub(crate) mod cwd_drift;

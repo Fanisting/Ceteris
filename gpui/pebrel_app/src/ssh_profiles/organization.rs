@@ -188,6 +188,7 @@ mod tests {
             label: Some("Production database".into()),
             icon: None,
             connection: Default::default(),
+            ceteris: Default::default(),
         }
     }
 

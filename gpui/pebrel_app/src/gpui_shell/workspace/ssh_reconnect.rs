@@ -36,6 +36,8 @@ impl NebulaWorkspace {
             cwd: remote_cwd,
             resume_target,
         };
+        // Ceteris remote folders: the new pane keeps the folder and its start.
+        crate::ceteris::remote_tabs::carry(pane_id, self.next_pane_id);
         let mut replacement = self.new_pane(grid, launch, None, window, cx);
         replacement.custom_name = custom_name;
         replacement.name_history = name_history;

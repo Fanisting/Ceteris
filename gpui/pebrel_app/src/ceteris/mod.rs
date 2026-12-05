@@ -87,3 +87,4 @@ pub(crate) mod last_answer;
 pub(crate) mod last_answer_lookup;
 pub(crate) mod push_voice_cards;
 pub(crate) mod main_agent;
+pub mod remote_entry;

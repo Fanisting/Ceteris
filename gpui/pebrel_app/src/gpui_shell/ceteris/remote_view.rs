@@ -20,7 +20,9 @@ use std::time::Duration;
 use gpui::{App, AppContext as _, Context, Window};
 
 use crate::ceteris::remote_access::{self, RemoteStamp};
+use crate::ceteris::remote_entry::{RemoteOrigin, RemoteState};
 use crate::ceteris::sftp_policy::Asker;
+use crate::gpui_shell::ceteris::viewer;
 use crate::gpui_shell::toast::{self, ToastKind};
 use crate::gpui_shell::workspace::NebulaWorkspace;
 use crate::i18n::Message;
@@ -97,9 +99,11 @@ pub(crate) fn open(
         let result = copy.await;
         let _ = cx.update(|window, cx| match result {
             Some(Ok((local, stamp))) => {
-                crate::gpui_shell::ceteris::viewer::open_beside(
+                let origin = RemoteOrigin { server: server.clone(), path: path.clone() };
+                crate::gpui_shell::ceteris::viewer::open_remote_beside(
                     pane,
-                    vec![local.clone()],
+                    local.clone(),
+                    origin,
                     window,
                     cx,
                 );
@@ -112,6 +116,27 @@ pub(crate) fn open(
             },
             None => log::warn!("ceteris remote view: SSH runtime unavailable for {server}:{path}"),
         });
+    })
+    .detach();
+}
+
+/// Copy `origin` again because the user clicked the viewer's refresh notice.
+/// The user is present, so a login question may be asked in this window.
+pub(crate) fn retry(pane: u64, origin: RemoteOrigin, window: &mut Window, cx: &mut App) {
+    let prompt_origin = window_origin(window);
+    let local = remote_access::mirror_path(&origin.server, &origin.path);
+    let (server, path) = (origin.server.clone(), origin.path.clone());
+    let copy = on_ssh_runtime(async move {
+        remote_access::mirror(&server, &path, Asker::User, prompt_origin).await
+    });
+    log::info!("ceteris remote view: retry {}", origin.label());
+    cx.spawn(async move |cx| {
+        let state = match copy.await {
+            Some(Ok(_)) => RemoteState::Following,
+            Some(Err(error)) => RemoteState::after_error(&error),
+            None => RemoteState::CannotRefresh("the SSH runtime is not available".to_owned()),
+        };
+        cx.update(|cx| viewer::set_remote_state(pane, &local, state, cx));
     })
     .detach();
 }
@@ -151,17 +176,23 @@ fn watch(
             let stamp = match polled {
                 Some(Ok(stamp)) => stamp,
                 Some(Err(error)) => {
-                    // Keep the copy on screen; say once why it stopped following.
+                    // Keep the copy on screen; the viewer says why it stopped
+                    // following (Sign-in needed never prompts from here).
                     if !warned {
                         warned = true;
                         log::warn!(
                             "ceteris remote view: refresh of {server}:{path} paused: {error}"
                         );
                     }
+                    let state = RemoteState::after_error(&error);
+                    cx.update(|cx| viewer::set_remote_state(pane, &local, state, cx));
                     continue;
                 },
                 None => return,
             };
+            if warned {
+                cx.update(|cx| viewer::set_remote_state(pane, &local, RemoteState::Following, cx));
+            }
             warned = false;
             if !rule.poll(stamp) {
                 continue;
@@ -180,7 +211,9 @@ fn watch(
             match copied {
                 Some(Ok((_, stamp))) => rule.copied(stamp),
                 Some(Err(error)) => {
-                    log::warn!("ceteris remote view: recopy of {server}:{path}: {error}")
+                    log::warn!("ceteris remote view: recopy of {server}:{path}: {error}");
+                    let state = RemoteState::after_error(&error);
+                    cx.update(|cx| viewer::set_remote_state(pane, &local, state, cx));
                 },
                 None => return,
             }

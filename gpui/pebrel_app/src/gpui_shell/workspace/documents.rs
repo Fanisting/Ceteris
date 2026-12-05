@@ -74,6 +74,10 @@ impl NebulaWorkspace {
         for path in std::env::split_paths(&path) {
             self.open_document_path(path, window, cx);
         }
+        #[cfg(debug_assertions)]
+        if let Some(pane_id) = self.ceteris_viewer_pane_for_dev() {
+            crate::gpui_shell::ceteris::viewer::remote_dev::apply(pane_id, window, cx);
+        }
     }
 
     /// 文件路由（旧壳 `input/chrome.rs` 双击合同）：图片 → 图片 tab；

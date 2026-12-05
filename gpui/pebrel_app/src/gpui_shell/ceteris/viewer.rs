@@ -46,6 +46,9 @@ mod header;
 mod lint;
 pub(crate) mod page;
 mod pdf_mode;
+mod remote;
+#[cfg(debug_assertions)]
+pub(crate) mod remote_dev;
 mod stata;
 
 /// Poll interval of the live refresh for local files.
@@ -137,6 +140,8 @@ pub(crate) fn flush_drafts(cx: &mut App) {
         }
     }
 }
+
+pub(crate) use remote::{open_remote_beside, set_remote_state};
 
 /// Close the viewer of `pane_id`. Drafts of unsaved edits stay with the
 /// editor views' own guards; closing never asks.
@@ -346,6 +351,8 @@ pub(crate) struct FileViewer {
     lint: lint::LintState,
     stata: stata::StataColours,
     pdf_modes: pdf_mode::PdfModes,
+    /// Local copies of remote files, by copy path (read only, see `remote.rs`).
+    remote: HashMap<PathBuf, crate::ceteris::remote_entry::RemoteEntry>,
     /// The shown file changed on disk while it has unsaved edits.
     changed_on_disk: bool,
     /// When the shown file was opened; the loader shows after 300 ms.
@@ -377,6 +384,7 @@ impl FileViewer {
             lint: Default::default(),
             stata: Default::default(),
             pdf_modes: Default::default(),
+            remote: HashMap::new(),
             changed_on_disk: false,
             opened_at: std::time::Instant::now(),
             _loader: Self::spawn_loader(cx),
@@ -416,6 +424,7 @@ impl FileViewer {
 
     /// Take a file off the pills. The last one closes the viewer.
     pub(super) fn remove(&mut self, path: &Path, window: &mut Window, cx: &mut Context<Self>) {
+        self.remote.remove(path);
         match self.list.remove(path) {
             Removal::Empty => self.close(window, cx),
             Removal::ShowNeighbour(_) => self.show_current(window, cx),
@@ -476,6 +485,7 @@ impl FileViewer {
         self.lint.clear();
         self.clear_stata();
         self.attach_pdf_mode(cx);
+        self.apply_remote_read_only(cx);
         self.watch.loaded(stamp(self.list.shown()));
         self.contents_copied.update(cx, |feedback, cx| feedback.clear(cx));
         cx.notify();
@@ -565,6 +575,7 @@ impl Render for FileViewer {
             // covering card.
             .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
             .child(header)
+            .children(self.render_remote_state(cx))
             .when(self.changed_on_disk, |viewer| {
                 viewer.child(
                     div()

@@ -81,6 +81,13 @@ impl Backend for Fake {
         self.files.iter().any(|file| file == path)
     }
 
+    fn remote_is_file(&self, server: &str, path: &str) -> Result<bool, String> {
+        if server == "down" {
+            return Err("connection refused".into());
+        }
+        Ok(self.files.iter().any(|file| file.to_string_lossy() == path))
+    }
+
     fn shows_beside(&self, path: &Path) -> bool {
         self.file_kind(path).is_some_and(|kind| kind != "pdf")
     }
@@ -555,4 +562,39 @@ fn unknown_methods_are_not_found() {
         handle(&fake, "tabctl.nope", &json!({"caller_pane_id": 3100})).unwrap_err().code,
         "method_not_found"
     );
+}
+
+fn remote_folder(base: u64, server: &str) -> Fake {
+    registry::set_role(base, Role::Coordinator);
+    let mut remote = pane(base + 1, "idle", Some("claude"));
+    remote["ssh_destination"] = json!(server);
+    remote["cwd"] = json!("/srv/app");
+    Fake::new(snapshot(vec![(1, vec![tab(0, true, "remote", vec![remote])])]))
+}
+
+#[test]
+fn open_file_in_an_ssh_folder_opens_remote_copies_beside_the_pane() {
+    let mut fake = remote_folder(3100, "me@box");
+    fake.files = vec![PathBuf::from("/srv/app/model.py"), PathBuf::from("/srv/notes.md")];
+    let opened =
+        call(&fake, "open_file", 3101, json!({"paths": ["model.py", "../notes.md"]})).unwrap();
+    assert_eq!(opened["path"], "/srv/app/model.py");
+    assert_eq!(opened["server"], "me@box");
+    let opens = fake.params_of("tab.open");
+    assert_eq!(opens.len(), 1);
+    assert_eq!(opens[0]["remote"], "me@box");
+    assert_eq!(opens[0]["beside_pane"], 3101);
+    assert_eq!(opens[0]["also"], json!(["/srv/notes.md"]));
+}
+
+#[test]
+fn open_file_in_an_ssh_folder_checks_files_and_reports_the_server() {
+    let fake = remote_folder(3200, "me@box");
+    let error = call(&fake, "open_file", 3201, json!({"path": "gone.md"})).unwrap_err();
+    assert_eq!(error.code, "target_not_found");
+    assert!(error.message.contains("/srv/app/gone.md on me@box"));
+    let down = remote_folder(3300, "down");
+    let error = call(&down, "open_file", 3301, json!({"path": "a.md"})).unwrap_err();
+    assert_eq!(error.code, "remote_unavailable");
+    assert!(fake.params_of("tab.open").is_empty() && down.params_of("tab.open").is_empty());
 }

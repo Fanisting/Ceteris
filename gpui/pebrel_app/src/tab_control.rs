@@ -60,10 +60,25 @@ struct PaneMeta {
     template_id: Option<String>,
 }
 
-static PANES: Mutex<Option<HashMap<u64, PaneMeta>>> = Mutex::new(None);
+type PaneTable = Mutex<Option<HashMap<u64, PaneMeta>>>;
+
+#[cfg(not(test))]
+static PANES: PaneTable = Mutex::new(None);
+
+// Test workspaces all number their panes from 1, so one process wide table let a folder
+// recorded by one test give another test's pane a FOLDERS row (and a second spinner).
+// Each test thread gets its own table; the app keeps one per process.
+#[cfg(test)]
+thread_local! {
+    static PANES: &'static PaneTable = Box::leak(Box::new(Mutex::new(None)));
+}
 
 fn panes() -> MutexGuard<'static, Option<HashMap<u64, PaneMeta>>> {
-    PANES.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
+    #[cfg(not(test))]
+    let table: &'static PaneTable = &PANES;
+    #[cfg(test)]
+    let table: &'static PaneTable = PANES.with(|table| *table);
+    table.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
 }
 
 fn update(pane_id: u64, change: impl FnOnce(&mut PaneMeta)) {
@@ -136,5 +151,14 @@ mod tests {
         assert_eq!(template(pane).as_deref(), Some("codex"));
         forget(pane);
         assert_eq!(role(pane), Role::Worker);
+    }
+
+    #[test]
+    fn parallel_tests_do_not_share_pane_records() {
+        // Another test thread records pane 1, the first pane of every test workspace.
+        std::thread::spawn(|| set_folder(1, PathBuf::from("C:/other-test")))
+            .join()
+            .expect("recording thread");
+        assert_eq!(folder(1), None);
     }
 }

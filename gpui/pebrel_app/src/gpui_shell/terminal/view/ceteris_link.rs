@@ -54,6 +54,18 @@ pub(super) fn stop_image_pill(pane: u64, cx: &mut Context<TerminalView>) {
     cx.notify();
 }
 
+/// The terminal view's root padding (`view.rs`, `.px(12).py(8)`). Overlays
+/// are placed in the root, the cursor anchor is relative to the grid inside
+/// it, so the padding goes back in.
+const ROOT_PAD_X: f32 = 12.0;
+const ROOT_PAD_Y: f32 = 8.0;
+
+/// The cursor cell's top left in the root's coordinates.
+fn cursor_in_root(view: &TerminalView) -> (gpui::Pixels, gpui::Pixels) {
+    let anchor = view.ime_bounds;
+    (anchor.origin.x - view.origin.x + px(ROOT_PAD_X), anchor.origin.y - view.origin.y + px(ROOT_PAD_Y))
+}
+
 /// How long the long paste pill waits for the agent at most.
 const PILL_LIMIT: Duration = Duration::from_secs(20);
 
@@ -148,6 +160,7 @@ impl TerminalView {
             return;
         }
         local_echo::with(pane, |echo| echo.note_input(data, local_echo::now_ms()));
+        cx.notify();
         let round_trip = self.ceteris_link_round_trip(cx);
         cx.spawn(async move |view, cx| {
             let wait = local_echo::ECHO_WAIT_MS + round_trip + 20;
@@ -271,13 +284,13 @@ impl TerminalView {
         if text.is_empty() {
             return None;
         }
-        let anchor = self.ime_bounds;
+        let (left, top) = cursor_in_root(self);
         let theme = cx.theme();
         Some(
             div()
                 .absolute()
-                .left(anchor.origin.x - self.origin.x)
-                .top(anchor.origin.y - self.origin.y)
+                .left(left)
+                .top(top)
                 .h(self.line_height)
                 .flex()
                 .items_center()
@@ -296,13 +309,11 @@ impl TerminalView {
         }
         let cell = f32::from(self.cell_width).max(1.0);
         let line_height = self.line_height;
-        let anchor = self.ime_bounds;
-        let left = anchor.origin.x - self.origin.x;
-        let cursor_top = anchor.origin.y - self.origin.y;
-        let cols_left = ((self.cols as f32) - f32::from(left) / cell).max(8.0) as usize;
+        let (left, cursor_top) = cursor_in_root(self);
+        let cols_left = ((self.cols as f32) - (f32::from(left) - ROOT_PAD_X) / cell).max(8.0) as usize;
         let lines = wrap_cells(&text, cols_left);
         let height = line_height * lines.len() as f32;
-        let rows_below = (self.rows as f32 - f32::from(cursor_top) / f32::from(line_height)).max(1.0);
+        let rows_below = (self.rows as f32 - (f32::from(cursor_top) - ROOT_PAD_Y) / f32::from(line_height)).max(1.0);
         // Grow upward when the text would run past the bottom of the pane.
         let top = if lines.len() as f32 > rows_below { cursor_top + line_height - height } else { cursor_top };
         let theme = cx.theme();

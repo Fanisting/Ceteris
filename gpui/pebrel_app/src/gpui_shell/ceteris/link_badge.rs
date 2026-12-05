@@ -28,14 +28,16 @@ use crate::ceteris::link::client::ClientState;
 use crate::gpui_shell::workspace::NebulaWorkspace;
 use crate::i18n::Message;
 
-pub(crate) fn render(cx: &mut Context<NebulaWorkspace>) -> AnyElement {
+/// `workspace` is the window being drawn; it cannot be read through `cx`
+/// while it renders.
+pub(crate) fn render(workspace: &NebulaWorkspace, cx: &mut Context<NebulaWorkspace>) -> AnyElement {
     let me = cx.entity();
     let language = crate::gpui_shell::config::ui_language(cx);
     let saved =
         crate::gpui_shell::config::ceteris(cx).map(|c| c.link.hosts.clone()).unwrap_or_default();
     let service = link_service::service(cx);
     let current = service.view_of(&me).map(str::to_owned);
-    let segment = me.read(cx).ceteris_sidebar().segment;
+    let segment = workspace.ceteris_sidebar().segment;
     let theme = cx.theme();
     let (muted, warning, danger, success) =
         (theme.muted_foreground, theme.warning, theme.danger, theme.success);

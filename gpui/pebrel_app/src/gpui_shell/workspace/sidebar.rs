@@ -928,7 +928,7 @@ impl NebulaWorkspace {
         let language = crate::gpui_shell::config::ui_language(cx);
         let port_forward_button = self.render_port_forward_button(cx);
         let broadcast_button = self.render_toolbar_broadcast(cx);
-        let link_badge = crate::gpui_shell::ceteris::link_badge::render(cx);
+        let link_badge = crate::gpui_shell::ceteris::link_badge::render(self, cx);
         h_flex()
             .size_full()
             .items_center()

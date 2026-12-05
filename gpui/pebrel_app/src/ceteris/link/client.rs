@@ -455,6 +455,9 @@ fn write_loop(
         }
         if now >= next_ping {
             liveness.lock().unwrap_or_else(|p| p.into_inner()).note_ping_sent(now);
+            if let Some(delay) = test_delay() {
+                std::thread::sleep(delay);
+            }
             if writer.send(&Message::Ping { t: now }).is_err() {
                 break;
             }

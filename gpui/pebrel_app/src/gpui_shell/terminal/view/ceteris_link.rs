@@ -295,4 +295,11 @@ mod tests {
         assert_eq!(super::typed("a\nb", true), b"\x1b[200~a\nb\x1b[201~");
         assert_eq!(super::typed("a\nb", false), b"a\rb");
     }
+
+    #[test]
+    fn paste_markers_of_claude_and_codex_are_counted() {
+        assert_eq!(super::paste_markers("> [Pasted text #1 +12 lines] and [Pasted text #2 +4 lines]"), 2);
+        assert_eq!(super::paste_markers("[Pasted Content 1024 chars]"), 1);
+        assert_eq!(super::paste_markers("pasted text"), 0);
+    }
 }

@@ -280,6 +280,11 @@ fn servers() -> Result<Vec<Server>, String> {
         .collect())
 }
 
+/// Saved SSH servers as (profile id, label), for the title bar badge menu.
+pub(crate) fn server_labels() -> Result<Vec<(String, String)>, String> {
+    Ok(servers()?.into_iter().map(|server| (server.id, server.label)).collect())
+}
+
 /// Opens the picker in `window`; Add puts the folder in the list.
 pub(crate) fn open(window: &mut Window, cx: &mut gpui::App) {
     let language = crate::gpui_shell::config::ui_language(cx);

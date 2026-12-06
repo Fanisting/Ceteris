@@ -431,7 +431,7 @@ impl NebulaWorkspace {
             .map(|(_, area)| area)
     }
 
-    fn dock_tab_into_active(
+    pub(super) fn dock_tab_into_active(
         &mut self,
         source: usize,
         target: DockTarget,

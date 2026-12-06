@@ -1,6 +1,9 @@
 //! Rows of the FOLDERS section: folder rows (list), pebbles (blocks), the
-//! tab rows under an open folder, and the dashed quick launch ghost row.
-//! Row height, radius, colours and status glyphs match Pebrel's TABS rows.
+//! tab rows under an open folder, and the dashed quick launch strip the tab
+//! row uses. The sidebar has no quick launch row: new tabs come from the tab
+//! row's + and the strip beside it. List rows match Pebrel's TABS rows; an
+//! opened pebble lists its tabs as Electron does (state dot, name, a ring
+//! around the chosen one).
 //!
 //! Do not mutate folder data here except through `folder_store` and the
 //! workspace bridge; do not add shortcuts (mouse first).
@@ -25,8 +28,7 @@ use crate::i18n::Message;
 
 const STATUS_DOTS_MAX: usize = 5;
 
-/// A row another feature draws under the selected folder's tabs, above the
-/// ghost row; for example the model-effort feature's per folder agent
+/// A row another feature draws with the selected folder's tabs; for example the model-effort feature's per folder agent
 /// defaults row (`CC [Opus] [high]`). Append one entry per feature.
 pub(crate) type FolderExtraFn =
     fn(&NebulaWorkspace, &str, &mut Context<NebulaWorkspace>) -> Option<AnyElement>;
@@ -116,7 +118,6 @@ pub(super) fn list(
                 for extra in FOLDER_EXTRAS {
                     rows.extend(extra(workspace, &folder.id, cx));
                 }
-                rows.push(ghost_row(workspace, frame, &folder.id, cx));
             }
         }
     }
@@ -551,22 +552,18 @@ pub(crate) fn template_icon(
     }
 }
 
-/// The dashed quick launch strip for `folder`: one icon per quick launch
-/// agent and a + for the new tab page; right click picks the agents. Shared
-/// by the sidebar row and the top tab strip ([`top_ghost`]). Returns the
-/// strip and how many agent icons it shows.
-pub(crate) fn ghost_strip(
+/// The dashed quick launch strip for `folder` in the tab row: one icon per
+/// quick launch agent (the filled + beside it opens the new tab page); right
+/// click picks the agents. Returns the strip and how many icons it shows.
+fn ghost_strip(
     workspace: &NebulaWorkspace,
     folder: &str,
     height: f32,
-    language: crate::display::UiLanguage,
-    with_new: bool,
     cx: &mut Context<NebulaWorkspace>,
 ) -> (gpui::Stateful<gpui::Div>, usize) {
     let templates = quick_launch_templates(cx);
     let theme = cx.theme();
-    let (border, muted, hover, fg) =
-        (theme.border, theme.muted_foreground, theme.list_hover, theme.foreground);
+    let (border, hover) = (theme.border, theme.list_hover);
     let mut row = h_flex()
         .id("ceteris-ghost-tab")
         .debug_selector(|| "ceteris-ghost-tab".into())
@@ -605,25 +602,6 @@ pub(crate) fn ghost_strip(
                 .child(icon),
         );
     }
-    let new_folder = folder.to_owned();
-    // In the tab row the filled + beside the box opens the new tab page, so
-    // the box carries only the agents there.
-    row = row.when(with_new, |row| row.child(
-        h_flex()
-            .id("ceteris-ghost-new")
-            .size(px(24.0))
-            .items_center()
-            .justify_center()
-            .rounded(crate::gpui_shell::ceteris::look::block_radius())
-            .cursor_pointer()
-            .text_color(muted)
-            .hover(move |s| s.bg(hover).text_color(fg))
-            .tooltip(tooltip(language.text(Message::CeterisSidebarNewTab)))
-            .on_click(cx.listener(move |this, _, _, cx| {
-                open_new_tab_page(this, new_folder.clone(), cx);
-            }))
-            .child(Icon::new(IconName::Plus).small()),
-    ));
     let shown = templates.len();
     (row, shown)
 }
@@ -672,8 +650,7 @@ pub(crate) fn top_ghost(
     cx: &mut Context<NebulaWorkspace>,
 ) -> Option<AnyElement> {
     let folder = super::selected_folder(workspace)?;
-    let language = crate::gpui_shell::config::ui_language(cx);
-    let (strip, shown) = ghost_strip(workspace, &folder, height, language, false, cx);
+    let (strip, shown) = ghost_strip(workspace, &folder, height, cx);
     if shown == 0 {
         return None;
     }
@@ -688,18 +665,6 @@ pub(crate) fn top_ghost(
     )
 }
 
-/// The dashed quick launch row under the selected folder's tabs.
-fn ghost_row(
-    workspace: &NebulaWorkspace,
-    frame: &Frame,
-    folder: &str,
-    cx: &mut Context<NebulaWorkspace>,
-) -> AnyElement {
-    let (row, _) =
-        ghost_strip(workspace, folder, frame.metrics.row_height * 0.82, frame.language, true, cx);
-    row.ml(px(TAB_INDENT - 4.0)).into_any_element()
-}
-
 /// Pebble view: folders as outlined capsules that wrap like words, each as
 /// wide as its name (cut only at the sidebar width). A click opens that
 /// folder's tabs under a back row; a drag onto another pebble reorders the
@@ -708,12 +673,12 @@ pub(super) fn blocks(
     workspace: &NebulaWorkspace,
     frame: &Frame,
     shown: &[VisibleFolder],
-    window: &mut Window,
+    _window: &mut Window,
     cx: &mut Context<NebulaWorkspace>,
 ) -> AnyElement {
     let open = workspace.ceteris_sidebar().block_open.clone();
     if let Some(open) = open.filter(|id| shown.iter().any(|f| &f.id == id)) {
-        return open_block(workspace, frame, shown, &open, window, cx);
+        return open_block(workspace, frame, shown, &open, cx);
     }
     let theme = cx.theme();
     let (border, primary, muted, hover, drop_bg) =
@@ -794,12 +759,13 @@ fn open_block(
     frame: &Frame,
     shown: &[VisibleFolder],
     open: &str,
-    window: &mut Window,
     cx: &mut Context<NebulaWorkspace>,
 ) -> AnyElement {
     let folder = shown.iter().find(|f| f.id == open).expect("caller checked the folder is shown");
     let theme = cx.theme();
-    let (muted, hover) = (theme.muted_foreground, theme.list_hover);
+    // The head reads as the page title of the opened folder (Electron
+    // `.path-open-folder-head`, on-surface colour).
+    let (fg, hover) = (theme.foreground, theme.list_hover);
     let colors = folder_store::get(cx).folders.tag_colors().clone();
     let tags = folder_store::get(cx).folders.get(open).map(|b| b.tags.clone()).unwrap_or_default();
     let name: SharedString =
@@ -813,7 +779,7 @@ fn open_block(
             .gap_2()
             .items_center()
             .rounded(px(crate::display::UI_CORNER_RADIUS_LOGICAL))
-            .text_color(muted)
+            .text_color(fg)
             .cursor_pointer()
             .hover(move |s| s.bg(hover))
             .tooltip(tooltip(frame.language.text(Message::CeterisSidebarBackToAll)))
@@ -839,13 +805,103 @@ fn open_block(
                     .child(Icon::new(IconName::SquareTerminal).small()),
             ),
     );
-    for key in &folder.tabs {
-        if let Some(tab) = frame.tabs.iter().find(|t| t.key == *key) {
-            column = column.child(tab_row(workspace, frame, tab, 12.0, window, cx));
+    // Electron's opened folder: the model line (ADR-038), then the tabs.
+    if workspace.ceteris_sidebar().status_filter.is_none() {
+        for extra in FOLDER_EXTRAS {
+            column = column.children(extra(workspace, open, cx));
         }
     }
-    if workspace.ceteris_sidebar().status_filter.is_none() {
-        column = column.child(ghost_row(workspace, frame, open, cx));
+    for key in &folder.tabs {
+        if let Some(tab) = frame.tabs.iter().find(|t| t.key == *key) {
+            column = column.child(pebble_tab_row(frame, tab, cx));
+        }
     }
     column.into_any_element()
+}
+
+/// Width of the ring around the chosen tab of an opened pebble.
+const PEBBLE_RING: f32 = 1.5;
+
+/// A tab under an opened pebble, as Electron draws it there
+/// (`.path-open-folder .session-item`): a status dot and the name, no icon.
+/// The chosen tab is outlined like the pebbles (a ring, no fill). Clicks and
+/// menus are those of [`tab_row`].
+fn pebble_tab_row(
+    frame: &Frame,
+    tab: &CeterisTab,
+    cx: &mut Context<NebulaWorkspace>,
+) -> AnyElement {
+    let theme = cx.theme();
+    let (fg, muted, hover, ring) =
+        (theme.foreground, theme.muted_foreground, theme.list_hover, theme.primary);
+    let dot = status_color(status_of(tab.activity, tab.active), cx);
+    let key = tab.key;
+    let ix = tab.ix;
+    let drift = tab
+        .cwd_drift
+        .clone()
+        .filter(|_| tab.renaming.is_none())
+        .map(|cwd| cwd_drift_icon(key, &cwd, frame.language, cx));
+    let title: AnyElement = match &tab.renaming {
+        Some(input) => div()
+            .flex_1()
+            .min_w_0()
+            .child(gpui_component::input::Input::new(input).xsmall())
+            .into_any_element(),
+        None => div()
+            .flex_1()
+            .min_w_0()
+            .truncate()
+            .text_size(px(13.0))
+            .child(tab.title.clone())
+            .into_any_element(),
+    };
+    h_flex()
+        .id(("ceteris-pebble-tab", key as usize))
+        .debug_selector(move || format!("ceteris-tab-{key}"))
+        .w_full()
+        .min_h(px(32.0))
+        .pl(px(16.0))
+        .pr(px(12.0))
+        .gap(px(6.0))
+        .items_center()
+        .rounded(crate::gpui_shell::ceteris::look::block_radius())
+        .border(px(PEBBLE_RING))
+        .border_color(if tab.active { ring } else { gpui::transparent_black() })
+        .text_color(if tab.active { fg } else { muted })
+        .cursor_pointer()
+        .hover(move |s| s.bg(hover))
+        .map(|row| {
+            if tab.foreign {
+                return row.opacity(0.55).on_click(move |_, _, cx| {
+                    crate::gpui_shell::workspace::windowing::focus_notification(Some(key), cx);
+                });
+            }
+            row.on_click(cx.listener(move |this, event: &gpui::ClickEvent, window, cx| {
+                if event.click_count() >= 2 {
+                    this.ceteris_rename_tab(ix, window, cx);
+                } else {
+                    this.ceteris_activate_tab(ix, window, cx);
+                }
+            }))
+            .on_mouse_down(
+                MouseButton::Right,
+                cx.listener(move |this, event: &MouseDownEvent, window, cx| {
+                    cx.stop_propagation();
+                    this.ceteris_open_tab_menu(ix, event.position, window, cx);
+                }),
+            )
+            .on_mouse_down(
+                MouseButton::Middle,
+                cx.listener(move |this, _, window, cx| {
+                    cx.stop_propagation();
+                    this.ceteris_close_tab(ix, window, cx);
+                }),
+            )
+        })
+        .child(div().size(px(9.0)).flex_shrink_0().rounded_full().bg(dot))
+        .child(title)
+        .children(drift)
+        .when(tab.foreign, |row| row.child(Icon::new(IconName::ExternalLink).xsmall()))
+        .into_any_element()
 }

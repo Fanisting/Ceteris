@@ -23,10 +23,12 @@ pub const CARD_MIN_HEIGHT: f32 = 120.0;
 pub const QUICK_LAUNCH_MAX: usize = 8;
 pub const DEFAULT_QUICK_LAUNCH: [&str; 2] = ["claude-code", "codex"];
 
+/// Pebbles are the default (user decision 2026-12-06): folders as pebbles,
+/// a click opens one folder's model line and tabs. Rows stay one click away.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum FolderLayout {
-    #[default]
     List,
+    #[default]
     Blocks,
 }
 
@@ -55,7 +57,7 @@ impl Default for SidebarSettings {
         Self {
             quick_launch: DEFAULT_QUICK_LAUNCH.iter().map(|id| (*id).to_owned()).collect(),
             quick_launch_tip_seen: false,
-            folder_layout: FolderLayout::List,
+            folder_layout: FolderLayout::default(),
             card_height: None,
         }
     }
@@ -78,8 +80,8 @@ impl SidebarSettings {
                 .map(str::to_ascii_lowercase)
                 .as_deref()
             {
-                Some("blocks") => FolderLayout::Blocks,
-                _ => FolderLayout::List,
+                Some("list") => FolderLayout::List,
+                _ => FolderLayout::Blocks,
             },
             card_height: raw
                 .f32(CARD_HEIGHT_KEY)
@@ -130,6 +132,10 @@ mod tests {
         assert_eq!(parsed.quick_launch, ["codex", "shell"]);
         assert_eq!(parsed.folder_layout, FolderLayout::Blocks);
         assert!(parsed.quick_launch_tip_seen);
+        assert_eq!(SidebarSettings::default().folder_layout, FolderLayout::Blocks);
+        let list = SidebarSettings::from_raw(&RawSettings::from_text("ceteris_folder_layout=list
+"));
+        assert_eq!(list.folder_layout, FolderLayout::List);
         let none =
             SidebarSettings::from_raw(&RawSettings::from_text("ceteris_quick_launch=none\n"));
         assert!(none.quick_launch.is_empty());

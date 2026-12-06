@@ -171,38 +171,44 @@ fn filter_bar(
     let current = workspace.ceteris_active_key().filter(|_| state.launch_page.is_none());
     let back = state.recent.back_target(current, |key| frame.tabs.iter().any(|t| t.key == key));
     // The shelf's grey box leads the row, like the left end of Electron's tab row.
-    // It, the back chip and the status filters form one group that never
-    // wraps: past the sidebar width the back chip truncates instead, so a long
-    // tab name cannot push the filters to a second line. Tags wrap after it.
+    // It, the back button and the status filters form one line that never
+    // wraps: the back button is an icon of fixed width (the tab it returns to
+    // is in its tooltip), so no tab name can push the filters to a second
+    // line. Tags wrap after it.
     let mut lead = h_flex()
         .max_w(relative(1.0))
         .min_w_0()
         .gap_1()
         .children(crate::gpui_shell::ceteris::shelf_box::render(cx));
 
-    if let Some(target) = back.and_then(|key| frame.tabs.iter().find(|t| t.key == key)) {
-        let folder =
-            target.folder.as_ref().and_then(|f| frame.names.get(f)).cloned().unwrap_or_default();
-        let label: SharedString = if folder.is_empty() {
-            target.title.clone()
-        } else {
-            format!("{} · {folder}", target.title).into()
-        };
-        let ix = target.ix;
-        let hint = language.format(Message::CeterisSidebarBack, &[("name", &label)]);
-        lead = lead.child(
-            chip("ceteris-back-chip", false, cx)
-                .debug_selector(|| "ceteris-back-chip".into())
-                .flex_shrink(1.0)
-                .min_w(px(40.0))
-                .tooltip(tooltip(hint))
-                .child(Icon::new(IconName::Undo2).xsmall())
-                .child(div().min_w_0().truncate().child(label))
-                .on_click(cx.listener(move |this, _, window, cx| {
-                    this.ceteris_activate_tab(ix, window, cx);
-                })),
-        );
-    }
+    // Always there, dimmed while there is nothing to go back to, so it does
+    // not appear and shift the filters when a second tab is opened.
+    let target = back.and_then(|key| frame.tabs.iter().find(|t| t.key == key));
+    let back_button = chip("ceteris-back-chip", false, cx)
+        .debug_selector(|| "ceteris-back-chip".into())
+        .px_1p5()
+        .child(Icon::new(IconName::Undo2).xsmall());
+    lead = lead.child(match target {
+        Some(target) => {
+            let folder = target
+                .folder
+                .as_ref()
+                .and_then(|f| frame.names.get(f))
+                .cloned()
+                .unwrap_or_default();
+            let label: SharedString = if folder.is_empty() {
+                target.title.clone()
+            } else {
+                format!("{} · {folder}", target.title).into()
+            };
+            let ix = target.ix;
+            let hint = language.format(Message::CeterisSidebarBack, &[("name", &label)]);
+            back_button.tooltip(tooltip(hint)).on_click(cx.listener(move |this, _, window, cx| {
+                this.ceteris_activate_tab(ix, window, cx);
+            }))
+        },
+        None => back_button.opacity(0.35).cursor_default(),
+    });
 
     for (filter, count, label, hint, id) in [
         (

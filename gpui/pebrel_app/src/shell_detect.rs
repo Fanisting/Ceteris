@@ -608,15 +608,10 @@ pub fn shell_short_tag(name_or_id: &str) -> String {
     // 经 `TabLaunch::Default`（喂 id）和 `TabLaunch::Shell`（喂菜单名）两条
     // 管道进来，必须标成同一个词，否则「新建的 tab」和「恢复出来的 tab」
     // 明明是同一个 shell 却挂着两个短标。
-    match lower.as_str() {
-        "pwsh" => return "pwsh".into(),
-        "powershell" | "ps" => return "ps".into(),
-        _ => {},
-    }
-    if lower.contains("powershell") {
-        // 用户口头就用 pwsh 指 7、ps 指系统自带的 5.1；两者都是缩写，且
-        // 同时装着两版时在侧栏一眼分得开。
-        return if lower.contains("windows") { "ps".into() } else { "pwsh".into() };
+    // Ceteris: every PowerShell is tagged pwsh, Windows PowerShell 5.1 too
+    // (the user's choice; "ps" read as the Unix process list).
+    if matches!(lower.as_str(), "pwsh" | "powershell" | "ps") || lower.contains("powershell") {
+        return "pwsh".into();
     }
     if lower.contains("bash") {
         return "bash".into();
@@ -1528,7 +1523,7 @@ mod tests {
         assert_eq!(shell_short_tag("WSL · Debian"), "debian");
         assert_eq!(shell_short_tag("PowerShell 7"), "pwsh");
         assert_eq!(shell_short_tag("pwsh"), "pwsh");
-        assert_eq!(shell_short_tag("Windows PowerShell"), "ps");
+        assert_eq!(shell_short_tag("Windows PowerShell"), "pwsh");
         assert_eq!(shell_short_tag("Git Bash"), "bash");
         assert_eq!(shell_short_tag("Nushell"), "nu");
         assert_eq!(shell_short_tag("CMD"), "cmd");
@@ -1548,8 +1543,8 @@ mod tests {
                 "id `{id}` 与它的显示名短标不一致"
             );
         }
-        // 两个 PowerShell 仍然分得开。
-        assert_ne!(shell_short_tag("powershell"), shell_short_tag("pwsh"));
+        // Ceteris tags both PowerShells pwsh.
+        assert_eq!(shell_short_tag("powershell"), shell_short_tag("pwsh"));
     }
 
     use super::*;

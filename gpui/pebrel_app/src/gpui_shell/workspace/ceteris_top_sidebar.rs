@@ -46,6 +46,22 @@ impl NebulaWorkspace {
             && !self.reader_focus_active(cx)
     }
 
+    /// Width of the column under the title bar lead with tabs on top: the
+    /// sidebar, or the settings list while Settings is open (it replaces the
+    /// sidebar there), so the first tab keeps starting at that column's edge
+    /// and the Local badge stays by the name. `None` while no column shows.
+    pub(super) fn ceteris_top_column_w(&self, cx: &App) -> Option<f32> {
+        if self.tabs_position != pebrel_settings::TabsPositionName::Top
+            || self.reader_focus_active(cx)
+        {
+            None
+        } else if self.settings_open {
+            Some(crate::gpui_shell::settings_pane::SETTINGS_NAV_WIDTH)
+        } else {
+            (!self.sidebar_collapsed).then_some(self.sidebar_width)
+        }
+    }
+
     /// Logical width of the Ceteris items in the top row besides the tabs.
     pub(super) fn ceteris_strip_extras_w(&self, cx: &mut App) -> f32 {
         let ghost = crate::gpui_shell::ceteris::folder_sidebar::rows::top_ghost_width(self, cx);
@@ -54,16 +70,18 @@ impl NebulaWorkspace {
         extras_width(ghost, others, shelf)
     }
 
-    /// Width of the title bar lead before the first top tab: the sidebar's
-    /// width while it shows (less the bar's own left inset), else the name.
+    /// Width of the title bar lead before the first top tab: the width of the
+    /// column under it ([`Self::ceteris_top_column_w`]) less the bar's own
+    /// left inset, else the name.
     /// `window_w` and `extras_w` (from [`Self::ceteris_strip_extras_w`]) let
     /// a narrow window take the room back for the strip.
     pub(super) fn ceteris_top_lead_w(&self, window_w: f32, extras_w: f32, cx: &App) -> f32 {
         let name_w = crate::gpui_shell::ceteris::titlebar::top_tabs_width(cx);
-        if self.ceteris_top_sidebar(cx) {
-            lead_width(self.sidebar_width, name_w, window_w - TOP_TAB_RESERVED_W - extras_w)
-        } else {
-            name_w
+        match self.ceteris_top_column_w(cx) {
+            Some(column_w) => {
+                lead_width(column_w, name_w, window_w - TOP_TAB_RESERVED_W - extras_w)
+            },
+            None => name_w,
         }
     }
 }

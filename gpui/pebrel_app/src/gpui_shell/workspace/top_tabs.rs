@@ -136,8 +136,9 @@ impl NebulaWorkspace {
         let language = crate::gpui_shell::config::ui_language(cx);
         let port_forward_button = self.render_port_forward_button(cx);
         let link_badge = crate::gpui_shell::ceteris::link_badge::render(self, cx);
-        // Ceteris: over the sidebar the badge sits by the name, as in Electron.
-        let (lead_badge, link_badge) = if self.ceteris_top_sidebar(cx) {
+        // Ceteris: over the sidebar (or the settings list) the badge sits by
+        // the name, as in Electron.
+        let (lead_badge, link_badge) = if self.ceteris_top_column_w(cx).is_some() {
             (Some(link_badge), None)
         } else {
             (None, Some(link_badge))

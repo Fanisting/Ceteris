@@ -18,17 +18,20 @@ fn hex3(value: &str) -> [u8; 3] {
 #[test]
 fn catalog_has_every_electron_theme_in_menu_order() {
     let catalog = catalog();
-    assert_eq!(catalog.themes.len(), 95);
+    // 95 Electron themes less the 14 the GPUI build leaves out (generate.mjs GPUI choices).
+    assert_eq!(catalog.themes.len(), 81);
     assert_eq!(catalog.default_theme, "ceteris-dark");
     assert_eq!(catalog.themes[0].id, "ceteris-dark");
     let count = |group: &str| catalog.themes.iter().filter(|t| t.group == group).count();
     assert_eq!(
         [count("ceteris"), count("pearl"), count("beamer"), count("legado"), count("pili")],
-        [18, 7, 6, 26, 38]
+        [12, 0, 6, 26, 37]
     );
     assert_eq!(catalog.themes.iter().filter(|t| t.live.is_some()).count(), 4);
-    let lapis = catalog.theme("pearl-lapis").unwrap();
-    assert_eq!((lapis.name.as_str(), lapis.name_zh.as_deref()), ("Pearl Lapis", Some("青金曜华")));
+    let light = catalog.theme("ceteris-light").unwrap();
+    let lime = catalog.theme("pili-lime-dark").unwrap();
+    assert_eq!(light.name, "Ceteris Light");
+    assert_eq!(light.seed, lime.seed, "Ceteris Light has Pili Lime's colours");
     assert_eq!(catalog.theme("legado-md3-sora").unwrap().name_zh.as_deref(), Some("晴空"));
 }
 
@@ -108,6 +111,26 @@ fn references_round_trip_and_reject_bad_values() {
 }
 
 #[test]
+fn retired_themes_open_as_ceteris_light_or_dark() {
+    for (old, new) in [
+        ("ceteris:light-pink", "ceteris:ceteris-light"),
+        ("ceteris:tokyo-night-day", "ceteris:ceteris-light"),
+        ("ceteris:pearl-lapis", "ceteris:ceteris-light"),
+        ("ceteris:pili-lime", "ceteris:ceteris-light"),
+        ("ceteris:fairyfloss", "ceteris:ceteris-dark"),
+        ("ceteris:ubuntu", "ceteris:ceteris-dark"),
+        ("ceteris:windows-terminal", "ceteris:ceteris-dark"),
+        ("ceteris:tokyo-night", "ceteris:ceteris-dark"),
+    ] {
+        assert_eq!(Reference::parse(old).unwrap().format(), new, "{old}");
+    }
+    for (old, _) in RETIRED {
+        assert!(catalog().theme(old).is_none(), "{old} is still listed");
+    }
+    assert!(catalog().themes.iter().all(|t| !t.id.starts_with("pearl-")));
+}
+
+#[test]
 fn electron_theme_ids_become_references() {
     assert_eq!(reference_for_electron_theme("meizi", None, None, None).unwrap(), "ceteris:meizi");
     assert_eq!(
@@ -125,7 +148,7 @@ fn electron_theme_ids_become_references() {
 #[test]
 fn builtin_entries_cover_the_catalog_in_group_order() {
     let entries = builtin_entries(&LiveParams::default());
-    assert_eq!(entries.len(), 95);
+    assert_eq!(entries.len(), catalog().themes.len());
     let groups: Vec<Group> = entries.iter().map(|e| e.group).collect();
     let mut sorted = groups.clone();
     sorted.sort_by_key(|g| Group::ALL.iter().position(|x| x == g));

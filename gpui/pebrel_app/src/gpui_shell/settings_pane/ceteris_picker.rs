@@ -1,7 +1,7 @@
 //! Ceteris themes inside the appearance picker: groups, live Legado controls, apply.
 //!
 //! Purpose: the picker shows every theme in Electron's menu order, one header per group
-//! (Ceteris, Pearl, Beamer, Legado MD3, Pili, Custom files) and Pebrel's own themes last in
+//! (Ceteris, Beamer, Legado MD3, Pili, Custom files) and Pebrel's own themes last in
 //! their own group. Groups fold like Electron's collapsed series; the current theme's group
 //! and the single themes start open. Live Legado themes get seed, style and contrast
 //! controls under the preview.
@@ -25,9 +25,8 @@ pub(super) enum PickerGroup {
 }
 
 impl PickerGroup {
-    const ORDER: [Self; 7] = [
+    const ORDER: [Self; 6] = [
         Self::Ceteris(Group::Ceteris),
-        Self::Ceteris(Group::Pearl),
         Self::Ceteris(Group::Beamer),
         Self::Ceteris(Group::Legado),
         Self::Ceteris(Group::Pili),
@@ -56,7 +55,6 @@ impl PickerGroup {
 fn group_id(group: Group) -> &'static str {
     match group {
         Group::Ceteris => "ceteris",
-        Group::Pearl => "pearl",
         Group::Beamer => "beamer",
         Group::Legado => "legado",
         Group::Pili => "pili",

@@ -42,7 +42,6 @@ pub(crate) const DEFAULT_REFERENCE: &str = pebrel_settings::CETERIS_DEFAULT_THEM
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub(crate) enum Group {
     Ceteris,
-    Pearl,
     Beamer,
     Legado,
     Pili,
@@ -50,13 +49,12 @@ pub(crate) enum Group {
 }
 
 impl Group {
-    pub(crate) const ALL: [Self; 6] =
-        [Self::Ceteris, Self::Pearl, Self::Beamer, Self::Legado, Self::Pili, Self::Custom];
+    pub(crate) const ALL: [Self; 5] =
+        [Self::Ceteris, Self::Beamer, Self::Legado, Self::Pili, Self::Custom];
 
     fn from_catalog(id: &str) -> Self {
         match id {
             "ceteris" => Self::Ceteris,
-            "pearl" => Self::Pearl,
             "beamer" => Self::Beamer,
             "legado" => Self::Legado,
             "pili" => Self::Pili,
@@ -102,6 +100,30 @@ impl std::fmt::Display for ReferenceError {
     }
 }
 
+/// Built-in themes this build no longer lists (user decision 2026-12-06; the
+/// list is `GPUI_DROPPED` in `gpui/tools/ceteris-themes/generate.mjs`), and
+/// the theme a saved choice of one of them shows now: Ceteris Light for the
+/// light ones, Ceteris Dark for the dark ones. Ceteris Light has Pili Lime's
+/// colours, so a saved Pili Lime looks the same.
+const RETIRED: &[(&str, &str)] = &[
+    ("light-pink", "ceteris-light"),
+    ("fairyfloss", "ceteris-dark"),
+    ("ubuntu", "ceteris-dark"),
+    ("windows-terminal", "ceteris-dark"),
+    ("tokyo-night", "ceteris-dark"),
+    ("tokyo-night-day", "ceteris-light"),
+    ("pili-lime", "ceteris-light"),
+];
+
+/// The id to look up for a saved id: itself, or the replacement of a retired
+/// theme. Every Pearl theme was light and is retired.
+fn current_id(id: &str) -> &str {
+    if id.starts_with("pearl-") {
+        return "ceteris-light";
+    }
+    RETIRED.iter().find(|(old, _)| *old == id).map_or(id, |(_, new)| new)
+}
+
 pub(crate) fn is_reference(value: &str) -> bool {
     let value = value.trim();
     value.starts_with(PREFIX) || value.starts_with(custom_css::PREFIX)
@@ -123,7 +145,7 @@ impl Reference {
             ReferenceError(format!("`{value}` does not start with {PREFIX} or custom:"))
         })?;
         let mut parts = rest.split(';');
-        let id = parts.next().unwrap_or_default();
+        let id = current_id(parts.next().unwrap_or_default());
         let theme = catalog().theme(id).ok_or_else(|| {
             ReferenceError(format!(
                 "Ceteris theme `{id}` is not in this build; pick a theme again in Settings, \

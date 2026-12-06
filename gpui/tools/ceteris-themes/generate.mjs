@@ -22,7 +22,13 @@
  *   theme leaves out get xterm.js 6 defaults, so the data is what xterm actually painted.
  * - Chinese names: Legado and Pili `note`, Meizi note, Pearl CSS block comments.
  *
- * Do not hand edit the output. Change the Electron source and run this again.
+ * GPUI only (user decision 2026-12-06), applied after the Electron sources are read, so the
+ * Electron app keeps its own list: the themes in GPUI_DROPPED and the whole Pearl series are
+ * left out, and Ceteris Light takes Pili Lime's colours (Pili Lime itself is then left out,
+ * so the colours are listed once). See "GPUI choices" below.
+ *
+ * Do not hand edit the output. Change the Electron source (or the GPUI choices) and run this
+ * again.
  */
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -430,6 +436,36 @@ for (const id of Object.keys(xterm)) {
   if (!ids.has(id)) throw new Error(`XTERM_THEMES has ${id} but the picker never lists it`);
 }
 
+// ── GPUI choices ─────────────────────────────────────────────────────────
+
+const GPUI_DROPPED = new Set([
+  'light-pink',
+  'fairyfloss',
+  'ubuntu',
+  'windows-terminal',
+  'tokyo-night',
+  'tokyo-night-day',
+]);
+const GPUI_DROPPED_GROUPS = new Set(['pearl']);
+/** Ceteris Light shows this theme's colours; the source theme is then dropped. */
+const CETERIS_LIGHT_FROM = 'pili-lime';
+
+for (const id of [...GPUI_DROPPED, CETERIS_LIGHT_FROM, 'ceteris-light']) {
+  if (!ids.has(id)) throw new Error(`GPUI choices name ${id}, which the picker no longer lists`);
+}
+const lightSource = themes.find((t) => t.id === CETERIS_LIGHT_FROM);
+const ceterisLight = themes.find((t) => t.id === 'ceteris-light');
+if (lightSource.dark || ceterisLight.dark) throw new Error('Ceteris Light must take a light theme');
+for (const key of ['ui', 'terminal', 'md3', 'seed']) {
+  if (lightSource[key] === undefined) delete ceterisLight[key];
+  else ceterisLight[key] = lightSource[key];
+}
+const kept = themes.filter(
+  (t) => !GPUI_DROPPED.has(t.id) && !GPUI_DROPPED_GROUPS.has(t.group) && t.id !== CETERIS_LIGHT_FROM,
+);
+themes.length = 0;
+themes.push(...kept);
+
 const catalog = {
   format: 'ceteris-themes',
   version: 1,
@@ -448,7 +484,6 @@ const catalog = {
   ),
   groups: [
     { id: 'ceteris', name: 'Ceteris' },
-    { id: 'pearl', name: 'Pearl' },
     { id: 'beamer', name: 'Beamer' },
     { id: 'legado', name: 'Legado MD3' },
     { id: 'pili', name: 'Pili' },

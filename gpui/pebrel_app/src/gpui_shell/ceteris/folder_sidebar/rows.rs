@@ -560,6 +560,7 @@ pub(crate) fn ghost_strip(
     folder: &str,
     height: f32,
     language: crate::display::UiLanguage,
+    with_new: bool,
     cx: &mut Context<NebulaWorkspace>,
 ) -> (gpui::Stateful<gpui::Div>, usize) {
     let templates = quick_launch_templates(cx);
@@ -605,7 +606,9 @@ pub(crate) fn ghost_strip(
         );
     }
     let new_folder = folder.to_owned();
-    row = row.child(
+    // In the tab row the filled + beside the box opens the new tab page, so
+    // the box carries only the agents there.
+    row = row.when(with_new, |row| row.child(
         h_flex()
             .id("ceteris-ghost-new")
             .size(px(24.0))
@@ -620,7 +623,7 @@ pub(crate) fn ghost_strip(
                 open_new_tab_page(this, new_folder.clone(), cx);
             }))
             .child(Icon::new(IconName::Plus).small()),
-    );
+    ));
     let shown = templates.len();
     (row, shown)
 }
@@ -644,14 +647,16 @@ fn quick_launch_templates(cx: &mut gpui::App) -> Vec<crate::ceteris::templates::
 /// the outer margin. Rounded up: an estimate a little wide only narrows the
 /// tabs, a short one pushes the window buttons out of the window.
 pub(crate) fn top_ghost_width(workspace: &NebulaWorkspace, cx: &mut gpui::App) -> f32 {
-    if super::selected_folder(workspace).is_none() {
+    let agents = quick_launch_templates(cx).len();
+    if super::selected_folder(workspace).is_none() || agents == 0 {
         return 0.0;
     }
-    ghost_width(quick_launch_templates(cx).len())
+    ghost_width(agents)
 }
 
+/// The tab row's box holds the agents only (no + of its own).
 fn ghost_width(agents: usize) -> f32 {
-    26.0 + 28.0 * (agents + 1) as f32
+    26.0 + 28.0 * agents as f32
 }
 
 /// The ghost tab at the end of the top tab strip. It launches in the
@@ -668,7 +673,10 @@ pub(crate) fn top_ghost(
 ) -> Option<AnyElement> {
     let folder = super::selected_folder(workspace)?;
     let language = crate::gpui_shell::config::ui_language(cx);
-    let (strip, _) = ghost_strip(workspace, &folder, height, language, cx);
+    let (strip, shown) = ghost_strip(workspace, &folder, height, language, false, cx);
+    if shown == 0 {
+        return None;
+    }
     Some(
         strip
             .debug_selector(|| "ceteris-top-ghost-tab".into())
@@ -688,7 +696,7 @@ fn ghost_row(
     cx: &mut Context<NebulaWorkspace>,
 ) -> AnyElement {
     let (row, _) =
-        ghost_strip(workspace, folder, frame.metrics.row_height * 0.82, frame.language, cx);
+        ghost_strip(workspace, folder, frame.metrics.row_height * 0.82, frame.language, true, cx);
     row.ml(px(TAB_INDENT - 4.0)).into_any_element()
 }
 

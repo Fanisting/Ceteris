@@ -525,9 +525,8 @@ mod tests {
         });
         draw(&mut window);
         draw(&mut window);
-        // GPUI's top-menu Popover requests one frame after first capturing its
-        // trigger bounds. Isolate that mount callback with every tab idle.
-        assert_eq!(spinner_tick(&mut window), 1, "popover captures its initial bounds once");
+        // The tab row has no popover menu in Ceteris, so idle tabs settle at
+        // once.
         assert_eq!(spinner_tick(&mut window), 0, "settled idle top tabs request no frames");
         for terminal in &terminals {
             terminal.update(&mut window, |view, cx| {

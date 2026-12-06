@@ -100,12 +100,6 @@ mod title_bar_panel_control_tests {
                     )
                     .debug_selector(|| "top-new-tab-geometry-probe".to_owned()),
                 ))
-                .child(super::top_tabs::top_tab_action_slot(
-                    row_height.into(),
-                    h_flex().debug_selector(|| "top-tabs-menu-geometry-probe".to_owned()).child(
-                        super::top_tabs::top_tabs_menu_button(false, crate::i18n::UiLanguage::EnUs),
-                    ),
-                ))
         }
     }
 
@@ -129,13 +123,10 @@ mod title_bar_panel_control_tests {
             cx.run_until_parked();
             let tab = cx.debug_bounds("top-tab-geometry-probe").expect("tab bounds");
             let new_tab = cx.debug_bounds("top-new-tab-geometry-probe").expect("new-tab bounds");
-            let menu = cx.debug_bounds("top-tabs-menu-geometry-probe").expect("menu bounds");
 
             assert_eq!(f32::from(tab.size.height), height);
             assert_eq!(f32::from(new_tab.size.height), 32.0);
-            assert_eq!(f32::from(menu.size.height), 32.0);
             assert_eq!(vertical_center(new_tab), vertical_center(tab));
-            assert_eq!(vertical_center(menu), vertical_center(tab));
         }
     }
 }

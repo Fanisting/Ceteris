@@ -12,7 +12,6 @@ use gpui::{
     ParentElement as _, ScrollWheelEvent, SharedString, StatefulInteractiveElement as _,
     Styled as _, StyledImage as _, Window, div, ease_out_quint, img, px,
 };
-use gpui_component::menu::PopupMenuItem;
 
 use crate::gpui_shell::prelude::*;
 use crate::gpui_shell::terminal::view::SidebarActivity;
@@ -21,8 +20,8 @@ use crate::i18n::{Message, UiLanguage};
 
 use super::window_titlebar::title_bar_right_controls;
 use super::{
-    NebulaWorkspace, NewWindow, OpenSettings, TAB_LABEL_ICON_SIZE, TAB_LABEL_ICON_W, TabDrag,
-    TabDragAxis, TabPresentation, ToggleShellPicker, pane_header, title_bar_panel_controls,
+    NebulaWorkspace, TAB_LABEL_ICON_SIZE, TAB_LABEL_ICON_W, TabDrag,
+    TabDragAxis, TabPresentation, pane_header, title_bar_panel_controls,
 };
 
 /// 与顶部模式正文卡片的 `px_2` 左边距同源，让首个 tab 和终端左缘对齐。
@@ -36,9 +35,9 @@ const TOP_TAB_MAX_W: f32 = 220.0;
 const TOP_TAB_GAP: f32 = 4.0;
 const TOP_TAB_STATUS_W: f32 = 28.0;
 /// What the tab row keeps besides the tab viewport: its two insets and the
-/// + and menu buttons. The Ceteris items (shelf box, other windows' tabs, the
+/// + button. The Ceteris items (shelf box, other windows' tabs, the
 /// quick launch box) come from `ceteris_strip_extras_w`.
-pub(super) const TOP_STRIP_RESERVED_W: f32 = TOP_TAB_LEFT_INSET * 2.0 + 32.0 * 2.0;
+pub(super) const TOP_STRIP_RESERVED_W: f32 = TOP_TAB_LEFT_INSET * 2.0 + 32.0;
 
 /// Height of the tab row in the main panel: the tabs plus a 3 px margin above
 /// and below, 40 px at standard density like Electron's `.tab-bar`.
@@ -94,22 +93,15 @@ pub(super) fn top_new_tab_control(
     language: UiLanguage,
     on_click: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
 ) -> gpui::Div {
+    // Ceteris: a filled button, so it reads apart from the quick launch box
+    // beside it; it opens the new tab page (shells and agents).
     title_bar_panel_controls().h_auto().child(
         Button::new("top-new-tab")
             .icon(IconName::Plus)
-            .ghost()
-            .tooltip(language.text(Message::ChromeNewTerminalCtrlShiftT))
+            .secondary()
+            .tooltip(language.text(Message::CeterisSidebarNewTab))
             .on_click(on_click),
     )
-}
-
-/// “更多”入口的生产按钮与几何探针共用同一个构造，避免测试用近似尺寸替代。
-pub(super) fn top_tabs_menu_button(settings_active: bool, language: UiLanguage) -> Button {
-    Button::new("top-tabs-menu")
-        .icon(IconName::EllipsisVertical)
-        .ghost()
-        .selected(settings_active)
-        .tooltip(language.text(Message::ChromeMore))
 }
 
 /// 紧邻 TabView 的操作按钮占满同一条标签行，再在槽内居中 32px 按钮。
@@ -176,7 +168,6 @@ impl NebulaWorkspace {
     /// [`Self::ceteris_top_strip_span`].
     pub(super) fn render_top_tab_strip(
         &self,
-        settings_active: bool,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> gpui::AnyElement {
@@ -624,7 +615,6 @@ impl NebulaWorkspace {
             })
             .collect::<Vec<_>>();
 
-        let menu_workspace = cx.entity().downgrade();
 
         h_flex()
             .debug_selector(|| "top-tab-strip".to_owned())
@@ -728,64 +718,14 @@ impl NebulaWorkspace {
                     .child(
                         top_tab_action_slot(row_height, top_new_tab_control(language, cx.listener(
                             |this, _, window, cx| {
-                                this.add_terminal(window, cx);
+                                // The new tab page of the current folder; with
+                                // no folder yet, a plain terminal.
+                                match crate::gpui_shell::ceteris::folder_sidebar::selected_folder(this) {
+                                    Some(folder) => crate::gpui_shell::ceteris::folder_sidebar::open_new_tab_page(this, folder, cx),
+                                    None => this.add_terminal(window, cx),
+                                }
                             },
                         ))),
-                    )
-                    .child(
-                        top_tab_action_slot(
-                            row_height,
-                            top_tabs_menu_button(settings_active, language).dropdown_menu_with_anchor(
-                                gpui::Anchor::TopRight,
-                                move |menu, _, _| {
-                                    let shell_picker = menu_workspace.clone();
-                                    let new_window = menu_workspace.clone();
-                                    let settings = menu_workspace.clone();
-                                    menu.external_link_icon(false)
-                                        .item(
-                                            PopupMenuItem::new(language.text(Message::CommonNewWindow))
-                                                .icon(IconName::Plus)
-                                                .action(Box::new(NewWindow))
-                                                .on_click(move |_, _, cx| {
-                                                    if new_window.upgrade().is_some() {
-                                                        cx.defer(|cx| {
-                                                            if let Err(error) = crate::gpui_shell::workspace::windowing::open_new_window(cx, None) {
-                                                                log::warn!("failed to open GPUI window: {error}");
-                                                            }
-                                                        });
-                                                    }
-                                                }),
-                                        )
-                                        .item(
-                                            PopupMenuItem::new(language.text(Message::ChromeSelectTerminal))
-                                                .icon(IconName::SquareTerminal)
-                                                .action(Box::new(ToggleShellPicker))
-                                                .on_click(move |_, window, cx| {
-                                                    if let Some(workspace) = shell_picker.upgrade() {
-                                                        workspace.update(cx, |this, cx| {
-                                                            this.open_shell_palette(window, cx);
-                                                        });
-                                                    }
-                                                }),
-                                        )
-                                        .separator()
-                                        .item(
-                                            PopupMenuItem::new(language.text(Message::CommonSettings))
-                                                .icon(IconName::Settings)
-                                                .action(Box::new(OpenSettings))
-                                                .on_click(move |_, window, cx| {
-                                                    if let Some(workspace) = settings.upgrade() {
-                                                        workspace.update(cx, |this, cx| {
-                                                            this.ceteris_toggle_settings(window, cx);
-                                                        });
-                                                    }
-                                                }),
-                                        )
-                                },
-                            ),
-                        )
-                        .relative()
-                        .children(crate::gpui_shell::ceteris::update_notice::settings_dot(cx)),
                     ),
             )
             .into_any_element()

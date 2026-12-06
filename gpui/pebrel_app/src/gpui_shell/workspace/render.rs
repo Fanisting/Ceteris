@@ -90,7 +90,7 @@ impl Render for NebulaWorkspace {
         // Ceteris: with tabs on top they get a row of their own at the top of
         // the main panel, under the title bar (Electron's `.tab-bar`).
         let top_strip = (self.tabs_position == pebrel_settings::TabsPositionName::Top)
-            .then(|| self.render_top_tab_strip(settings_active, window, cx));
+            .then(|| self.render_top_tab_strip(window, cx));
         let settings_content = settings_active
             || matches!(self.tabs.get(self.active), Some(WorkspaceTab::Settings { .. }));
         let content_background = if settings_content {

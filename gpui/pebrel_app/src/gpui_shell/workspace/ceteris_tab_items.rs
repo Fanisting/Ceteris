@@ -140,17 +140,19 @@ pub(super) fn other_window_tabs(workspace: &NebulaWorkspace, cx: &mut Context<Ne
     let tabs = super::windowing::ceteris_other_window_tabs(workspace.runtime_window_id, cx);
     let muted = cx.theme().muted_foreground;
     let border = cx.theme().border;
+    // The height and corners of the tabs and the quick launch box beside them.
+    let pill_h = super::tab_scroll::tab_row_height(workspace.density) * 0.78;
     tabs.into_iter()
         .map(|(window_id, title, pane_id)| {
             div()
                 .id(SharedString::from(format!("ceteris-other-tab-{window_id}-{pane_id}")))
                 .debug_selector(move || format!("ceteris-other-tab-{pane_id}"))
                 .px_2()
-                .h_full()
+                .h(px(pill_h))
                 .max_w(px(160.0))
                 .flex()
                 .items_center()
-                .rounded(px(6.0))
+                .rounded(px(crate::display::UI_CORNER_RADIUS_LOGICAL))
                 .border_1()
                 .border_color(border.opacity(0.5))
                 .text_xs()

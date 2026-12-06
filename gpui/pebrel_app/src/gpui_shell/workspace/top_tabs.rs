@@ -157,11 +157,11 @@ impl NebulaWorkspace {
         // Ceteris: the shelf's grey box at the start of the strip (ADR-036).
         let ceteris_shelf_box = crate::gpui_shell::ceteris::shelf_box::render(cx);
         // Ceteris: the ghost tab (quick launch) at the end of the strip.
-        let ceteris_ghost = crate::gpui_shell::ceteris::folder_sidebar::rows::top_ghost(
-            self,
-            super::tab_scroll::tab_row_height(self.density) * 0.78,
-            cx,
-        );
+        // Ceteris: tabs, the quick launch box and other windows' tabs share
+        // one block height.
+        let pill_h = super::tab_scroll::tab_row_height(self.density) * 0.78;
+        let ceteris_ghost =
+            crate::gpui_shell::ceteris::folder_sidebar::rows::top_ghost(self, pill_h, cx);
         // Ceteris: tabs held by other windows, greyed; a click focuses them.
         let ceteris_other_tabs = super::ceteris_tab_items::other_window_tabs(self, cx);
         // Built before the theme borrows `cx`: room for the items above.
@@ -170,7 +170,6 @@ impl NebulaWorkspace {
         let muted = theme.muted_foreground;
         let active_bg = theme.sidebar_accent;
         let active_fg = theme.sidebar_accent_foreground;
-        let glass = crate::gpui_shell::theme::selection_glass(cx);
         let hover_bg = theme.list_hover;
         let dark = theme.is_dark();
         let settings = cx.try_global::<crate::gpui_shell::config::Settings>();
@@ -320,7 +319,7 @@ impl NebulaWorkspace {
                     .group(hover_group.clone())
                     .relative()
                     .w(px(tab_w))
-                    .h(row_height)
+                    .h(px(pill_h))
                     .flex_shrink_0()
                     .min_w_0()
                     .overflow_hidden()
@@ -328,19 +327,17 @@ impl NebulaWorkspace {
                     .gap_2()
                     .px_2()
                     .font_family(chrome_family.clone())
-                    // 顶部 tab 的底边直接接正文，只保留上侧圆角；四角全圆
-                    // 会把它重新画成悬浮在标题栏里的药丸。
-                    .rounded_tl(px(crate::display::UI_CORNER_RADIUS_LOGICAL))
-                    .rounded_tr(px(crate::display::UI_CORNER_RADIUS_LOGICAL))
+                    // Ceteris: a block like the sidebar rows and the quick launch
+                    // box beside it (same height, all corners rounded), not a
+                    // Pebrel tab attached to the content below.
+                    .rounded(px(crate::display::UI_CORNER_RADIUS_LOGICAL))
                     .font_weight(FontWeight::NORMAL)
                     .cursor_pointer()
                     // TitleBar 的父层是 WindowControlArea::Drag；tab 必须自己
                     // 占住普通鼠标命中区，滚轮仍交给外层标签滚动容器。
                     .block_mouse_except_scroll()
-                    .when(active, |item| {
-                        let item = item.text_color(active_fg);
-                        if let Some(glass) = glass { glass.apply(item) } else { item.bg(active_bg) }
-                    })
+                    // Ceteris: the selected sidebar row's plain fill, not the glass.
+                    .when(active, |item| item.text_color(active_fg).bg(active_bg))
                     .when(!active && !dragged, |item| {
                         item.text_color(muted).hover(|style| style.bg(hover_bg))
                     })

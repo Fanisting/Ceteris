@@ -247,11 +247,17 @@ fn density_changes_real_tab_bounds_and_sidebar_drag_pitch(cx: &mut TestAppContex
             let second = tab_bounds(if sidebar { "sidebar-tab-1" } else { "top-tab-1" }, &mut cx);
             let native = cx.update(|window, _| crate::platform::window_chrome::layout(window));
             let title = tab_bounds("workspace-titlebar", &mut cx);
-            if !sidebar && native.is_some_and(|layout| layout.native_controls_visible) {
-                // A one-pixel bottom border can shift the content center by half a pixel.
+            if !sidebar {
+                // Ceteris: top tabs are blocks like the quick launch box beside
+                // them, 0.78 of the row height, inside the title bar. A one-pixel
+                // bottom border can shift the content center by half a pixel.
                 for tab in [first, second] {
-                    assert!((tab.center().y - title.center().y).abs() <= px(0.5));
-                    assert!((tab.bottom() - title.bottom()).abs() <= px(1.0));
+                    // Layout snaps to half pixels.
+                    assert!((f32::from(tab.size.height) - height * 0.78).abs() <= 0.5);
+                    assert!(tab.top() >= title.top() && tab.bottom() <= title.bottom());
+                    if native.is_some_and(|layout| layout.native_controls_visible) {
+                        assert!((tab.center().y - title.center().y).abs() <= px(0.5));
+                    }
                 }
             } else {
                 assert_eq!(f32::from(first.size.height), height);

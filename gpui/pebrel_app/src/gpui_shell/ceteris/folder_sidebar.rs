@@ -199,6 +199,9 @@ pub(crate) fn sync(
     // Folders for tabs opened outside the sidebar: the first cwd they report.
     let mut new_folders = Vec::new();
     let mut new_remote = Vec::new();
+    // Tabs given a folder in this pass. A new tab is already active before its
+    // shell reports a cwd, so the expand on activation below would miss it.
+    let mut assigned = Vec::new();
     for (ix, key) in workspace.ceteris_terminal_keys() {
         if crate::ceteris::tab_folders::folder(key).is_some() {
             continue;
@@ -207,6 +210,7 @@ pub(crate) fn sync(
             Some(Ok((profile, cwd))) => {
                 let id = crate::ceteris::folders::ssh_folder_id(&profile, &cwd);
                 crate::ceteris::tab_folders::set_folder(key, id);
+                assigned.push(key);
                 new_remote.push((profile, cwd));
                 continue;
             },
@@ -217,6 +221,7 @@ pub(crate) fn sync(
         match crate::ceteris::folders::local_folder_id(&cwd) {
             Ok(id) => {
                 crate::ceteris::tab_folders::set_folder(key, id.clone());
+                assigned.push(key);
                 new_folders.push(id);
             },
             Err(error) => log::warn!("ceteris sidebar: tab {key} cwd {cwd:?}: {error}"),
@@ -259,6 +264,10 @@ pub(crate) fn sync(
         if state.launch_page.as_ref().is_some_and(|page| page.over != active) {
             state.launch_page = None;
         }
+    } else if let Some(key) = active.filter(|key| assigned.contains(key))
+        && let Some(folder) = crate::ceteris::tab_folders::folder(key)
+    {
+        state.expanded.insert(folder);
     }
     super::sidebar_bottom::prepare(workspace, window, cx);
     notify_other_windows(workspace, cx);

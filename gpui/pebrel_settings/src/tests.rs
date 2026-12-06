@@ -237,7 +237,7 @@ fn defaults_when_file_content_is_absent_or_junk() {
     assert_eq!(settings.accept, AcceptKeyName::Both);
     assert_eq!(settings.completion_style, CompletionStyleName::Inline);
     assert!(settings.cjk_bold_regular);
-    assert_eq!(settings.tabs_position, TabsPositionName::Sidebar);
+    assert_eq!(settings.tabs_position, TabsPositionName::Top, "Ceteris layout by default");
     assert_eq!(settings.tab_reveal, TabRevealName::Slide);
     assert_eq!(settings.density, DensityName::Standard);
     assert_eq!(settings.new_tab_position, NewTabPositionName::AfterCurrent);
@@ -401,13 +401,13 @@ fn opacity_defaults_to_opaque_and_preserves_explicit_values_for_every_material()
 }
 
 #[test]
-fn tabs_position_parses_supported_values_and_defaults_to_sidebar() {
+fn tabs_position_parses_supported_values_and_defaults_to_top() {
     assert_eq!(TabsPositionName::from_settings("sidebar"), Some(TabsPositionName::Sidebar));
     assert_eq!(TabsPositionName::from_settings("TOP"), Some(TabsPositionName::Top));
     assert_eq!(TabsPositionName::from_settings("bottom"), None);
     assert_eq!(
         RuntimeSettings::from_raw(&RawSettings::from_text("tabs_position=bottom\n")).tabs_position,
-        TabsPositionName::Sidebar
+        TabsPositionName::Top
     );
 }
 

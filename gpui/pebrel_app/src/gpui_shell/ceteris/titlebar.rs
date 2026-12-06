@@ -80,18 +80,22 @@ pub(crate) fn top_tabs_width(cx: &App) -> f32 {
     NAME_W + if channel.is_some() { CHANNEL_W } else { 0.0 } + TOP_TABS_GAP
 }
 
-/// The name for the start of the top tab strip: a fixed width block that
-/// blocks window dragging so clicks reach the easter egg.
-pub(crate) fn top_tabs_app_name(cx: &App) -> gpui::Div {
+/// The name for the start of the top tab strip: a block `width` wide (at
+/// least [`top_tabs_width`]; the sidebar's width while the sidebar shows) that
+/// blocks window dragging so clicks reach the easter egg and the Local badge,
+/// which follows the name when given.
+pub(crate) fn top_tabs_app_name(width: f32, badge: Option<AnyElement>) -> gpui::Div {
     div()
         .h_full()
-        .w(px(top_tabs_width(cx) - TOP_TABS_GAP))
+        .w(px(width - TOP_TABS_GAP))
         .mr(px(TOP_TABS_GAP))
         .flex_shrink_0()
         .flex()
         .items_center()
+        .gap_2()
         .occlude()
         .child(app_name())
+        .children(badge)
 }
 
 #[derive(IntoElement)]

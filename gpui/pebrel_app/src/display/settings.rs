@@ -833,7 +833,7 @@ pub(super) fn nebula_settings_load(config: &UiConfig) -> NebulaRuntimeSettings {
         cursor_blink: true,
         copy_on_select: true,
         cjk_bold_regular: true,
-        tabs_position: pebrel_settings::TabsPositionName::Sidebar,
+        tabs_position: pebrel_settings::TabsPositionName::Top,
         tab_reveal: TabRevealMotion::Slide,
         density: super::ui::tokens::Density::Standard,
         new_tab_position: NewTabPosition::AfterCurrent,

@@ -299,7 +299,21 @@ mod tests {
         // Let the real startup viewport deadline land before measuring stable frames.
         window.executor().advance_clock(Duration::from_secs(1));
         window.run_until_parked();
+        // Startup applies the runtime settings again, whose default is the
+        // Ceteris layout (tabs on top); these tests measure the sidebar list.
+        let workspace_entity = workspace.clone().expect("window built the workspace");
+        window.update(|_, cx| {
+            workspace_entity.update(cx, |workspace, cx| {
+                workspace.tabs_position = pebrel_settings::TabsPositionName::Sidebar;
+                cx.notify();
+            });
+        });
         draw(&mut window);
+        // The switch mounts the sidebar title bar; let its one-time frame pass.
+        window.executor().advance_clock(Duration::from_millis(16));
+        window.update(|window, cx| {
+            window.simulate_next_frame(cx);
+        });
         draw(&mut window);
         for terminal in terminals.iter().take(pane_counts[0]) {
             assert!(painted(terminal, &mut window).text.contains("cache-output"));

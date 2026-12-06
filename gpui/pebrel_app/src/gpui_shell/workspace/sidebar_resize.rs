@@ -62,7 +62,6 @@ impl NebulaWorkspace {
         if self.sidebar_collapsed
             || self.settings_open
             || self.reader_focus_active(cx)
-            || self.tabs_position == pebrel_settings::TabsPositionName::Top
             || !crate::gpui_shell::config::panel_resize(cx)
         {
             return None;

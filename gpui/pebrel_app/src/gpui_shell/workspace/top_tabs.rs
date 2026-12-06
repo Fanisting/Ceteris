@@ -26,7 +26,7 @@ use super::{
 };
 
 /// 与顶部模式正文卡片的 `px_2` 左边距同源，让首个 tab 和终端左缘对齐。
-pub(super) const TOP_TAB_LEFT_INSET: f32 = 8.0;
+pub(crate) const TOP_TAB_LEFT_INSET: f32 = 8.0;
 /// 单个 tab 的最小宽。WT 的 TabView 同一条取舍：标签**不压到读不出来**，
 /// 宁可溢出让用户翻页。120 曾经是下限，但分屏 tab 的行首 2×2 图标 + 尾部
 /// 数量胶囊各要 20 多像素，120 里标题只剩两三个字符（实测挤成 `te`）。
@@ -136,6 +136,12 @@ impl NebulaWorkspace {
         let language = crate::gpui_shell::config::ui_language(cx);
         let port_forward_button = self.render_port_forward_button(cx);
         let link_badge = crate::gpui_shell::ceteris::link_badge::render(self, cx);
+        // Ceteris: over the sidebar the badge sits by the name, as in Electron.
+        let (lead_badge, link_badge) = if self.ceteris_top_sidebar(cx) {
+            (Some(link_badge), None)
+        } else {
+            (None, Some(link_badge))
+        };
         // Ceteris wave and burst need `cx` mutably, so they are built before the theme borrows.
         let mut ceteris_decor: Vec<_> = (0..self.top_tab_count())
             .map(|ix| {
@@ -175,7 +181,7 @@ impl NebulaWorkspace {
         let label_px = settings.map(|settings| settings.ui_font_size_px).unwrap_or(15.0);
         let port_forward_w = if port_forward_button.is_some() { 32.0 } else { 0.0 };
         // Ceteris: the app name sits before the strip (`window-chrome`).
-        let ceteris_name_w = crate::gpui_shell::ceteris::titlebar::top_tabs_width(cx);
+        let ceteris_name_w = self.ceteris_top_lead_w(cx);
         let tab_capacity_w = (f32::from(window.viewport_size().width)
             - TOP_TAB_RESERVED_W
             - port_forward_w
@@ -599,7 +605,7 @@ impl NebulaWorkspace {
                     .flex_shrink(1.0)
                     .min_w_0()
                     .items_end()
-                    .child(crate::gpui_shell::ceteris::titlebar::top_tabs_app_name(cx))
+                    .child(crate::gpui_shell::ceteris::titlebar::top_tabs_app_name(ceteris_name_w, lead_badge))
                     .children(ceteris_shelf_box.map(|b| top_tab_action_slot(row_height, b)))
                     // 溢出翻页：只在装不下时出现。滚轮已经能滚，但滚轮是个
                     // 看不见的入口——tab 一多，用户根本不知道右边还有东西。
@@ -751,7 +757,7 @@ impl NebulaWorkspace {
             .child(div().h_full().flex_1().min_w_0())
             .child(
                 title_bar_right_controls()
-                    .child(link_badge)
+                    .children(link_badge)
                     .child(self.render_terminal_find_button(settings_active, cx))
                     .child(
                         toolbar_button(
@@ -810,7 +816,7 @@ impl NebulaWorkspace {
         if self.tabs_position != pebrel_settings::TabsPositionName::Top {
             return;
         }
-        let ceteris_name_w = crate::gpui_shell::ceteris::titlebar::top_tabs_width(cx);
+        let ceteris_name_w = self.ceteris_top_lead_w(cx);
         let capacity_w =
             (f32::from(window.viewport_size().width) - TOP_TAB_RESERVED_W - ceteris_name_w)
                 .max(TOP_TAB_MIN_W);

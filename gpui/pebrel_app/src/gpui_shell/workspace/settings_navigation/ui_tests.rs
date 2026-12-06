@@ -223,7 +223,11 @@ fn density_changes_real_tab_bounds_and_sidebar_drag_pitch(cx: &mut TestAppContex
     use pebrel_settings::{DensityName, TabsPositionName};
 
     let (_directory, workspace, mut cx) = open_workspace(8, cx);
-    click_tab("top-tab-0", &mut cx);
+    // Leave settings for the first tab. Not a click: with the Settings tab
+    // revealed at the strip's end, tab 0 can be scrolled out of view.
+    cx.update(|window, cx| workspace.update(cx, |workspace, cx| workspace.activate_top_tab(0, window, cx)));
+    cx.run_until_parked();
+    assert!(!workspace.read_with(&cx, |workspace, _| workspace.settings_open));
     for position in [TabsPositionName::Sidebar, TabsPositionName::Top] {
         for (density, height, gap, title_height) in [
             (DensityName::Standard, 34.0, 8.0, 48.0),

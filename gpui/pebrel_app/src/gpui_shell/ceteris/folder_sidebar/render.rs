@@ -31,11 +31,15 @@ pub(super) struct Frame {
 }
 
 /// The section, placed by `workspace/sidebar.rs` above Pebrel's TABS header.
+/// With `filters_below` (the Ceteris layout, tabs on top) the section fills
+/// the sidebar and the status filters and back chip come back separately, for
+/// the sidebar to place just above its bottom cards, as in Electron.
 pub(crate) fn render_section(
     workspace: &NebulaWorkspace,
+    filters_below: bool,
     window: &mut Window,
     cx: &mut Context<NebulaWorkspace>,
-) -> AnyElement {
+) -> (AnyElement, Option<AnyElement>) {
     folder_store::ensure(cx);
     let mut tabs = workspace.ceteris_tabs(cx);
     // Tabs of the other windows, so a folder lists all its tabs (ADR-005).
@@ -87,24 +91,29 @@ pub(crate) fn render_section(
     };
     let drop_bg = cx.theme().drop_target;
 
-    v_flex()
+    let (filter_bar, filters) =
+        if filters_below { (None, Some(filter_bar)) } else { (Some(filter_bar), None) };
+    let section = v_flex()
         .id("ceteris-folders")
         .debug_selector(|| "ceteris-folders".into())
         .w_full()
         .min_h_0()
-        .max_h(relative(0.62))
+        .map(|section| {
+            if filters_below { section.flex_1() } else { section.max_h(relative(0.62)) }
+        })
         .gap(px(frame.metrics.row_gap))
         .drag_over::<ExternalPaths>(move |style, _, _, _| style.bg(drop_bg))
         .on_drop(cx.listener(|_, paths: &ExternalPaths, window, cx| {
             cx.stop_propagation();
             add_folders(paths.paths().to_vec(), window, cx);
         }))
-        .child(filter_bar)
+        .children(filter_bar)
         .child(super::super::remote_folders::segment_bar(workspace, cx))
         .child(header)
         .child(body)
         .children(menus::render_menu(state))
-        .into_any_element()
+        .into_any_element();
+    (section, filters)
 }
 
 /// Adds dropped or picked folders to the list; files are skipped.

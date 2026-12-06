@@ -691,10 +691,13 @@ mod completion_mode_tests {
 
 /// 标签栏位置。这里只提供产品当前支持的两种布局，避免把设置扩成未实现的
 /// 通用停靠系统。
+///
+/// Ceteris defaults to `Top`, its Electron window layout: tabs on top of the
+/// main panel and the folder sidebar beside it (`ceteris_top_sidebar.rs`).
 #[derive(Copy, Clone, Debug, PartialEq, Eq, Default)]
 pub enum TabsPositionName {
-    #[default]
     Sidebar,
+    #[default]
     Top,
 }
 

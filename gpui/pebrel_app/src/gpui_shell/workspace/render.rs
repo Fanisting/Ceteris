@@ -96,12 +96,12 @@ impl Render for NebulaWorkspace {
                 .settings_surface
                 .as_ref()
                 .is_some_and(|(pane, _)| pane.read(cx).wallpaper_peeking());
-        let top_tabs = self.tabs_position == pebrel_settings::TabsPositionName::Top;
         let reader_focus = self.reader_focus_active(cx);
         let sidebar_collapsed =
             self.settings_restore_sidebar_collapsed.unwrap_or(self.sidebar_collapsed);
+        // Ceteris: top tabs keep the sidebar (`ceteris_top_sidebar.rs`).
         let wallpaper_sidebar =
-            (!top_tabs && !reader_focus && !sidebar_collapsed).then_some(self.sidebar_width);
+            (!reader_focus && !sidebar_collapsed).then_some(self.sidebar_width);
         let workspace_strip = self
             .window_backdrop
             .wallpaper
@@ -313,7 +313,7 @@ impl Render for NebulaWorkspace {
                     .flex_row()
                     .flex_1()
                     .min_h_0()
-                    .when(!top_tabs && !settings_active && !reader_focus, |row| {
+                    .when(!settings_active && !reader_focus, |row| {
                         row.child(self.render_sidebar_slot(window, cx))
                     })
                     .child(if settings_active {

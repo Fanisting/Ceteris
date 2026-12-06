@@ -398,6 +398,14 @@ fn alt_drag_survives_nc_move_and_tears_out_via_real_events(cx: &mut TestAppConte
     // 激活后静默清掉手势，松手不产生新窗口，这正是 #572 真机 trace 的形状。
     initialize_test(cx);
     let (source_id, source) = cx.update(|cx| open_test_window(cx, 2));
+    // This gesture starts on a row of Pebrel's sidebar TABS list, which the
+    // default Ceteris layout (tabs on top) does not draw.
+    cx.update(|cx| {
+        source.update(cx, |workspace, cx| {
+            workspace.tabs_position = pebrel_settings::TabsPositionName::Sidebar;
+            cx.notify();
+        })
+    });
     let handle = cx.update(|cx| entry_by_id(source_id, cx).unwrap().handle);
     let moved_view = cx.update(|cx| source.read(cx).tabs[1].focused_view().unwrap().clone());
     let mut visual = gpui::VisualTestContext::from_window(handle, cx);
@@ -451,6 +459,14 @@ fn release_outside_source_window_tears_out_without_alt(cx: &mut TestAppContext) 
     // 全程不用 Alt，证明这条不是靠锁存意图走通的。
     initialize_test(cx);
     let (source_id, source) = cx.update(|cx| open_test_window(cx, 2));
+    // This gesture starts on a row of Pebrel's sidebar TABS list, which the
+    // default Ceteris layout (tabs on top) does not draw.
+    cx.update(|cx| {
+        source.update(cx, |workspace, cx| {
+            workspace.tabs_position = pebrel_settings::TabsPositionName::Sidebar;
+            cx.notify();
+        })
+    });
     let handle = cx.update(|cx| entry_by_id(source_id, cx).unwrap().handle);
     let moved_view = cx.update(|cx| source.read(cx).tabs[1].focused_view().unwrap().clone());
     let mut visual = gpui::VisualTestContext::from_window(handle, cx);

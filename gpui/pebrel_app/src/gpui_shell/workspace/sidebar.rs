@@ -172,8 +172,12 @@ impl NebulaWorkspace {
     fn render_sidebar(&self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         // Ceteris: built first, before `cx.theme()` borrows the context below.
         let ceteris_coordinator_row = self.render_ceteris_coordinator_row(cx);
-        let ceteris_folders =
-            crate::gpui_shell::ceteris::folder_sidebar::render_section(self, window, cx);
+        // Ceteris layout (tabs on top, `ceteris_top_sidebar.rs`): folders list
+        // their own tabs, so Pebrel's TABS list goes, and the status filters
+        // sit above the bottom cards as in Electron.
+        let top = self.tabs_position == pebrel_settings::TabsPositionName::Top;
+        let (ceteris_folders, ceteris_filters) =
+            crate::gpui_shell::ceteris::folder_sidebar::render_section(self, top, window, cx);
         let ceteris_bottom = crate::gpui_shell::ceteris::sidebar_bottom::render(self, cx);
         // Ceteris wave and burst need `cx` mutably, so they are built before the theme borrows.
         let mut ceteris_decor: Vec<_> = (0..self.tabs.len())
@@ -681,7 +685,7 @@ impl NebulaWorkspace {
             // Ceteris: the FOLDERS section sits above the window's TABS list.
             .child(ceteris_folders)
             .children(ceteris_coordinator_row)
-            .child(
+            .when(!top, |sidebar| sidebar.child(
                 h_flex()
                     .id("sidebar-tabs-toggle")
                     .debug_selector(|| "sidebar-tabs-toggle".into())
@@ -812,8 +816,9 @@ impl NebulaWorkspace {
                                     ),
                             ),
                     ),
-            )
-            .child(self.render_tabs_section(items, cx))
+            ))
+            .when(!top, |sidebar| sidebar.child(self.render_tabs_section(items, cx)))
+            .children(ceteris_filters)
             // Ceteris: bottom buttons (file tree and feature panels).
             .child(ceteris_bottom);
         sidebar

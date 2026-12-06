@@ -8,8 +8,8 @@
 //! Hooks: `workspace/sidebar.rs::render_sidebar_title_bar` appends [`app_name`]
 //! to its left button group, which already blocks window dragging, so the
 //! click reaches the name and the rest of the title bar still drags. With tabs
-//! on top, `workspace/top_tabs.rs` puts [`top_tabs_app_name`] before the strip
-//! and keeps [`top_tabs_width`] out of the tab width budget.
+//! on top, `workspace/top_tabs.rs` puts [`top_tabs_app_name`] at the start of
+//! the title bar; the tabs sit in a row of their own under it.
 //!
 //! Key design:
 //! - The bubble and sparkles are `deferred`, so they paint above the sidebar
@@ -29,13 +29,6 @@ use gpui_component::ActiveTheme as _;
 
 use crate::i18n::Message;
 
-/// Room for "Ceteris" in 16 px Segoe Script with its padding, and for the
-/// channel chip. Fixed so the top tab strip can budget its width without
-/// measuring text.
-const NAME_W: f32 = 80.0;
-const CHANNEL_W: f32 = 52.0;
-/// Space between the name block and the first tab.
-const TOP_TABS_GAP: f32 = 8.0;
 
 /// How long the bubble stays, as in the Electron build.
 const SHOW: Duration = Duration::from_millis(2600);
@@ -74,21 +67,12 @@ pub(crate) fn app_name() -> AppName {
     AppName
 }
 
-/// Width the name takes at the start of the top tab strip.
-pub(crate) fn top_tabs_width(cx: &App) -> f32 {
-    let channel = super::windows::channel_label(crate::gpui_shell::config::ui_language(cx));
-    NAME_W + if channel.is_some() { CHANNEL_W } else { 0.0 } + TOP_TABS_GAP
-}
-
-/// The name for the start of the top tab strip: a block `width` wide (at
-/// least [`top_tabs_width`]; the sidebar's width while the sidebar shows) that
-/// blocks window dragging so clicks reach the easter egg and the Local badge,
-/// which follows the name when given.
-pub(crate) fn top_tabs_app_name(width: f32, badge: Option<AnyElement>) -> gpui::Div {
+/// The name at the start of the title bar with tabs on top, with the Local
+/// badge after it when given. It blocks window dragging so clicks reach the
+/// easter egg and the badge.
+pub(crate) fn top_tabs_app_name(badge: Option<AnyElement>) -> gpui::Div {
     div()
         .h_full()
-        .w(px(width - TOP_TABS_GAP))
-        .mr(px(TOP_TABS_GAP))
         .flex_shrink_0()
         .flex()
         .items_center()

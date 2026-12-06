@@ -452,7 +452,7 @@ impl NebulaWorkspace {
                 .id("workspace-details-resize")
                 .debug_selector(|| "workspace-details-resize".to_owned())
                 .absolute()
-                .top_0()
+                .top(px(self.ceteris_seam_top(window)))
                 .bottom_0()
                 .right(px(width - RESIZE_HIT_WIDTH * 0.5))
                 .w(px(RESIZE_HIT_WIDTH))

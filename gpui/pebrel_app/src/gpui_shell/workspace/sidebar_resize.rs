@@ -57,6 +57,7 @@ impl NebulaWorkspace {
 
     pub(super) fn render_left_sidebar_resize_handle(
         &self,
+        window: &Window,
         cx: &mut Context<Self>,
     ) -> Option<gpui::AnyElement> {
         if self.sidebar_collapsed
@@ -71,7 +72,7 @@ impl NebulaWorkspace {
                 .id("sidebar-resize-handle")
                 .debug_selector(|| "sidebar-resize-handle".to_owned())
                 .absolute()
-                .top_0()
+                .top(px(self.ceteris_seam_top(window)))
                 .bottom_0()
                 .left(px(self.sidebar_width + sidebar_resize_visual_offset(cx)
                     - SIDEBAR_RESIZE_HANDLE_WIDTH * 0.5))

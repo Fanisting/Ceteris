@@ -249,15 +249,14 @@ fn density_changes_real_tab_bounds_and_sidebar_drag_pitch(cx: &mut TestAppContex
             let title = tab_bounds("workspace-titlebar", &mut cx);
             if !sidebar {
                 // Ceteris: top tabs are blocks like the quick launch box beside
-                // them, 0.78 of the row height, inside the title bar. A one-pixel
-                // bottom border can shift the content center by half a pixel.
+                // them, 0.78 of the row height, in their own row under the title
+                // bar (Electron's `.tab-bar` in the main panel).
+                let strip = tab_bounds("top-tab-strip", &mut cx);
+                assert!(strip.top() >= title.bottom(), "{strip:?} under {title:?}");
                 for tab in [first, second] {
                     // Layout snaps to half pixels.
                     assert!((f32::from(tab.size.height) - height * 0.78).abs() <= 0.5);
-                    assert!(tab.top() >= title.top() && tab.bottom() <= title.bottom());
-                    if native.is_some_and(|layout| layout.native_controls_visible) {
-                        assert!((tab.center().y - title.center().y).abs() <= px(0.5));
-                    }
+                    assert!(tab.top() >= strip.top() && tab.bottom() <= strip.bottom());
                 }
             } else {
                 assert_eq!(f32::from(first.size.height), height);

@@ -227,7 +227,14 @@ fn shared_sidebar_drag_changes_actual_geometry_and_escape_cancels(cx: &mut TestA
     let before = cx.debug_bounds("workspace-details-slot").unwrap();
     let handle = cx.debug_bounds("workspace-details-resize").unwrap();
     assert!(handle.size.width >= px(8.0));
-    assert_eq!(handle.top(), px(0.0), "resize must include the titlebar");
+    // Ceteris: with tabs on top the title bar is one band across the window,
+    // so the seam starts under it; tabs at the side keep it to the top.
+    let title = cx.debug_bounds("workspace-titlebar").unwrap();
+    let top_tabs = workspace.read_with(&cx, |view, _| {
+        view.tabs_position == pebrel_settings::TabsPositionName::Top
+    });
+    let seam_top = if top_tabs { title.bottom() } else { px(0.0) };
+    assert_eq!(handle.top(), seam_top, "resize seam starts at {seam_top:?}");
     let start = handle.center();
     let target = point(start.x - px(40.0), start.y);
     cx.simulate_mouse_down(start, MouseButton::Left, Modifiers::default());

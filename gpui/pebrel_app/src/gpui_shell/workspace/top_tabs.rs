@@ -35,9 +35,16 @@ const TOP_TAB_MIN_W: f32 = 160.0;
 const TOP_TAB_MAX_W: f32 = 220.0;
 const TOP_TAB_GAP: f32 = 4.0;
 const TOP_TAB_STATUS_W: f32 = 28.0;
-/// 标题栏中不属于 tab 视口的固定预算：左内边距、五枚 32px 操作按钮、
-/// 三枚 34px 窗口按钮，以及至少 72px 的可拖拽空白。
-pub(super) const TOP_TAB_RESERVED_W: f32 = TOP_TAB_LEFT_INSET + 32.0 * 5.0 + 34.0 * 3.0 + 72.0;
+/// What the tab row keeps besides the tab viewport: its two insets and the
+/// + and menu buttons. The Ceteris items (shelf box, other windows' tabs, the
+/// quick launch box) come from `ceteris_strip_extras_w`.
+pub(super) const TOP_STRIP_RESERVED_W: f32 = TOP_TAB_LEFT_INSET * 2.0 + 32.0 * 2.0;
+
+/// Height of the tab row in the main panel: the tabs plus a 3 px margin above
+/// and below, 40 px at standard density like Electron's `.tab-bar`.
+pub(super) fn top_strip_height(density: pebrel_settings::DensityName) -> f32 {
+    super::tab_scroll::tab_row_height(density) + 6.0
+}
 /// 溢出翻页按钮（WT 的 TabView 在 tab 溢出时于两端给 `‹ ›`）单枚占的宽。
 const TOP_TAB_NUDGE_W: f32 = 22.0;
 /// 拖拽越界自动滚的触发带宽：指针进到视口左/右这么近就开始滚。
@@ -119,30 +126,63 @@ impl NebulaWorkspace {
         }
     }
 
+    /// Ceteris title bar with tabs on top (Electron's `window-chrome`): the
+    /// name and the Local badge on the left, the tool buttons on the right.
+    /// The tabs live in their own row in the main panel, see
+    /// [`Self::render_top_tab_strip`].
     pub(super) fn render_top_title_bar(
         &self,
         settings_active: bool,
-        align_with_native_controls: bool,
+        cx: &mut Context<Self>,
+    ) -> gpui::AnyElement {
+        let link_badge = crate::gpui_shell::ceteris::link_badge::render(self, cx).into_any_element();
+        let port_forward_button = self.render_port_forward_button(cx);
+        let language = crate::gpui_shell::config::ui_language(cx);
+        h_flex()
+            .size_full()
+            .min_w_0()
+            .items_center()
+            .child(crate::gpui_shell::ceteris::titlebar::top_tabs_app_name(Some(link_badge)))
+            .child(div().h_full().flex_1().min_w_0())
+            .child(
+                title_bar_right_controls()
+                    .child(self.render_terminal_find_button(settings_active, cx))
+                    .child(
+                        toolbar_button(
+                            "top-toggle-command-manager",
+                            Icon::new(Icon::empty())
+                                .path(crate::gpui_shell::assets::nav::COMMAND_MANAGER),
+                            false,
+                        )
+                            .debug_selector(|| "command-manager-toggle".into())
+                            .selected(self.command_manager_open)
+                            .when(self.command_manager_open, |button| {
+                                crate::gpui_shell::theme::selected_glass(button, cx)
+                            })
+                            .tooltip(language.text(Message::ChromeCommandList))
+                            .on_click(cx.listener(|this, _, window, cx| {
+                                this.toggle_command_manager(window, cx);
+                            })),
+                    )
+                    .when_some(port_forward_button, |controls, button| controls.child(button))
+                    .child(self.render_right_sidebar_button(settings_active, cx)),
+            )
+            .into_any_element()
+    }
+
+    /// The tab row at the top of the main panel (Electron's `.tab-bar` inside
+    /// `.main-pane`): the shelf box, the tabs, other windows' tabs, the quick
+    /// launch box, + and the menu. Its width is the panel's, from
+    /// [`Self::ceteris_top_strip_span`].
+    pub(super) fn render_top_tab_strip(
+        &self,
+        settings_active: bool,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> gpui::AnyElement {
-        // Filling the native title bar centers the tab contents on the AppKit
-        // controls while keeping the active tab attached to the content below.
-        let row_height: Length = if align_with_native_controls {
-            gpui::relative(1.0).into()
-        } else {
-            px(super::tab_scroll::tab_row_height(self.density)).into()
-        };
+        let row_height: Length = px(super::tab_scroll::tab_row_height(self.density)).into();
         let language = crate::gpui_shell::config::ui_language(cx);
-        let port_forward_button = self.render_port_forward_button(cx);
-        let link_badge = crate::gpui_shell::ceteris::link_badge::render(self, cx);
-        // Ceteris: over the sidebar (or the settings list) the badge sits by
-        // the name, as in Electron.
-        let (lead_badge, link_badge) = if self.ceteris_top_column_w(cx).is_some() {
-            (Some(link_badge), None)
-        } else {
-            (None, Some(link_badge))
-        };
+        let strip_line = crate::gpui_shell::theme::card_divider_color(cx);
         // Ceteris wave and burst need `cx` mutably, so they are built before the theme borrows.
         let mut ceteris_decor: Vec<_> = (0..self.top_tab_count())
             .map(|ix| {
@@ -166,6 +206,7 @@ impl NebulaWorkspace {
         let ceteris_other_tabs = super::ceteris_tab_items::other_window_tabs(self, cx);
         // Built before the theme borrows `cx`: room for the items above.
         let ceteris_extras_w = self.ceteris_strip_extras_w(cx);
+        let (_, tab_capacity_w) = self.ceteris_top_strip_capacity(window, ceteris_extras_w, cx);
         let theme = cx.theme();
         let muted = theme.muted_foreground;
         let active_bg = theme.sidebar_accent;
@@ -181,14 +222,6 @@ impl NebulaWorkspace {
         let metadata_family = theme.mono_font_family.clone();
         let symbol_family: SharedString = crate::font_install::SYMBOL_FONT_FAMILY.into();
         let label_px = settings.map(|settings| settings.ui_font_size_px).unwrap_or(15.0);
-        let port_forward_w = if port_forward_button.is_some() { 32.0 } else { 0.0 };
-        // Ceteris: the app name sits before the strip (`window-chrome`), and
-        // the ghost, other windows' tabs and the shelf box sit around it.
-        let window_w = f32::from(window.viewport_size().width);
-        let ceteris_name_w = self.ceteris_top_lead_w(window_w, ceteris_extras_w, cx);
-        let tab_capacity_w =
-            (window_w - TOP_TAB_RESERVED_W - port_forward_w - ceteris_name_w - ceteris_extras_w)
-                .max(TOP_TAB_MIN_W);
         let tab_w = tab_width(tab_capacity_w, self.top_tab_count());
         let strip_w = tab_strip_width(tab_w, self.top_tab_count());
         // 溢出时两端各让出一枚翻页按钮。这个反馈是单调的：`tab_w` 已被
@@ -594,18 +627,21 @@ impl NebulaWorkspace {
         let menu_workspace = cx.entity().downgrade();
 
         h_flex()
-            .size_full()
+            .debug_selector(|| "top-tab-strip".to_owned())
+            .w_full()
+            .h(px(top_strip_height(self.density)))
+            .flex_shrink_0()
             .min_w_0()
+            .px(px(TOP_TAB_LEFT_INSET))
             .items_center()
+            .border_b_1()
+            .border_color(strip_line)
             .child(
-                // TabView 贴住标题栏底边；只让 tab 与其相邻操作按钮下沉，
-                // 标题栏两侧的独立工具仍保持垂直居中。
                 h_flex()
                     .h_full()
                     .flex_shrink(1.0)
                     .min_w_0()
-                    .items_end()
-                    .child(crate::gpui_shell::ceteris::titlebar::top_tabs_app_name(ceteris_name_w, lead_badge))
+                    .items_center()
                     .children(ceteris_shelf_box.map(|b| top_tab_action_slot(row_height, b)))
                     // 溢出翻页：只在装不下时出现。滚轮已经能滚，但滚轮是个
                     // 看不见的入口——tab 一多，用户根本不知道右边还有东西。
@@ -752,33 +788,6 @@ impl NebulaWorkspace {
                         .children(crate::gpui_shell::ceteris::update_notice::settings_dot(cx)),
                     ),
             )
-            // 新建 split button 紧跟 TabView；剩余空间才是可拖拽标题栏，
-            // 共享详情侧栏入口固定在其右侧。
-            .child(div().h_full().flex_1().min_w_0())
-            .child(
-                title_bar_right_controls()
-                    .children(link_badge)
-                    .child(self.render_terminal_find_button(settings_active, cx))
-                    .child(
-                        toolbar_button(
-                            "top-toggle-command-manager",
-                            Icon::new(Icon::empty())
-                                .path(crate::gpui_shell::assets::nav::COMMAND_MANAGER),
-                            false,
-                        )
-                            .debug_selector(|| "command-manager-toggle".into())
-                            .selected(self.command_manager_open)
-                            .when(self.command_manager_open, |button| {
-                                crate::gpui_shell::theme::selected_glass(button, cx)
-                            })
-                            .tooltip(language.text(Message::ChromeCommandList))
-                            .on_click(cx.listener(|this, _, window, cx| {
-                                this.toggle_command_manager(window, cx);
-                            })),
-                    )
-                    .when_some(port_forward_button, |controls, button| controls.child(button))
-                    .child(self.render_right_sidebar_button(settings_active, cx)),
-            )
             .into_any_element()
     }
 
@@ -816,19 +825,17 @@ impl NebulaWorkspace {
         if self.tabs_position != pebrel_settings::TabsPositionName::Top {
             return;
         }
-        let window_w = f32::from(window.viewport_size().width);
         let ceteris_extras_w = self.ceteris_strip_extras_w(cx);
-        let ceteris_name_w = self.ceteris_top_lead_w(window_w, ceteris_extras_w, cx);
-        let capacity_w =
-            (window_w - TOP_TAB_RESERVED_W - ceteris_name_w - ceteris_extras_w).max(TOP_TAB_MIN_W);
+        let (viewport_left, capacity_w) =
+            self.ceteris_top_strip_capacity(window, ceteris_extras_w, cx);
         let tab_w = tab_width(capacity_w, self.top_tab_count());
         let strip_w = tab_strip_width(tab_w, self.top_tab_count());
         if !strip_overflows(strip_w, capacity_w) {
             return;
         }
         let viewport_w = (capacity_w - TOP_TAB_NUDGE_W * 2.0).max(TOP_TAB_MIN_W);
-        // 视口左缘 = 左内边距 + 左侧翻页按钮。
-        let left = TOP_TAB_LEFT_INSET + ceteris_name_w + TOP_TAB_NUDGE_W;
+        // 视口左缘 = 面板左缘 + 内边距 + 收纳盒 + 左侧翻页按钮。
+        let left = viewport_left + TOP_TAB_NUDGE_W;
         let right = left + viewport_w;
         let dir = if pointer_x <= left + TOP_TAB_EDGE_BAND {
             -1.0

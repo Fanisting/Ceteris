@@ -50,11 +50,10 @@ fn app_name_leads_the_title_bar_in_both_tab_layouts(cx: &mut TestAppContext) {
         assert!(name.top() >= title.top() && name.bottom() <= title.bottom(), "{position:?}");
         assert!(name.size.width > px(0.0), "{position:?}");
         if position == pebrel_settings::TabsPositionName::Top {
-            // First thing in the strip, inside the width budgeted for it.
-            let budget =
-                window.update(|_, cx| crate::gpui_shell::ceteris::titlebar::top_tabs_width(cx));
+            // First thing in the title bar; the tabs sit in their own row below.
             assert!(name.left() < title.left() + px(40.0), "{name:?} in {title:?}");
-            assert!(name.size.width <= px(budget), "{name:?} wider than {budget}");
+            let strip = window.debug_bounds("top-tab-strip").expect("tab row");
+            assert!(strip.top() >= title.bottom(), "{strip:?} under {title:?}");
         }
     }
 }

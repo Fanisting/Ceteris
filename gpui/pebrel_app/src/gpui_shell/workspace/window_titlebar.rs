@@ -36,6 +36,11 @@ impl WindowBackdrop {
         self.pane.set(Some(bounds));
     }
 
+    /// The pane column as the last frame laid it out.
+    pub(super) fn pane_bounds(&self) -> Option<Bounds<Pixels>> {
+        self.pane.get()
+    }
+
     fn element(&self, top_tabs: bool) -> gpui::Canvas<()> {
         let pane_bounds = self.pane.clone();
         canvas(
@@ -44,7 +49,10 @@ impl WindowBackdrop {
                 let card = crate::gpui_shell::theme::PaneCardStyle::current(cx);
                 let shell = cx.theme().background;
                 let tabs = crate::gpui_shell::theme::tab_bar_background(cx);
-                if top_tabs && crate::gpui_shell::wallpaper::tab_bar_material_is_custom(cx) {
+                // Ceteris: with tabs on top the title bar is one band over the
+                // sidebar and the main panel alike, as in Electron; the tabs sit
+                // in the panel under it.
+                if top_tabs {
                     window.paint_quad(fill(bounds, tabs));
                     return;
                 }
@@ -86,19 +94,29 @@ impl WindowBackdrop {
     }
 }
 
-/// Paint tab and file-tree seams after the terminal, including the titlebar span.
+/// Paint tab and file-tree seams after the terminal, including the titlebar span
+/// unless `under_title_bar` (Ceteris with tabs on top: the title bar is one
+/// band over the sidebar and the panel, so the seams start under it).
 /// Both use the same pixel snapping and theme color; the right seam stays inside
 /// the terminal edge so the subsequently painted drawer cannot cover it.
 pub(super) fn paint_pane_dividers(
     bounds: Bounds<Pixels>,
     file_tree: bool,
+    under_title_bar: bool,
     window: &mut Window,
     cx: &App,
 ) {
     let card = crate::gpui_shell::theme::PaneCardStyle::current(cx);
     let color = crate::gpui_shell::theme::card_divider_color(cx);
+    let clip = |mut line: Bounds<Pixels>| {
+        if under_title_bar {
+            line.origin.y = bounds.origin.y;
+            line.size.height = bounds.size.height;
+        }
+        line
+    };
     if let Some(line) = pane_card_divider_bounds(bounds, card.divider, window.scale_factor()) {
-        window.paint_quad(fill(line, color));
+        window.paint_quad(fill(clip(line), color));
     }
     if file_tree {
         let mut edge = bounds;
@@ -106,7 +124,7 @@ pub(super) fn paint_pane_dividers(
         if let Some(mut line) = pane_card_divider_bounds(edge, card.divider, window.scale_factor())
         {
             line.origin.x -= line.size.width;
-            window.paint_quad(fill(line, color));
+            window.paint_quad(fill(clip(line), color));
         }
     }
 }
@@ -156,8 +174,6 @@ impl NebulaWorkspace {
         let top_tabs = self.tabs_position == pebrel_settings::TabsPositionName::Top;
         let native_layout = crate::platform::window_chrome::layout(window);
         let title_bar_height = effective_title_bar_height(self.density, native_layout);
-        let align_with_native_controls =
-            native_layout.is_some_and(|layout| layout.native_controls_visible);
         let bar = TitleBar::new()
             .on_close_window(cx.listener(|workspace, _, window, cx| {
                 // Linux 的客户端标题栏默认直接销毁窗口；必须复用系统关窗的会话与文档守卫。
@@ -185,12 +201,7 @@ impl NebulaWorkspace {
                 bar.pl(px(top_tabs::TOP_TAB_LEFT_INSET))
             })
             .when(top_tabs, |bar| {
-                bar.child(self.render_top_title_bar(
-                    settings_active,
-                    align_with_native_controls,
-                    window,
-                    cx,
-                ))
+                bar.child(self.render_top_title_bar(settings_active, cx))
             })
             .when(!top_tabs, |bar| bar.child(self.render_sidebar_title_bar(settings_active, cx)));
 

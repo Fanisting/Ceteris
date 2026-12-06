@@ -18,6 +18,7 @@ impl Render for NebulaWorkspace {
         let card_style = crate::gpui_shell::theme::PaneCardStyle::current(cx);
         let window_backdrop = self.window_backdrop.clone();
         let draw_file_divider = self.side_panel.open && !self.ceteris_files_in_card();
+        let dividers_under_title_bar = self.tabs_position == pebrel_settings::TabsPositionName::Top;
         let sidebar_logo_target_px =
             (TAB_LABEL_ICON_SIZE * window.scale_factor()).round().max(1.0) as u32;
         if let Some(images) = logos::poll_sidebar_logo_images(self, sidebar_logo_target_px, cx) {
@@ -84,6 +85,10 @@ impl Render for NebulaWorkspace {
             content => content,
         };
         let settings_active = self.settings_open;
+        // Ceteris: with tabs on top they get a row of their own at the top of
+        // the main panel, under the title bar (Electron's `.tab-bar`).
+        let top_strip = (self.tabs_position == pebrel_settings::TabsPositionName::Top)
+            .then(|| self.render_top_tab_strip(settings_active, window, cx));
         let settings_content = settings_active
             || matches!(self.tabs.get(self.active), Some(WorkspaceTab::Settings { .. }));
         let content_background = if settings_content {
@@ -346,7 +351,18 @@ impl Render for NebulaWorkspace {
                                     .w(px(nav_w))
                                     .bg(crate::gpui_shell::theme::tab_bar_background(cx)),
                             )
-                            .children(content)
+                            .child(
+                                // The tab row stays over the page, right of the
+                                // list, so a click on a tab leaves Settings.
+                                div()
+                                    .size_full()
+                                    .flex()
+                                    .flex_col()
+                                    .children(top_strip.map(|strip| div().pl(px(nav_w)).child(strip)))
+                                    .child(
+                                        div().flex_1().min_h_0().w_full().relative().children(content),
+                                    ),
+                            )
                             .children(divider)
                     } else {
                         // 终端卡（一体化外壳）：唯一的结构分界。圆角、卡缝、投影、
@@ -406,7 +422,12 @@ impl Render for NebulaWorkspace {
                                     // 窗口底层统一绘图，此处不覆盖原有衬底。
                                     crate::gpui_shell::wallpaper::card_layer(workspace_strip, cx),
                                 )
-                                .children(content),
+                                .flex()
+                                .flex_col()
+                                .children(top_strip)
+                                .child(
+                                    div().flex_1().min_h_0().w_full().relative().children(content),
+                                ),
                         )
                             .child(
                                 // Both sidebar boundaries share the same snapped line and color.
@@ -414,7 +435,11 @@ impl Render for NebulaWorkspace {
                                     |_, _, _| (),
                                     move |bounds, _, window, cx| {
                                         window_titlebar::paint_pane_dividers(
-                                            bounds, draw_file_divider, window, cx,
+                                            bounds,
+                                            draw_file_divider,
+                                            dividers_under_title_bar,
+                                            window,
+                                            cx,
                                         );
                                     },
                                 )
@@ -474,7 +499,7 @@ impl Render for NebulaWorkspace {
                         ),
                 )
             })
-            .children(self.render_left_sidebar_resize_handle(cx))
+            .children(self.render_left_sidebar_resize_handle(window, cx))
             .children(self.render_details_panel_resize_handle(window, cx))
             .children(self.render_details_panel_resize_overlay(cx))
             .children(self.tabs_scrollbar_drag_overlay(cx))

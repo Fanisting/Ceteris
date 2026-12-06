@@ -308,3 +308,35 @@ fn an_approval_prompt_is_never_prompt_text() {
     ]);
     assert!(!agent_prompt_ready(&approval, 1, false));
 }
+
+#[test]
+fn a_choice_with_the_pointer_on_an_unnumbered_row_is_never_prompt_text() {
+    // Claude Code's question prompt with the pointer moved to "Chat about
+    // this": no `❯ 1.` row, yet a digit must still pick an option.
+    let r = rule();
+    let question = rows(&[
+        &r,
+        " ☐ Colour ",
+        "Which colour do you prefer?",
+        "  1. Red (Recommended)",
+        "     Choose red.",
+        "  2. Blue",
+        "     Choose blue.",
+        "  3. Type something.",
+        &r,
+        "❯ 4. Chat about this",
+        "Enter to select · ↑/↓ to navigate · Esc to cancel",
+    ]);
+    assert!(!agent_prompt_ready(&question, 9, false));
+    let unnumbered = rows(&[
+        &r,
+        " ☐ Layout ",
+        "Which layout should the settings page use?",
+        "  1. Two columns",
+        "  2. Tabs",
+        &r,
+        "❯ Chat about this",
+        "Enter to select · ↑/↓ to navigate · Esc to cancel",
+    ]);
+    assert!(choice_prompt(&unnumbered), "the full reader sees the prompt");
+}

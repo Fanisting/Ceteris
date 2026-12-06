@@ -310,14 +310,21 @@ pub(crate) fn claude_input_box(viewport: &[String], input_row: usize) -> bool {
     false
 }
 
-/// An approval or choice prompt is on screen: keys must reach the agent.
+/// An approval or choice prompt is on screen: keys must reach the agent, so
+/// a digit picks an option at once. The quick check sees the pointer on a
+/// numbered row; the full reader (`crate::ceteris::choice_prompt`, as
+/// Electron asks its blocked detector here) also sees the pointer on an
+/// unnumbered row such as "Chat about this" or "Submit", where the quick
+/// check misses and the digits were held as prompt text.
 fn choice_prompt(viewport: &[String]) -> bool {
-    viewport.iter().any(|row| {
+    let quick = viewport.iter().any(|row| {
         let t = row.trim_start_matches(|c: char| c == '│' || c.is_whitespace());
         let numbered = |rest: &str| rest.trim_start().chars().next().is_some_and(|c| c.is_ascii_digit()) && rest.contains('.');
         t.strip_prefix('❯').or_else(|| t.strip_prefix('›')).is_some_and(numbered)
             || t.starts_with("Do you want to")
-    })
+    });
+    quick || crate::ceteris::choice_prompt::read_choice_prompt(&viewport.join("
+")).is_some()
 }
 
 /// True when the agent waits at its own input box, so typed keys are prompt

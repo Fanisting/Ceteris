@@ -665,8 +665,10 @@ pub(crate) fn top_ghost(
     )
 }
 
-/// Pebble view: folders as outlined capsules that wrap like words, each as
-/// wide as its name (cut only at the sidebar width). A click opens that
+/// Pebble view: folders as filled blocks that wrap like words, each as wide
+/// as its name (cut only at the sidebar width), drawn as Electron's
+/// `.path-block-card` (folder-blocks.css): block radius, a container fill, no
+/// outline; the chosen folder gets a 1.5 px primary ring and no other fill. A click opens that
 /// folder's tabs under a back row; a drag onto another pebble reorders the
 /// list (saved in bookmarks.json), like dragging folder rows.
 pub(super) fn blocks(
@@ -681,15 +683,19 @@ pub(super) fn blocks(
         return open_block(workspace, frame, shown, &open, cx);
     }
     let theme = cx.theme();
-    let (border, primary, muted, hover, drop_bg) =
-        (theme.border, theme.primary, theme.muted_foreground, theme.list_hover, theme.drop_target);
+    let (fill, primary, fg, hover, drop_bg) =
+        (theme.secondary, theme.primary, theme.foreground, theme.list_hover, theme.drop_target);
     let colors = folder_store::get(cx).folders.tag_colors().clone();
+    // Electron: 5 px between rows, 4 px between pebbles, 2 px side padding.
     let mut wrap = h_flex()
         .id("ceteris-folder-blocks")
         .w_full()
         .flex_wrap()
-        .gap_1()
-        .px_1()
+        .items_center()
+        .gap_x(px(4.0))
+        .gap_y(px(5.0))
+        .mt(px(2.0))
+        .px(px(2.0))
         .overflow_y_scroll();
     for (position, folder) in shown.iter().enumerate() {
         let selected = frame.selected.as_ref() == Some(&folder.id);
@@ -710,16 +716,21 @@ pub(super) fn blocks(
                 .h(px(26.0))
                 .max_w_full()
                 .min_w_0()
-                .px_3()
-                .gap_1()
+                .px(px(10.0))
+                .gap(px(5.0))
                 .items_center()
-                .rounded_full()
-                .border_1()
-                .border_color(if selected { primary } else { border })
-                .text_color(muted)
-                .text_size(px(frame.metrics.label_px * 0.9))
+                .rounded(crate::gpui_shell::ceteris::look::block_radius())
+                .bg(fill)
+                // Every pebble has the ring's width so the choice moving does
+                // not resize pebbles and reflow the rows (Electron uses an
+                // inset shadow for the same reason).
+                .border(px(PEBBLE_RING))
+                .border_color(if selected { primary } else { gpui::transparent_black() })
+                .text_color(fg)
+                .text_size(px(12.0))
+                .font_weight(gpui::FontWeight::MEDIUM)
                 .cursor_pointer()
-                .hover(move |s| s.bg(hover))
+                .hover(move |s| s.bg(fill.blend(hover)))
                 .when(folder.temporary, |p| p.opacity(0.6))
                 .when(!folder.temporary, |pebble| {
                     pebble

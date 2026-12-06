@@ -108,7 +108,6 @@ pub(crate) fn render_section(
             add_folders(paths.paths().to_vec(), window, cx);
         }))
         .children(filter_bar)
-        .child(super::super::remote_folders::segment_bar(workspace, cx))
         .child(header)
         .child(body)
         .children(menus::render_menu(state))

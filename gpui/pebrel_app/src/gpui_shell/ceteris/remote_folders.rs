@@ -13,18 +13,13 @@
 //!
 //! Do not open connections here; `ssh_session` owns them.
 
-use gpui::{
-    AnyElement, App, Context, InteractiveElement as _, IntoElement as _, ParentElement as _,
-    StatefulInteractiveElement as _, Styled as _, Window, div, px,
-};
+use gpui::{App, Context, Window};
 
 use super::folder_store;
 use crate::ceteris::folders::FolderId;
-use crate::gpui_shell::prelude::*;
 use crate::gpui_shell::toast::{self, ToastKind};
 use crate::gpui_shell::workspace::NebulaWorkspace;
 use crate::i18n::Message;
-use gpui::prelude::FluentBuilder as _;
 
 fn profiles_path() -> std::path::PathBuf {
     crate::display::nebula_data_dir().join("ssh_profiles.json")
@@ -130,8 +125,8 @@ pub(crate) fn folder_of_tab(
     Some(Ok((id, cwd)))
 }
 
-/// The Local | Remote switch above the folder list (ch. 14.5: local and
-/// remote folders are reached through a segment, not mixed).
+/// Which folders the list shows, local or remote (ch. 14.5: they are not
+/// mixed). Chosen in the title bar badge's menu (`link_badge.rs`).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub(crate) enum Segment {
     #[default]
@@ -152,60 +147,6 @@ pub(crate) fn by_segment(
 ) -> Vec<super::folder_sidebar::VisibleFolder> {
     shown.retain(|folder| segment.shows(&folder.id));
     shown
-}
-
-/// The segment row drawn above the folder header.
-pub(crate) fn segment_bar(
-    workspace: &NebulaWorkspace,
-    cx: &mut Context<NebulaWorkspace>,
-) -> AnyElement {
-    let language = crate::gpui_shell::config::ui_language(cx);
-    let current = workspace.ceteris_sidebar().segment;
-    let theme = cx.theme();
-    let (active_bg, muted, fg, track) =
-        (theme.background, theme.muted_foreground, theme.foreground, theme.muted);
-    let item = |segment: Segment, id: &'static str, label: &'static str| {
-        let selected = segment == current;
-        div()
-            .id(id)
-            .debug_selector(move || id.into())
-            .flex_1()
-            .h(px(24.0))
-            .flex()
-            .items_center()
-            .justify_center()
-            .rounded_md()
-            .cursor_pointer()
-            .text_sm()
-            .text_color(if selected { fg } else { muted })
-            .when(selected, |item| item.bg(active_bg).shadow_xs())
-            .child(label)
-            .on_click(cx.listener(move |this, _, window, cx| {
-                this.ceteris_sidebar_mut().segment = segment;
-                if segment == Segment::Remote && super::remote_setup::should_ask(cx) {
-                    super::remote_setup::ask(window, cx);
-                }
-                cx.notify();
-            }))
-    };
-    div()
-        .mx_2()
-        .p(px(2.0))
-        .flex()
-        .gap(px(2.0))
-        .rounded_lg()
-        .bg(track)
-        .child(item(
-            Segment::Local,
-            "ceteris-segment-local",
-            language.text(Message::CeterisRemoteSegmentLocal),
-        ))
-        .child(item(
-            Segment::Remote,
-            "ceteris-segment-remote",
-            language.text(Message::CeterisRemoteSegmentRemote),
-        ))
-        .into_any_element()
 }
 
 #[cfg(test)]

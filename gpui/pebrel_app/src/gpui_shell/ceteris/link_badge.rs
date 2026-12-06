@@ -1,8 +1,10 @@
 //! The title bar badge (`link-views`, port of Electron `view-menu.ts`): names
-//! the machine this window shows (Local, a Link host, or SSH while the
-//! sidebar lists remote folders) and opens the menu that switches.
+//! the machine this window shows (Local, a Link host, or Remote while the
+//! sidebar lists remote folders) and opens the menu that switches. It is the
+//! only Local | Remote switch: the sidebar has none.
 //!
-//! Menu, top to bottom: the views that exist (Local and connected hosts);
+//! Menu, top to bottom: the views that exist (Local, Remote and connected
+//! hosts);
 //! then saved hosts not connected yet and the saved SSH servers; then Add a
 //! Link host, Add a remote folder, and the remote setup guide (ADR-032).
 //! Inside a host view only the views are offered: settings, SSH servers and
@@ -50,8 +52,8 @@ pub(crate) fn render(workspace: &NebulaWorkspace, cx: &mut Context<NebulaWorkspa
     let current = service.view_of(&me).map(str::to_owned);
     let segment = workspace.ceteris_sidebar().segment;
     let theme = cx.theme();
-    let (muted, warning, danger, success) =
-        (theme.muted_foreground, theme.warning, theme.danger, theme.success);
+    let (badge_fg, warning, danger, success) =
+        (theme.secondary_foreground, theme.warning, theme.danger, theme.success);
     let name_of = |id: &str| {
         saved
             .iter()
@@ -61,7 +63,7 @@ pub(crate) fn render(workspace: &NebulaWorkspace, cx: &mut Context<NebulaWorkspa
     };
     let (text, dot) = match &current {
         None if segment == Segment::Remote => {
-            (language.text(Message::CeterisLinkBadgeSsh).to_owned(), None)
+            (language.text(Message::CeterisRemoteSegmentRemote).to_owned(), None)
         },
         None => (language.text(Message::CeterisLinkBadgeLocal).to_owned(), None),
         Some(host) => {
@@ -97,6 +99,7 @@ pub(crate) fn render(workspace: &NebulaWorkspace, cx: &mut Context<NebulaWorkspa
         }
     }
     let label = |message| language.text(message).to_owned();
+    let remote_label = label(Message::CeterisRemoteSegmentRemote);
     let (local_label, settings_label, hosts_title, ssh_title) = (
         label(Message::CeterisLinkMenuLocal),
         label(Message::CeterisLinkMenuSettings),
@@ -113,10 +116,12 @@ pub(crate) fn render(workspace: &NebulaWorkspace, cx: &mut Context<NebulaWorkspa
         .gap_1()
         .items_center()
         .children(dot.map(|color| div().size(px(6.0)).rounded_full().bg(color)))
-        .child(div().text_xs().text_color(muted).child(text));
+        .child(div().text_xs().text_color(badge_fg).child(text));
+    // A filled chip, so it reads as the switch it is.
     let button = Button::new("ceteris-link-badge")
-        .ghost()
+        .secondary()
         .xsmall()
+        .px(px(8.0))
         .tooltip(language.text(Message::CeterisLinkBadgeTooltip))
         .child(content);
     let menu_owner = me.clone();
@@ -133,6 +138,22 @@ pub(crate) fn render(workspace: &NebulaWorkspace, cx: &mut Context<NebulaWorkspa
                         link_service::switch_view(&local_owner, None, cx);
                     },
                 ));
+            let remote_owner = menu_owner.clone();
+            let remote_checked = current.is_none() && segment == Segment::Remote;
+            menu = menu.item(
+                PopupMenuItem::new(remote_label.clone()).checked(remote_checked).on_click(
+                    move |_, window, cx| {
+                        remote_owner.update(cx, |workspace, cx| {
+                            workspace.ceteris_sidebar_mut().segment = Segment::Remote;
+                            cx.notify();
+                        });
+                        link_service::switch_view(&remote_owner, None, cx);
+                        if super::remote_setup::should_ask(cx) {
+                            super::remote_setup::ask(window, cx);
+                        }
+                    },
+                ),
+            );
             for (id, name) in &views {
                 let (owner, id) = (menu_owner.clone(), id.clone());
                 let checked = current.as_deref() == Some(id.as_str());

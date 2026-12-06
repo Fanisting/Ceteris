@@ -25,7 +25,7 @@ use gpui::{
     AnyElement, AsyncWindowContext, Context, InteractiveElement as _, IntoElement as _,
     ParentElement as _, Styled as _, Task, WeakEntity, Window, div, px,
 };
-use gpui_component::{ActiveTheme as _, Sizable as _, h_flex};
+use gpui_component::{ActiveTheme as _, Sizable as _};
 
 use crate::ai_agents::AgentStatus;
 use crate::ceteris::agent_model::ModelAgent;
@@ -367,8 +367,10 @@ impl TerminalView {
         .detach();
     }
 
-    /// The bracket buttons and the done bell (top right) and, during a
-    /// switch, the veil. Agents without model buttons still get the bell.
+    /// The bracket buttons (bottom left, across from the split layout
+    /// buttons, as in Electron's split view row), the done bell (top right)
+    /// and, during a switch, the veil. Agents without model buttons still get
+    /// the bell.
     pub(super) fn ceteris_model_overlay(&self, cx: &mut Context<Self>) -> Vec<AnyElement> {
         let Some(agent) = self.ceteris_model_agent() else {
             return self.ceteris_bell_button(cx).map(top_right).into_iter().collect();
@@ -417,8 +419,16 @@ impl TerminalView {
             cx,
         );
         let bell = self.ceteris_bell_button(cx);
-        vec![top_right(h_flex().gap_1().child(buttons).children(bell).into_any_element())]
+        let mut overlay = vec![bottom_left(buttons)];
+        overlay.extend(bell.map(top_right));
+        overlay
     }
+}
+
+/// Same inset from the pane's bottom edge as the split layout buttons in
+/// the opposite corner (`workspace/ceteris_layout.rs`).
+fn bottom_left(element: AnyElement) -> AnyElement {
+    div().absolute().bottom(px(8.0)).left(px(10.0)).child(element).into_any_element()
 }
 
 fn top_right(element: AnyElement) -> AnyElement {

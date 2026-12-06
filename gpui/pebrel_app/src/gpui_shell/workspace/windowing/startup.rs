@@ -31,7 +31,7 @@ pub(crate) fn open_initial_window(
         &pebrel_settings::RuntimeSettings::load(),
         launched_at_login,
     );
-    let (_, workspace) = open_workspace_window_with_visibility(
+    open_workspace_window_with_visibility(
         cx,
         startup,
         Some(ai_events),
@@ -41,8 +41,9 @@ pub(crate) fn open_initial_window(
         start_hidden,
     )
     .expect("failed to open Ceteris GPUI window");
+    // The only first start card (user decision 2026-12-06): what to call the user.
     if !start_hidden {
-        crate::gpui_shell::ceteris::extensions::first_start(&workspace, cx);
+        crate::gpui_shell::ceteris::profile::start(cx);
     }
 
     // The Runtime can accept subscriptions during boot. Publish once after

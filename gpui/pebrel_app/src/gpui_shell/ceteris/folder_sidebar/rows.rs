@@ -607,7 +607,6 @@ pub(crate) fn ghost_strip(
                 .hover(move |s| s.bg(hover))
                 .tooltip(tooltip(template.name.clone()))
                 .on_click(cx.listener(move |this, _, window, cx| {
-                    mark_tip_seen(window, cx);
                     launch_template(this, &folder_id, &id, window, cx);
                 }))
                 .child(icon),
@@ -646,66 +645,13 @@ pub(crate) fn top_ghost(
 ) -> Option<AnyElement> {
     let folder = super::selected_folder(workspace)?;
     let language = crate::gpui_shell::config::ui_language(cx);
-    let (strip, shown) = ghost_strip(workspace, &folder, height, language, cx);
-    // Tabs on top: the first run tip floats under the strip, above the tabs.
-    let tip = quick_launch_tip(shown, language, cx).map(|tip| {
-        div().absolute().top(px(height + 6.0)).left_0().child(
-            gpui::deferred(gpui::anchored().snap_to_window_with_margin(px(8.0)).child(
-                tip.w(px(260.0)).shadow_md().debug_selector(|| "ceteris-top-quick-launch-tip".into()),
-            ))
-            .with_priority(2),
-        )
-    });
+    let (strip, _) = ghost_strip(workspace, &folder, height, language, cx);
     Some(
-        div()
-            .relative()
-            .child(
-                strip
-                    .debug_selector(|| "ceteris-top-ghost-tab".into())
-                    .mx_1()
-                    .children(menus::render_menu(workspace.ceteris_sidebar())),
-            )
-            .children(tip)
+        strip
+            .debug_selector(|| "ceteris-top-ghost-tab".into())
+            .mx_1()
+            .children(menus::render_menu(workspace.ceteris_sidebar()))
             .into_any_element(),
-    )
-}
-
-/// The first run tip under the quick launch strip: shown until dismissed or
-/// a quick launch icon is used, and only once the extension setup card
-/// (ADR-041) was answered, so first start cards come one at a time.
-fn quick_launch_tip(
-    shown: usize,
-    language: crate::display::UiLanguage,
-    cx: &mut Context<NebulaWorkspace>,
-) -> Option<gpui::Div> {
-    let tip_seen = folder_store::get(cx).settings.quick_launch_tip_seen;
-    let setup_answered = crate::gpui_shell::config::ceteris(cx)
-        .is_some_and(|ceteris| ceteris.extensions.setup_seen);
-    if tip_seen || shown == 0 || !setup_answered {
-        return None;
-    }
-    let hover = cx.theme().list_hover;
-    Some(
-        v_flex()
-            .p_2()
-            .gap_1()
-            .rounded(px(crate::display::UI_CORNER_RADIUS_LOGICAL))
-            .bg(cx.theme().popover)
-            .text_color(cx.theme().popover_foreground)
-            .text_size(px(12.0))
-            .child(language.text(Message::CeterisSidebarQuickLaunchTip))
-            .child(
-                h_flex().justify_end().child(
-                    div()
-                        .id("ceteris-quick-launch-tip-ok")
-                        .px_2()
-                        .rounded(crate::gpui_shell::ceteris::look::block_radius())
-                        .cursor_pointer()
-                        .hover(move |s| s.bg(hover))
-                        .on_click(cx.listener(|_, _, window, cx| mark_tip_seen(window, cx)))
-                        .child(language.text(Message::CeterisSidebarGotIt)),
-                ),
-            ),
     )
 }
 
@@ -716,26 +662,9 @@ fn ghost_row(
     folder: &str,
     cx: &mut Context<NebulaWorkspace>,
 ) -> AnyElement {
-    let (row, shown) =
+    let (row, _) =
         ghost_strip(workspace, folder, frame.metrics.row_height * 0.82, frame.language, cx);
-    let row = row.ml(px(TAB_INDENT - 4.0));
-    let Some(tip) = quick_launch_tip(shown, frame.language, cx) else {
-        return row.into_any_element();
-    };
-    v_flex().gap_1().child(row).child(tip.ml(px(TAB_INDENT - 4.0))).into_any_element()
-}
-
-fn mark_tip_seen(window: &mut Window, cx: &mut gpui::App) {
-    if folder_store::get(cx).settings.quick_launch_tip_seen {
-        return;
-    }
-    folder_store::set_setting(
-        window,
-        cx,
-        pebrel_settings::ceteris::sidebar::QUICK_LAUNCH_TIP_SEEN_KEY,
-        "true".into(),
-        |settings| settings.quick_launch_tip_seen = true,
-    );
+    row.ml(px(TAB_INDENT - 4.0)).into_any_element()
 }
 
 /// Pebble view: folders as outlined capsules that wrap like words, each as

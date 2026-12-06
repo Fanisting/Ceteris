@@ -9,10 +9,11 @@
 //! - Prompts are pasted, never sent: "Paste an example" types a first job into
 //!   the Coordinator, and a tab that becomes the Fintuner during the last part
 //!   gets the brief once. The user reads it and presses Enter.
-//! - It opens on the first launch of a data dir (`ceteris_coordinator_tour_seen`
-//!   off) in the first window, and when the user ticks Coordinator, which then
-//!   continues from the coordinator row. Done and "Don't show again" write the
-//!   flag; Later only closes it in this window.
+//! - It opens when the user ticks Coordinator and continues from the
+//!   coordinator row. It no longer opens by itself on the first launch (user
+//!   decision 2026-12-06: the user name card is the only first start card).
+//!   Done and "Don't show again" write `ceteris_coordinator_tour_seen`; Later
+//!   only closes it in this window.
 //!
 //! Hooks: `workspace/render.rs` draws [`NebulaWorkspace::render_ceteris_tour`];
 //! `tab_role.rs::set_tab_role` calls [`NebulaWorkspace::ceteris_tour_role_set`].
@@ -24,7 +25,6 @@
 //! target instead. Do not click or press Enter for the user here.
 
 use std::collections::{HashMap, HashSet};
-use std::sync::atomic::{AtomicBool, Ordering};
 
 use gpui::{
     AnyElement, App, Context, EntityId, Global, InteractiveElement as _, IntoElement as _,
@@ -39,9 +39,6 @@ use crate::ceteris::coordinator_tour::{
 };
 use crate::i18n::Message;
 use crate::tab_control::Role;
-
-/// The launch tour opens in one window only, once per process.
-static LAUNCH_OPENED: AtomicBool = AtomicBool::new(false);
 
 #[derive(Default)]
 struct TourState {
@@ -179,14 +176,7 @@ impl NebulaWorkspace {
     /// The tour bubble, or `None` while the tour is closed in this window.
     pub(super) fn render_ceteris_tour(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
         let id = cx.entity_id();
-        let seen = crate::gpui_shell::config::ceteris(cx).is_some_and(|ceteris| ceteris.tour.seen);
-        if !cx.default_global::<Tours>().0.contains_key(&id) {
-            if seen || LAUNCH_OPENED.swap(true, Ordering::SeqCst) {
-                return None;
-            }
-            cx.global_mut::<Tours>().0.insert(id, TourState::default());
-        }
-        let state = cx.global::<Tours>().0.get(&id)?;
+        let state = cx.try_global::<Tours>()?.0.get(&id)?;
         let input = self.ceteris_tour_input(state);
         let step = tour_step(input);
         let language = crate::gpui_shell::config::ui_language(cx);

@@ -1,13 +1,12 @@
 //! First start cards of `main-agent` (ADR-042) and `user-name` (ADR-052),
 //! and the Fintuner shortcut (`fintuner-shortcut`, ADR-024).
 //!
-//! - Main agent card: lists the installed agents (PATH scan on the
-//!   background executor), the most opened one preselected; Continue saves
-//!   it and puts it first in quick launch, Later only marks it asked.
-//!   [`main_agent`] falls back to the first installed.
-//! - User name card, after the main agent card: "What should I call you?"
-//!   prefilled with the OS account name, capitalised; Save or Skip; asked
-//!   once. The name ends user facing notices and is never sent to agents.
+//! - The main agent is chosen on the settings page; no first start card
+//!   asks for it (user decision 2026-12-06: the name card is the only first
+//!   start card). [`main_agent`] falls back to the first installed.
+//! - User name card: "What should I call you?" prefilled with the OS account
+//!   name, capitalised; Save or Skip; asked once. The name ends user facing
+//!   notices and is never sent to agents.
 //! - Fintuner shortcut: opens the main agent in the active tab's folder,
 //!   names the tab Fintuner and types the brief once the agent is ready,
 //!   without Enter (the user reads and sends it).
@@ -20,7 +19,7 @@ use gpui::{App, AppContext as _, IntoElement as _, ParentElement as _, Styled as
 use gpui_component::button::{Button, ButtonVariants as _};
 use gpui_component::input::{Input, InputState};
 use gpui_component::notification::Notification;
-use gpui_component::{Selectable as _, Sizable as _, h_flex, v_flex};
+use gpui_component::{Sizable as _, h_flex, v_flex};
 use pebrel_settings::ceteris::profile::{ProfileSettings, clean_user_name};
 
 use crate::ceteris::agent_versions;
@@ -79,35 +78,24 @@ pub(crate) fn main_agent(installed: &[&'static str], cx: &App) -> Option<String>
     MAIN_AGENT_ORDER.iter().find(|id| installed.contains(id)).map(|id| (*id).to_owned())
 }
 
-/// Shows the cards that were not asked yet. Call once per process.
+/// Shows the user name card if it was not asked yet. Called once, from the
+/// app's startup (`windowing/startup.rs`), so windows built in tests never
+/// get it.
 pub(crate) fn start(cx: &mut App) {
     let Some(profile) = crate::gpui_shell::config::ceteris(cx).map(|c| c.profile.clone()) else {
-        log::warn!("profile: settings are not loaded yet; first start cards skipped");
+        log::warn!("profile: settings are not loaded yet; the user name card is skipped");
         return;
     };
-    if profile.main_agent_asked && profile.user_name_asked {
+    if profile.user_name_asked {
         return;
     }
-    log::info!(
-        "profile: first start cards pending (main agent asked={}, name asked={})",
-        profile.main_agent_asked,
-        profile.user_name_asked
-    );
-    let scan = cx.background_executor().spawn(async { agent_versions::System::installed() });
+    log::info!("profile: user name card pending");
     let executor = cx.background_executor().clone();
     cx.spawn(async move |cx| {
-        let installed: Vec<&'static str> =
-            scan.await.into_iter().filter(|(_, on)| *on).map(|(id, _)| id).collect();
         // Start runs while the first window is being built; show the card
         // once that window is registered and drawn.
         executor.timer(CARD_DELAY).await;
-        cx.update(|cx| {
-            if !profile.main_agent_asked && !installed.is_empty() {
-                main_agent_card(installed, !profile.user_name_asked, cx);
-            } else if !profile.user_name_asked {
-                user_name_card(cx);
-            }
-        });
+        cx.update(user_name_card);
     })
     .detach();
 }
@@ -116,102 +104,6 @@ pub(crate) fn start(cx: &mut App) {
 /// (residency, quick terminal) where a card would never be seen.
 fn first_window(cx: &mut App) -> Option<gpui::AnyWindowHandle> {
     super::agent_updates::active_workspace(cx).map(|(handle, _)| handle)
-}
-
-fn main_agent_card(installed: Vec<&'static str>, then_name: bool, cx: &mut App) {
-    let language = crate::gpui_shell::config::ui_language(cx);
-    let Some(handle) = first_window(cx) else {
-        log::warn!("profile: no workspace window for the main agent card");
-        return;
-    };
-    log::info!("profile: main agent card with {installed:?}");
-    let mut choices: Vec<&'static str> =
-        MAIN_AGENT_ORDER.iter().copied().filter(|id| installed.contains(id)).collect();
-    choices.extend(installed.iter().copied().filter(|id| !MAIN_AGENT_ORDER.contains(id)));
-    let counts: Vec<u32> =
-        choices.iter().map(|id| super::folder_store::usage_count(cx, id)).collect();
-    let first = crate::ceteris::main_agent::preselect(&choices, |id| {
-        choices.iter().position(|c| *c == id).map_or(0, |at| counts[at])
-    })
-    .expect("the card is only shown with installed agents");
-    let picked = std::rc::Rc::new(std::cell::Cell::new(first));
-    let _ = handle.update(cx, |_, window, cx| {
-        let note =
-            Notification::info(language.text(Message::CeterisProfileMainAgentTitle).to_owned())
-                .id1::<Marker>("main-agent")
-                .autohide(false)
-                .content(move |_, _, cx| {
-                    let buttons = choices.iter().enumerate().map(|(index, id)| {
-                        let picked = picked.clone();
-                        let name = agent_versions::find_spec(id).map_or(*id, |spec| spec.name);
-                        Button::new(("ceteris-main-agent", index))
-                            .small()
-                            .outline()
-                            .selected(picked.get() == index)
-                            .label(name)
-                            .on_click(cx.listener(move |_, _, _, cx| {
-                                picked.set(index);
-                                cx.notify();
-                            }))
-                    });
-                    let ids = choices.clone();
-                    let chosen = picked.clone();
-                    let go = Button::new("ceteris-main-agent-continue")
-                        .small()
-                        .primary()
-                        .label(language.text(Message::CeterisProfileContinue))
-                        .on_click(cx.listener(move |note, _, window, cx| {
-                            note.dismiss(window, cx);
-                            let id = ids[chosen.get()].to_owned();
-                            cx.defer(move |cx| {
-                                persist_logged(
-                                    &[
-                                        (ProfileSettings::MAIN_AGENT_KEY, id.clone()),
-                                        (ProfileSettings::MAIN_AGENT_ASKED_KEY, "1".into()),
-                                    ],
-                                    cx,
-                                );
-                                if let Err(error) = super::folder_store::main_agent_first(cx, &id) {
-                                    log::warn!("profile: {error}");
-                                }
-                                if then_name {
-                                    user_name_card(cx);
-                                }
-                            });
-                        }));
-                    let later = Button::new("ceteris-main-agent-later")
-                        .small()
-                        .ghost()
-                        .label(language.text(Message::CeterisProfileLater))
-                        .on_click(cx.listener(move |note, _, window, cx| {
-                            note.dismiss(window, cx);
-                            cx.defer(move |cx| {
-                                persist_logged(
-                                    &[(ProfileSettings::MAIN_AGENT_ASKED_KEY, "1".into())],
-                                    cx,
-                                );
-                                if then_name {
-                                    user_name_card(cx);
-                                }
-                            });
-                        }));
-                    v_flex()
-                        .gap_2()
-                        .child(
-                            div()
-                                .text_xs()
-                                .child(language.text(Message::CeterisProfileMainAgentHint)),
-                        )
-                        .child(h_flex().flex_wrap().gap_1().children(buttons))
-                        .child(h_flex().gap_2().justify_end().child(later).child(go))
-                        .into_any_element()
-                });
-        crate::gpui_shell::toast::push_notification(window, cx, note, None);
-        log::info!(
-            "profile: card pushed; window now holds {} notices",
-            gpui_component::WindowExt::notifications(window, cx).len()
-        );
-    });
 }
 
 fn save_name(raw: &str, cx: &mut App) {

@@ -3,11 +3,9 @@
 //! install line) live in `crate::ceteris::extensions`.
 //!
 //! Key design:
-//! - The card opens once, after the first window of a start shows, while
-//!   `ceteris_extensions_setup_seen` is off. Set up and Later both turn it on, so it never
-//!   comes back by itself; the settings page reopens it.
-//! - It waits for the main agent card (ADR-042, `profile.rs`): it opens when that card has
-//!   been answered, or at once when no agent is installed (that card is not shown then).
+//! - The card opens only from the settings page: no first start cards except the user
+//!   name card (user decision 2026-12-06). Set up and Later still turn
+//!   `ceteris_extensions_setup_seen` on, which the settings rows read.
 //! - Items are ticked in advance for the agents this machine has run.
 //! - Set up writes the Codex table at once and, for Claude Code, opens a PowerShell tab
 //!   with the install line typed and not run. The Enter is the user's consent.
@@ -37,54 +35,6 @@ struct SetupState {
 }
 
 /// Holds the settings observer while the card waits for the main agent card.
-struct WaitingForMainAgent(#[allow(dead_code)] gpui::Subscription);
-
-impl gpui::Global for WaitingForMainAgent {}
-
-fn main_agent_asked(cx: &App) -> bool {
-    crate::gpui_shell::config::ceteris(cx).is_some_and(|ceteris| ceteris.profile.main_agent_asked)
-}
-
-fn open_in(handle: gpui::AnyWindowHandle, cx: &mut App) {
-    if let Err(error) = handle.update(cx, |_, window, cx| open_setup_card(window, cx)) {
-        log::warn!("ceteris extensions: the first window closed before the setup card ({error})");
-    }
-}
-
-/// Opens the card after the first window shows, unless it was answered before. Waits for
-/// the main agent card the same way `profile::start` decides to show it.
-pub(crate) fn first_start(workspace: &Entity<NebulaWorkspace>, cx: &mut App) {
-    if pebrel_settings::RuntimeSettings::load().ceteris.extensions.setup_seen {
-        return;
-    }
-    let handle = workspace.read(cx).ceteris_window_handle();
-    if main_agent_asked(cx) {
-        cx.defer(move |cx| open_in(handle, cx));
-        return;
-    }
-    let scan = cx
-        .background_executor()
-        .spawn(async { crate::ceteris::agent_versions::System::installed() });
-    cx.spawn(async move |cx| {
-        let any_installed = scan.await.into_iter().any(|(_, on)| on);
-        cx.update(|cx| {
-            if !any_installed || main_agent_asked(cx) {
-                open_in(handle, cx);
-                return;
-            }
-            let subscription =
-                cx.observe_global::<crate::gpui_shell::config::Settings>(move |cx| {
-                    if main_agent_asked(cx) && cx.has_global::<WaitingForMainAgent>() {
-                        cx.remove_global::<WaitingForMainAgent>();
-                        cx.defer(move |cx| open_in(handle, cx));
-                    }
-                });
-            cx.set_global(WaitingForMainAgent(subscription));
-        });
-    })
-    .detach();
-}
-
 /// The workspace of the window, when its root view is one.
 fn workspace_in(window: &Window, cx: &App) -> Option<Entity<NebulaWorkspace>> {
     let root = window.root::<gpui_component::Root>().flatten()?;

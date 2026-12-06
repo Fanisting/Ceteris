@@ -63,7 +63,6 @@ pub(crate) fn start(cx: &mut App) {
     if std::mem::replace(&mut state(cx).started, true) {
         return;
     }
-    super::profile::start(cx);
     let executor = cx.background_executor().clone();
     cx.spawn(async move |cx| {
         executor.timer(update_check::FIRST_CHECK_AFTER).await;

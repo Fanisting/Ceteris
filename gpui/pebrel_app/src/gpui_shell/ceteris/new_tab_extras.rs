@@ -118,7 +118,7 @@ pub(crate) fn version_dot(id: &str, cx: &mut Context<NebulaWorkspace>) -> Option
         .id(SharedString::from(format!("ceteris-ntp-dot-{id}")))
         .debug_selector(move || format!("ceteris-ntp-dot-{agent}"))
         .absolute()
-        .top(px(12.0))
+        .top(px(14.0)) // centred on the 48 px launch button
         .right(px(DOT_RIGHT))
         .size(px(DOT_BOX))
         .flex()
@@ -200,7 +200,7 @@ pub(crate) fn main_change(
         div()
             .id("ceteris-ntp-main-change-slot")
             .absolute()
-            .top(px(10.0))
+            .top(px(12.0)) // centred on the 48 px launch button
             .right(px(right))
             .occlude()
             .child(button)

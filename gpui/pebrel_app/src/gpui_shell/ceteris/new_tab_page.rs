@@ -29,6 +29,41 @@ use crate::i18n::Message;
 
 const HOP: Duration = Duration::from_millis(2400);
 
+// Layout of Electron's `.empty-path-state` (global.css, material.css): one
+// column at most 720 px wide with 32 x 48 px padding, centred in the panel;
+// 20 px between sections, 8 px under a section title; every section lays its
+// buttons on the same grid, `repeat(auto-fill, minmax(160px, 1fr))` with
+// 8 px gaps, so Shell and Agents buttons share columns.
+const PAGE_MAX_W: f32 = 720.0;
+const PAGE_PAD_X: f32 = 48.0;
+const PAGE_PAD_Y: f32 = 32.0;
+const SECTION_GAP: f32 = 20.0;
+const GRID_MIN_CELL: f32 = 160.0;
+const GRID_GAP: f32 = 8.0;
+/// Launch button height: 20 px line and 14 px padding above and below.
+const BUTTON_H: f32 = 48.0;
+
+/// Columns of the launch grid in a panel `panel_w` wide (CSS auto-fill:
+/// as many 160 px cells as fit, at least one).
+fn grid_columns(panel_w: f32) -> u16 {
+    let inner = panel_w.min(PAGE_MAX_W) - 2.0 * PAGE_PAD_X;
+    (((inner + GRID_GAP) / (GRID_MIN_CELL + GRID_GAP)).floor() as u16).max(1)
+}
+
+/// The main agent the page leads with (Electron `resolveMainAgent`): the
+/// saved one when it is installed, else the first installed agent.
+fn resolve_main_agent<'a>(
+    saved: &str,
+    agents: &'a [crate::ceteris::templates::Template],
+) -> Option<&'a str> {
+    let ids: Vec<&str> = agents
+        .iter()
+        .map(|t| t.id.as_str())
+        .filter(|id| crate::ceteris::main_agent::is_agent(id))
+        .collect();
+    ids.iter().copied().find(|id| *id == saved).or(ids.first().copied())
+}
+
 /// Built-in templates that go in the Shell section (Electron
 /// `SHELL_TEMPLATE_IDS`); every other template, custom ones included, is
 /// listed under Agents.
@@ -53,9 +88,19 @@ fn section_title(text: impl Into<SharedString>, cx: &Context<NebulaWorkspace>) -
     h_flex()
         .gap_2()
         .items_center()
-        .text_size(px(12.0))
+        .text_size(px(13.0))
+        .line_height(px(20.0))
         .text_color(cx.theme().muted_foreground)
         .child(text.into())
+}
+
+/// A section: its title, then its content 8 px below.
+fn section(title: gpui::Div, body: impl IntoElement) -> gpui::Div {
+    v_flex().w_full().gap(px(GRID_GAP)).child(title).child(body)
+}
+
+fn launch_grid(columns: u16) -> gpui::Div {
+    div().w_full().grid().grid_cols(columns).gap(px(GRID_GAP))
 }
 
 fn launch_button(
@@ -66,22 +111,24 @@ fn launch_button(
     cx: &Context<NebulaWorkspace>,
 ) -> gpui::Stateful<gpui::Div> {
     let theme = cx.theme();
-    let (border, hover, fg, star) =
-        (theme.border, theme.list_hover, theme.foreground, theme.warning);
+    // Electron `.template-button` (material.css): a filled block, no outline.
+    let (fill, hover, fg, star) =
+        (theme.secondary, theme.list_hover, theme.foreground, theme.warning);
     h_flex()
         .id(id)
-        .w(px(176.0))
-        .h(px(44.0))
-        .px_3()
-        .gap_2()
+        .w_full()
+        .min_w_0()
+        .h(px(BUTTON_H))
+        .px(px(16.0))
+        .gap(px(12.0))
         .items_center()
         .relative()
-        .rounded(px(crate::display::UI_CORNER_RADIUS_LOGICAL))
-        .border_1()
-        .border_color(border)
+        .rounded(crate::gpui_shell::ceteris::look::block_radius())
+        .bg(fill)
+        .text_size(px(13.0))
         .text_color(fg)
         .cursor_pointer()
-        .hover(move |s| s.bg(hover))
+        .hover(move |s| s.bg(fill.blend(hover)))
         .child(icon)
         .child(div().flex_1().min_w_0().truncate().child(label))
         .when(tier == Some(FrequentTier::Favorite), |b| {
@@ -121,7 +168,7 @@ fn with_hop(
 fn render(
     workspace: &NebulaWorkspace,
     folder: &str,
-    _window: &mut Window,
+    window: &mut Window,
     cx: &mut Context<NebulaWorkspace>,
 ) -> AnyElement {
     let language = crate::gpui_shell::config::ui_language(cx);
@@ -173,17 +220,23 @@ fn render(
         .child(language.text(Message::CeterisNewTabPageTitle))
         .child(div().min_w_0().truncate().child(folder.to_owned()));
 
-    let mut column = v_flex().w_full().max_w(px(600.0)).gap_4().p_6();
+    let columns = grid_columns(workspace.ceteris_top_strip_span(window, cx).1);
+    let mut column = v_flex()
+        .w_full()
+        .max_w(px(PAGE_MAX_W))
+        .gap(px(SECTION_GAP))
+        .px(px(PAGE_PAD_X))
+        .py(px(PAGE_PAD_Y));
     if let Some(line) = greeting(language, cx) {
-        column = column.child(div().text_size(px(20.0)).child(line));
+        column = column.child(div().text_size(px(20.0)).text_color(muted).child(line));
     }
     if remote {
         column = column
             .child(div().text_color(muted).child(language.text(Message::CeterisNewTabPageRemote)));
-        return v_flex().size_full().child(path_bar).child(column).into_any_element();
+        return page(path_bar, column);
     }
 
-    let mut shell_grid = h_flex().flex_wrap().gap_2();
+    let mut shell_grid = launch_grid(columns);
     for shell in shells {
         let key = format!("shell:{}", shell.id);
         let (tier, hop) = tier_of(&key);
@@ -253,9 +306,10 @@ fn render(
             cx,
         ));
     }
-    column = column
-        .child(section_title(language.text(Message::CeterisNewTabPageShells), cx))
-        .child(shell_grid);
+    column = column.child(section(
+        section_title(language.text(Message::CeterisNewTabPageShells), cx),
+        shell_grid,
+    ));
 
     let refresh = h_flex()
         .id("ceteris-ntp-refresh")
@@ -271,23 +325,27 @@ fn render(
         })
         .on_click(cx.listener(|_, _, _, cx| folder_store::rescan(cx)))
         .child(Icon::new(IconName::Redo).xsmall());
-    column = column
-        .child(section_title(language.text(Message::CeterisNewTabPageAgents), cx).child(refresh));
+    let agents_title =
+        section_title(language.text(Message::CeterisNewTabPageAgents), cx).child(refresh);
     if installed.is_none() {
-        column = column.child(
+        column = column.child(section(
+            agents_title,
             div().text_color(muted).child(language.text(Message::CeterisNewTabPageChecking)),
-        );
+        ));
     } else if agents.is_empty() {
-        column = column.child(
+        column = column.child(section(
+            agents_title,
             div().text_color(muted).child(language.text(Message::CeterisNewTabPageNoneInstalled)),
-        );
+        ));
     } else {
-        let mut grid = h_flex().flex_wrap().gap_2();
-        let main_agent = crate::gpui_shell::config::ceteris(cx)
+        let mut grid = launch_grid(columns);
+        let saved_main = crate::gpui_shell::config::ceteris(cx)
             .map(|settings| settings.profile.main_agent.clone())
             .unwrap_or_default();
+        let main_agent = resolve_main_agent(&saved_main, &agents).unwrap_or_default().to_owned();
         let mut agents = agents;
-        // The main agent (ADR-042) leads as a full width card.
+        // The main agent (ADR-042) leads as a card across the whole row,
+        // outlined in the primary colour.
         if let Some(at) = agents.iter().position(|t| t.id == main_agent) {
             let main = agents.remove(at);
             agents.insert(0, main);
@@ -322,7 +380,7 @@ fn render(
             .when(dot.is_some(), |button| button.pr(px(34.0)))
             .when(change.is_some(), |button| button.pr(px(110.0)))
             .when(is_main, |button| {
-                button.w_full().child(
+                button.border(px(1.5)).border_color(cx.theme().primary).child(
                     div()
                         .text_size(px(12.0))
                         .text_color(muted)
@@ -333,29 +391,33 @@ fn render(
                 launch_template(this, &folder_id, &id, window, cx);
             }));
             let button = with_hop(button, tier, hop, cx);
-            if dot.is_none() && change.is_none() {
-                grid = grid.child(button);
-            } else {
-                // Extras sit over the button and occlude it (new_tab_extras.rs).
-                grid = grid.child(
-                    div()
-                        .relative()
-                        .when(is_main, |wrap| wrap.w_full())
-                        .child(button)
-                        .children(change)
-                        .children(dot),
-                );
-            }
+            // One grid cell (the main agent: the whole row). Extras sit over
+            // the button and occlude it (new_tab_extras.rs).
+            grid = grid.child(
+                div()
+                    .relative()
+                    .min_w_0()
+                    .when(is_main, |cell| cell.col_span_full())
+                    .child(button)
+                    .children(change)
+                    .children(dot),
+            );
         }
-        column = column.child(grid);
+        column = column.child(section(agents_title, grid));
     }
+    page(path_bar, column)
+}
+
+/// The path bar on top, the column centred in the rest of the panel
+/// (Electron `justify-content: center`); the page scrolls when it is taller.
+fn page(path_bar: gpui::Div, column: gpui::Div) -> AnyElement {
     v_flex()
         .id("ceteris-new-tab-page")
         .debug_selector(|| "ceteris-new-tab-page".into())
         .size_full()
         .overflow_y_scroll()
         .child(path_bar)
-        .child(h_flex().w_full().justify_center().child(column))
+        .child(v_flex().flex_1().w_full().justify_center().items_center().child(column))
         .into_any_element()
 }
 
@@ -380,4 +442,18 @@ fn greeting(language: crate::display::UiLanguage, cx: &Context<NebulaWorkspace>)
         _ => Message::CeterisNewTabPageGreetingEvening,
     };
     Some(language.format(message, &[("name", &name)]))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::grid_columns;
+
+    #[test]
+    fn grid_fits_160_px_cells_like_css_auto_fill() {
+        // 720 px column less 2 x 48 px padding = 624 px: three 160 px cells
+        // and their 8 px gaps fit (496), four do not (664).
+        assert_eq!(grid_columns(1400.0), 3);
+        assert_eq!(grid_columns(500.0), 2);
+        assert_eq!(grid_columns(200.0), 1);
+    }
 }

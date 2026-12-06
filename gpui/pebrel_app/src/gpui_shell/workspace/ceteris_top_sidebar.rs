@@ -46,7 +46,7 @@ impl NebulaWorkspace {
     /// Left edge and width of the panel the tab row sits in: right of the
     /// settings list while Settings is open, else the terminal card as the
     /// last frame laid it out (before the first frame: right of the sidebar).
-    pub(super) fn ceteris_top_strip_span(&self, window: &Window, cx: &App) -> (f32, f32) {
+    pub(crate) fn ceteris_top_strip_span(&self, window: &Window, cx: &App) -> (f32, f32) {
         let window_w = f32::from(window.viewport_size().width);
         if self.settings_open {
             let nav_w = crate::gpui_shell::settings_pane::SETTINGS_NAV_WIDTH;

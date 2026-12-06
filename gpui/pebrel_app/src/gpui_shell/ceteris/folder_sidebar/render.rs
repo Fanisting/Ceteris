@@ -172,12 +172,13 @@ fn filter_bar(
     let current = workspace.ceteris_active_key().filter(|_| state.launch_page.is_none());
     let back = state.recent.back_target(current, |key| frame.tabs.iter().any(|t| t.key == key));
     // The shelf's grey box leads the row, like the left end of Electron's tab row.
-    let mut bar = h_flex()
-        .w_full()
-        .flex_wrap()
+    // It, the back chip and the status filters form one group that never
+    // wraps: past the sidebar width the back chip truncates instead, so a long
+    // tab name cannot push the filters to a second line. Tags wrap after it.
+    let mut lead = h_flex()
+        .max_w(relative(1.0))
+        .min_w_0()
         .gap_1()
-        .px_1()
-        .pt_1()
         .children(crate::gpui_shell::ceteris::shelf_box::render(cx));
 
     if let Some(target) = back.and_then(|key| frame.tabs.iter().find(|t| t.key == key)) {
@@ -190,10 +191,11 @@ fn filter_bar(
         };
         let ix = target.ix;
         let hint = language.format(Message::CeterisSidebarBack, &[("name", &label)]);
-        bar = bar.child(
+        lead = lead.child(
             chip("ceteris-back-chip", false, cx)
                 .debug_selector(|| "ceteris-back-chip".into())
-                .max_w(relative(1.0))
+                .flex_shrink(1.0)
+                .min_w(px(40.0))
                 .tooltip(tooltip(hint))
                 .child(Icon::new(IconName::Undo2).xsmall())
                 .child(div().min_w_0().truncate().child(label))
@@ -224,7 +226,7 @@ fn filter_bar(
             StatusFilter::Running => cx.theme().success,
             StatusFilter::NeedsYou => cx.theme().warning,
         };
-        bar = bar.child(
+        lead = lead.child(
             chip(id, selected, cx)
                 .debug_selector(move || id.into())
                 .tooltip(tooltip(language.text(hint)))
@@ -238,6 +240,7 @@ fn filter_bar(
         );
     }
 
+    let mut bar = h_flex().w_full().flex_wrap().gap_1().px_1().pt_1().child(lead);
     for (ix, (tag, _count)) in tags.iter().enumerate() {
         let selected = state.tag_filter.contains(tag);
         let rgb = folder_tags::tag_color_rgb(tag, colors);

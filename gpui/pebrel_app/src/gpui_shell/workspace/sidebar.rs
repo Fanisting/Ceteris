@@ -958,9 +958,11 @@ impl NebulaWorkspace {
                                 cx.notify();
                             })),
                     )
-                    .child(
+                    .when(!sidebar_visible, |bar| bar.child(
                         // Ceteris: the dot shows a known update; the click
-                        // then opens About (`update_notice.rs`).
+                        // then opens About (`update_notice.rs`). While the
+                        // sidebar shows, settings sits at the left of its
+                        // bottom row instead (`ceteris/sidebar_bottom.rs`).
                         div().relative().child(
                         toolbar_button("open-settings", IconName::Settings, false)
                             .selected(settings_active)
@@ -973,7 +975,7 @@ impl NebulaWorkspace {
                             })),
                         )
                         .children(crate::gpui_shell::ceteris::update_notice::settings_dot(cx)),
-                    )
+                    ))
                     .child(crate::gpui_shell::ceteris::titlebar::app_name())
                     .child(link_badge),
             )

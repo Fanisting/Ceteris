@@ -1,5 +1,6 @@
 //! The bottom of the sidebar (Electron: prompts bubble, skills sparkles,
-//! file tree, all 32 px square): one button per registered Ceteris panel
+//! file tree, all 32 px square): the settings button at the left, then one
+//! button per registered Ceteris panel
 //! (`panels.rs`, for example preset prompts and skills) and the file tree
 //! button. A panel button opens that panel as a card above the buttons; only
 //! one card is open at a time, as in Electron. The file tree button opens
@@ -132,7 +133,29 @@ pub(crate) fn render(workspace: &NebulaWorkspace, cx: &mut Context<NebulaWorkspa
     let language = crate::gpui_shell::config::ui_language(cx);
     let open = workspace.ceteris_sidebar().bottom_panel;
     let card = workspace.ceteris_sidebar().bottom_card.borrow_mut().take();
-    let mut row = h_flex().w_full().pt_1().gap_1().justify_end();
+    let mut row = h_flex().w_full().pt_1().gap_1();
+    // Settings sits alone at the left; the panel buttons stay at the right.
+    // The title bar shows its own settings button only while the sidebar is
+    // hidden (`render_sidebar_title_bar`).
+    let settings_tip = language.text(Message::ChromeSettingsShortcut);
+    row = row
+        .child(
+            div()
+                .relative()
+                .child(
+                    square("ceteris-bottom-settings", workspace.ceteris_settings_open(), cx)
+                        .debug_selector(|| "ceteris-bottom-settings".into())
+                        .tooltip(move |window, cx| {
+                            gpui_component::tooltip::Tooltip::new(settings_tip).build(window, cx)
+                        })
+                        .on_click(cx.listener(|this, _, window, cx| {
+                            this.ceteris_toggle_settings(window, cx);
+                        }))
+                        .child(Icon::new(IconName::Settings).small()),
+                )
+                .children(super::update_notice::settings_dot(cx)),
+        )
+        .child(div().flex_1());
     for spec in super::panels::specs() {
         let id = spec.id;
         let tip = language.text(spec.title);

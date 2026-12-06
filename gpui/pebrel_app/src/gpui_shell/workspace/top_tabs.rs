@@ -37,7 +37,7 @@ const TOP_TAB_GAP: f32 = 4.0;
 const TOP_TAB_STATUS_W: f32 = 28.0;
 /// 标题栏中不属于 tab 视口的固定预算：左内边距、五枚 32px 操作按钮、
 /// 三枚 34px 窗口按钮，以及至少 72px 的可拖拽空白。
-const TOP_TAB_RESERVED_W: f32 = TOP_TAB_LEFT_INSET + 32.0 * 5.0 + 34.0 * 3.0 + 72.0;
+pub(super) const TOP_TAB_RESERVED_W: f32 = TOP_TAB_LEFT_INSET + 32.0 * 5.0 + 34.0 * 3.0 + 72.0;
 /// 溢出翻页按钮（WT 的 TabView 在 tab 溢出时于两端给 `‹ ›`）单枚占的宽。
 const TOP_TAB_NUDGE_W: f32 = 22.0;
 /// 拖拽越界自动滚的触发带宽：指针进到视口左/右这么近就开始滚。
@@ -163,6 +163,8 @@ impl NebulaWorkspace {
         );
         // Ceteris: tabs held by other windows, greyed; a click focuses them.
         let ceteris_other_tabs = super::ceteris_tab_items::other_window_tabs(self, cx);
+        // Built before the theme borrows `cx`: room for the items above.
+        let ceteris_extras_w = self.ceteris_strip_extras_w(cx);
         let theme = cx.theme();
         let muted = theme.muted_foreground;
         let active_bg = theme.sidebar_accent;
@@ -180,13 +182,13 @@ impl NebulaWorkspace {
         let symbol_family: SharedString = crate::font_install::SYMBOL_FONT_FAMILY.into();
         let label_px = settings.map(|settings| settings.ui_font_size_px).unwrap_or(15.0);
         let port_forward_w = if port_forward_button.is_some() { 32.0 } else { 0.0 };
-        // Ceteris: the app name sits before the strip (`window-chrome`).
-        let ceteris_name_w = self.ceteris_top_lead_w(cx);
-        let tab_capacity_w = (f32::from(window.viewport_size().width)
-            - TOP_TAB_RESERVED_W
-            - port_forward_w
-            - ceteris_name_w)
-            .max(TOP_TAB_MIN_W);
+        // Ceteris: the app name sits before the strip (`window-chrome`), and
+        // the ghost, other windows' tabs and the shelf box sit around it.
+        let window_w = f32::from(window.viewport_size().width);
+        let ceteris_name_w = self.ceteris_top_lead_w(window_w, ceteris_extras_w, cx);
+        let tab_capacity_w =
+            (window_w - TOP_TAB_RESERVED_W - port_forward_w - ceteris_name_w - ceteris_extras_w)
+                .max(TOP_TAB_MIN_W);
         let tab_w = tab_width(tab_capacity_w, self.top_tab_count());
         let strip_w = tab_strip_width(tab_w, self.top_tab_count());
         // 溢出时两端各让出一枚翻页按钮。这个反馈是单调的：`tab_w` 已被
@@ -816,10 +818,11 @@ impl NebulaWorkspace {
         if self.tabs_position != pebrel_settings::TabsPositionName::Top {
             return;
         }
-        let ceteris_name_w = self.ceteris_top_lead_w(cx);
+        let window_w = f32::from(window.viewport_size().width);
+        let ceteris_extras_w = self.ceteris_strip_extras_w(cx);
+        let ceteris_name_w = self.ceteris_top_lead_w(window_w, ceteris_extras_w, cx);
         let capacity_w =
-            (f32::from(window.viewport_size().width) - TOP_TAB_RESERVED_W - ceteris_name_w)
-                .max(TOP_TAB_MIN_W);
+            (window_w - TOP_TAB_RESERVED_W - ceteris_name_w - ceteris_extras_w).max(TOP_TAB_MIN_W);
         let tab_w = tab_width(capacity_w, self.top_tab_count());
         let strip_w = tab_strip_width(tab_w, self.top_tab_count());
         if !strip_overflows(strip_w, capacity_w) {

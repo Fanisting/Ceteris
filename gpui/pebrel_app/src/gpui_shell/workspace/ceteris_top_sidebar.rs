@@ -28,6 +28,9 @@ use super::top_tabs::{TOP_STRIP_RESERVED_W, TOP_TAB_LEFT_INSET};
 const TOOLBAR_SLACK_W: f32 = 24.0;
 /// Room for one tab of another window (its pill is at most 160 px wide).
 const OTHER_TAB_W: f32 = 164.0;
+/// Radius of the main panel's top left corner beside the sidebar (Electron
+/// rounds `.main-pane` with `--md-shape-lg`).
+const PANEL_CORNER: f32 = 12.0;
 /// Room for the shelf's grey box.
 const SHELF_BOX_W: f32 = 52.0;
 
@@ -69,6 +72,14 @@ impl NebulaWorkspace {
         let (left, width) = self.ceteris_top_strip_span(window, cx);
         let shelf = if super::ceteris_shelf::shelf_len(cx) > 0 { SHELF_BOX_W } else { 0.0 };
         (left + TOP_TAB_LEFT_INSET + shelf, strip_capacity(width, extras_w))
+    }
+
+    /// The main panel's rounded top left corner, where it meets the sidebar
+    /// and the title bar: only beside the sidebar, and only for a square
+    /// card (a rounded card has its own corners).
+    pub(super) fn ceteris_panel_corner(&self, cx: &App) -> Option<f32> {
+        let square = crate::gpui_shell::theme::PaneCardStyle::current(cx).radius <= 0.0;
+        (self.ceteris_top_sidebar(cx) && square).then_some(PANEL_CORNER)
     }
 
     /// Top of the seams beside the main panel (the sidebar's and the right

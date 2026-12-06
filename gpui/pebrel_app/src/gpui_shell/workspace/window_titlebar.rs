@@ -96,13 +96,15 @@ impl WindowBackdrop {
 
 /// Paint tab and file-tree seams after the terminal, including the titlebar span
 /// unless `under_title_bar` (Ceteris with tabs on top: the title bar is one
-/// band over the sidebar and the panel, so the seams start under it).
+/// band over the sidebar and the panel, so the seams start under it). The
+/// left seam also starts below a rounded top left corner `left_corner` tall.
 /// Both use the same pixel snapping and theme color; the right seam stays inside
 /// the terminal edge so the subsequently painted drawer cannot cover it.
 pub(super) fn paint_pane_dividers(
     bounds: Bounds<Pixels>,
     file_tree: bool,
     under_title_bar: bool,
+    left_corner: f32,
     window: &mut Window,
     cx: &App,
 ) {
@@ -116,7 +118,10 @@ pub(super) fn paint_pane_dividers(
         line
     };
     if let Some(line) = pane_card_divider_bounds(bounds, card.divider, window.scale_factor()) {
-        window.paint_quad(fill(clip(line), color));
+        let mut line = clip(line);
+        line.origin.y += px(left_corner);
+        line.size.height = (line.size.height - px(left_corner)).max(px(0.0));
+        window.paint_quad(fill(line, color));
     }
     if file_tree {
         let mut edge = bounds;

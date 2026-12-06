@@ -83,7 +83,9 @@ impl NebulaWorkspace {
                 .child(
                     div()
                         .absolute()
-                        .top_0()
+                        // Below the panel's rounded corner, so the line meets
+                        // the curve instead of running past it.
+                        .top(px(self.ceteris_panel_corner(cx).unwrap_or(0.0)))
                         .bottom_0()
                         .left(px(SIDEBAR_RESIZE_HANDLE_WIDTH * 0.5))
                         .w(px(1.0))

@@ -19,6 +19,8 @@ impl Render for NebulaWorkspace {
         let window_backdrop = self.window_backdrop.clone();
         let draw_file_divider = self.side_panel.open && !self.ceteris_files_in_card();
         let dividers_under_title_bar = self.tabs_position == pebrel_settings::TabsPositionName::Top;
+        let panel_corner = self.ceteris_panel_corner(cx);
+        let corner_fill = crate::gpui_shell::theme::tab_bar_background(cx);
         let sidebar_logo_target_px =
             (TAB_LABEL_ICON_SIZE * window.scale_factor()).round().max(1.0) as u32;
         if let Some(images) = logos::poll_sidebar_logo_images(self, sidebar_logo_target_px, cx) {
@@ -404,10 +406,21 @@ impl Render for NebulaWorkspace {
                             .pr(px(card_style.margin.right))
                             .pb(px(card_style.margin.bottom))
                             .pl(px(card_style.margin.left))
+                            .children(panel_corner.map(|corner| {
+                                // The sidebar colour behind the corner, so the
+                                // curve shows it, not the window under the card.
+                                div()
+                                    .absolute()
+                                    .top_0()
+                                    .left(px(card_style.margin.left))
+                                    .size(px(corner))
+                                    .bg(corner_fill)
+                            }))
                             .child(
                             div()
                                 .size_full()
                                 .rounded(px(card_style.radius))
+                                .when_some(panel_corner, |card, corner| card.rounded_tl(px(corner)))
                                 .bg(content_background)
                                 .when(card_style.shadow, |card| {
                                     // 投影落在有圆角的这一层，才会跟着卡的形状走。
@@ -438,6 +451,7 @@ impl Render for NebulaWorkspace {
                                             bounds,
                                             draw_file_divider,
                                             dividers_under_title_bar,
+                                            panel_corner.unwrap_or(0.0),
                                             window,
                                             cx,
                                         );

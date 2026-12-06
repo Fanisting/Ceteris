@@ -1801,7 +1801,7 @@ fn theme_list_scroll_keeps_preview_visible_and_narrow_picker_accessible(cx: &mut
     // (Ceteris and library themes preview as a compact sample). Folding the open Ceteris
     // group first brings Pebrel's header into view.
     click("theme-group-header-0", &mut window);
-    let pebrel = window.debug_bounds("theme-group-header-6").expect("Pebrel theme group header");
+    let pebrel = window.debug_bounds("theme-group-header-5").expect("Pebrel theme group header");
     click_point(gpui::point(pebrel.origin.x + px(8.0), pebrel.bottom() + px(18.0)), &mut window);
     let preview_before = window.debug_bounds("theme-picker-terminal-preview").unwrap();
     let grid_before = window.debug_bounds("appearance-theme-grid").unwrap();

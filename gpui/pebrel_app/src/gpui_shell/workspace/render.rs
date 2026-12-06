@@ -91,8 +91,11 @@ impl Render for NebulaWorkspace {
         };
         let settings_active = self.settings_open;
         // Ceteris: with tabs on top they get a row of their own at the top of
-        // the main panel, under the title bar (Electron's `.tab-bar`).
-        let top_strip = (self.tabs_position == pebrel_settings::TabsPositionName::Top)
+        // the main panel, under the title bar (Electron's `.tab-bar`). Settings
+        // is a page of its own, as in Electron: no tab row over it; its list
+        // starts with "Back to workspace".
+        let top_strip = (self.tabs_position == pebrel_settings::TabsPositionName::Top
+            && !self.settings_open)
             .then(|| self.render_top_tab_strip(window, cx));
         let settings_content = settings_active
             || matches!(self.tabs.get(self.active), Some(WorkspaceTab::Settings { .. }));
@@ -356,18 +359,7 @@ impl Render for NebulaWorkspace {
                                     .w(px(nav_w))
                                     .bg(crate::gpui_shell::theme::tab_bar_background(cx)),
                             )
-                            .child(
-                                // The tab row stays over the page, right of the
-                                // list, so a click on a tab leaves Settings.
-                                div()
-                                    .size_full()
-                                    .flex()
-                                    .flex_col()
-                                    .children(top_strip.map(|strip| div().pl(px(nav_w)).child(strip)))
-                                    .child(
-                                        div().flex_1().min_h_0().w_full().relative().children(content),
-                                    ),
-                            )
+                            .child(div().size_full().relative().children(content))
                             .children(divider)
                     } else {
                         // 终端卡（一体化外壳）：唯一的结构分界。圆角、卡缝、投影、

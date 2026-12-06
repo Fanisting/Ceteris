@@ -81,24 +81,30 @@ fn numbered_tab_shortcuts() -> [&'static str; 2] {
     }
 }
 
+fn tab_row_shown(cx: &mut VisualTestContext) -> bool {
+    cx.update(|window, cx| {
+        window.refresh();
+        window.draw(cx).clear(cx);
+    });
+    cx.debug_bounds("top-tab-0").is_some()
+}
+
+/// Settings is a page of its own (Electron): no tab row over it. Leaving it
+/// keeps its tab, which opens it again; a middle click closes it.
 #[gpui::test]
-fn switching_top_tabs_keeps_settings_reachable_until_explicit_close(cx: &mut TestAppContext) {
+fn settings_hides_the_tab_row_and_its_tab_reopens_it(cx: &mut TestAppContext) {
     let (_directory, workspace, mut cx) = open_workspace(2, cx);
     let settings_id = workspace.read_with(&cx, |workspace, _| {
         assert_eq!(workspace.tabs_position, pebrel_settings::TabsPositionName::Top);
         assert_eq!(workspace.top_tab_count(), 3);
         workspace.settings_surface.as_ref().unwrap().0.entity_id()
     });
-    if cx.update(|window, _| {
-        crate::platform::window_chrome::layout(window)
-            .is_some_and(|layout| layout.native_controls_visible)
-    }) {
-        let settings = tab_bounds("top-tab-2", &mut cx);
-        let title = tab_bounds("workspace-titlebar", &mut cx);
-        assert!((settings.center().y - title.center().y).abs() <= px(0.5));
-    }
-    for (index, selector) in [(0, "top-tab-0"), (1, "top-tab-1"), (0, "top-tab-0")] {
-        click_tab(selector, &mut cx);
+    assert!(!tab_row_shown(&mut cx), "no tab row while Settings is open");
+    for index in [0, 1] {
+        workspace.update_in(&mut cx, |workspace, window, cx| workspace.leave_settings(window, cx));
+        cx.run_until_parked();
+        assert!(tab_row_shown(&mut cx));
+        click_tab(["top-tab-0", "top-tab-1"][index], &mut cx);
         workspace.read_with(&cx, |workspace, _| {
             assert!(!workspace.settings_open);
             assert_eq!(workspace.active, index);
@@ -107,18 +113,18 @@ fn switching_top_tabs_keeps_settings_reachable_until_explicit_close(cx: &mut Tes
         click_tab("top-tab-2", &mut cx);
         workspace.read_with(&cx, |workspace, _| {
             assert!(workspace.settings_open);
-            assert_eq!(workspace.top_tab_count(), 3);
             assert_eq!(workspace.settings_surface.as_ref().unwrap().0.entity_id(), settings_id);
         });
+        assert!(!tab_row_shown(&mut cx));
     }
-    click_tab("top-tab-0", &mut cx);
+    workspace.update_in(&mut cx, |workspace, window, cx| workspace.leave_settings(window, cx));
+    cx.run_until_parked();
     let bounds = tab_bounds("top-tab-2", &mut cx);
     cx.simulate_mouse_down(bounds.center(), gpui::MouseButton::Middle, Modifiers::default());
     cx.simulate_mouse_up(bounds.center(), gpui::MouseButton::Middle, Modifiers::default());
     cx.run_until_parked();
     workspace.read_with(&cx, |workspace, _| {
         assert!(!workspace.settings_open);
-        assert_eq!(workspace.active, 0);
         assert_eq!(workspace.top_tab_count(), 2);
     });
 }
@@ -164,9 +170,12 @@ fn settings_survives_overflow_and_layout_changes(cx: &mut TestAppContext) {
         assert_eq!(workspace.read_with(&cx, |workspace, _| workspace.top_tab_count()), 13);
     }
     cx.simulate_keystrokes("ctrl-shift-tab");
-    let settings = tab_bounds("top-tab-12", &mut cx);
-    assert!(settings.origin.x >= px(0.0) && settings.right() <= px(760.0));
     workspace.read_with(&cx, |workspace, _| assert!(workspace.settings_open));
+    assert!(!tab_row_shown(&mut cx), "Settings shows no tab row");
+    workspace.update_in(&mut cx, |workspace, window, cx| workspace.leave_settings(window, cx));
+    cx.run_until_parked();
+    assert!(tab_row_shown(&mut cx));
+    assert_eq!(workspace.read_with(&cx, |workspace, _| workspace.top_tab_count()), 13);
 }
 
 #[gpui::test]
@@ -207,7 +216,10 @@ fn closing_last_regular_tab_keeps_settings_until_it_is_closed(cx: &mut TestAppCo
         crate::gpui_shell::ceteris::shortcut_policy::set_for_test(true, cx);
         workspace.apply_custom_keybinds(cx);
     });
-    click_tab("top-tab-0", &mut cx);
+    cx.update(|window, cx| {
+        workspace.update(cx, |workspace, cx| workspace.activate_top_tab(0, window, cx))
+    });
+    cx.run_until_parked();
     cx.simulate_keystrokes("ctrl-shift-w");
     workspace.read_with(&cx, |workspace, _| {
         assert!(workspace.tabs.is_empty());
@@ -315,7 +327,7 @@ fn a_known_update_marks_settings_and_opens_about(cx: &mut TestAppContext) {
         workspace.ceteris_toggle_settings(window, cx);
     });
     cx.run_until_parked();
-    let _ = tab_bounds("top-tab-0", &mut cx);
+    assert!(!tab_row_shown(&mut cx));
     workspace.read_with(&cx, |workspace, _| assert!(workspace.ceteris_settings_open()));
     assert!(cx.debug_bounds("about-data-dir").is_some(), "the button opens About");
     assert!(cx.debug_bounds("about-update-status").is_some());

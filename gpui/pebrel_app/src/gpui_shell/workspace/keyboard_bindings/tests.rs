@@ -1075,13 +1075,14 @@ mod dispatch {
                     position
                 );
             }
+            // Settings shows no tab row in either layout: leave it first.
+            cx.update(|window, cx| {
+                workspace.update(cx, |workspace, cx| workspace.leave_settings(window, cx));
+            });
+            draw(&mut cx);
             let selector = if position == pebrel_settings::TabsPositionName::Top {
                 "top-tab-0"
             } else {
-                cx.update(|window, cx| {
-                    workspace.update(cx, |workspace, cx| workspace.leave_settings(window, cx));
-                });
-                draw(&mut cx);
                 "sidebar-tab-0"
             };
             let tab = cx.debug_bounds(selector).expect("actual tab control is visible");

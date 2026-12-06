@@ -927,8 +927,9 @@ fn apply_skin_tokens(chrome: &ResolvedTheme, cx: &mut App) {
     // 标题和说明是给人读的，走 sans。
     // 元数据用系统等宽字体，不能因界面显示路径而隐式加载完整中文字体。
     theme.mono_font_family = crate::font_install::SYSTEM_MONO_FONT_FAMILY.into();
-    let default_ui_font = super::typography::UI_FONT_FAMILY;
-    theme.font_family = ui_font_family.unwrap_or_else(|| default_ui_font.to_owned()).into();
+    // A comma group gives its first font here; `typography::ui_font` adds the
+    // rest as fallbacks.
+    theme.font_family = super::typography::ui_primary_family(ui_font_family.as_deref()).into();
     theme.radius = px(6.0);
     theme.radius_lg = px(12.0);
     super::ceteris::look::apply_shape(theme);

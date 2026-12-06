@@ -2,7 +2,7 @@
 //! Cascadia Mono, JetBrains Mono, Consolas and LXGW WenKai Mono, in that
 //! order. An installed one works like any listed font (click selects, + adds
 //! it to the group); a missing one is greyed with a "Not installed" mark.
-//! The CJK font picker does not show the group.
+//! The CJK and interface font pickers do not show the group.
 //!
 //! Hook: `font_picker.rs::font_picker_panel` adds these rows above the
 //! available fonts. The list comes from `crate::ceteris::recommended_fonts`.
@@ -19,13 +19,14 @@ use super::SettingsPane;
 use crate::i18n::Message;
 
 impl SettingsPane {
-    /// The group header and its rows, or nothing in the CJK picker.
+    /// The group header and its rows, or nothing in the CJK and interface
+    /// pickers (the group is monospace terminal fonts).
     pub(super) fn ceteris_recommended_font_rows(
         &self,
         families: &[String],
         cx: &mut Context<Self>,
     ) -> Vec<AnyElement> {
-        if self.font_picker_cjk {
+        if self.font_picker_field != super::font_picker::FontField::Terminal {
             return Vec::new();
         }
         let language = crate::gpui_shell::config::ui_language(cx);

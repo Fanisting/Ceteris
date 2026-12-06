@@ -8,6 +8,56 @@ const FONT_PICKER_PANEL_CHROME_HEIGHT: f32 = 74.0;
 const FONT_PICKER_OFFSET_Y: f32 = 6.0;
 const FONT_PICKER_WINDOW_MARGIN: f32 = 8.0;
 
+/// The font group a picker edits: the terminal's, its Chinese font, or the
+/// interface's (Ceteris: the interface gets the same picker as the terminal).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum FontField {
+    Terminal,
+    TerminalCjk,
+    Interface,
+}
+
+impl FontField {
+    /// The settings.txt key the picker writes.
+    fn key(self) -> &'static str {
+        match self {
+            Self::Terminal => "font_family",
+            Self::TerminalCjk => "font_family_cjk",
+            Self::Interface => "ui_font_family",
+        }
+    }
+
+    /// Slot in `SettingsPane::font_picker_bounds`.
+    pub(super) fn slot(self) -> usize {
+        self as usize
+    }
+
+    /// Debug selectors and element ids: the field, its chevron, its frame.
+    fn ids(self) -> (&'static str, &'static str, &'static str) {
+        match self {
+            Self::Terminal => ("font-family-input", "font-picker-chevron", "font-family-input-shell"),
+            Self::TerminalCjk => (
+                "font-family-cjk-input",
+                "font-picker-cjk-chevron",
+                "font-family-cjk-input-shell",
+            ),
+            Self::Interface => (
+                "ui-font-family-input",
+                "font-picker-ui-chevron",
+                "ui-font-family-input-shell",
+            ),
+        }
+    }
+
+    fn label(self) -> crate::i18n::Message {
+        match self {
+            Self::Terminal => crate::i18n::Message::SettingsFontEnglish,
+            Self::TerminalCjk => crate::i18n::Message::SettingsFontChinese,
+            Self::Interface => crate::i18n::Message::SettingsFontUiFamily,
+        }
+    }
+}
+
 impl SettingsPane {
     pub(super) fn new_font_family_input(
         runtime_font_family: Option<String>,
@@ -34,24 +84,49 @@ impl SettingsPane {
             .unwrap_or_else(|| String::from(REQUIRED_FONT_FAMILY))
     }
 
-    fn picker_input(&self) -> Entity<InputState> {
-        if self.font_picker_cjk {
-            self.font_family_cjk_input.clone()
-        } else {
-            self.font_family_input.clone()
+    fn field_input(&self, field: FontField) -> &Entity<InputState> {
+        match field {
+            FontField::Terminal => &self.font_family_input,
+            FontField::TerminalCjk => &self.font_family_cjk_input,
+            FontField::Interface => &self.ui_font_family_input,
         }
     }
 
-    fn picker_key(&self) -> &'static str {
-        if self.font_picker_cjk { "font_family_cjk" } else { "font_family" }
+    fn picker_input(&self) -> Entity<InputState> {
+        self.field_input(self.font_picker_field).clone()
     }
 
     fn picker_font_chain(&self, cx: &App) -> String {
-        if self.font_picker_cjk {
-            self.runtime.font_family_cjk.clone().unwrap_or_else(|| self.current_font_chain(cx))
-        } else {
-            self.current_font_chain(cx)
+        match self.font_picker_field {
+            FontField::Terminal => self.current_font_chain(cx),
+            FontField::TerminalCjk => {
+                self.runtime.font_family_cjk.clone().unwrap_or_else(|| self.current_font_chain(cx))
+            },
+            FontField::Interface => self
+                .runtime
+                .ui_font_family
+                .clone()
+                .filter(|family| !family.trim().is_empty())
+                .unwrap_or_else(|| crate::gpui_shell::typography::UI_FONT_FAMILY.to_owned()),
         }
+    }
+
+    /// Saves `next` for the open field when it differs from `current`. The
+    /// interface default is stored as no override, so a later default change
+    /// still reaches it.
+    fn persist_picker(&mut self, next: String, current: &str, cx: &mut Context<Self>) {
+        if next == current {
+            return;
+        }
+        let field = self.font_picker_field;
+        let value = if field == FontField::Interface
+            && next.eq_ignore_ascii_case(crate::gpui_shell::typography::UI_FONT_FAMILY)
+        {
+            String::new()
+        } else {
+            next
+        };
+        self.persist(&[(field.key(), value)], cx);
     }
 
     fn configured_font_families(&self, cx: &App) -> Vec<String> {
@@ -78,7 +153,7 @@ impl SettingsPane {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        self.on_picker_input_event(false, event, window, cx);
+        self.on_picker_input_event(FontField::Terminal, event, window, cx);
     }
 
     pub(super) fn on_cjk_font_family_input_event(
@@ -87,26 +162,35 @@ impl SettingsPane {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        self.on_picker_input_event(true, event, window, cx);
+        self.on_picker_input_event(FontField::TerminalCjk, event, window, cx);
+    }
+
+    pub(super) fn on_ui_font_family_input_event(
+        &mut self,
+        event: &InputEvent,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.on_picker_input_event(FontField::Interface, event, window, cx);
     }
 
     fn on_picker_input_event(
         &mut self,
-        cjk: bool,
+        field: FontField,
         event: &InputEvent,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
         if matches!(event, InputEvent::Focus) {
-            if self.font_picker_open && self.font_picker_cjk != cjk {
+            if self.font_picker_open && self.font_picker_field != field {
                 self.close_font_picker(window, false, cx);
             }
-            self.font_picker_cjk = cjk;
+            self.font_picker_field = field;
             self.open_font_picker(cx);
             return;
         }
         // A delayed blur from the other field must not commit the active field.
-        if self.font_picker_cjk != cjk {
+        if self.font_picker_field != field {
             return;
         }
         match event {
@@ -181,14 +265,17 @@ impl SettingsPane {
         let normalized = crate::font_install::normalize_font_family_chain(&raw);
         // 空链无法提供主字体；恢复当前生效值，而不是写入一个随后被忽略的空项。
         let next = if normalized.is_empty() {
-            if self.font_picker_cjk { self.current_font_chain(cx) } else { current.clone() }
+            match self.font_picker_field {
+                FontField::Terminal => current.clone(),
+                FontField::TerminalCjk => self.current_font_chain(cx),
+                // Emptied: back to the default interface font.
+                FontField::Interface => crate::gpui_shell::typography::UI_FONT_FAMILY.to_owned(),
+            }
         } else {
             normalized
         };
         self.set_font_family_input(next.clone(), window, cx);
-        if next != current {
-            self.persist(&[(self.picker_key(), next)], cx);
-        }
+        self.persist_picker(next, &current, cx);
     }
 
     fn set_font_family_input(&self, value: String, window: &mut Window, cx: &mut Context<Self>) {
@@ -200,9 +287,7 @@ impl SettingsPane {
         let current = self.picker_font_chain(cx);
         let next = crate::font_install::append_font_fallback(&current, &family);
         self.set_font_family_input(next.clone(), window, cx);
-        if next != current {
-            self.persist(&[(self.picker_key(), next)], cx);
-        }
+        self.persist_picker(next, &current, cx);
         self.picker_input().update(cx, |input, cx| input.focus(window, cx));
         cx.notify();
     }
@@ -213,9 +298,7 @@ impl SettingsPane {
         let next = crate::font_install::complete_font_family_input(&raw, &family);
         let current = self.picker_font_chain(cx);
         self.set_font_family_input(next.clone(), window, cx);
-        if next != current {
-            self.persist(&[(self.picker_key(), next)], cx);
-        }
+        self.persist_picker(next, &current, cx);
         self.picker_input().update(cx, |input, cx| input.focus(window, cx));
         cx.notify();
     }
@@ -230,38 +313,34 @@ impl SettingsPane {
         let current = self.picker_font_chain(cx);
         let next = crate::font_install::move_font_family(&current, index, direction);
         self.set_font_family_input(next.clone(), window, cx);
-        if next != current {
-            self.persist(&[(self.picker_key(), next)], cx);
-        }
+        self.persist_picker(next, &current, cx);
     }
 
     fn remove_font_family(&mut self, index: usize, window: &mut Window, cx: &mut Context<Self>) {
         let current = self.picker_font_chain(cx);
         let next = crate::font_install::remove_font_family(&current, index);
         self.set_font_family_input(next.clone(), window, cx);
-        if next != current {
-            self.persist(&[(self.picker_key(), next)], cx);
-        }
+        self.persist_picker(next, &current, cx);
     }
 
     /// 与标准 Select 共用 220px 控件列。Input 自己负责长文本的单行滚动，
     /// 逗号链再长也只能在字段内部移动，不能反向撑开设置行。
     fn font_picker_row(
         &self,
-        cjk: bool,
+        field: FontField,
         window: &Window,
         cx: &mut Context<Self>,
     ) -> gpui::AnyElement {
         let language = crate::gpui_shell::config::ui_language(cx);
         let picker = cx.entity().downgrade();
-        let input = if cjk { &self.font_family_cjk_input } else { &self.font_family_input };
+        let input = self.field_input(field);
         let focused = input.read(cx).focus_handle(cx).is_focused(window);
-        let field_id = if cjk { "font-family-cjk-input" } else { "font-family-input" };
-        let chevron_id = if cjk { "font-picker-cjk-chevron" } else { "font-picker-chevron" };
+        let (field_id, chevron_id, shell_id) = field.ids();
+        let this_open = self.font_picker_open && self.font_picker_field == field;
         let hover = cx.theme().foreground.opacity(if cx.theme().is_dark() { 0.08 } else { 0.06 });
         let edge = cx.theme().muted_foreground.opacity(0.65);
         let control = div()
-            .id(if cjk { "font-family-cjk-input-shell" } else { "font-family-input-shell" })
+            .id(shell_id)
             .rounded(crate::gpui_shell::ceteris::look::block_radius())
             .border_1()
             .border_color(if focused { cx.theme().ring } else { cx.theme().border })
@@ -286,31 +365,31 @@ impl SettingsPane {
                     .cleanable(false)
                     .suffix(Button::new(chevron_id)
                             .debug_selector(move || chevron_id.to_owned()).ghost().xsmall()
-                        .icon(if self.font_picker_open && self.font_picker_cjk == cjk { IconName::ChevronUp } else { IconName::ChevronDown })
-                        .tooltip(language.text(if self.font_picker_open && self.font_picker_cjk == cjk { crate::i18n::Message::SettingsFontCollapse } else { crate::i18n::Message::SettingsFontExpand }))
+                        .icon(if this_open { IconName::ChevronUp } else { IconName::ChevronDown })
+                        .tooltip(language.text(if this_open { crate::i18n::Message::SettingsFontCollapse } else { crate::i18n::Message::SettingsFontExpand }))
                         .on_mouse_down(MouseButton::Left, |_, _, cx| { cx.stop_propagation(); })
                         .on_click(cx.listener(move |this, _, window, cx| {
-                            let was_open = this.font_picker_open && this.font_picker_cjk == cjk;
+                            let was_open = this.font_picker_open && this.font_picker_field == field;
                             if this.font_picker_open && !was_open { this.close_font_picker(window, false, cx); }
-                            this.font_picker_cjk = cjk;
+                            this.font_picker_field = field;
                             this.picker_input().update(cx, |input, cx| input.focus(window, cx));
                             if was_open { this.close_font_picker(window, false, cx); } else { this.open_font_picker(cx); }
                             cx.stop_propagation();
                             cx.notify();
                         })))
-                    .aria_label(language.text(if cjk { crate::i18n::Message::SettingsFontChinese } else { crate::i18n::Message::SettingsFontEnglish })),
+                    .aria_label(language.text(field.label())),
             )
             // 弹层仍须取输入框的真实窗口坐标，才能正确处理滚动、缩放与 DPI。
             .child(
                 gpui::canvas(
                     move |bounds, _, cx| {
                         let _ = picker.update(cx, |picker, cx| {
-                            let slot = if cjk { &mut picker.font_picker_cjk_bounds } else { &mut picker.font_picker_trigger_bounds };
+                            let slot = &mut picker.font_picker_bounds[field.slot()];
                             if *slot == Some(bounds) { return; }
                             *slot = Some(bounds);
                             // anchored() 消费的是上一轮 render 拿到的窗口坐标；
                             // 聚焦自动滚动后补一帧，弹层才会继续贴住输入框。
-                            if picker.font_picker_open && picker.font_picker_cjk == cjk {
+                            if picker.font_picker_open && picker.font_picker_field == field {
                                 cx.notify();
                             }
                         });
@@ -324,12 +403,13 @@ impl SettingsPane {
         if self.active_section == 1 {
             return control.into_any_element();
         }
-        self.row(
-            language.text(crate::i18n::Message::SettingsFontEnglish),
-            help("font_family", language),
-            control,
-            cx,
-        )
+        let description = match field {
+            FontField::Interface => {
+                language.text(crate::i18n::Message::SettingsFontUiFamilyDescription).into()
+            },
+            _ => help(field.key(), language),
+        };
+        self.row(language.text(field.label()), description, control, cx)
         .into_any_element()
     }
 
@@ -636,7 +716,7 @@ impl SettingsPane {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> gpui::Div {
-        self.font_picker_dropdown_for(false, window, cx)
+        self.font_picker_dropdown_for(FontField::Terminal, window, cx)
     }
 
     pub(super) fn cjk_font_picker_dropdown(
@@ -644,18 +724,26 @@ impl SettingsPane {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> gpui::Div {
-        self.font_picker_dropdown_for(true, window, cx)
+        self.font_picker_dropdown_for(FontField::TerminalCjk, window, cx)
+    }
+
+    /// The interface font, with the same picker as the terminal's.
+    pub(super) fn ui_font_picker_dropdown(
+        &mut self,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> gpui::Div {
+        self.font_picker_dropdown_for(FontField::Interface, window, cx)
     }
 
     fn font_picker_dropdown_for(
         &mut self,
-        cjk: bool,
+        field: FontField,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> gpui::Div {
-        let row = self.font_picker_row(cjk, window, cx);
-        let trigger_bounds =
-            if cjk { self.font_picker_cjk_bounds } else { self.font_picker_trigger_bounds };
+        let row = self.font_picker_row(field, window, cx);
+        let trigger_bounds = self.font_picker_bounds[field.slot()];
         let viewport = window.viewport_size();
         let panel_width = px(FONT_PICKER_PANEL_WIDTH
             .min((f32::from(viewport.width) - 2.0 * FONT_PICKER_WINDOW_MARGIN).max(0.0)));
@@ -679,7 +767,7 @@ impl SettingsPane {
                 )
             })
             .unwrap_or((false, px(FONT_PICKER_LIST_PREFERRED_HEIGHT)));
-        let panel = (self.font_picker_open && self.font_picker_cjk == cjk)
+        let panel = (self.font_picker_open && self.font_picker_field == field)
             .then(|| self.font_picker_panel(panel_width, list_height, cx));
 
         div().relative().w(px(SETTINGS_SELECT_WIDTH)).flex_shrink_0().child(row).when_some(
@@ -758,7 +846,9 @@ mod interaction_tests {
         window.update(|window, cx| {
             let _ = window.draw(cx);
         });
-        assert!(pane.read_with(window, |pane, _| pane.font_picker_open && pane.font_picker_cjk));
+        assert!(pane.read_with(window, |pane, _| {
+            pane.font_picker_open && pane.font_picker_field == FontField::TerminalCjk
+        }));
         let expected = crate::font_install::font_catalog(&[], &[], true, "", "")[0].name.clone();
         let candidate = window.debug_bounds("font-available-0").unwrap();
         window.simulate_click(

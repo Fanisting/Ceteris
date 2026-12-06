@@ -228,7 +228,7 @@ pub struct SettingsPane {
     pub(super) ssh_undo_seq: u64,
     /// 可直接编辑的字体链及其建议弹层；逗号分隔主字体与 fallback 字体。
     pub(super) font_picker_open: bool,
-    font_picker_cjk: bool,
+    font_picker_field: font_picker::FontField,
     font_loading: bool,
     /// None = 尚未枚举；首次展开时在后台线程装配（几百字体的机器上
     /// `IsMonospacedFont` 逐族探询是实打实的开销，不挡 UI 帧）。
@@ -242,8 +242,8 @@ pub struct SettingsPane {
     font_size_editing: Option<bool>,
     /// 字体输入框上一帧的窗口坐标。字体目录是宽弹层，不能把整条设置行当
     /// 锚点；否则输入框在右侧、菜单却会从正文左缘展开。
-    font_picker_trigger_bounds: Option<gpui::Bounds<gpui::Pixels>>,
-    font_picker_cjk_bounds: Option<gpui::Bounds<gpui::Pixels>>,
+    /// One per `font_picker::FontField`, by its slot.
+    font_picker_bounds: [Option<gpui::Bounds<gpui::Pixels>>; 3],
     /// 备份类别选择（本地 UI 态；出厂默认 = 共享 `BackupSelection::default`）。
     backup_selection: crate::encrypted_backup::BackupSelection,
     backup_ui: backup::BackupUiState,

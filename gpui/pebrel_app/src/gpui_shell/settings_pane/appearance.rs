@@ -284,7 +284,7 @@ mod tests {
         let pane = pane.unwrap();
         assert_eq!(
             pane.read_with(cx, |pane, cx| pane.ui_font_family_input.read(cx).value().to_string()),
-            "Geist"
+            crate::gpui_shell::typography::UI_FONT_FAMILY
         );
         cx.simulate_resize(gpui::size(px(1280.0), px(1800.0)));
         cx.update(|window, _| window.activate_window());
@@ -384,7 +384,7 @@ mod tests {
             }
         }
         let terminal_family = RuntimeSettings::load().font_family;
-        for value in ["Geist", "Consolas", ""] {
+        for value in [crate::gpui_shell::typography::UI_FONT_FAMILY, "Consolas", ""] {
             cx.update(|window, cx| {
                 pane.read(cx).ui_font_family_input.read(cx).focus_handle(cx).focus(window, cx);
                 let _ = window.draw(cx);
@@ -400,7 +400,7 @@ mod tests {
             cx.simulate_keystrokes("enter");
             cx.run_until_parked();
             let saved = RuntimeSettings::load();
-            let custom = (!value.is_empty() && value != "Geist").then_some(value);
+            let custom = (!value.is_empty() && value != crate::gpui_shell::typography::UI_FONT_FAMILY).then_some(value);
             assert_eq!(saved.ui_font_family.as_deref(), custom);
             assert_eq!(
                 pane.read_with(cx, |pane, cx| pane
@@ -408,7 +408,7 @@ mod tests {
                     .read(cx)
                     .value()
                     .to_string()),
-                custom.unwrap_or("Geist")
+                custom.unwrap_or(crate::gpui_shell::typography::UI_FONT_FAMILY)
             );
             assert_eq!(saved.font_family, terminal_family);
         }

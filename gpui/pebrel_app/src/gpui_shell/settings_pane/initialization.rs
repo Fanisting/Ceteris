@@ -570,29 +570,21 @@ impl SettingsPane {
             cx.new(|cx| {
                 InputState::new(window, cx)
                     .placeholder(localized_input_placeholder("font_family", language))
-                    .default_value(runtime.ui_font_family.clone().unwrap_or_else(|| {
-                        crate::gpui_shell::typography::UI_FONT_FAMILY.to_owned()
-                    }))
+                    .default_value(
+                        runtime
+                            .ui_font_family
+                            .clone()
+                            .filter(|family| !family.trim().is_empty())
+                            .unwrap_or_else(|| {
+                                crate::gpui_shell::typography::UI_FONT_FAMILY.to_owned()
+                            }),
+                    )
             });
         subscriptions.push(cx.subscribe_in(
             &ui_font_family_input,
             window,
-            |this: &mut Self, input, event: &InputEvent, window, cx| {
-                if matches!(event, InputEvent::PressEnter { .. } | InputEvent::Blur) {
-                    let default = crate::gpui_shell::typography::UI_FONT_FAMILY;
-                    let entered = input.read(cx).value().trim().to_owned();
-                    // 默认字体显示真实名称，但不把占位默认值变成用户覆盖设置。
-                    let value =
-                        if entered.eq_ignore_ascii_case(default) { String::new() } else { entered };
-                    if value != this.runtime.ui_font_family.as_deref().unwrap_or_default() {
-                        this.persist(&[("ui_font_family", value)], cx);
-                    }
-                    let displayed =
-                        this.runtime.ui_font_family.as_deref().unwrap_or(default).to_owned();
-                    if input.read(cx).value().as_ref() != displayed {
-                        input.update(cx, |state, cx| state.set_value(displayed, window, cx));
-                    }
-                }
+            |this: &mut Self, _, event: &InputEvent, window, cx| {
+                this.on_ui_font_family_input_event(event, window, cx);
             },
         ));
 
@@ -765,7 +757,7 @@ impl SettingsPane {
             ssh_delete_undo: None,
             ssh_undo_seq: 0,
             font_picker_open: false,
-            font_picker_cjk: false,
+            font_picker_field: super::font_picker::FontField::Terminal,
             font_loading: false,
             font_system: None,
             font_imported: Vec::new(),
@@ -774,8 +766,7 @@ impl SettingsPane {
             ui_font_family_input,
             font_size_input,
             font_size_editing: None,
-            font_picker_trigger_bounds: None,
-            font_picker_cjk_bounds: None,
+            font_picker_bounds: [None; 3],
             backup_selection: backup_remote.selection,
             backup_ui: backup::BackupUiState::default(),
             backup_pass_input: cx.new(|cx| {

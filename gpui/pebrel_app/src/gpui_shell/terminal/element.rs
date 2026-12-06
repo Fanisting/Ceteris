@@ -617,7 +617,28 @@ impl Element for TerminalElement {
         let cjk_fonts = cx
             .try_global::<crate::gpui_shell::config::Settings>()
             .and_then(|settings| settings.font_cjk.clone());
-        let pick_font = |bold: bool, italic: bool, wide: bool| {
+        // Ceteris: Nerd Font icons (Private Use Area) go to the bundled Maple
+        // when the font group lists it behind another font (by default behind
+        // Cascadia Mono, which has no icons). GPUI on Windows looks fallback
+        // fonts up among the installed fonts only, so Maple, loaded by the
+        // app, never serves as a fallback and the icons would show as boxes.
+        let icon_fonts = cx.try_global::<crate::gpui_shell::config::Settings>().and_then(|settings| {
+            let families = crate::font_install::font_family_chain(&settings.font_family);
+            let maple = crate::font_install::REQUIRED_FONT_FAMILY;
+            let behind = families.first().is_some_and(|first| !first.eq_ignore_ascii_case(maple))
+                && families.iter().any(|family| family.eq_ignore_ascii_case(maple));
+            behind.then(|| {
+                [&font, &bold_font, &italic_font, &bold_italic_font].map(|base| gpui::Font {
+                    family: maple.into(),
+                    fallbacks: None,
+                    ..base.clone()
+                })
+            })
+        });
+        let pick_font = |bold: bool, italic: bool, wide: bool, icon: bool| {
+            if let Some(fonts) = icon_fonts.as_ref().filter(|_| icon) {
+                return fonts[usize::from(bold) + 2 * usize::from(italic)].clone();
+            }
             let bold = bold && !(wide && cjk_bold_regular);
             if let Some(fonts) = cjk_fonts.as_ref().filter(|_| wide) {
                 return fonts[usize::from(bold) + 2 * usize::from(italic)].clone();
@@ -716,7 +737,12 @@ impl Element for TerminalElement {
                     .then(|| gpui::StrikethroughStyle { thickness: px(1.0), color: Some(fg) });
                 let run = TextRun {
                     len: cell.text.len(),
-                    font: pick_font(cell.bold, cell.italic, seg.wide),
+                    font: pick_font(
+                        cell.bold,
+                        cell.italic,
+                        seg.wide,
+                        cell.text.chars().next().is_some_and(private_use),
+                    ),
                     color: fg,
                     background_color: None,
                     underline,
@@ -824,7 +850,7 @@ impl Element for TerminalElement {
                 selection_fill,
                 selection_foreground,
                 font_size,
-                &pick_font,
+                &|bold, italic, wide| pick_font(bold, italic, wide, false),
                 window,
                 cx,
             );
@@ -1977,4 +2003,17 @@ mod tests {
         let snapped = snap_to_device(gpui::px(10.25), 1.5);
         assert!((snapped.as_f32() - 10.0).abs() < 1e-5);
     }
+}
+
+/// A Private Use Area character: where Nerd Font icons live.
+fn private_use(ch: char) -> bool {
+    matches!(u32::from(ch), 0xE000..=0xF8FF | 0xF0000..=0xFFFFD | 0x100000..=0x10FFFD)
+}
+
+#[cfg(test)]
+#[test]
+fn nerd_font_icons_are_private_use_and_text_is_not() {
+    assert!(private_use('\u{f17a}'), "nf-fa-windows");
+    assert!(private_use('\u{f0954}'), "a Material Design icon");
+    assert!(!private_use('a') && !private_use('中') && !private_use('\u{2500}'));
 }

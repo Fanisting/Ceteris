@@ -562,15 +562,7 @@ pub(crate) fn ghost_strip(
     language: crate::display::UiLanguage,
     cx: &mut Context<NebulaWorkspace>,
 ) -> (gpui::Stateful<gpui::Div>, usize) {
-    let store = folder_store::get(cx);
-    let installed = store.installed.clone();
-    let templates: Vec<crate::ceteris::templates::Template> = store
-        .settings
-        .quick_launch
-        .iter()
-        .filter_map(|id| store.templates.get(id).cloned())
-        .filter(|t| installed.as_ref().is_none_or(|ids| ids.contains(&t.id)))
-        .collect();
+    let templates = quick_launch_templates(cx);
     let theme = cx.theme();
     let (border, muted, hover, fg) =
         (theme.border, theme.muted_foreground, theme.list_hover, theme.foreground);
@@ -633,11 +625,42 @@ pub(crate) fn ghost_strip(
     (row, shown)
 }
 
-/// The ghost tab at the end of the top tab strip (tabs on top hide the
-/// folder sidebar, so this is the quick launch there). It launches in the
+/// The installed quick launch agents, in the user's order.
+fn quick_launch_templates(cx: &mut gpui::App) -> Vec<crate::ceteris::templates::Template> {
+    let store = folder_store::get(cx);
+    let installed = store.installed.clone();
+    store
+        .settings
+        .quick_launch
+        .iter()
+        .filter_map(|id| store.templates.get(id).cloned())
+        .filter(|t| installed.as_ref().is_none_or(|ids| ids.contains(&t.id)))
+        .collect()
+}
+
+/// Logical width [`top_ghost`] takes in the title bar (0 when it is not
+/// drawn), so the tab strip can leave room for it. Each item is a 24 px
+/// button plus the 4 px gap; the rest is the dashed border, the padding and
+/// the outer margin. Rounded up: an estimate a little wide only narrows the
+/// tabs, a short one pushes the window buttons out of the window.
+pub(crate) fn top_ghost_width(workspace: &NebulaWorkspace, cx: &mut gpui::App) -> f32 {
+    if super::selected_folder(workspace).is_none() {
+        return 0.0;
+    }
+    ghost_width(quick_launch_templates(cx).len())
+}
+
+fn ghost_width(agents: usize) -> f32 {
+    26.0 + 28.0 * (agents + 1) as f32
+}
+
+/// The ghost tab at the end of the top tab strip. It launches in the
 /// selected folder: the open new tab page's, else the active tab's. `None`
-/// when no folder is selected. Carries the quick launch menu, which the
-/// sidebar would otherwise draw.
+/// when no folder is selected. While the sidebar is hidden it carries the
+/// sidebar's menus; while the sidebar shows (the Ceteris layout) the sidebar
+/// draws them. Drawing the open menu in both places paints its focused
+/// element twice in one frame, which GPUI's accessibility tree rejects (a
+/// panic in debug builds).
 pub(crate) fn top_ghost(
     workspace: &NebulaWorkspace,
     height: f32,
@@ -650,7 +673,9 @@ pub(crate) fn top_ghost(
         strip
             .debug_selector(|| "ceteris-top-ghost-tab".into())
             .mx_1()
-            .children(menus::render_menu(workspace.ceteris_sidebar()))
+            .when(!workspace.ceteris_top_sidebar(cx), |strip| {
+                strip.children(menus::render_menu(workspace.ceteris_sidebar()))
+            })
             .into_any_element(),
     )
 }

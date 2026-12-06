@@ -1,6 +1,7 @@
 //! Ceteris split layout picker (features/split-pane-resize.md, 软件定义书 6.4):
-//! four buttons at the bottom right of a terminal tab choose 1, 2, 3 (one big
-//! plus two) or 4 (grid) panes.
+//! six buttons at the bottom right of a terminal tab, each a small drawing of
+//! the panes it gives, as in the Electron `PaneLayoutBar`: one, top and bottom,
+//! left and right, one left with two right, two left with one right, grid.
 //!
 //! Fewer panes (user decision 2026-12-06): an extra pane that is an idle
 //! shell is closed, which frees its terminal; a pane running something (an
@@ -22,31 +23,144 @@ struct Parked(HashMap<(gpui::EntityId, u64), Vec<u64>>);
 
 impl gpui::Global for Parked {}
 
-/// Layouts the picker offers, by pane count.
-pub(super) const LAYOUTS: [usize; 4] = [1, 2, 3, 4];
+/// The layouts the picker offers, in Electron's order.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum PaneLayout {
+    Single,
+    Rows,
+    Cols,
+    MainLeft,
+    MainRight,
+    Grid,
+}
 
-/// Shape for `leaves` (1 to 4 of them, in reading order): 2 = side by side,
-/// 3 = big left plus a right column of two, 4 = 2 x 2 grid.
-pub(super) fn layout_tree(leaves: &[u64]) -> SplitTree<u64> {
+impl PaneLayout {
+    pub(super) const ALL: [PaneLayout; 6] =
+        [Self::Single, Self::Rows, Self::Cols, Self::MainLeft, Self::MainRight, Self::Grid];
+
+    pub(super) fn panes(self) -> usize {
+        match self {
+            Self::Single => 1,
+            Self::Rows | Self::Cols => 2,
+            Self::MainLeft | Self::MainRight => 3,
+            Self::Grid => 4,
+        }
+    }
+
+    fn id(self) -> &'static str {
+        match self {
+            Self::Single => "single",
+            Self::Rows => "rows",
+            Self::Cols => "cols",
+            Self::MainLeft => "main-left",
+            Self::MainRight => "main-right",
+            Self::Grid => "grid",
+        }
+    }
+
+    fn title(self) -> crate::i18n::Message {
+        use crate::i18n::Message;
+        match self {
+            Self::Single => Message::CeterisLayoutSingle,
+            Self::Rows => Message::CeterisLayoutRows,
+            Self::Cols => Message::CeterisLayoutCols,
+            Self::MainLeft => Message::CeterisLayoutMainLeft,
+            Self::MainRight => Message::CeterisLayoutMainRight,
+            Self::Grid => Message::CeterisLayoutGrid,
+        }
+    }
+
+    /// Divider lines inside the icon frame, in frame fractions: `(vertical,
+    /// at, from, to)`. Electron draws them as SVG paths in a 14 x 12 frame.
+    fn lines(self) -> &'static [(bool, f32, f32, f32)] {
+        match self {
+            Self::Single => &[],
+            Self::Rows => &[(false, 0.5, 0.0, 1.0)],
+            Self::Cols => &[(true, 0.5, 0.0, 1.0)],
+            Self::MainLeft => &[(true, 0.5, 0.0, 1.0), (false, 0.5, 0.5, 1.0)],
+            Self::MainRight => &[(true, 0.5, 0.0, 1.0), (false, 0.5, 0.0, 0.5)],
+            Self::Grid => &[(true, 0.5, 0.0, 1.0), (false, 0.5, 0.0, 1.0)],
+        }
+    }
+}
+
+/// Shape of `layout` for `leaves` (its pane count of them, in reading order).
+pub(super) fn layout_tree(layout: PaneLayout, leaves: &[u64]) -> SplitTree<u64> {
     use SplitDirection::{LeftRight, TopBottom};
+    assert_eq!(leaves.len(), layout.panes(), "layout_tree: {layout:?} needs that many panes");
     let mut tree = SplitTree::leaf(leaves[0]);
-    match *leaves {
-        [_] => {},
-        [a, b] => {
+    match (layout, leaves) {
+        (PaneLayout::Single, _) => {},
+        (PaneLayout::Rows, &[a, b]) => {
+            tree.split_leaf(a, b, TopBottom, 0.5);
+        },
+        (PaneLayout::Cols, &[a, b]) => {
             tree.split_leaf(a, b, LeftRight, 0.5);
         },
-        [a, b, c] => {
+        (PaneLayout::MainLeft, &[a, b, c]) => {
             tree.split_leaf(a, b, LeftRight, 0.5);
             tree.split_leaf(b, c, TopBottom, 0.5);
         },
-        [a, b, c, d] => {
+        (PaneLayout::MainRight, &[a, b, c]) => {
+            tree.split_leaf(a, c, LeftRight, 0.5);
+            tree.split_leaf(a, b, TopBottom, 0.5);
+        },
+        (PaneLayout::Grid, &[a, b, c, d]) => {
             tree.split_leaf(a, b, LeftRight, 0.5);
             tree.split_leaf(a, c, TopBottom, 0.5);
             tree.split_leaf(b, d, TopBottom, 0.5);
         },
-        _ => unreachable!("layout_tree takes 1 to 4 panes, got {}", leaves.len()),
+        _ => unreachable!("pane count checked above"),
     }
     tree
+}
+
+/// Same splits in the same directions, whatever the ratios and pane ids: a
+/// layout stays selected after its dividers are dragged.
+fn same_shape(a: &SplitTree<u64>, b: &SplitTree<u64>) -> bool {
+    match (a, b) {
+        (SplitTree::Leaf(_), SplitTree::Leaf(_)) => true,
+        (
+            SplitTree::Split { direction: da, first: fa, second: sa, .. },
+            SplitTree::Split { direction: db, first: fb, second: sb, .. },
+        ) => da == db && same_shape(fa, fb) && same_shape(sa, sb),
+        _ => false,
+    }
+}
+
+/// The picker layout `tree` has, if any (a tab split by hand may have none).
+pub(super) fn current_layout(tree: &SplitTree<u64>) -> Option<PaneLayout> {
+    let leaves = tree.leaves();
+    PaneLayout::ALL
+        .into_iter()
+        .filter(|layout| layout.panes() == leaves.len())
+        .find(|&layout| same_shape(tree, &layout_tree(layout, &leaves)))
+}
+
+/// A 20 px button drawing of `layout`: a rounded frame and its divider lines.
+fn layout_icon(layout: PaneLayout, color: gpui::Hsla) -> gpui::Div {
+    const W: f32 = 17.5;
+    const H: f32 = 15.0;
+    const STROKE: f32 = 1.5;
+    // Children sit inside the border, so lines are placed in the inner box.
+    let (iw, ih) = (W - 2.0 * STROKE, H - 2.0 * STROKE);
+    let lines = layout.lines().iter().map(move |&(vertical, at, from, to)| {
+        let line = div().absolute().bg(color);
+        if vertical {
+            line.left(px(iw * at - STROKE / 2.0)).top(px(ih * from)).w(px(STROKE)).h(px(ih * (to - from)))
+        } else {
+            line.top(px(ih * at - STROKE / 2.0)).left(px(iw * from)).h(px(STROKE)).w(px(iw * (to - from)))
+        }
+    });
+    div()
+        .relative()
+        .w(px(W))
+        .h(px(H))
+        .border(px(STROKE))
+        .border_color(color)
+        .rounded(px(2.5))
+        .overflow_hidden()
+        .children(lines)
 }
 
 impl NebulaWorkspace {
@@ -57,13 +171,14 @@ impl NebulaWorkspace {
         }
     }
 
-    /// Set the active terminal tab to `count` panes.
+    /// Give the active terminal tab `layout`.
     pub(super) fn apply_ceteris_layout(
         &mut self,
-        count: usize,
+        layout: PaneLayout,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        let count = layout.panes();
         let active = self.active;
         let Some(leaves) = self.active_terminal_leaves() else { return };
         let focused = match self.tabs.get(active) {
@@ -105,7 +220,7 @@ impl NebulaWorkspace {
         }
         let Some(leaves) = self.active_terminal_leaves() else { return };
         if let Some(WorkspaceTab::Terminal { tree, zoomed, .. }) = self.tabs.get_mut(active) {
-            *tree = layout_tree(&leaves);
+            *tree = layout_tree(layout, &leaves);
             *zoomed = false;
         }
         self.mark_structural_resize(active, cx);
@@ -174,29 +289,43 @@ impl NebulaWorkspace {
         content: gpui::AnyElement,
         cx: &mut Context<Self>,
     ) -> gpui::AnyElement {
-        let Some(leaves) = self.active_terminal_leaves() else { return content };
-        let current = leaves.len();
+        let current = match self.tabs.get(self.active) {
+            Some(WorkspaceTab::Terminal { tree, .. }) => current_layout(tree),
+            _ => return content,
+        };
+        let language = crate::gpui_shell::config::ui_language(cx);
         let theme = cx.theme();
-        let (bg, border, muted, accent) =
-            (theme.background, theme.border, theme.muted_foreground, theme.primary);
-        let buttons = LAYOUTS.iter().map(|&count| {
-            let selected = count == current;
+        let (bg, border, muted, fg, hover, selected_bg, accent) = (
+            theme.background,
+            theme.border,
+            theme.muted_foreground,
+            theme.foreground,
+            theme.list_hover,
+            theme.secondary,
+            theme.primary,
+        );
+        let buttons = PaneLayout::ALL.into_iter().map(|layout| {
+            let selected = current == Some(layout);
+            let id = layout.id();
+            let tip = language.text(layout.title());
             div()
-                .id(SharedString::from(format!("ceteris-layout-{count}")))
-                .debug_selector(move || format!("ceteris-layout-{count}"))
-                .w(px(22.0))
-                .h(px(18.0))
+                .id(SharedString::from(format!("ceteris-layout-{id}")))
+                .debug_selector(move || format!("ceteris-layout-{id}"))
+                .size(px(30.0))
                 .flex()
                 .items_center()
                 .justify_center()
-                .rounded(px(4.0))
-                .text_xs()
+                .rounded(crate::gpui_shell::ceteris::look::block_radius())
                 .cursor_pointer()
-                .text_color(if selected { accent } else { muted })
-                .when(selected, |button| button.border_1().border_color(accent))
-                .child(count.to_string())
+                .when(!selected, |button| button.hover(move |s| s.bg(hover)))
+                .when(selected, |button| button.bg(selected_bg))
+                .tooltip(move |window, cx| gpui_component::tooltip::Tooltip::new(tip).build(window, cx))
+                .child(layout_icon(
+                    layout,
+                    if selected { accent } else if current.is_none() { fg } else { muted },
+                ))
                 .on_click(cx.listener(move |workspace, _, window, cx| {
-                    workspace.apply_ceteris_layout(count, window, cx);
+                    workspace.apply_ceteris_layout(layout, window, cx);
                 }))
         });
         div()
@@ -273,7 +402,7 @@ mod tests {
                     .collect();
                 ids = panes.iter().map(|pane| pane.id).collect();
                 workspace.tabs.push(WorkspaceTab::Terminal {
-                    tree: layout_tree(&ids),
+                    tree: layout_tree(PaneLayout::Grid, &ids),
                     focused: ids[0],
                     panes,
                     zoomed: false,
@@ -311,7 +440,7 @@ mod tests {
             });
         });
         window.update(|window, cx| {
-            workspace.update(cx, |workspace, cx| workspace.apply_ceteris_layout(1, window, cx))
+            workspace.update(cx, |workspace, cx| workspace.apply_ceteris_layout(PaneLayout::Single, window, cx))
         });
         assert_eq!(
             leaves_of(&workspace, &mut window),
@@ -319,7 +448,7 @@ mod tests {
             "idle shells 3 and 4 closed, the busy pane moved to its own tab"
         );
         window.update(|window, cx| {
-            workspace.update(cx, |workspace, cx| workspace.apply_ceteris_layout(2, window, cx))
+            workspace.update(cx, |workspace, cx| workspace.apply_ceteris_layout(PaneLayout::Cols, window, cx))
         });
         let tabs = leaves_of(&workspace, &mut window);
         assert_eq!(tabs.len(), 1, "the parked tab came back instead of a new shell");
@@ -340,15 +469,38 @@ mod tests {
 
     #[test]
     fn shapes_match_the_electron_layouts() {
-        assert_eq!(layout_tree(&[1]).leaves(), [1]);
-        let two = rects(&layout_tree(&[1, 2]));
-        assert_eq!(two, [(1, (0.0, 0.0, 50.0, 100.0)), (2, (50.0, 0.0, 50.0, 100.0))]);
-        let three = rects(&layout_tree(&[1, 2, 3]));
-        assert_eq!(three[0], (1, (0.0, 0.0, 50.0, 100.0)), "one big pane on the left");
-        assert_eq!(three[1], (2, (50.0, 0.0, 50.0, 50.0)));
-        assert_eq!(three[2], (3, (50.0, 50.0, 50.0, 50.0)));
-        let four = rects(&layout_tree(&[1, 2, 3, 4]));
+        use PaneLayout::*;
+        assert_eq!(layout_tree(Single, &[1]).leaves(), [1]);
+        let rows = rects(&layout_tree(Rows, &[1, 2]));
+        assert_eq!(rows, [(1, (0.0, 0.0, 100.0, 50.0)), (2, (0.0, 50.0, 100.0, 50.0))]);
+        let cols = rects(&layout_tree(Cols, &[1, 2]));
+        assert_eq!(cols, [(1, (0.0, 0.0, 50.0, 100.0)), (2, (50.0, 0.0, 50.0, 100.0))]);
+        let left = rects(&layout_tree(MainLeft, &[1, 2, 3]));
+        assert_eq!(left[0], (1, (0.0, 0.0, 50.0, 100.0)), "one big pane on the left");
+        assert_eq!(left[1], (2, (50.0, 0.0, 50.0, 50.0)));
+        assert_eq!(left[2], (3, (50.0, 50.0, 50.0, 50.0)));
+        let right = rects(&layout_tree(MainRight, &[1, 2, 3]));
+        assert!(right.contains(&(1, (0.0, 0.0, 50.0, 50.0))), "two on the left: {right:?}");
+        assert!(right.contains(&(2, (0.0, 50.0, 50.0, 50.0))));
+        assert!(right.contains(&(3, (50.0, 0.0, 50.0, 100.0))), "one big pane on the right");
+        let four = rects(&layout_tree(Grid, &[1, 2, 3, 4]));
         assert_eq!(four.len(), 4);
         assert!(four.iter().all(|(_, (_, _, w, h))| *w == 50.0 && *h == 50.0), "grid");
+    }
+
+    #[test]
+    fn the_current_layout_survives_dragged_dividers_and_hand_splits_have_none() {
+        for layout in PaneLayout::ALL {
+            let ids: Vec<u64> = (1..=layout.panes() as u64).collect();
+            let mut tree = layout_tree(layout, &ids);
+            if let Some(SplitTree::Split { ratio, .. }) = tree.node_mut(&[]) {
+                *ratio = 0.3;
+            }
+            assert_eq!(current_layout(&tree), Some(layout));
+        }
+        let mut odd = SplitTree::leaf(1u64);
+        odd.split_leaf(1, 2, SplitDirection::TopBottom, 0.5);
+        odd.split_leaf(2, 3, SplitDirection::TopBottom, 0.5);
+        assert_eq!(current_layout(&odd), None, "three rows is no picker layout");
     }
 }

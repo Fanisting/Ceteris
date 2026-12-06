@@ -2417,6 +2417,14 @@
       "search_terminal": "搜索",
       "focus_window": "在专注模式窗口中打开"
     },
+    "layout": {
+      "single": "单个终端",
+      "rows": "上下两个",
+      "cols": "左右两个",
+      "main_left": "左侧一个，右侧上下两个",
+      "main_right": "左侧上下两个，右侧一个",
+      "grid": "四个终端"
+    },
     "sidebar": {
       "folders": "文件夹",
       "add_folder": "添加文件夹",

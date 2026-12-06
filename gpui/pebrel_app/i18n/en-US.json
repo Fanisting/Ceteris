@@ -2417,6 +2417,14 @@
       "search_terminal": "Search",
       "focus_window": "Open in focus mode window"
     },
+    "layout": {
+      "single": "One terminal",
+      "rows": "Top and bottom",
+      "cols": "Left and right",
+      "main_left": "One left, two right",
+      "main_right": "Two left, one right",
+      "grid": "Four terminals"
+    },
     "sidebar": {
       "folders": "FOLDERS",
       "add_folder": "Add a folder",

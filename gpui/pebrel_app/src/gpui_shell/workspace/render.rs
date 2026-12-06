@@ -317,7 +317,37 @@ impl Render for NebulaWorkspace {
                         row.child(self.render_sidebar_slot(window, cx))
                     })
                     .child(if settings_active {
-                        div().flex_1().min_w_0().children(content)
+                        // Ceteris: Settings paints the window's own colours, the
+                        // list as the sidebar and the page as the terminal card;
+                        // left unpainted it showed the black window behind. The
+                        // divider starts under the title bar, not across it.
+                        let nav_w = crate::gpui_shell::settings_pane::SETTINGS_NAV_WIDTH;
+                        let divider = cx.theme().is_dark().then(|| {
+                            div()
+                                .debug_selector(|| "settings-sidebar-divider".to_owned())
+                                .absolute()
+                                .top_0()
+                                .bottom_0()
+                                .left(px(nav_w - 1.0))
+                                .w(px(1.0))
+                                .bg(gpui::white().opacity(if wallpaper_peek { 0.012 } else { 0.075 }))
+                        });
+                        div()
+                            .flex_1()
+                            .min_w_0()
+                            .relative()
+                            .bg(content_background)
+                            .child(
+                                div()
+                                    .absolute()
+                                    .top_0()
+                                    .bottom_0()
+                                    .left_0()
+                                    .w(px(nav_w))
+                                    .bg(crate::gpui_shell::theme::tab_bar_background(cx)),
+                            )
+                            .children(content)
+                            .children(divider)
                     } else {
                         // 终端卡（一体化外壳）：唯一的结构分界。圆角、卡缝、投影、
                         // 竖线四项全部来自 `PaneCardStyle`（主题默认叠用户覆盖），
@@ -396,18 +426,6 @@ impl Render for NebulaWorkspace {
                         row.child(self.render_side_panel_slot(window, cx))
                     }),
             )
-            .when(settings_active && cx.theme().is_dark(), |root| {
-                root.child(
-                    div()
-                        .debug_selector(|| "settings-sidebar-divider".to_owned())
-                        .absolute()
-                        .top_0()
-                        .bottom_0()
-                        .left(px(crate::gpui_shell::settings_pane::SETTINGS_NAV_WIDTH - 1.0))
-                        .w(px(1.0))
-                        .bg(gpui::white().opacity(if wallpaper_peek { 0.012 } else { 0.075 })),
-                )
-            })
             .when_some(dock_preview, |root, (x, y, w, h)| {
                 root.child(
                     div()

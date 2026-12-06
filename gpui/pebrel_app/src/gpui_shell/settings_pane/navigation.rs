@@ -133,32 +133,62 @@ impl SettingsPane {
         let active = self.active_section == 1;
         let theme = cx.theme();
         let parent_selected = active && (!open || self.appearance_section.is_none());
-        let parent = Button::new("settings-appearance-toggle")
-            .debug_selector(|| "settings-nav-1".to_owned())
-            .w_full()
-            .h(px(SETTINGS_NAV_ROW_HEIGHT))
-            .ghost()
-            .selected(parent_selected)
-            .toggled(open)
-            .label(section_label(1, language))
-            .icon(IconName::Palette)
-            .justify_start()
-            .relative()
-            .text_color(if parent_selected { theme.foreground } else { theme.muted_foreground })
-            .child(
-                h_flex().absolute().right_2().top_0().bottom_0().items_center().child(
-                    Icon::new(if open { IconName::ChevronDown } else { IconName::ChevronRight })
-                        .xsmall(),
-                ),
-            )
-            .when_some(glass.filter(|_| parent_selected), |button, glass| glass.apply(button))
-            .on_click(cx.listener(|pane, _, _, cx| {
-                pane.appearance_expanded = pane.active_section != 1 || !pane.appearance_expanded;
-                pane.active_section = 1;
-                cx.notify();
-            }));
+        // Ceteris: plain rows styled like the other list items. gpui-component
+        // buttons keep their content centred whatever `justify_start` says, so
+        // Appearance and its pages used to sit in the middle of a left aligned list.
+        let (active_bg, active_fg, active_icon, muted) = (
+            theme.sidebar_accent,
+            theme.sidebar_accent_foreground,
+            theme.primary,
+            theme.muted_foreground,
+        );
+        let hover_bg = crate::gpui_shell::theme::settings_hover_bg(cx, false);
+        let row = move |item: gpui::Stateful<gpui::Div>, selected: bool| {
+            item.flex()
+                .items_center()
+                .rounded(crate::gpui_shell::ceteris::look::block_radius())
+                .cursor_pointer()
+                .when_some(glass, |item, glass| {
+                    if selected { glass.apply(item) } else { glass.reserve(item) }
+                })
+                .when(selected, |item| {
+                    item.text_color(active_fg).when(glass.is_none(), |item| item.bg(active_bg))
+                })
+                .when(!selected, |item| item.text_color(muted).hover(move |s| s.bg(hover_bg)))
+        };
+        let parent = row(
+            div()
+                .id("settings-appearance-toggle")
+                .debug_selector(|| "settings-nav-1".to_owned())
+                .w_full()
+                .h(px(SETTINGS_NAV_ROW_HEIGHT))
+                .px(px(10.0))
+                .gap(px(10.0))
+                .font_weight(if parent_selected {
+                    gpui::FontWeight::MEDIUM
+                } else {
+                    gpui::FontWeight::NORMAL
+                }),
+            parent_selected,
+        )
+        .child(
+            Icon::new(IconName::Palette)
+                .size(px(SETTINGS_NAV_ICON_SIZE))
+                .flex_shrink_0()
+                .text_color(if parent_selected { active_icon } else { muted }),
+        )
+        .child(div().flex_1().min_w_0().child(section_label(1, language)))
+        .child(
+            Icon::new(if open { IconName::ChevronDown } else { IconName::ChevronRight })
+                .xsmall(),
+        )
+        .on_click(cx.listener(|pane, _, _, cx| {
+            pane.appearance_expanded = pane.active_section != 1 || !pane.appearance_expanded;
+            pane.active_section = 1;
+            cx.notify();
+        }));
 
-        v_flex().mx_1().gap_1().child(parent).when(open, |group| {
+        v_flex().mx_1().gap(px(2.0)).child(parent).when(open, |group| {
             group.child(
                 v_flex()
                     .ml(px(16.0))
@@ -169,30 +199,24 @@ impl SettingsPane {
                     .children(AppearanceSection::ALL.into_iter().enumerate().map(
                         |(index, section)| {
                             let selected = active && self.appearance_section == Some(section);
-                            Button::new(("settings-appearance-child", index))
-                                .debug_selector(move || {
-                                    format!("settings-appearance-child-{index}")
-                                })
-                                .label(section.label(language))
-                                .w_full()
-                                .h(px(28.0))
-                                .small()
-                                .justify_start()
-                                .ghost()
-                                .selected(selected)
-                                .text_color(if selected {
-                                    theme.foreground
-                                } else {
-                                    theme.muted_foreground
-                                })
-                                .when_some(glass.filter(|_| selected), |button, glass| {
-                                    glass.apply(button)
-                                })
-                                .on_click(cx.listener(move |pane, _, _, cx| {
-                                    pane.active_section = 1;
-                                    pane.appearance_section = Some(section);
-                                    cx.notify();
-                                }))
+                            row(
+                                div()
+                                    .id(("settings-appearance-child", index))
+                                    .debug_selector(move || {
+                                        format!("settings-appearance-child-{index}")
+                                    })
+                                    .w_full()
+                                    .h(px(28.0))
+                                    .px(px(10.0))
+                                    .text_sm(),
+                                selected,
+                            )
+                            .child(section.label(language))
+                            .on_click(cx.listener(move |pane, _, _, cx| {
+                                pane.active_section = 1;
+                                pane.appearance_section = Some(section);
+                                cx.notify();
+                            }))
                         },
                     )),
             )

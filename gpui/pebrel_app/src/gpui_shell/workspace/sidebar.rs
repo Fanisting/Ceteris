@@ -684,7 +684,8 @@ impl NebulaWorkspace {
             }))
             // Ceteris: the FOLDERS section sits above the window's TABS list.
             .child(ceteris_folders)
-            .children(ceteris_coordinator_row)
+            // With tabs on top the folder list already shows the role tabs.
+            .children(ceteris_coordinator_row.filter(|_| !top))
             .when(!top, |sidebar| sidebar.child(
                 h_flex()
                     .id("sidebar-tabs-toggle")

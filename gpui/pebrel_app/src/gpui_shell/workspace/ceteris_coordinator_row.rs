@@ -12,6 +12,8 @@
 //! and the TABS list skips the tabs [`NebulaWorkspace::ceteris_in_coordinator_row`]
 //! names. Click selects the tab, right click opens its tab menu (Role is
 //! there to make it a Worker again).
+//! With tabs on top there is no TABS list and each folder lists all its tabs,
+//! role tabs included, so the sidebar leaves the row out.
 //!
 //! Do not decide roles here: `tab_role.rs` and `crate::tab_control` own them.
 

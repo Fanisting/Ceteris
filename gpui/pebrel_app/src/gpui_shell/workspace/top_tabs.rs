@@ -174,6 +174,9 @@ impl NebulaWorkspace {
         let row_height: Length = px(super::tab_scroll::tab_row_height(self.density)).into();
         let language = crate::gpui_shell::config::ui_language(cx);
         let strip_line = crate::gpui_shell::theme::card_divider_color(cx);
+        // Ceteris layout: no line under the tabs, so the panel is one plain
+        // block (Electron's `.tab-bar` has no bottom border).
+        let strip_underline = !self.ceteris_top_sidebar(cx);
         // Ceteris wave and burst need `cx` mutably, so they are built before the theme borrows.
         let mut ceteris_decor: Vec<_> = (0..self.top_tab_count())
             .map(|ix| {
@@ -200,8 +203,8 @@ impl NebulaWorkspace {
         let (_, tab_capacity_w) = self.ceteris_top_strip_capacity(window, ceteris_extras_w, cx);
         let theme = cx.theme();
         let muted = theme.muted_foreground;
-        let active_bg = theme.sidebar_accent;
-        let active_fg = theme.sidebar_accent_foreground;
+        // No fill behind the active tab, so its text is the plain foreground.
+        let active_fg = theme.foreground;
         let hover_bg = theme.list_hover;
         let dark = theme.is_dark();
         let settings = cx.try_global::<crate::gpui_shell::config::Settings>();
@@ -346,7 +349,9 @@ impl NebulaWorkspace {
                     .h(px(pill_h))
                     .flex_shrink_0()
                     .min_w_0()
-                    .overflow_hidden()
+                    // Not clipped: the wave and the ▼ sit just outside the
+                    // tab's box (Electron `.tab-wave`, active tab triangle).
+                    // The title truncates itself and the other items are fixed.
                     .items_center()
                     .gap_2()
                     .px_2()
@@ -360,8 +365,9 @@ impl NebulaWorkspace {
                     // TitleBar 的父层是 WindowControlArea::Drag；tab 必须自己
                     // 占住普通鼠标命中区，滚轮仍交给外层标签滚动容器。
                     .block_mouse_except_scroll()
-                    // Ceteris: the selected sidebar row's plain fill, not the glass.
-                    .when(active, |item| item.text_color(active_fg).bg(active_bg))
+                    // Ceteris: no fill on the active tab; the ▼ above it marks
+                    // it (Electron active tab triangle), the text goes bright.
+                    .when(active, |item| item.text_color(active_fg))
                     .when(!active && !dragged, |item| {
                         item.text_color(muted).hover(|style| style.bg(hover_bg))
                     })
@@ -624,8 +630,7 @@ impl NebulaWorkspace {
             .min_w_0()
             .px(px(TOP_TAB_LEFT_INSET))
             .items_center()
-            .border_b_1()
-            .border_color(strip_line)
+            .when(strip_underline, |strip| strip.border_b_1().border_color(strip_line))
             .child(
                 h_flex()
                     .h_full()

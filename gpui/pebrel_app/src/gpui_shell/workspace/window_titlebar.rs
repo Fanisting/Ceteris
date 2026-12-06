@@ -104,7 +104,9 @@ pub(super) fn paint_pane_dividers(
     bounds: Bounds<Pixels>,
     file_tree: bool,
     under_title_bar: bool,
-    left_corner: f32,
+    // The left line, starting this far down (below a rounded corner); `None`
+    // draws no left line.
+    left_corner: Option<f32>,
     window: &mut Window,
     cx: &App,
 ) {
@@ -117,7 +119,9 @@ pub(super) fn paint_pane_dividers(
         }
         line
     };
-    if let Some(line) = pane_card_divider_bounds(bounds, card.divider, window.scale_factor()) {
+    if let Some((line, left_corner)) = left_corner
+        .and_then(|corner| Some((pane_card_divider_bounds(bounds, card.divider, window.scale_factor())?, corner)))
+    {
         let mut line = clip(line);
         line.origin.y += px(left_corner);
         line.size.height = (line.size.height - px(left_corner)).max(px(0.0));

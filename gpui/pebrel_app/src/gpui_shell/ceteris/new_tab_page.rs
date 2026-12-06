@@ -158,7 +158,9 @@ fn render(
         (tier, hop)
     };
     let theme = cx.theme();
-    let (muted, hover, bg) = (theme.muted_foreground, theme.list_hover, theme.background);
+    // No fill of its own: the page shows the panel's colour, the same as the
+    // tab row above it, so the panel stays one plain block.
+    let (muted, hover) = (theme.muted_foreground, theme.list_hover);
 
     let path_bar = h_flex()
         .w_full()
@@ -178,7 +180,7 @@ fn render(
     if remote {
         column = column
             .child(div().text_color(muted).child(language.text(Message::CeterisNewTabPageRemote)));
-        return v_flex().size_full().bg(bg).child(path_bar).child(column).into_any_element();
+        return v_flex().size_full().child(path_bar).child(column).into_any_element();
     }
 
     let mut shell_grid = h_flex().flex_wrap().gap_2();
@@ -351,7 +353,6 @@ fn render(
         .id("ceteris-new-tab-page")
         .debug_selector(|| "ceteris-new-tab-page".into())
         .size_full()
-        .bg(bg)
         .overflow_y_scroll()
         .child(path_bar)
         .child(h_flex().w_full().justify_center().child(column))

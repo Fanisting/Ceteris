@@ -20,6 +20,9 @@ impl Render for NebulaWorkspace {
         let draw_file_divider = self.side_panel.open && !self.ceteris_files_in_card();
         let dividers_under_title_bar = self.tabs_position == pebrel_settings::TabsPositionName::Top;
         let panel_corner = self.ceteris_panel_corner(cx);
+        // Ceteris layout: the panel meets the sidebar with no line, so it
+        // reads as one plain block (Electron `.main-pane`).
+        let left_divider = !self.ceteris_top_sidebar(cx);
         let corner_fill = crate::gpui_shell::theme::tab_bar_background(cx);
         let sidebar_logo_target_px =
             (TAB_LABEL_ICON_SIZE * window.scale_factor()).round().max(1.0) as u32;
@@ -451,7 +454,7 @@ impl Render for NebulaWorkspace {
                                             bounds,
                                             draw_file_divider,
                                             dividers_under_title_bar,
-                                            panel_corner.unwrap_or(0.0),
+                                            left_divider.then_some(panel_corner.unwrap_or(0.0)),
                                             window,
                                             cx,
                                         );

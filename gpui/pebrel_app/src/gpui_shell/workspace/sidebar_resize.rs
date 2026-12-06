@@ -89,7 +89,10 @@ impl NebulaWorkspace {
                         .bottom_0()
                         .left(px(SIDEBAR_RESIZE_HANDLE_WIDTH * 0.5))
                         .w(px(1.0))
-                        .bg(cx.theme().border)
+                        // Ceteris layout: no resting line between the sidebar
+                        // and the panel (one plain panel); it shows on hover so
+                        // the handle can still be found.
+                        .when(!self.ceteris_top_sidebar(cx), |line| line.bg(cx.theme().border))
                         .group_hover("left-sidebar-divider", |line| line.bg(cx.theme().ring)),
                 )
                 .on_mouse_down(

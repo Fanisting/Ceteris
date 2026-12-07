@@ -76,3 +76,31 @@ fn the_veil_stays_while_the_agent_is_gone_between_exit_and_relaunch(cx: &mut Tes
         "the shell must stay hidden until the relaunched agent is ready"
     );
 }
+
+#[gpui::test]
+fn the_menu_opens_while_the_agent_is_busy(cx: &mut TestAppContext) {
+    use crate::ai_agents::AgentStatus;
+    let (view, mut window, receiver) = claude_pane(cx);
+    view.update(&mut window, |view, _| view.agent_activity.begin_command(true));
+    assert_eq!(
+        view.read_with(&window, |view, _| view.agent_activity.status()),
+        AgentStatus::Working
+    );
+    let at = model_button(&mut window);
+    window.simulate_click(at, Modifiers::default());
+    draw(&mut window);
+    // The turn ends while the menu is open; the pick then goes through.
+    // Screen samples need two quiet looks before they call the turn over.
+    view.update(&mut window, |view, cx| {
+        for _ in 0..3 {
+            view.refresh_agent_screen_state(cx);
+        }
+    });
+    assert_eq!(view.read_with(&window, |view, _| view.agent_activity.status()), AgentStatus::Idle);
+    window.simulate_keystrokes("down enter");
+    for _ in 0..20 {
+        window.executor().advance_clock(std::time::Duration::from_millis(200));
+        draw(&mut window);
+    }
+    assert!(!inputs(&receiver).is_empty(), "a busy agent must not leave the button dead");
+}

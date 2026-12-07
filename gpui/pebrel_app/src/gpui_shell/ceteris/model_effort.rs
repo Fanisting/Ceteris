@@ -27,7 +27,7 @@ use gpui::{
 };
 use gpui_component::button::{Button, ButtonVariants as _};
 use gpui_component::menu::{DropdownMenu as _, PopupMenuItem};
-use gpui_component::{ActiveTheme as _, Disableable as _, Sizable as _, h_flex};
+use gpui_component::{ActiveTheme as _, Sizable as _, h_flex};
 
 use crate::ceteris::agent_model::ModelAgent;
 use crate::ceteris::agent_model_options::{self, ModelEffort, Options, model_label};
@@ -205,7 +205,6 @@ pub(crate) fn pick_buttons(
     pick: &ModelEffort,
     reported: &ModelEffort,
     options: &Options,
-    enabled: bool,
     look: PickLook,
     on_pick: OnPick,
     cx: &App,
@@ -261,7 +260,6 @@ pub(crate) fn pick_buttons(
         };
     let button = |suffix: &str, text: String, grey: bool| {
         let button = Button::new(SharedString::from(format!("{id}-{suffix}")))
-            .disabled(!enabled)
             .child(div().when_grey(grey, muted).child(text));
         match look {
             PickLook::Compact => button.outline().xsmall(),
@@ -350,7 +348,6 @@ pub(crate) fn folder_row(folder: &str, agents: &[ModelAgent], cx: &mut App) -> A
                     &pick,
                     &ModelEffort::default(),
                     &options,
-                    true,
                     PickLook::Compact,
                     on_pick,
                     cx,

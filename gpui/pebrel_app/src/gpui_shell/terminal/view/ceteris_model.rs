@@ -224,9 +224,14 @@ impl TerminalView {
     ) {
         let language = crate::gpui_shell::config::ui_language(cx);
         let Some(agent) = self.ceteris_model_agent() else { return };
-        let busy =
-            matches!(self.agent_activity.status(), AgentStatus::Working | AgentStatus::Blocked);
+        let status = self.agent_activity.status();
+        let busy = matches!(status, AgentStatus::Working | AgentStatus::Blocked);
         if busy || self.ceteris_prompting.model.switching.is_some() {
+            log::info!(
+                "model_effort: pane={} {field:?} pick refused: agent={status:?} switching={}",
+                self.pane_id,
+                self.ceteris_prompting.model.switching.is_some()
+            );
             toast::toast(window, cx, ToastKind::Info, language.text(Message::CeterisModelBusy));
             return;
         }
@@ -405,8 +410,9 @@ impl TerminalView {
             return self.ceteris_bell_button(cx).map(top_right).into_iter().collect();
         };
         let options = model_effort::options(agent, cx);
-        let enabled =
-            !matches!(self.agent_activity.status(), AgentStatus::Working | AgentStatus::Blocked);
+        // Never disabled: a disabled button swallows the press and opens no
+        // menu, which reads as broken. A pick while the agent works is
+        // refused with a notice in `switch_agent_model` (Electron did the same).
         let weak = cx.entity().downgrade();
         let on_pick: model_effort::OnPick = Rc::new(move |field, value, window, cx| {
             let _ = weak.update(cx, |view, cx| view.switch_agent_model(field, value, window, cx));
@@ -418,12 +424,23 @@ impl TerminalView {
             &state.pick,
             &state.reported,
             &options,
-            enabled,
             model_effort::PickLook::Bar,
             on_pick,
             cx,
         );
         let bell = self.ceteris_bell_button(cx);
+        let (pane, status) = (self.pane_id, self.agent_activity.status());
+        let buttons = div()
+            // Capture runs before the buttons: one line per press, so a press
+            // that opens no menu can be told apart from one that never arrives.
+            .capture_any_mouse_down(move |event, _, _| {
+                log::info!(
+                    "model_effort: pane={pane} button press {:?} agent={status:?}",
+                    event.button
+                );
+            })
+            .child(buttons)
+            .into_any_element();
         let mut overlay = vec![bottom_left(buttons)];
         overlay.extend(bell.map(top_right));
         overlay

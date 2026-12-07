@@ -153,3 +153,58 @@ fn a_pick_is_refused_while_the_screen_shows_a_turn_in_progress(cx: &mut TestAppC
     assert!(inputs(&receiver).is_empty(), "a working agent must not get /exit typed into it");
     assert!(view.read_with(&window, |view, _| view.ceteris_prompting.model.switching.is_none()));
 }
+
+/// Delivers an OSC 7501 state report the way the PTY reader does (the stream
+/// processor records it in the terminal), then lets the view read it.
+fn report(view: &mut TerminalView, cx: &mut Context<TerminalView>, bytes: &[u8]) {
+    let (_, _, _events, proxy) = crate::gpui_shell::terminal::session::test_session_with_events();
+    let mut stream = pebrel_terminal::event_loop::StreamProcessor::default();
+    {
+        let mut term = view.session.as_ref().unwrap().term.lock();
+        stream.feed(&mut term, &proxy, bytes);
+    }
+    view.refresh_program_status(cx);
+}
+
+/// Runs the click, the second menu item and two seconds of switch steps.
+fn pick_second_model(window: &mut VisualTestContext) {
+    let at = model_button(window);
+    window.simulate_click(at, Modifiers::default());
+    draw(window);
+    window.simulate_keystrokes("down enter");
+    for _ in 0..20 {
+        window.executor().advance_clock(std::time::Duration::from_millis(200));
+        draw(window);
+    }
+}
+
+/// Claude Code 2.1.3xx reports its state over OSC 7501 once Ceteris answers
+/// its probe. While a report exists the screen check is off, so the tracked
+/// state stays at its launch value Working; the report must decide.
+#[gpui::test]
+fn the_agents_own_idle_report_lets_the_pick_run(cx: &mut TestAppContext) {
+    use crate::ai_agents::AgentStatus;
+    let (view, mut window, receiver) = claude_pane(cx);
+    view.update(&mut window, |view, cx| {
+        view.agent_activity.begin_command(true);
+        report(view, cx, b"\x1b]7501;state=idle:app=claude-code\x07");
+    });
+    assert_eq!(
+        view.read_with(&window, |view, _| view.agent_activity.status()),
+        AgentStatus::Working
+    );
+    assert_eq!(view.read_with(&window, |view, _| view.ceteris_agent_status()), AgentStatus::Idle);
+    pick_second_model(&mut window);
+    assert!(!inputs(&receiver).is_empty(), "an idle report must let the switch start");
+}
+
+/// A working report refuses the pick even when the screen looks idle.
+#[gpui::test]
+fn the_agents_own_working_report_refuses_the_pick(cx: &mut TestAppContext) {
+    let (view, mut window, receiver) = claude_pane(cx);
+    view.update(&mut window, |view, cx| {
+        report(view, cx, b"\x1b]7501;state=working:app=claude-code\x07");
+    });
+    pick_second_model(&mut window);
+    assert!(inputs(&receiver).is_empty(), "a working agent must not get /exit typed into it");
+}

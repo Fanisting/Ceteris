@@ -235,15 +235,18 @@ impl TerminalView {
     ) {
         let language = crate::gpui_shell::config::ui_language(cx);
         let Some(agent) = self.ceteris_model_agent() else { return };
-        let status = self.agent_activity.status();
-        // The screen right now decides over the tracked state: an input box with
-        // no spinner and no question is idle even when the tracked state still
-        // says Working (it stayed there for real Claude Code panes, 2026-12-07).
+        let status = self.ceteris_agent_status();
+        // The agent's own report decides first. Without one, the screen right
+        // now decides over the tracked state: an input box with no spinner and
+        // no question is idle even when the tracked state still says Working.
+        let reported = self.effective_program_status().is_some();
         let on_screen = self.screen_status_now();
+        let busy_status = |status| matches!(status, AgentStatus::Working | AgentStatus::Blocked);
         let busy = match on_screen {
+            _ if reported => busy_status(status),
             Some(AgentStatus::Idle | AgentStatus::Done) => false,
             Some(AgentStatus::Working | AgentStatus::Blocked) => true,
-            _ => matches!(status, AgentStatus::Working | AgentStatus::Blocked),
+            _ => busy_status(status),
         };
         if busy || self.ceteris_prompting.model.switching.is_some() {
             // The lifecycle fields and the screen rows the rules saw show why
@@ -251,7 +254,8 @@ impl TerminalView {
             let rows = self.ceteris_screen_text().unwrap_or_default();
             let rows = rows.lines().rev().take(8).collect::<Vec<_>>();
             log::info!(
-                "model_effort: pane={} {field:?} pick refused: agent={status:?} screen={on_screen:?} \
+                "model_effort: pane={} {field:?} pick refused: agent={status:?} reported={reported} \
+                 screen={on_screen:?} \
                  switching={} \
                  activity={:?} last rows (bottom first)={rows:?}",
                 self.pane_id,
@@ -455,7 +459,7 @@ impl TerminalView {
             cx,
         );
         let bell = self.ceteris_bell_button(cx);
-        let (pane, status) = (self.pane_id, self.agent_activity.status());
+        let (pane, status) = (self.pane_id, self.ceteris_agent_status());
         let buttons = div()
             // Capture runs before the buttons: one line per press, so a press
             // that opens no menu can be told apart from one that never arrives.

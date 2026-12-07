@@ -34,6 +34,18 @@ impl ProgramStatus {
         })
     }
 
+    /// Ceteris: the reported state as an agent status, for consumers that
+    /// read one (model switch, tab phase).
+    pub(crate) fn agent_status(&self) -> crate::ai_agents::AgentStatus {
+        use crate::ai_agents::AgentStatus;
+        match self.state {
+            State::Idle => AgentStatus::Idle,
+            State::Working => AgentStatus::Working,
+            State::Blocked => AgentStatus::Blocked,
+            State::Done | State::Error => AgentStatus::Done,
+        }
+    }
+
     pub fn task_state(&self) -> RuntimeTaskState {
         match self.state {
             State::Idle => RuntimeTaskState::Idle,
@@ -61,6 +73,15 @@ impl ProgramStatus {
 }
 
 impl TerminalView {
+    /// Ceteris: the agent's state as the agent reports it over OSC 7501
+    /// (Claude Code 2.1.3xx does once the terminal answers its probe), else
+    /// the tracked lifecycle state. While a report exists the screen check is
+    /// off, so the tracked state alone would stay at its launch value Working.
+    pub(crate) fn ceteris_agent_status(&self) -> crate::ai_agents::AgentStatus {
+        self.effective_program_status()
+            .map_or_else(|| self.agent_activity.status(), ProgramStatus::agent_status)
+    }
+
     pub(super) fn effective_program_status(&self) -> Option<&ProgramStatus> {
         // Explicit program state wins over Hook and screen/process fallback.
         // Hook ownership still supplies session identity, answers and requests.

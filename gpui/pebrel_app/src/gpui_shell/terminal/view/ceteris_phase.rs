@@ -38,7 +38,7 @@ impl TerminalView {
 
     pub(crate) fn refresh_ceteris_phase(&mut self, cx: &mut Context<Self>) {
         let status =
-            if self.exited.is_some() { AgentStatus::Unknown } else { self.agent_activity.status() };
+            if self.exited.is_some() { AgentStatus::Unknown } else { self.ceteris_agent_status() };
         let hook_screen = self.agent_activity.wants_hook_screen();
         let screen = (status == AgentStatus::Working || hook_screen)
             .then(|| self.screen_tail_text())
@@ -60,7 +60,7 @@ impl TerminalView {
             }
         }
         let status =
-            if self.exited.is_some() { AgentStatus::Unknown } else { self.agent_activity.status() };
+            if self.exited.is_some() { AgentStatus::Unknown } else { self.ceteris_agent_status() };
         let now_ms = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
             .map_or(0, |elapsed| elapsed.as_millis() as u64);

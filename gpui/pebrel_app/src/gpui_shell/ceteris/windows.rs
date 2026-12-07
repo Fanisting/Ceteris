@@ -53,7 +53,7 @@ impl WindowNumbers {
 }
 
 /// The app name with its channel, as Electron's `getAppLabel()`:
-/// "Ceteris", "Ceteris Beta" or "Ceteris (dev)".
+/// "Ceteris Next", "Ceteris Next Beta" or "Ceteris Next (dev)".
 pub(crate) fn app_label() -> &'static str {
     crate::ceteris::channel::current().display_name()
 }

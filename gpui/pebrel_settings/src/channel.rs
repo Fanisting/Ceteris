@@ -30,12 +30,14 @@ impl Channel {
         }
     }
 
-    /// Window titles, tray and taskbar.
+    /// Window titles, tray, taskbar, Start menu, Installed apps and the
+    /// Explorer menu. Never plain "Ceteris": the Electron app keeps that name
+    /// and both are installed side by side (user, 2026-12-07).
     pub const fn display_name(self) -> &'static str {
         match self {
-            Self::Stable => "Ceteris",
-            Self::Beta => "Ceteris Beta",
-            Self::Dev => "Ceteris (dev)",
+            Self::Stable => "Ceteris Next",
+            Self::Beta => "Ceteris Next Beta",
+            Self::Dev => "Ceteris Next (dev)",
         }
     }
 

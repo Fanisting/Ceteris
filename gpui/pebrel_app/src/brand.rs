@@ -1,4 +1,4 @@
-/// Per release channel: "Ceteris", "Ceteris Beta" or "Ceteris (dev)".
+/// Per release channel: "Ceteris Next", "Ceteris Next Beta" or "Ceteris Next (dev)".
 pub const NAME: &str = pebrel_settings::channel::CHANNEL.display_name();
 /// Distinct from the Electron build (`com.fanisting.ceteris`) so toasts,
 /// taskbar pins and the Start menu entry never mix the two apps.

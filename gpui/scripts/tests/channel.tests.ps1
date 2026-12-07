@@ -14,10 +14,10 @@ if ($stable.Channel -ne 'stable' -or $stable.ExeName -ne 'ceteris.exe' -or $stab
     throw 'The default channel must be stable with ceteris.exe and ceteris.com'
 }
 $beta = Get-CeterisChannel -Channel beta
-Assert-CeterisChannelBuild -VersionText "Ceteris Beta 0.5.0 (abc1234)`n" -Names $beta -Exe 'x'
-Assert-CeterisChannelBuild -VersionText 'Ceteris 0.5.0' -Names $stable -Exe 'x'
-Assert-CeterisChannelBuild -VersionText 'Ceteris (dev) 0.5.0' -Names (Get-CeterisChannel -Channel dev) -Exe 'x'
-foreach ($case in @(@{ Text = 'Ceteris Beta 0.5.0'; Names = $stable }, @{ Text = 'Ceteris 0.5.0'; Names = $beta })) {
+Assert-CeterisChannelBuild -VersionText "Ceteris Next Beta 0.5.0 (abc1234)`n" -Names $beta -Exe 'x'
+Assert-CeterisChannelBuild -VersionText 'Ceteris Next 0.5.0' -Names $stable -Exe 'x'
+Assert-CeterisChannelBuild -VersionText 'Ceteris Next (dev) 0.5.0' -Names (Get-CeterisChannel -Channel dev) -Exe 'x'
+foreach ($case in @(@{ Text = 'Ceteris Next Beta 0.5.0'; Names = $stable }, @{ Text = 'Ceteris Next 0.5.0'; Names = $beta })) {
     $rejected = $false
     try { Assert-CeterisChannelBuild -VersionText $case.Text -Names $case.Names -Exe 'x' } catch {
         $rejected = $_.Exception.Message -match 'Rebuild with -Channel'

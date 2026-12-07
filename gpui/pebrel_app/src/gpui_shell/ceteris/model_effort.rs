@@ -310,9 +310,29 @@ impl GreyText for gpui::Div {
     }
 }
 
+/// Where the folder row puts its parts, measured from the row's left edge:
+/// the agent tag is centred on `tag_center` and the buttons start at
+/// `buttons_start`. The opened folder passes its tab rows' dot centre and
+/// title start, so `CC` sits in the dot column and the buttons line up with
+/// the tab names.
+pub(crate) struct RowColumns {
+    pub tag_center: f32,
+    pub buttons_start: f32,
+}
+
+/// Width of the box the agent tag (`CC`, `CX`) is centred in.
+const TAG_WIDTH: f32 = 20.0;
+
 /// The folder row: one line `CC [model] [effort]` per agent in `agents`
 /// (the agents with tabs in this folder). Picks apply to new tabs only.
-pub(crate) fn folder_row(folder: &str, agents: &[ModelAgent], cx: &mut App) -> AnyElement {
+pub(crate) fn folder_row(
+    folder: &str,
+    agents: &[ModelAgent],
+    columns: &RowColumns,
+    cx: &mut App,
+) -> AnyElement {
+    let tag_left = (columns.tag_center - TAG_WIDTH / 2.0).max(0.0);
+    let gap = (columns.buttons_start - tag_left - TAG_WIDTH).max(0.0);
     let muted = cx.theme().muted_foreground;
     let mut rows = Vec::new();
     for &agent in agents {
@@ -339,9 +359,18 @@ pub(crate) fn folder_row(folder: &str, agents: &[ModelAgent], cx: &mut App) -> A
         ));
         rows.push(
             h_flex()
-                .gap_2()
+                .pl(px(tag_left))
+                .gap(px(gap))
                 .items_center()
-                .child(div().w(px(22.0)).text_xs().text_color(muted).child(tag))
+                .child(
+                    h_flex()
+                        .w(px(TAG_WIDTH))
+                        .flex_shrink_0()
+                        .justify_center()
+                        .text_xs()
+                        .text_color(muted)
+                        .child(tag),
+                )
                 .child(pick_buttons(
                     id,
                     agent,

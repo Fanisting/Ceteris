@@ -63,7 +63,11 @@ fn model_effort_row(
         return None;
     }
     agents.sort_by_key(|agent| *agent != crate::ceteris::agent_model::ModelAgent::Claude);
-    Some(crate::gpui_shell::ceteris::model_effort::folder_row(folder, &agents, cx))
+    let columns = crate::gpui_shell::ceteris::model_effort::RowColumns {
+        tag_center: PEBBLE_TAB_PAD + PEBBLE_RING + PEBBLE_DOT / 2.0,
+        buttons_start: PEBBLE_TAB_PAD + PEBBLE_RING + PEBBLE_DOT + PEBBLE_DOT_GAP,
+    };
+    Some(crate::gpui_shell::ceteris::model_effort::folder_row(folder, &agents, &columns, cx))
 }
 const TAB_INDENT: f32 = 26.0;
 
@@ -146,7 +150,9 @@ fn status_color(status: Option<StatusFilter>, cx: &Context<NebulaWorkspace>) -> 
     match status {
         Some(StatusFilter::Running) => cx.theme().success,
         Some(StatusFilter::NeedsYou) => cx.theme().warning,
-        None => cx.theme().muted_foreground.opacity(0.45),
+        // A quiet tab keeps a coloured dot too (user, 2026-12-07): the
+        // theme's accent, so running and needs-you still stand out.
+        None => cx.theme().primary,
     }
 }
 
@@ -832,6 +838,14 @@ fn open_block(
 
 /// Width of the ring around the chosen tab of an opened pebble.
 const PEBBLE_RING: f32 = 1.5;
+/// Left padding of an opened pebble's tab row, inside its ring.
+const PEBBLE_TAB_PAD: f32 = 16.0;
+/// The state dot of an opened pebble's tab row, and its gap to the name.
+const PEBBLE_DOT: f32 = 9.0;
+const PEBBLE_DOT_GAP: f32 = 6.0;
+/// How far the dot drops below the row centre to meet the name's glyph
+/// centre (measured on 13 px CJK and Latin names, 2026-12-07).
+const PEBBLE_DOT_DROP: f32 = 1.5;
 
 /// A tab under an opened pebble, as Electron draws it there
 /// (`.path-open-folder .session-item`): a status dot and the name, no icon.
@@ -872,9 +886,9 @@ fn pebble_tab_row(
         .debug_selector(move || format!("ceteris-tab-{key}"))
         .w_full()
         .min_h(px(32.0))
-        .pl(px(16.0))
+        .pl(px(PEBBLE_TAB_PAD))
         .pr(px(12.0))
-        .gap(px(6.0))
+        .gap(px(PEBBLE_DOT_GAP))
         .items_center()
         .rounded(crate::gpui_shell::ceteris::look::block_radius())
         .border(px(PEBBLE_RING))
@@ -910,7 +924,17 @@ fn pebble_tab_row(
                 }),
             )
         })
-        .child(div().size(px(9.0)).flex_shrink_0().rounded_full().bg(dot))
+        // The name's glyphs sit below the centre of their line box, so a dot
+        // centred on the box looks high; it moves down to the glyphs' middle.
+        .child(
+            div()
+                .relative()
+                .top(px(PEBBLE_DOT_DROP))
+                .size(px(PEBBLE_DOT))
+                .flex_shrink_0()
+                .rounded_full()
+                .bg(dot),
+        )
         .child(title)
         .children(drift)
         .when(tab.foreign, |row| row.child(Icon::new(IconName::ExternalLink).xsmall()))

@@ -925,3 +925,23 @@ fn ssh_login_classification_does_not_leak_into_the_next_pasted_command(cx: &mut 
         });
     }
 }
+
+/// A fresh Claude Code draws its input box under the banner at the top of a
+/// tall pane and leaves the rows below it blank. The screen check must still
+/// find the box, or the tab stays Working and the model buttons refuse.
+#[gpui::test]
+fn idle_box_at_the_top_of_a_tall_pane_reads_as_idle(cx: &mut TestAppContext) {
+    use pebrel_terminal::term::test::TermSize;
+
+    let (view, window, _) = open(cx);
+    view.update(window, |view, cx| {
+        view.session.as_ref().unwrap().term.lock().resize(TermSize::new(80, 60));
+        view.running_program = Some("claude".into());
+        view.agent_activity.begin_command(true);
+        screen(view, "\u{2500}\u{2500}\n\u{276f}\u{a0}\n\u{2500}\u{2500}\n? for shortcuts");
+        for _ in 0..3 {
+            view.refresh_agent_screen_state(cx);
+        }
+        assert_eq!(view.agent_activity.status(), AgentStatus::Idle);
+    });
+}

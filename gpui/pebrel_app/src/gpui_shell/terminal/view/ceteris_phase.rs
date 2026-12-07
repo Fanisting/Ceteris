@@ -18,8 +18,8 @@ use crate::ceteris::agent_phase::{AgentPhase, PhaseTracker};
 
 use super::{TerminalView, TerminalViewEvent};
 
-/// Rows read from the bottom of the screen. Claude Code leaves blank rows
-/// between a tool's output and its spinner; the rules then look at the
+/// Rows read up to the last non-blank row (see [`content_tail`]). Claude Code
+/// leaves blank rows between a tool's output and its spinner; the rules then look at the
 /// non-empty rows only.
 const SCREEN_ROWS: usize = 40;
 
@@ -113,8 +113,19 @@ impl TerminalView {
         if lines == 0 || term.columns() == 0 {
             return None;
         }
-        let start = Point::new(Line((lines - lines.min(SCREEN_ROWS)) as i32), Column(0));
         let end = Point::new(Line(lines as i32 - 1), Column(term.columns().saturating_sub(1)));
-        Some(term.bounds_to_string(start, end))
+        Some(content_tail(&term.bounds_to_string(Point::new(Line(0), Column(0)), end), SCREEN_ROWS))
     }
+}
+
+/// The last `rows` rows of `screen` that end at its last non-blank row.
+///
+/// Why not the bottom rows of the pane: a freshly started Claude Code draws
+/// its banner and input box at the top of a tall pane and leaves every row
+/// below blank. The bottom rows then hold nothing, no rule matches, and the
+/// tab stays Working forever (the model buttons refused every pick).
+pub(super) fn content_tail(screen: &str, rows: usize) -> String {
+    let lines: Vec<&str> = screen.lines().collect();
+    let end = lines.iter().rposition(|line| !line.trim().is_empty()).map_or(0, |last| last + 1);
+    lines[end.saturating_sub(rows)..end].join("\n")
 }

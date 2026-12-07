@@ -227,10 +227,16 @@ impl TerminalView {
         let status = self.agent_activity.status();
         let busy = matches!(status, AgentStatus::Working | AgentStatus::Blocked);
         if busy || self.ceteris_prompting.model.switching.is_some() {
+            // The lifecycle fields and the screen rows the rules saw show why
+            // the agent counts as busy when it looks idle.
+            let rows = self.ceteris_screen_text().unwrap_or_default();
+            let rows = rows.lines().rev().take(8).collect::<Vec<_>>();
             log::info!(
-                "model_effort: pane={} {field:?} pick refused: agent={status:?} switching={}",
+                "model_effort: pane={} {field:?} pick refused: agent={status:?} switching={} \
+                 activity={:?} last rows (bottom first)={rows:?}",
                 self.pane_id,
-                self.ceteris_prompting.model.switching.is_some()
+                self.ceteris_prompting.model.switching.is_some(),
+                self.agent_activity,
             );
             toast::toast(window, cx, ToastKind::Info, language.text(Message::CeterisModelBusy));
             return;

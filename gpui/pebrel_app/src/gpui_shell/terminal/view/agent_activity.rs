@@ -214,10 +214,14 @@ impl TerminalView {
             let screen = (self.effective_program_status().is_none()
                 && self.agent_activity.allows_screen())
             .then(|| {
-                let start = Point::new(Line((lines - lines.min(24)) as i32), Column(0));
+                // Ceteris: 24 rows ending at the last non-blank row, not the
+                // pane's bottom rows (a fresh agent draws at the top).
                 let end =
                     Point::new(Line(lines as i32 - 1), Column(term.columns().saturating_sub(1)));
-                term.bounds_to_string(start, end)
+                super::ceteris_phase::content_tail(
+                    &term.bounds_to_string(Point::new(Line(0), Column(0)), end),
+                    24,
+                )
             });
             (prompt_restored, screen)
         };

@@ -1,6 +1,7 @@
 //! Model and effort of one Claude Code or Codex pane (`model-effort`,
-//! ADR-038): the bracket buttons at the top right of the pane, the veil
-//! while the agent is relaunched, and the folder's flags on a new agent tab.
+//! ADR-038): the two buttons at the bottom left of the pane, on the split
+//! layout buttons' row, the veil while the agent is relaunched, and the
+//! folder's flags on a new agent tab.
 //!
 //! The switch sequence itself is `crate::ceteris::agent_model_switch`; this
 //! file only adapts the pane to its `SwitchPane` trait and drives it on a
@@ -25,7 +26,7 @@ use gpui::{
     AnyElement, AsyncWindowContext, Context, InteractiveElement as _, IntoElement as _,
     ParentElement as _, Styled as _, Task, WeakEntity, Window, div, px,
 };
-use gpui_component::{ActiveTheme as _, Sizable as _};
+use gpui_component::ActiveTheme as _;
 
 use crate::ai_agents::AgentStatus;
 use crate::ceteris::agent_model::ModelAgent;
@@ -42,7 +43,7 @@ pub(crate) struct PaneModel {
     /// What Ceteris started the agent with; empty values follow the agent.
     pick: ModelEffort,
     /// Veil text while a switch runs.
-    switching: Option<String>,
+    pub(super) switching: Option<String>,
     task: Option<Task<()>>,
     /// What the agent last reported it runs (`agent-usage-snapshot`), shown
     /// where `pick` is empty. Read every [`USAGE_EVERY`].
@@ -372,14 +373,14 @@ impl TerminalView {
     /// and, during a switch, the veil. Agents without model buttons still get
     /// the bell.
     pub(super) fn ceteris_model_overlay(&self, cx: &mut Context<Self>) -> Vec<AnyElement> {
-        let Some(agent) = self.ceteris_model_agent() else {
-            return self.ceteris_bell_button(cx).map(top_right).into_iter().collect();
-        };
         let state = &self.ceteris_prompting.model;
+        // The veil comes before the agent check: between `/exit` and the
+        // relaunch the pane runs no agent, and the shell must stay hidden.
         if let Some(text) = state.switching.clone() {
             let theme = cx.theme();
             let veil = div()
                 .id("ceteris-model-veil")
+                .debug_selector(|| "ceteris-model-veil".to_owned())
                 .absolute()
                 .inset_0()
                 .flex()
@@ -400,6 +401,9 @@ impl TerminalView {
                 .child(div().text_sm().child(text));
             return vec![veil.into_any_element()];
         }
+        let Some(agent) = self.ceteris_model_agent() else {
+            return self.ceteris_bell_button(cx).map(top_right).into_iter().collect();
+        };
         let options = model_effort::options(agent, cx);
         let enabled =
             !matches!(self.agent_activity.status(), AgentStatus::Working | AgentStatus::Blocked);
@@ -415,6 +419,7 @@ impl TerminalView {
             &state.reported,
             &options,
             enabled,
+            model_effort::PickLook::Bar,
             on_pick,
             cx,
         );
@@ -425,10 +430,17 @@ impl TerminalView {
     }
 }
 
-/// Same inset from the pane's bottom edge as the split layout buttons in
-/// the opposite corner (`workspace/ceteris_layout.rs`).
+/// On the split layout buttons' row, in the opposite corner
+/// (`workspace/ceteris_layout.rs`, sizes in `ceteris::look`).
 fn bottom_left(element: AnyElement) -> AnyElement {
-    div().absolute().bottom(px(8.0)).left(px(10.0)).child(element).into_any_element()
+    use crate::gpui_shell::ceteris::look;
+    div()
+        .absolute()
+        .bottom(px(look::BAR_INSET_BOTTOM))
+        .left(px(look::BAR_INSET_X))
+        .debug_selector(|| "ceteris-model-buttons".to_owned())
+        .child(element)
+        .into_any_element()
 }
 
 fn top_right(element: AnyElement) -> AnyElement {

@@ -14,6 +14,7 @@
 //! Do not add keyboard shortcuts for the picker (Ceteris red line).
 
 use super::*;
+use crate::gpui_shell::ceteris::look;
 use pebrel_split::{SplitNav, SplitTree};
 
 /// Busy panes a layout change moved to their own tabs, keyed by window and
@@ -295,15 +296,8 @@ impl NebulaWorkspace {
         };
         let language = crate::gpui_shell::config::ui_language(cx);
         let theme = cx.theme();
-        let (bg, border, muted, fg, hover, selected_bg, accent) = (
-            theme.background,
-            theme.border,
-            theme.muted_foreground,
-            theme.foreground,
-            theme.list_hover,
-            theme.secondary,
-            theme.primary,
-        );
+        let (muted, fg, hover, accent) =
+            (theme.muted_foreground, theme.foreground, theme.list_hover, theme.primary);
         let buttons = PaneLayout::ALL.into_iter().map(|layout| {
             let selected = current == Some(layout);
             let id = layout.id();
@@ -311,14 +305,14 @@ impl NebulaWorkspace {
             div()
                 .id(SharedString::from(format!("ceteris-layout-{id}")))
                 .debug_selector(move || format!("ceteris-layout-{id}"))
-                .size(px(30.0))
+                .size(px(look::BAR_BUTTON))
                 .flex()
                 .items_center()
                 .justify_center()
                 .rounded(crate::gpui_shell::ceteris::look::block_radius())
                 .cursor_pointer()
-                .when(!selected, |button| button.hover(move |s| s.bg(hover)))
-                .when(selected, |button| button.bg(selected_bg))
+                // No fill at rest, the chosen one included: the accent icon marks it.
+                .hover(move |s| s.bg(hover))
                 .tooltip(move |window, cx| gpui_component::tooltip::Tooltip::new(tip).build(window, cx))
                 .child(layout_icon(
                     layout,
@@ -332,18 +326,14 @@ impl NebulaWorkspace {
             .relative()
             .size_full()
             .child(content)
+            // Bare buttons, no frame or backdrop around the row (user, 2026-12-07).
+            // The model buttons sit on the same line: `terminal/view/ceteris_model.rs`.
             .child(
                 h_flex()
                     .absolute()
-                    .right(px(8.0))
-                    .bottom(px(6.0))
+                    .right(px(look::BAR_INSET_X))
+                    .bottom(px(look::BAR_INSET_BOTTOM))
                     .gap_0p5()
-                    .p_0p5()
-                    .rounded(px(6.0))
-                    .bg(bg)
-                    .border_1()
-                    .border_color(border)
-                    .opacity(0.85)
                     .children(buttons),
             )
             .into_any_element()

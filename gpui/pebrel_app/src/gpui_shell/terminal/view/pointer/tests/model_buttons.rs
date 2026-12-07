@@ -1,0 +1,78 @@
+//! The model and effort buttons over a Claude Code pane (ADR-038): a click
+//! must open the menu and a pick must start the relaunch, even while the agent
+//! has mouse reporting on (Claude Code and Codex turn it on).
+use super::*;
+
+/// A Claude Code idle screen with SGR mouse reporting on.
+const CLAUDE_IDLE: &[u8] =
+    b"\x1b[?1002h\x1b[?1006h\x1b[2J\x1b[H\xe2\x94\x80\xe2\x94\x80\r\n\xe2\x9d\xaf \r\n\xe2\x94\x80\xe2\x94\x80\r\n? for shortcuts";
+
+fn inputs(receiver: &std::sync::mpsc::Receiver<Msg>) -> Vec<Vec<u8>> {
+    receiver
+        .try_iter()
+        .filter_map(|message| match message {
+            Msg::Input(bytes) => Some(bytes.into_owned()),
+            _ => None,
+        })
+        .collect()
+}
+
+fn claude_pane(
+    cx: &mut TestAppContext,
+) -> (Entity<TerminalView>, VisualTestContext, std::sync::mpsc::Receiver<Msg>) {
+    cx.update(crate::gpui_shell::ceteris::model_effort::seed_options_for_tests);
+    let (view, mut window, receiver) = link_fixture(cx, CLAUDE_IDLE);
+    view.update(&mut window, |view, cx| {
+        view.running_program = Some("claude".into());
+        cx.notify();
+    });
+    draw(&mut window);
+    draw(&mut window);
+    assert!(inputs(&receiver).is_empty(), "the fixture must not type anything");
+    (view, window, receiver)
+}
+
+/// Centre of the first (model) button: the row's left end, half its height in.
+fn model_button(window: &mut VisualTestContext) -> Point<Pixels> {
+    let row = window
+        .debug_bounds("ceteris-model-buttons")
+        .expect("a Claude pane shows its model buttons");
+    assert_eq!(row.size.height, px(crate::gpui_shell::ceteris::look::BAR_BUTTON));
+    point(row.origin.x + px(12.0), row.center().y)
+}
+
+#[gpui::test]
+fn model_button_opens_its_menu_without_reporting_the_click_to_the_agent(cx: &mut TestAppContext) {
+    let (_view, mut window, receiver) = claude_pane(cx);
+    let at = model_button(&mut window);
+    window.simulate_click(at, Modifiers::default());
+    draw(&mut window);
+    assert!(inputs(&receiver).is_empty(), "the click belongs to the button, not to Claude Code");
+    window.simulate_keystrokes("down enter");
+    for _ in 0..20 {
+        window.executor().advance_clock(std::time::Duration::from_millis(200));
+        draw(&mut window);
+    }
+    let typed = inputs(&receiver);
+    assert!(
+        !typed.is_empty(),
+        "picking a model must start the relaunch (clear the input, then /exit)"
+    );
+}
+
+#[gpui::test]
+fn the_veil_stays_while_the_agent_is_gone_between_exit_and_relaunch(cx: &mut TestAppContext) {
+    let (view, mut window, _receiver) = claude_pane(cx);
+    view.update(&mut window, |view, cx| {
+        view.ceteris_prompting.model.switching = Some("Switching to Sonnet".into());
+        // `/exit` went through: the shell prompt is back and no agent runs.
+        view.running_program = None;
+        cx.notify();
+    });
+    draw(&mut window);
+    assert!(view.read_with(&window, |view, _| view.ceteris_model_agent().is_none()));
+    assert!(
+        window.debug_bounds("ceteris-model-veil").is_some(),
+        "the shell must stay hidden until the relaunched agent is ready"
+    );
+}

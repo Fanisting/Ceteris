@@ -22,6 +22,15 @@ pub(crate) const MENU_RADIUS: f32 = 12.0;
 /// Text size of block labels and titles (13 px in the Electron build).
 pub(crate) const BLOCK_TEXT: f32 = 13.0;
 
+/// The bottom button row of a terminal tab: split layout buttons on the
+/// right (`workspace/ceteris_layout.rs`), the agent's model and effort on the
+/// left (`terminal/view/ceteris_model.rs`). Same height, same baseline.
+pub(crate) const BAR_BUTTON: f32 = 30.0;
+/// Gap between the row and the pane's side edges.
+pub(crate) const BAR_INSET_X: f32 = 8.0;
+/// Gap between the row and the pane's bottom edge.
+pub(crate) const BAR_INSET_BOTTOM: f32 = 6.0;
+
 /// The block radius as GPUI pixels, for `.rounded(...)`.
 pub(crate) fn block_radius() -> Pixels {
     px(BLOCK_RADIUS)

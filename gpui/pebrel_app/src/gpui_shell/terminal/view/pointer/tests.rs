@@ -11,6 +11,7 @@ use std::cell::Cell;
 use std::rc::Rc;
 
 mod application_mouse;
+mod model_buttons;
 mod shell_pointer;
 
 struct Probe {

@@ -95,6 +95,17 @@ pub(crate) fn options(agent: ModelAgent, cx: &mut App) -> Options {
     out
 }
 
+/// Fills the menus from the built in model list with no agent settings and
+/// no background read, so tests never read the real agent folders.
+#[cfg(test)]
+pub(crate) fn seed_options_for_tests(cx: &mut App) {
+    let missing = std::env::temp_dir().join("ceteris-model-effort-test-missing");
+    let dirs = Dirs { home: missing.clone(), claude: missing.clone(), codex: missing };
+    let (claude, _) = agent_model_options::options(ModelAgent::Claude, &dirs);
+    let (codex, _) = agent_model_options::options(ModelAgent::Codex, &dirs);
+    cx.set_global(OptionsCache { claude, codex, read_at: Some(Instant::now()), loading: false });
+}
+
 #[derive(Default)]
 struct FolderCache {
     items: Option<Vec<FolderModel>>,
@@ -155,6 +166,16 @@ fn set_folder_pick(
 /// Called with the field and the new value (`""` follows the agent).
 pub(crate) type OnPick = Rc<dyn Fn(Field, String, &mut Window, &mut App)>;
 
+/// How [`pick_buttons`] draws its two buttons.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum PickLook {
+    /// Small outlined buttons, for the sidebar folder row.
+    Compact,
+    /// The tab's bottom row: as tall as the split layout buttons beside them,
+    /// no frame and no fill at rest, hover tint only (user, 2026-12-07).
+    Bar,
+}
+
 fn shown(
     value: &str,
     reported: &str,
@@ -185,6 +206,7 @@ pub(crate) fn pick_buttons(
     reported: &ModelEffort,
     options: &Options,
     enabled: bool,
+    look: PickLook,
     on_pick: OnPick,
     cx: &App,
 ) -> AnyElement {
@@ -239,11 +261,17 @@ pub(crate) fn pick_buttons(
         };
     let button = |suffix: &str, text: String, grey: bool| {
         let button = Button::new(SharedString::from(format!("{id}-{suffix}")))
-            .outline()
-            .xsmall()
             .disabled(!enabled)
             .child(div().when_grey(grey, muted).child(text));
-        button
+        match look {
+            PickLook::Compact => button.outline().xsmall(),
+            PickLook::Bar => button
+                .ghost()
+                .h(px(crate::gpui_shell::ceteris::look::BAR_BUTTON))
+                .px_2()
+                .text_size(px(crate::gpui_shell::ceteris::look::BLOCK_TEXT))
+                .rounded(crate::gpui_shell::ceteris::look::block_radius()),
+        }
     };
     let model_menu = menu_for(
         Field::Model,
@@ -257,10 +285,21 @@ pub(crate) fn pick_buttons(
         pick.effort.clone(),
         follow(&options.own.effort),
     );
+    // The menus open upwards: in the tab's bottom row a menu below the
+    // button would start under the window's edge.
+    let anchor = match look {
+        PickLook::Compact => gpui::Anchor::TopLeft,
+        PickLook::Bar => gpui::Anchor::BottomLeft,
+    };
     h_flex()
-        .gap_1()
-        .child(button("model", model_text, model_grey).dropdown_menu(model_menu))
-        .child(button("effort", effort_text, effort_grey).dropdown_menu(effort_menu))
+        .gap_0p5()
+        .child(
+            button("model", model_text, model_grey).dropdown_menu_with_anchor(anchor, model_menu),
+        )
+        .child(
+            button("effort", effort_text, effort_grey)
+                .dropdown_menu_with_anchor(anchor, effort_menu),
+        )
         .into_any_element()
 }
 
@@ -312,6 +351,7 @@ pub(crate) fn folder_row(folder: &str, agents: &[ModelAgent], cx: &mut App) -> A
                     &ModelEffort::default(),
                     &options,
                     true,
+                    PickLook::Compact,
                     on_pick,
                     cx,
                 ))

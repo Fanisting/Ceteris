@@ -129,3 +129,20 @@ pub(super) fn content_tail(screen: &str, rows: usize) -> String {
     let end = lines.iter().rposition(|line| !line.trim().is_empty()).map_or(0, |last| last + 1);
     lines[end.saturating_sub(rows)..end].join("\n")
 }
+
+/// Logs which way a pane's screen check went, once per change, so a tab stuck
+/// in one agent state shows the reason in the log without a 1 Hz flood.
+pub(super) fn trace_screen_path(pane: u64, path: String) {
+    use std::cell::RefCell;
+    use std::collections::HashMap;
+    thread_local! {
+        static LAST: RefCell<HashMap<u64, String>> = RefCell::new(HashMap::new());
+    }
+    LAST.with(|last| {
+        let mut last = last.borrow_mut();
+        if last.get(&pane) != Some(&path) {
+            log::info!("agent screen path: pane={pane} {path}");
+            last.insert(pane, path);
+        }
+    });
+}

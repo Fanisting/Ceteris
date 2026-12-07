@@ -184,6 +184,7 @@ impl TerminalView {
         self.flush_pending_runtime_submit(cx);
         self.flush_pending_shell_command(cx);
         if self.observing_tmux() {
+            super::ceteris_phase::trace_screen_path(self.pane_id, "tmux".into());
             if let Some(observation) = remote_activity
                 && self.remote_activity.sample_at != Some(observation.observed_at)
             {
@@ -231,6 +232,7 @@ impl TerminalView {
             && self.pending_shell_command.is_none()
             && !self.recovery.preparing()
         {
+            super::ceteris_phase::trace_screen_path(self.pane_id, "prompt restored".into());
             if self.suggest.suggest_env.is_this_machine() {
                 self.probe_restored_prompt(cx);
             } else {
@@ -238,7 +240,15 @@ impl TerminalView {
             }
             return;
         }
-        let Some(screen) = screen else { return };
+        let Some(screen) = screen else {
+            let path = format!(
+                "no screen read: program status {} allows screen {}",
+                self.effective_program_status().is_some(),
+                self.agent_activity.allows_screen()
+            );
+            super::ceteris_phase::trace_screen_path(self.pane_id, path);
+            return;
+        };
         self.observe_agent_screen(&screen, cx);
     }
 
@@ -258,9 +268,22 @@ impl TerminalView {
         if passthrough && self.release_passthrough_agent(detected, cx) {
             return;
         }
-        let Some(program) =
-            notifications::screen_program(self.running_program.as_deref(), detected, passthrough)
-        else {
+        let program =
+            notifications::screen_program(self.running_program.as_deref(), detected, passthrough);
+        super::ceteris_phase::trace_screen_path(
+            self.pane_id,
+            format!(
+                "observe: status {:?} running {:?} program {program:?} passthrough {passthrough} \
+                 rule {:?}",
+                self.agent_activity.status(),
+                self.running_program,
+                program
+                    .as_deref()
+                    .and_then(|program| crate::ai_agents::detect(program, screen))
+                    .map(|detection| (detection.status, detection.rule_id)),
+            ),
+        );
+        let Some(program) = program else {
             self.agent_activity.reset_screen_samples();
             return;
         };

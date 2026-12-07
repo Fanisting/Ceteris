@@ -945,3 +945,38 @@ fn idle_box_at_the_top_of_a_tall_pane_reads_as_idle(cx: &mut TestAppContext) {
         assert_eq!(view.agent_activity.status(), AgentStatus::Idle);
     });
 }
+
+/// The idle screen a real Claude Code 2.x with the OMC status lines showed in a
+/// 118 column pane on 2026-12-07, when every model pick was refused as busy.
+#[gpui::test]
+fn recorded_idle_claude_screen_with_hud_reads_as_idle(cx: &mut TestAppContext) {
+    use pebrel_terminal::term::test::TermSize;
+
+    let rule = "\u{2500}".repeat(118);
+    let text = [
+        " \u{259d}\u{259d}   \u{259d}\u{259d}   D:/work",
+        "\u{259d}\u{259c}\u{2588}\u{2588}\u{2588}\u{2588}\u{2588}\u{2588}\u{2580}  Opus 5.5 with high effort",
+        "",
+        "",
+        &rule,
+        "\u{276f}\u{a0}Try \"fix typecheck errors\"",
+        &rule,
+        "  model: Opus 5.5  \u{b7} high \u{b7} 0% ctx                         \u{25cf} high \u{b7} /effort",
+        "  quota: 10%(6d1h) \u{b7} 2%(6d1h)",
+        "  \u{23f5}\u{23f5} auto mode on (shift+tab to cycle) \u{b7} \u{2190} 2 agents",
+    ]
+    .join("\n");
+    let (view, window, _) = open(cx);
+    view.update(window, |view, cx| {
+        view.session.as_ref().unwrap().term.lock().resize(TermSize::new(118, 40));
+        view.running_program = Some("claude".into());
+        view.agent_activity.begin_command(true);
+        screen(view, &text);
+        let detected = crate::ai_agents::detect("claude", &text).map(|d| (d.status, d.rule_id));
+        assert_eq!(detected.as_ref().map(|d| d.0), Some(AgentStatus::Idle), "{detected:?}");
+        for _ in 0..3 {
+            view.refresh_agent_screen_state(cx);
+        }
+        assert_eq!(view.agent_activity.status(), AgentStatus::Idle);
+    });
+}

@@ -17,11 +17,21 @@ fn inputs(receiver: &std::sync::mpsc::Receiver<Msg>) -> Vec<Vec<u8>> {
         .collect()
 }
 
+/// A Claude Code turn in progress: the spinner line and the interrupt hint.
+const CLAUDE_WORKING: &[u8] = b"\x1b[2J\x1b[H\xe2\x9c\xbb Cogitating\xe2\x80\xa6 (5s)\r\n\xe2\x94\x80\xe2\x94\x80\r\n\xe2\x9d\xaf \r\n\xe2\x94\x80\xe2\x94\x80\r\nesc to interrupt";
+
 fn claude_pane(
     cx: &mut TestAppContext,
 ) -> (Entity<TerminalView>, VisualTestContext, std::sync::mpsc::Receiver<Msg>) {
+    claude_pane_showing(cx, CLAUDE_IDLE)
+}
+
+fn claude_pane_showing(
+    cx: &mut TestAppContext,
+    screen: &[u8],
+) -> (Entity<TerminalView>, VisualTestContext, std::sync::mpsc::Receiver<Msg>) {
     cx.update(crate::gpui_shell::ceteris::model_effort::seed_options_for_tests);
-    let (view, mut window, receiver) = link_fixture(cx, CLAUDE_IDLE);
+    let (view, mut window, receiver) = link_fixture(cx, screen);
     view.update(&mut window, |view, cx| {
         view.running_program = Some("claude".into());
         cx.notify();
@@ -103,4 +113,43 @@ fn the_menu_opens_while_the_agent_is_busy(cx: &mut TestAppContext) {
         draw(&mut window);
     }
     assert!(!inputs(&receiver).is_empty(), "a busy agent must not leave the button dead");
+}
+
+/// The tracked state can stay Working after launch while the screen already
+/// shows the idle input box (real Claude Code, 2026-12-07). The screen wins.
+#[gpui::test]
+fn a_pick_goes_through_when_the_screen_is_idle_but_the_state_says_working(cx: &mut TestAppContext) {
+    use crate::ai_agents::AgentStatus;
+    let (view, mut window, receiver) = claude_pane(cx);
+    view.update(&mut window, |view, _| view.agent_activity.begin_command(true));
+    assert_eq!(
+        view.read_with(&window, |view, _| view.agent_activity.status()),
+        AgentStatus::Working
+    );
+    let at = model_button(&mut window);
+    window.simulate_click(at, Modifiers::default());
+    draw(&mut window);
+    window.simulate_keystrokes("down enter");
+    for _ in 0..20 {
+        window.executor().advance_clock(std::time::Duration::from_millis(200));
+        draw(&mut window);
+    }
+    assert!(!inputs(&receiver).is_empty(), "an idle screen must let the switch start");
+}
+
+/// A turn in progress on screen still refuses the pick: nothing is typed.
+#[gpui::test]
+fn a_pick_is_refused_while_the_screen_shows_a_turn_in_progress(cx: &mut TestAppContext) {
+    let (view, mut window, receiver) = claude_pane_showing(cx, CLAUDE_WORKING);
+    view.update(&mut window, |view, _| view.agent_activity.begin_command(true));
+    let at = model_button(&mut window);
+    window.simulate_click(at, Modifiers::default());
+    draw(&mut window);
+    window.simulate_keystrokes("down enter");
+    for _ in 0..20 {
+        window.executor().advance_clock(std::time::Duration::from_millis(200));
+        draw(&mut window);
+    }
+    assert!(inputs(&receiver).is_empty(), "a working agent must not get /exit typed into it");
+    assert!(view.read_with(&window, |view, _| view.ceteris_prompting.model.switching.is_none()));
 }

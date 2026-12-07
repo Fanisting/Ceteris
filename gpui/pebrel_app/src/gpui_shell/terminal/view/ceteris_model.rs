@@ -184,6 +184,16 @@ impl TerminalView {
     }
 
     /// The pane's agent state, for Ceteris features outside this module.
+    /// What the agent's screen shows at this moment, by the same rules the
+    /// 1 Hz check uses, read up to the last non-blank row. `None` when no rule
+    /// matches or no agent runs.
+    fn screen_status_now(&self) -> Option<AgentStatus> {
+        let program = self.running_program.as_deref()?;
+        let (screen, _) = self.runtime_screen_state()?;
+        let tail = super::ceteris_phase::content_tail(&screen, 24);
+        crate::ai_agents::detect(program, &tail).map(|detection| detection.status)
+    }
+
     pub(crate) fn agent_activity_status(&self) -> AgentStatus {
         self.agent_activity.status()
     }
@@ -214,7 +224,8 @@ impl TerminalView {
 
     /// Relaunches the agent with a new model or effort for `field` (the
     /// other field keeps the tab's value, `""` follows the agent). Refused while the agent
-    /// works or waits on a question, or while a switch runs.
+    /// works or waits on a question (its screen right now decides; the tracked state only
+    /// when no screen rule matches), or while a switch runs.
     pub(crate) fn switch_agent_model(
         &mut self,
         field: Field,
@@ -225,14 +236,23 @@ impl TerminalView {
         let language = crate::gpui_shell::config::ui_language(cx);
         let Some(agent) = self.ceteris_model_agent() else { return };
         let status = self.agent_activity.status();
-        let busy = matches!(status, AgentStatus::Working | AgentStatus::Blocked);
+        // The screen right now decides over the tracked state: an input box with
+        // no spinner and no question is idle even when the tracked state still
+        // says Working (it stayed there for real Claude Code panes, 2026-12-07).
+        let on_screen = self.screen_status_now();
+        let busy = match on_screen {
+            Some(AgentStatus::Idle | AgentStatus::Done) => false,
+            Some(AgentStatus::Working | AgentStatus::Blocked) => true,
+            _ => matches!(status, AgentStatus::Working | AgentStatus::Blocked),
+        };
         if busy || self.ceteris_prompting.model.switching.is_some() {
             // The lifecycle fields and the screen rows the rules saw show why
             // the agent counts as busy when it looks idle.
             let rows = self.ceteris_screen_text().unwrap_or_default();
             let rows = rows.lines().rev().take(8).collect::<Vec<_>>();
             log::info!(
-                "model_effort: pane={} {field:?} pick refused: agent={status:?} switching={} \
+                "model_effort: pane={} {field:?} pick refused: agent={status:?} screen={on_screen:?} \
+                 switching={} \
                  activity={:?} last rows (bottom first)={rows:?}",
                 self.pane_id,
                 self.ceteris_prompting.model.switching.is_some(),

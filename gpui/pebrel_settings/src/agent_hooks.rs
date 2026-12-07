@@ -1,4 +1,10 @@
-//! Per-agent hook preferences. Missing keys inherit the historical global switch.
+//! Per-agent hook preferences. Missing keys inherit the global switch.
+//!
+//! Ceteris installs no hooks until the user turns them on in Settings, Agents
+//! (or runs `ceteris setup-ai`): hooks edit the agents' own config files
+//! (~/.claude/settings.json, ~/.codex/config.toml ...), which every session of
+//! that agent then runs, also outside Ceteris. Without hooks the app reads the
+//! agent state from the screen.
 
 use crate::RawSettings;
 
@@ -62,7 +68,7 @@ impl AgentHook {
     pub fn enabled(self, raw: &RawSettings) -> bool {
         let legacy_default = Self::DEFAULT.contains(&self);
         raw.bool_on(self.settings_key())
-            .unwrap_or_else(|| legacy_default && raw.bool_on("ai_hooks").unwrap_or(true))
+            .unwrap_or_else(|| legacy_default && raw.bool_on("ai_hooks").unwrap_or(false))
     }
 
     /// Explicit CLI setup/removal applies to all agents, including UI overrides.
@@ -89,7 +95,11 @@ mod tests {
     #[test]
     fn legacy_global_setting_and_individual_overrides_round_trip() {
         for agent in AgentHook::ALL {
-            assert_eq!(agent.enabled(&RawSettings::default()), AgentHook::DEFAULT.contains(&agent));
+            assert!(!agent.enabled(&RawSettings::default()), "off until the user turns hooks on");
+            assert_eq!(
+                agent.enabled(&RawSettings::from_text("ai_hooks=1\n")),
+                AgentHook::DEFAULT.contains(&agent)
+            );
             assert!(!agent.enabled(&RawSettings::from_text("ai_hooks=0\n")));
         }
         let original = "# keep\nai_hooks=0\nshell=zsh\ncustom=untouched\n";
@@ -110,7 +120,7 @@ mod tests {
 
     #[test]
     fn disabling_one_agent_preserves_the_others() {
-        let raw = RawSettings::from_text("ai_hooks_claude=off\nai_hooks_codex=invalid\n");
+        let raw = RawSettings::from_text("ai_hooks=1\nai_hooks_claude=off\nai_hooks_codex=invalid\n");
         assert!(!AgentHook::Claude.enabled(&raw));
         assert!(AgentHook::Codex.enabled(&raw));
         for agent in [AgentHook::OpenCode, AgentHook::Pi, AgentHook::Kimi] {

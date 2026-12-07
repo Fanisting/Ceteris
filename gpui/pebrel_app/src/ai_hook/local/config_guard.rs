@@ -53,7 +53,9 @@ fn heal_all() {
         },
     };
     settings::heal_enabled(&raw);
-    if raw.bool_on("ai_hooks") == Some(false) {
+    // The runtime skill goes into the agents' homes too: only once the user
+    // has turned hooks on for some agent (hooks are off by default).
+    if !AgentHook::ALL.iter().any(|agent| agent.enabled(&raw)) {
         return;
     }
     for (agent, path, result) in ensure_runtime_skills() {

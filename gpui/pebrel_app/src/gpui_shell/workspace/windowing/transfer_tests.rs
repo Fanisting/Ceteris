@@ -508,3 +508,17 @@ fn release_outside_source_window_tears_out_without_alt(cx: &mut TestAppContext) 
         assert_eq!(combined_session(None, cx).unwrap().tabs.len(), 2);
     });
 }
+
+#[gpui::test]
+fn a_closed_window_that_keeps_its_tabs_shows_no_grey_tabs(cx: &mut TestAppContext) {
+    initialize_test(cx);
+    cx.update(|cx| {
+        let (this_id, _) = open_test_window(cx, 1);
+        let (_, other) = open_test_window(cx, 2);
+        assert_eq!(ceteris_other_window_tabs(this_id, cx).len(), 2);
+        other.update(cx, |other, _| other.window_hidden = true);
+        assert!(ceteris_other_window_tabs(this_id, cx).is_empty());
+        other.update(cx, |other, _| other.window_hidden = false);
+        assert_eq!(ceteris_other_window_tabs(this_id, cx).len(), 2);
+    });
+}

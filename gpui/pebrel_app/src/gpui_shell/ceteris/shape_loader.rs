@@ -163,7 +163,7 @@ impl RenderOnce for ShapeLoader {
             .items_center()
             .text_color(theme.muted_foreground);
         root = if self.contained && self.label.is_some() {
-            root.flex_col().gap(px(14.0))
+            root.flex_col().gap(px(super::look::TITLE_GAP))
         } else {
             root.flex_row().gap(px(8.0))
         };

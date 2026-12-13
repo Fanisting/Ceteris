@@ -63,6 +63,7 @@ pub(crate) fn quote(nested: bool, dark: bool, children: Vec<AnyElement>) -> AnyE
         .top(px(inset))
         .bottom(px(inset))
         .w(px(2.0))
+        // A 2 px bar (rule 4 of shape-spacing.md): its own 2 px corner.
         .rounded(px(2.0))
         .bg(rgb(if dark { 0x6b665e } else { 0xc0b8ab }));
     let alt = if dark { page(true).blend(gpui::white().opacity(0.03)) } else { page(false) };

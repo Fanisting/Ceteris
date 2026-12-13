@@ -43,6 +43,7 @@ pub(crate) fn chart(data: &Usage, cx: &App) -> AnyElement {
             .h(px(HEIGHT))
             .flex()
             .flex_col_reverse()
+            // A thin bar (rule 4 of shape-spacing.md): a 3 px corner, not a token.
             .rounded(px(3.0))
             .overflow_hidden()
             .bg(track)
@@ -55,11 +56,13 @@ pub(crate) fn chart(data: &Usage, cx: &App) -> AnyElement {
         h_flex()
             .gap_1()
             .items_center()
+            // An 8 px colour swatch, a mark: 2 px corner, not a token.
             .child(div().size(px(8.0)).rounded(px(2.0)).bg(palette[slot % palette.len()]))
             .child(div().text_xs().text_color(muted).child(name.clone()))
     });
     v_flex()
         .gap_1()
+        // 3 px between thin bars: a chart's own rhythm, not a layout gap.
         .child(h_flex().gap(px(3.0)).items_end().children(columns))
         .child(h_flex().flex_wrap().gap_2().children(legend))
         .into_any_element()

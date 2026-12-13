@@ -74,7 +74,7 @@ impl TextFileView {
                         .items_center()
                         .pl(px(heading.indent as f32 * reader_presentation::OUTLINE_INDENT))
                         .pr(px(8.0))
-                        .rounded(px(5.0))
+                        .rounded(crate::gpui_shell::ceteris::look::item_radius())
                         .text_size(px(reader_presentation::CHROME_SIZE))
                         .cursor_pointer()
                         .debug_selector(move || format!("outline-row-{index}"))

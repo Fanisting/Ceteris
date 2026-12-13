@@ -556,8 +556,10 @@ impl Render for MathFormulaView {
             }))
             .on_click(|_, _, cx| cx.stop_propagation())
             .gap(px(2.0))
+            // Buttons keep the control corner 2 in from the edge, so the bar takes control + 2,
+            // the overlay corner.
             .p(px(2.0))
-            .rounded(cx.theme().radius)
+            .rounded(cx.theme().radius_lg)
             .border_1()
             .border_color(cx.theme().border)
             .bg(cx.theme().popover)

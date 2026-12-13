@@ -146,9 +146,10 @@ impl TextFileView {
             .id("markdown-link-actions")
             .debug_selector(|| "markdown-link-actions".to_owned())
             .occlude()
-            .gap(px(4.0))
-            .p(px(4.0))
-            .rounded(px(12.0))
+            .gap(px(crate::display::ui::tokens::space::XXS))
+            // Overlay corner; its buttons sit 4 in, so they take the item corner.
+            .p(px(crate::display::ui::tokens::space::INSET))
+            .rounded(px(crate::gpui_shell::ceteris::look::MENU_RADIUS))
             .border_1()
             .border_color(cx.theme().border)
             .bg(cx.theme().background)
@@ -176,6 +177,7 @@ impl TextFileView {
                     .debug_selector(|| "markdown-link-edit".into())
                     .ghost()
                     .h(px(32.0))
+                    .rounded(crate::gpui_shell::ceteris::look::item_radius())
                     .label("Edit")
                     .disabled(!editable)
                     .on_click(cx.listener(move |view, _, window, cx| {
@@ -189,6 +191,7 @@ impl TextFileView {
                     .debug_selector(|| "markdown-link-open".into())
                     .ghost()
                     .h(px(32.0))
+                    .rounded(crate::gpui_shell::ceteris::look::item_radius())
                     .label("Open")
                     .on_click(move |_, _, cx| cx.open_url(&open)),
             )
@@ -197,6 +200,7 @@ impl TextFileView {
                     .debug_selector(|| "markdown-link-copy".into())
                     .ghost()
                     .h(px(32.0))
+                    .rounded(crate::gpui_shell::ceteris::look::item_radius())
                     .label("Copy")
                     .on_click(move |_, window, cx| {
                         cx.write_to_clipboard(gpui::ClipboardItem::new_string(copy.to_string()));

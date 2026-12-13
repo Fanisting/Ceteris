@@ -21,14 +21,14 @@ impl TextFileView {
             .h(px(design::TOOLBAR_HEIGHT))
             .flex_shrink_0()
             .px(px(design::PANEL_PADDING))
-            .gap(px(9.0))
+            .gap(px(crate::display::ui::tokens::space::XS))
             .border_b_1()
             .border_color(cx.theme().border)
             .child(
                 h_flex()
                     .flex_1()
                     .min_w_0()
-                    .gap(px(7.0))
+                    .gap(px(crate::display::ui::tokens::space::XS))
                     .child(Icon::new(IconName::File).size(px(design::ICON_SIZE)).text_color(muted))
                     .when(!parent.is_empty(), |row| {
                         row.child(
@@ -199,7 +199,8 @@ impl TextFileView {
             .bottom_0()
             .left(gpui::relative(target))
             .w(gpui::relative(0.5))
-            .rounded(px(7.0))
+            // 2 in from the segmented control's corner: control corner minus 2.
+            .rounded(crate::gpui_shell::ceteris::look::item_radius())
             .border_1()
             .border_color(cx.theme().border)
             .bg(cx.theme().background)
@@ -231,7 +232,7 @@ impl TextFileView {
                             .active(cx.theme().foreground.opacity(0.08)),
                     )
                     .size(px(design::CONTROL_HEIGHT))
-                    .rounded(px(7.0))
+                    .rounded(crate::gpui_shell::ceteris::look::item_radius())
                     .border_1()
                     .border_color(gpui::transparent_black())
                     .icon(Icon::new(icon).size(px(design::ICON_SIZE)))
@@ -253,7 +254,7 @@ impl TextFileView {
             .id("file-view-modes")
             .debug_selector(|| "file-view-modes".to_owned())
             .p(px(2.0))
-            .rounded(px(9.0))
+            .rounded(crate::gpui_shell::ceteris::look::block_radius())
             .bg(cx.theme().muted)
             .child(modes)
             .into_any_element()
@@ -359,6 +360,8 @@ impl TextFileView {
                                 .h_full()
                                 .min_w(px(48.0))
                                 .px(px(8.0))
+                                // Underline tabs: square, the 2 px indicator below marks the
+                                // selection, a rounded hover would float off the header rule.
                                 .rounded(px(0.0))
                                 .text_size(px(design::SECONDARY_SIZE))
                                 .label(language.text(label))

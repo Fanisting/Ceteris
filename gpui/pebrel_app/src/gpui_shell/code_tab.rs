@@ -559,6 +559,7 @@ fn editor(
         .disabled(read_only)
         .bordered(false)
         .focus_bordered(false)
+        // Full bleed editor: the pane owns the frame.
         .rounded(px(0.0))
         .font_family(family)
         .text_size(size)

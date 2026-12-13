@@ -130,6 +130,9 @@ pub(super) fn add_folders(paths: Vec<std::path::PathBuf>, window: &mut Window, c
     });
 }
 
+/// Height of a filter chip and of the back button.
+const CHIP_H: f32 = 24.0;
+
 fn chip(
     id: impl Into<gpui::ElementId>,
     selected: bool,
@@ -138,14 +141,17 @@ fn chip(
     let theme = cx.theme();
     let (fg, muted, bg, hover) =
         (theme.foreground, theme.muted_foreground, theme.muted, theme.list_hover);
+    // A chip is a control (option B): 24 high on the 4 px grid, the block
+    // radius like the pebbles and buttons beside it. The 4 px gap is between
+    // a 6 px dot and its label, a mark rather than an icon.
     h_flex()
         .id(id.into())
-        .h(px(22.0))
+        .h(px(CHIP_H))
         .px_2()
         .gap_1()
         .items_center()
         .flex_shrink_0()
-        .rounded_full()
+        .rounded(crate::gpui_shell::ceteris::look::block_radius())
         .cursor_pointer()
         .text_size(px(12.0))
         .when(selected, |chip| chip.bg(bg).text_color(fg))
@@ -186,7 +192,10 @@ fn filter_bar(
     let target = back.and_then(|key| frame.tabs.iter().find(|t| t.key == key));
     let back_button = chip("ceteris-back-chip", false, cx)
         .debug_selector(|| "ceteris-back-chip".into())
-        .px_1p5()
+        // Square: an icon alone, so its box is as wide as it is high.
+        .w(px(CHIP_H))
+        .px_0()
+        .justify_center()
         .child(Icon::new(IconName::Undo2).xsmall());
     lead = lead.child(match target {
         Some(target) => {
@@ -360,7 +369,7 @@ fn header(
         .child(div().flex_1())
         .child(
             h_flex()
-                .gap(px(2.0))
+                .gap_1()
                 .child(
                     icon_button(
                         "ceteris-folder-layout",

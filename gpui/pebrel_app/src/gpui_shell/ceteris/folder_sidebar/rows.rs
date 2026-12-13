@@ -86,7 +86,7 @@ impl Render for FolderDragPreview {
         div()
             .px_3()
             .py_1()
-            .rounded(px(crate::display::UI_CORNER_RADIUS_LOGICAL))
+            .rounded(crate::gpui_shell::ceteris::look::block_radius())
             .bg(cx.theme().popover)
             .text_color(cx.theme().popover_foreground)
             .shadow_md()
@@ -165,6 +165,7 @@ fn status_dots(frame: &Frame, folder: &str, cx: &Context<NebulaWorkspace>) -> Op
     }
     let extra = tabs.len().saturating_sub(STATUS_DOTS_MAX);
     Some(
+        // 3 px between 5 px dots: a group of marks, tighter than the grid.
         h_flex()
             .gap(px(3.0))
             .flex_shrink_0()
@@ -187,8 +188,14 @@ fn status_dots(frame: &Frame, folder: &str, cx: &Context<NebulaWorkspace>) -> Op
     )
 }
 
-fn tag_dots(tags: &[String], colors: &folder_tags::TagColors) -> AnyElement {
-    h_flex()
+/// The folder's tag dots, `None` without tags: an empty box would still take
+/// its row's gap and push the name off centre in a pebble.
+fn tag_dots(tags: &[String], colors: &folder_tags::TagColors) -> Option<AnyElement> {
+    if tags.is_empty() {
+        return None;
+    }
+    // 2 px between 6 px dots: a group of marks, tighter than the grid.
+    let dots = h_flex()
         .gap(px(2.0))
         .flex_shrink_0()
         .children(tags.iter().take(4).map(|tag| {
@@ -196,8 +203,8 @@ fn tag_dots(tags: &[String], colors: &folder_tags::TagColors) -> AnyElement {
                 .size(px(6.0))
                 .rounded_full()
                 .bg(gpui::rgb(folder_tags::tag_color_rgb(tag, colors)))
-        }))
-        .into_any_element()
+        }));
+    Some(dots.into_any_element())
 }
 
 /// Click on a folder: show its last used tab here, or its new tab page.
@@ -317,7 +324,7 @@ fn folder_row(
         .gap_2()
         .items_center()
         .overflow_hidden()
-        .rounded(px(crate::display::UI_CORNER_RADIUS_LOGICAL))
+        .rounded(crate::gpui_shell::ceteris::look::block_radius())
         .font_weight(FontWeight::NORMAL)
         .cursor_pointer()
         .tooltip(tooltip(path_tip))
@@ -396,7 +403,7 @@ fn folder_row(
     row.when(unreachable, |row| {
         row.child(Icon::new(IconName::TriangleAlert).xsmall().text_color(warning))
     })
-    .child(tag_dots(&tags, &colors))
+    .children(tag_dots(&tags, &colors))
     .children(status_dots(frame, &folder.id, cx))
     .into_any_element()
 }
@@ -466,7 +473,7 @@ pub(super) fn tab_row(
         .gap_2()
         .items_center()
         .overflow_hidden()
-        .rounded(px(crate::display::UI_CORNER_RADIUS_LOGICAL))
+        .rounded(crate::gpui_shell::ceteris::look::block_radius())
         .font_weight(FontWeight::NORMAL)
         .cursor_pointer()
         .when(tab.active, |row| row.bg(active_bg).text_color(active_fg))
@@ -580,7 +587,7 @@ fn ghost_strip(
         .border_1()
         .border_dashed()
         .border_color(border)
-        .rounded(px(crate::display::UI_CORNER_RADIUS_LOGICAL))
+        .rounded(crate::gpui_shell::ceteris::look::block_radius())
         .on_mouse_down(
             MouseButton::Right,
             cx.listener(|this, event: &MouseDownEvent, window, cx| {
@@ -692,16 +699,15 @@ pub(super) fn blocks(
     let (fill, primary, fg, hover, drop_bg) =
         (theme.secondary, theme.primary, theme.foreground, theme.list_hover, theme.drop_target);
     let colors = folder_store::get(cx).folders.tag_colors().clone();
-    // Electron: 5 px between rows, 4 px between pebbles, 2 px side padding.
+    // Option B: pebbles are controls side by side, 8 apart both ways
+    // (Electron had 4 and 5, which read as cramped). 4 px from the header.
     let mut wrap = h_flex()
         .id("ceteris-folder-blocks")
         .w_full()
         .flex_wrap()
         .items_center()
-        .gap_x(px(4.0))
-        .gap_y(px(5.0))
-        .mt(px(2.0))
-        .px(px(2.0))
+        .gap(px(PEBBLE_GAP))
+        .mt_1()
         .overflow_y_scroll();
     for (position, folder) in shown.iter().enumerate() {
         let selected = frame.selected.as_ref() == Some(&folder.id);
@@ -719,11 +725,11 @@ pub(super) fn blocks(
             h_flex()
                 .id(("ceteris-pebble", position))
                 .debug_selector(move || format!("ceteris-pebble-{position}"))
-                .h(px(26.0))
+                .h(px(PEBBLE_H))
                 .max_w_full()
                 .min_w_0()
-                .px(px(10.0))
-                .gap(px(5.0))
+                .px(px(PEBBLE_PAD_X))
+                .gap(px(PEBBLE_GAP))
                 .items_center()
                 .rounded(crate::gpui_shell::ceteris::look::block_radius())
                 .bg(fill)
@@ -763,7 +769,7 @@ pub(super) fn blocks(
                         menus::open_folder_menu(this, menu_id.clone(), event.position, window, cx);
                     }),
                 )
-                .child(tag_dots(&tags, &colors))
+                .children(tag_dots(&tags, &colors))
                 .child(div().min_w_0().truncate().child(name))
                 .children(dots),
         );
@@ -795,7 +801,7 @@ fn open_block(
             .px_2()
             .gap_2()
             .items_center()
-            .rounded(px(crate::display::UI_CORNER_RADIUS_LOGICAL))
+            .rounded(crate::gpui_shell::ceteris::look::block_radius())
             .text_color(fg)
             .cursor_pointer()
             .hover(move |s| s.bg(hover))
@@ -806,11 +812,11 @@ fn open_block(
             }))
             .child(Icon::new(IconName::ChevronLeft).xsmall())
             .child(div().flex_1().min_w_0().truncate().child(name))
-            .child(tag_dots(&tags, &colors))
+            .children(tag_dots(&tags, &colors))
             .child(
                 h_flex()
                     .id("ceteris-pebble-new")
-                    .size(px(22.0))
+                    .size(px(24.0))
                     .items_center()
                     .justify_center()
                     .rounded(crate::gpui_shell::ceteris::look::block_radius())
@@ -836,13 +842,21 @@ fn open_block(
     column.into_any_element()
 }
 
-/// Width of the ring around the chosen tab of an opened pebble.
+/// Width of the ring around the chosen pebble and the chosen tab of an
+/// opened pebble: a thin outline, not on the spacing grid.
 const PEBBLE_RING: f32 = 1.5;
-/// Left padding of an opened pebble's tab row, inside its ring.
+/// A pebble: 28 high on the 4 px grid, 12 from its ends to the text, 8 from
+/// its dots to the name and to the next pebble (option B).
+const PEBBLE_H: f32 = 28.0;
+const PEBBLE_PAD_X: f32 = 12.0;
+const PEBBLE_GAP: f32 = 8.0;
+/// Padding of an opened pebble's tab row inside its ring, the same at both
+/// ends.
 const PEBBLE_TAB_PAD: f32 = 16.0;
-/// The state dot of an opened pebble's tab row, and its gap to the name.
+/// The state dot of an opened pebble's tab row, and its gap to the name
+/// (8, the small icon to label gap).
 const PEBBLE_DOT: f32 = 9.0;
-const PEBBLE_DOT_GAP: f32 = 6.0;
+const PEBBLE_DOT_GAP: f32 = 8.0;
 /// How far the dot drops below the row centre to meet the name's glyph
 /// centre (measured on 13 px CJK and Latin names, 2026-12-07).
 const PEBBLE_DOT_DROP: f32 = 1.5;
@@ -886,8 +900,7 @@ fn pebble_tab_row(
         .debug_selector(move || format!("ceteris-tab-{key}"))
         .w_full()
         .min_h(px(32.0))
-        .pl(px(PEBBLE_TAB_PAD))
-        .pr(px(12.0))
+        .px(px(PEBBLE_TAB_PAD))
         .gap(px(PEBBLE_DOT_GAP))
         .items_center()
         .rounded(crate::gpui_shell::ceteris::look::block_radius())

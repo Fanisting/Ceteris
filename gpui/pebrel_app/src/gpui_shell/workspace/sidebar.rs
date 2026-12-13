@@ -371,9 +371,9 @@ impl NebulaWorkspace {
                 .px_2()
                 .h(px(row_height))
                 .items_center()
-                // 旧壳 pill 圆角 = UI_CORNER_RADIUS_LOGICAL(8)，rounded_md(6)
-                // 偏小一圈，选中水洗的轮廓形状会不一样。
-                .rounded(px(crate::display::UI_CORNER_RADIUS_LOGICAL))
+                // Sidebar rows are controls (option B): the block radius, the
+                // same as the Ceteris folder rows beside them.
+                .rounded(crate::gpui_shell::ceteris::look::block_radius())
                 // GPUI 默认文本样式可能把侧栏整行带到中等/粗体；旧壳
                 // tab chrome 使用终端 Regular face，所有子文本从这里继承常规字重。
                 .font_weight(FontWeight::NORMAL)
@@ -559,7 +559,8 @@ impl NebulaWorkspace {
                             .flex()
                             .items_center()
                             .justify_center()
-                            .rounded(px(4.0))
+                            // A small mark inside the row (a control): chip radius.
+                            .rounded(px(crate::display::ui::tokens::radius::CHIP))
                             .hover(|style| style.bg(theme.muted.opacity(0.5)))
                             .active(|style| style.bg(theme.muted))
                             .flex_shrink_0()

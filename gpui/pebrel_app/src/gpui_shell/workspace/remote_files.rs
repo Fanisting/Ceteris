@@ -643,7 +643,7 @@ impl NebulaWorkspace {
                     .pr(px(2.0))
                     .gap(px(4.0))
                     .flex_shrink_0()
-                    .rounded(px(8.0))
+                    .rounded(crate::gpui_shell::ceteris::look::block_radius())
                     .bg(location_background)
                     .tooltip(move |window, cx| Tooltip::new(location_tip.clone()).build(window, cx))
                     .child(div().text_xs().text_color(muted).pr(px(6.0)).child("SFTP"))

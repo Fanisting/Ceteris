@@ -16,6 +16,8 @@ const MIN_WIDTH: f32 = 240.0;
 const MAX_WIDTH: f32 = 560.0;
 const RESIZE_HIT_WIDTH: f32 = 8.0;
 const HEADER_CONTROL_SIZE: f32 = 32.0;
+/// Gap between the header's tab buttons: the 4 px step of the grid.
+const HEADER_GAP: f32 = crate::display::ui::tokens::space::XXS;
 
 pub(super) struct DetailsPanelState {
     pub(super) section: Option<DocumentSection>,
@@ -238,7 +240,7 @@ impl NebulaWorkspace {
         ));
         tabs.push((3, "side-panel-git", vcs_name, IconName::Github));
         let label_limit =
-            (width - 16.0 - tabs.len() as f32 * HEADER_CONTROL_SIZE - tabs.len() as f32 * 2.0)
+            (width - 16.0 - tabs.len() as f32 * HEADER_CONTROL_SIZE - tabs.len() as f32 * HEADER_GAP)
                 .max(0.0);
         let selected = self.details_tab(cx);
         let previous = self.details_panel.previous_tab;
@@ -251,7 +253,7 @@ impl NebulaWorkspace {
             .w_full()
             .flex_shrink_0()
             .px(px(8.0))
-            .gap(px(2.0));
+            .gap(px(HEADER_GAP));
         for (index, id, label, icon) in tabs {
             let measured = window.text_system().shape_line(
                 label.into(),

@@ -170,7 +170,8 @@ impl NebulaWorkspace {
                         .border_1()
                         .border_color(accent)
                         .bg(background)
-                        .rounded(px(3.0))
+                        // A field inside the pane header bar: chip radius.
+                        .rounded(px(crate::display::ui::tokens::radius::CHIP))
                         .text_color(ink)
                         .text_size(px(font_size))
                         .font_family(family),

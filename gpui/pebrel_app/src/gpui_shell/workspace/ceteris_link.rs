@@ -183,6 +183,7 @@ impl NebulaWorkspace {
         let meta = TabMeta {
             launch: Some(crate::session::LaunchSession::Default),
             custom_name: (!title.is_empty()).then(|| title.to_owned()),
+            born: Some(std::time::Instant::now()),
             ..TabMeta::default()
         };
         let at = at.min(self.tabs.len());

@@ -34,7 +34,8 @@ impl SearchFocus {
         let progress = self.progress.clone();
         line.with_animation(
             ("settings-search-focus-line", self.generation),
-            Animation::new(Duration::from_millis(180)).with_easing(crate::gpui_shell::motion::ease),
+            Animation::new(crate::gpui_shell::motion::ENTER)
+                .with_easing(crate::gpui_shell::motion::silk),
             move |line, delta| {
                 let value = from + (target - from) * delta;
                 progress.set(value);

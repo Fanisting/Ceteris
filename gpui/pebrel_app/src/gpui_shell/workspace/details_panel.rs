@@ -270,7 +270,8 @@ impl NebulaWorkspace {
                 .child(div().w(px(extra)).pr(px(8.0)).truncate().child(label))
                 .with_animation(
                     (id, serial),
-                    Animation::new(Duration::from_millis(180)).with_easing(ease_out_quint()),
+                    Animation::new(crate::gpui_shell::motion::ENTER)
+                        .with_easing(crate::gpui_shell::motion::silk),
                     move |label, t| {
                         label
                             .w(px(extra * (from + (to - from) * t)))
@@ -321,7 +322,8 @@ impl NebulaWorkspace {
                 }))
                 .with_animation(
                     (id, serial),
-                    Animation::new(Duration::from_millis(180)).with_easing(ease_out_quint()),
+                    Animation::new(crate::gpui_shell::motion::ENTER)
+                        .with_easing(crate::gpui_shell::motion::silk),
                     move |button, t| {
                         let progress = from + (to - from) * t;
                         button
@@ -396,21 +398,23 @@ impl NebulaWorkspace {
             .child(self.render_details_header(width, window, cx))
             .child(div().flex_1().min_h_0().w_full().child(panel).with_animation(
                 ("details-content", self.details_panel.transition),
-                Animation::new(Duration::from_millis(140)).with_easing(ease_out_quint()),
+                Animation::new(crate::gpui_shell::motion::ENTER)
+                    .with_easing(crate::gpui_shell::motion::silk),
                 |content, t| content.opacity(t),
             ));
-        // Instant: both 240 ms translations are dropped and the band rests at
-        // its final width, so the panel appears in place instead of sliding.
-        let band: gpui::AnyElement = if instant {
-            band.into_any_element()
-        } else {
-            band.with_animation(
-                ("side-panel-push", open as usize),
-                Animation::new(Duration::from_millis(240)).with_easing(ease_out_quint()),
-                move |band, t| band.left(px(width * if open { 1.0 - t } else { t })),
-            )
-            .into_any_element()
-        };
+        // One Silk glide of the open share drives both the slot width and the
+        // band sliding in, so a second click mid way turns back smoothly; the
+        // share glides, not the width, so resizing the panel stays immediate.
+        // Instant (and reduced motion) snap inside `glide`.
+        let shown = crate::gpui_shell::motion::glide(
+            window,
+            cx,
+            "side-panel-slide",
+            if open { 0.0 } else { 1.0 },
+            if open { 1.0 } else { 0.0 },
+            crate::gpui_shell::motion::FOLD,
+        );
+        let band = band.left(px(width * (1.0 - shown)));
         let slot = div()
             .id("workspace-details-slot")
             .debug_selector(|| "workspace-details-slot".to_owned())
@@ -418,16 +422,7 @@ impl NebulaWorkspace {
             .h_full()
             .flex_shrink_0()
             .child(div().size_full().overflow_hidden().bg(cx.theme().background).child(band));
-        if instant {
-            slot.w(px(width)).into_any_element()
-        } else {
-            slot.with_animation(
-                ("side-panel-slide", open as usize),
-                Animation::new(Duration::from_millis(240)).with_easing(ease_out_quint()),
-                move |slot, t| slot.w(px(width * if open { t } else { 1.0 - t })),
-            )
-            .into_any_element()
-        }
+        slot.w(px(width * shown)).into_any_element()
     }
 
     pub(super) fn render_details_panel_resize_handle(

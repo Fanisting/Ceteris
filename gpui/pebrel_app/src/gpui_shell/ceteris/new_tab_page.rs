@@ -136,8 +136,9 @@ fn launch_button(
         })
 }
 
-/// Frequent buttons hop once per cycle, staggered by position, like a row of
-/// small animals peeking up in turn. Others stay still.
+/// Frequent buttons rise softly once per cycle, staggered by position, like a
+/// row of small animals peeking up in turn. Others stay still. Silk: a slow
+/// 2.5 px swell and settle (sine squared, no sharp start or stop).
 fn with_hop(
     button: gpui::Stateful<gpui::Div>,
     tier: Option<FrequentTier>,
@@ -154,8 +155,8 @@ fn with_hop(
             Animation::new(HOP).repeat(),
             move |b, t| {
                 let phase = (t - offset).rem_euclid(1.0);
-                let lift = if phase < 0.12 {
-                    (phase / 0.12 * std::f32::consts::PI).sin() * 3.0
+                let lift = if phase < 0.3 {
+                    (phase / 0.3 * std::f32::consts::PI).sin().powi(2) * 2.5
                 } else {
                     0.0
                 };

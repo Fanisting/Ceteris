@@ -13,7 +13,8 @@ use gpui::{
 mod geometry;
 use geometry::for_each_visible_rect;
 
-const DURATION: Duration = Duration::from_millis(220);
+/// Silk reveal of the new theme: long enough to read as one soft wipe.
+const DURATION: Duration = Duration::from_millis(320);
 
 #[derive(Default)]
 pub(crate) struct ThemeTransition {
@@ -129,7 +130,7 @@ impl ThemeTransition {
         .size_full()
         .with_animation(
             ("theme-reveal", self.generation),
-            Animation::new(DURATION).with_easing(crate::gpui_shell::motion::ease),
+            Animation::new(DURATION).with_easing(crate::gpui_shell::motion::silk),
             move |overlay, delta| {
                 progress.set(delta);
                 overlay

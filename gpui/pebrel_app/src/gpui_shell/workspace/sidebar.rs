@@ -649,8 +649,8 @@ impl NebulaWorkspace {
                     } else {
                         row.with_animation(
                             ("tab-make-way", ix),
-                            Animation::new(Duration::from_millis(120))
-                                .with_easing(ease_out_quint()),
+                            Animation::new(crate::gpui_shell::motion::ENTER)
+                                .with_easing(crate::gpui_shell::motion::silk),
                             move |row, t| row.top(px(shift * t)),
                         )
                         .into_any_element()
@@ -876,7 +876,8 @@ impl NebulaWorkspace {
             .child(list)
             .with_animation(
                 ("tabs-fold", collapsed as usize),
-                Animation::new(Duration::from_millis(240)).with_easing(ease_out_quint()),
+                Animation::new(crate::gpui_shell::motion::FOLD)
+                    .with_easing(crate::gpui_shell::motion::silk),
                 move |slot, t| {
                     let height = from + (to - from) * t;
                     if !collapsed && t >= 1.0 { slot } else { slot.max_h(px(height)) }
@@ -885,10 +886,9 @@ impl NebulaWorkspace {
             .into_any_element()
     }
 
-    /// 侧栏槽位：宽度在 0..持久化宽度间以 ease-out 滑动，近似旧壳
-    /// response=0.14 的 swift-out 弹簧；内容保持固定宽、由槽位裁剪，
-    /// 终端卡随 flex 布局自然滑移收编空间（对齐旧壳"卡骑在折叠动画上"
-    /// 的观感）。动画按方向换 key 重启，端点随运行时设置变化。
+    /// 侧栏槽位：宽度在 0..持久化宽度间沿 Silk 曲线滑动（`motion::glide`）；
+    /// 内容保持固定宽、由槽位裁剪，终端卡随 flex 布局自然滑移收编空间。
+    /// 中途再点一次会从当前宽度折返，不会跳回起点。
     pub(super) fn render_sidebar_slot(
         &self,
         window: &mut Window,
@@ -903,17 +903,23 @@ impl NebulaWorkspace {
             };
         }
         let width = self.sidebar_closing_width.unwrap_or(self.sidebar_width);
-        let (from, to) = if collapsed { (width, 0.0) } else { (0.0, width) };
+        // The open share glides, not the width, so dragging the sidebar edge
+        // later still follows the pointer at once.
+        let (from, to) = if collapsed { (1.0, 0.0) } else { (0.0, 1.0) };
+        let shown = crate::gpui_shell::motion::glide(
+            window,
+            cx,
+            "sidebar-fold",
+            from,
+            to,
+            crate::gpui_shell::motion::FOLD,
+        );
         div()
             .h_full()
             .flex_shrink_0()
             .overflow_hidden()
+            .w(px(width * shown))
             .child(self.render_sidebar(window, cx))
-            .with_animation(
-                ("sidebar-fold", collapsed as usize),
-                Animation::new(Duration::from_millis(240)).with_easing(ease_out_quint()),
-                move |slot, t| slot.w(px(from + (to - from) * t)),
-            )
             .into_any_element()
     }
 

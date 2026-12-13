@@ -177,7 +177,7 @@ impl RenderOnce for ShapeLoader {
         // starts there; a new wait mounts it again and fades in again.
         root.with_animation(
             ElementId::NamedChild(std::sync::Arc::new(self.id), "fade".into()),
-            Animation::new(FADE_IN).with_easing(|t| crate::motion::Easing::EaseOutQuad.sample(t)),
+            Animation::new(FADE_IN).with_easing(crate::gpui_shell::motion::silk),
             |root, t| root.opacity(t),
         )
         .into_any_element()

@@ -36,16 +36,11 @@ pub(crate) fn block_radius() -> Pixels {
     px(BLOCK_RADIUS)
 }
 
-/// MD3 emphasized decelerate, `cubic-bezier(0.05, 0.7, 0.1, 1)`: things that
-/// enter the screen (menus, a new settings page).
-fn decelerate(t: f32) -> f32 {
-    crate::motion::cubic_bezier(0.05, 0.7, 0.1, 1.0, t)
-}
-
-/// A context menu growing in (`md-menu-in`, 200 ms, fade only: a scale would
-/// change the size the anchored menu measures for edge snapping). The fade
-/// element is new each time a menu opens, so every opening fades.
-/// Reduced motion shows the menu at once.
+/// A context menu arriving (Silk, 240 ms): it fades in while drifting down
+/// 6 px into place. Only a move, never a scale: a scale would change the size
+/// the anchored menu measures for edge snapping. The animated element is new
+/// each time a menu opens, so every opening plays. Reduced motion shows the
+/// menu at once.
 pub(crate) fn menu_enter(
     id: &'static str,
     menu: impl gpui::IntoElement + 'static,
@@ -56,20 +51,118 @@ pub(crate) fn menu_enter(
     if cx.reduce_motion() {
         return body.into_any_element();
     }
-    body.with_animation(
-        id,
-        gpui::Animation::new(std::time::Duration::from_millis(MENU_FADE_MS))
-            .with_easing(decelerate),
-        |body, t| body.opacity(t),
-    )
-    .into_any_element()
+    let drift = crate::gpui_shell::motion::DRIFT;
+    body.relative()
+        .with_animation(
+            id,
+            gpui::Animation::new(MENU_IN).with_easing(crate::gpui_shell::motion::silk),
+            move |body, t| body.opacity(t).top(px(-drift * (1.0 - t))),
+        )
+        .into_any_element()
 }
 
-/// The settings page column fading in when the page changes (150 ms). `id`
-/// carries the page, so a new page starts a new fade. Animates the column
-/// itself, not a wrapper: a wrapping block div would stretch to full width and
-/// undo the column's `items_center`, which pushed centered pages to the left.
-/// Never used on the terminal: its focus and output must not wait for motion.
+/// The layer of a context menu anchored at a point, above the window
+/// (`deferred` at `priority`). While `open` is set the menu shows through
+/// [`menu_enter`], wrapped by `wrap` (ids, debug selectors). Once `open` goes
+/// back to `None` the last menu stays for [`crate::gpui_shell::motion::EXIT`],
+/// fading out, unwrapped and covered so it takes no clicks; then the layer is
+/// gone. `window_id` and `id` name the menu, so windows never share one.
+pub(crate) fn menu_layer(
+    window_id: u64,
+    id: &'static str,
+    open: Option<(gpui::Point<Pixels>, gpui::AnyView)>,
+    priority: usize,
+    wrap: impl FnOnce(gpui::AnyElement) -> gpui::AnyElement,
+    cx: &gpui::App,
+) -> Option<gpui::AnyElement> {
+    use gpui::{
+        AnimationExt as _, InteractiveElement as _, IntoElement as _, ParentElement as _,
+        Styled as _,
+    };
+    let now = std::time::Instant::now();
+    let shown = SHOWN_MENUS.with_borrow_mut(|shown| {
+        let key = (window_id, id);
+        match &open {
+            Some((position, menu)) => {
+                shown.insert(key, ShownMenu { position: *position, menu: menu.clone(), closed: None });
+                None
+            },
+            None => {
+                let last = shown.get_mut(&key)?;
+                let closed = *last.closed.get_or_insert(now);
+                if cx.reduce_motion()
+                    || now.saturating_duration_since(closed) >= crate::gpui_shell::motion::EXIT
+                {
+                    shown.remove(&key);
+                    return None;
+                }
+                Some((last.position, last.menu.clone(), closed))
+            },
+        }
+    });
+    let layer = |body: gpui::AnyElement, position| {
+        gpui::deferred(
+            gpui::anchored()
+                .position(position)
+                .snap_to_window_with_margin(px(8.0))
+                .anchor(gpui::Anchor::TopLeft)
+                .child(body),
+        )
+        .with_priority(priority)
+        .into_any_element()
+    };
+    if let Some((position, menu)) = open {
+        return Some(layer(wrap(menu_enter(id, menu, cx)), position));
+    }
+    let (position, menu, closed) = shown?;
+    let leaving = gpui::div()
+        .relative()
+        .child(menu)
+        // Covers the fading menu: a click there must not run a dismissed item.
+        .child(gpui::div().absolute().inset_0().occlude())
+        // One more frame after the fade, so the layer is dropped (and its cover
+        // with it) without waiting for some other redraw.
+        .child(
+            gpui::canvas(|_, window, _| window.request_animation_frame(), |_, _, _, _| {})
+                .absolute()
+                .size_0(),
+        )
+        .with_animation(
+            gpui::ElementId::NamedInteger(
+                format!("{id}-leaving").into(),
+                closed.duration_since(MENU_EPOCH.with(|epoch| *epoch)).as_millis() as u64,
+            ),
+            gpui::Animation::new(crate::gpui_shell::motion::EXIT)
+                .with_easing(crate::gpui_shell::motion::silk_exit),
+            |body, t| body.opacity(1.0 - t),
+        )
+        .into_any_element();
+    Some(layer(leaving, position))
+}
+
+struct ShownMenu {
+    position: gpui::Point<Pixels>,
+    menu: gpui::AnyView,
+    /// When `open` first came back `None`.
+    closed: Option<std::time::Instant>,
+}
+
+thread_local! {
+    /// The last menu each `menu_layer` showed, kept for its fade out.
+    static SHOWN_MENUS: std::cell::RefCell<
+        std::collections::HashMap<(u64, &'static str), ShownMenu>,
+    > = std::cell::RefCell::new(std::collections::HashMap::new());
+    /// Zero point for the fade's element id, so each close gets a new one.
+    static MENU_EPOCH: std::time::Instant = std::time::Instant::now();
+}
+
+/// The settings page column arriving when the page changes (Silk, 240 ms):
+/// a fade only. No drift: rows must stay where the pointer and the layout
+/// tests measure them. `id` carries the page, so a new page starts a new
+/// one. Animates the column itself, not a wrapper: a wrapping block div would
+/// stretch to full width and undo the column's `items_center`, which pushed
+/// centered pages to the left. Never used on the terminal: its focus and
+/// output must not wait for motion.
 pub(crate) fn page_enter(
     id: impl Into<gpui::ElementId>,
     body: gpui::Div,
@@ -81,16 +174,16 @@ pub(crate) fn page_enter(
     }
     body.with_animation(
         id,
-        gpui::Animation::new(std::time::Duration::from_millis(PAGE_FADE_MS))
-            .with_easing(decelerate),
+        gpui::Animation::new(PAGE_IN).with_easing(crate::gpui_shell::motion::silk),
         |body, t| body.opacity(t),
     )
     .into_any_element()
 }
 
-/// `--md-duration-medium` for menus, `--md-duration-short3` for page content.
-const MENU_FADE_MS: u64 = 200;
-const PAGE_FADE_MS: u64 = 150;
+/// Silk arrival times of menus and settings pages (a little under the 280 ms
+/// of larger things, since both are small and frequent).
+const MENU_IN: std::time::Duration = std::time::Duration::from_millis(240);
+const PAGE_IN: std::time::Duration = std::time::Duration::from_millis(240);
 
 /// Ceteris notice card shape on Pebrel's toast layer (`toasts`): the block
 /// radius instead of the menu radius, and 13 px text. Called by

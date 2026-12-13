@@ -198,6 +198,7 @@ impl NebulaWorkspace {
                 launch: Some(saved_launch),
                 has_bell: false,
                 role_prior_name: None,
+                born: None,
             },
         );
         self.apply_ceteris_tab_state(at, tab.ceteris.as_ref(), cx);

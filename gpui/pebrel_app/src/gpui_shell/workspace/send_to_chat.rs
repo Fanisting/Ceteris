@@ -18,10 +18,10 @@ use std::collections::HashMap;
 use std::sync::Arc;
 
 use gpui::{
-    Anchor, AnyElement, App, AppContext as _, ClipboardItem, Context, DismissEvent, Entity,
+    AnyElement, App, AppContext as _, ClipboardItem, Context, DismissEvent, Entity,
     Focusable as _, InteractiveElement as _, IntoElement, ParentElement as _, Pixels, Point,
-    SharedString, StatefulInteractiveElement as _, Styled as _, Subscription, Window, anchored,
-    deferred, div, px, relative,
+    SharedString, StatefulInteractiveElement as _, Styled as _, Subscription, Window, div, px,
+    relative,
 };
 use gpui_component::menu::PopupMenuItem;
 use gpui_component::select::SelectItem;
@@ -301,21 +301,20 @@ impl NebulaWorkspace {
     }
 
     pub(super) fn render_selection_context_menu(&self, cx: &App) -> Option<AnyElement> {
-        let state = self.selection_context_menu.as_ref()?;
-        Some(
-            deferred(
-                anchored()
-                    .position(state.position)
-                    .snap_to_window_with_margin(px(8.0))
-                    .anchor(Anchor::TopLeft)
-                    .child(
-                        div()
-                            .debug_selector(|| "terminal-selection-context-menu".to_owned())
-                            .child(crate::gpui_shell::ceteris::look::menu_enter("selection-menu", state.menu.clone(), cx)),
-                    ),
-            )
-            .with_priority(1)
-            .into_any_element(),
+        crate::gpui_shell::ceteris::look::menu_layer(
+            self.runtime_window_id,
+            "selection-menu",
+            self.selection_context_menu
+                .as_ref()
+                .map(|state| (state.position, state.menu.clone().into())),
+            1,
+            |menu| {
+                div()
+                    .debug_selector(|| "terminal-selection-context-menu".to_owned())
+                    .child(menu)
+                    .into_any_element()
+            },
+            cx,
         )
     }
 

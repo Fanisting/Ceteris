@@ -56,8 +56,7 @@ impl IndicatorMotion {
         let progress = if finished {
             1.0
         } else {
-            crate::motion::Easing::CssStandard
-                .sample(elapsed.as_secs_f32() / SLIDE_DURATION.as_secs_f32())
+            crate::gpui_shell::motion::silk(elapsed.as_secs_f32() / SLIDE_DURATION.as_secs_f32())
         };
         self.position.set(if finished {
             target

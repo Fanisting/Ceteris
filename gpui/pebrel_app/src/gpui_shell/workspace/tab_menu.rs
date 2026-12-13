@@ -21,9 +21,9 @@
 //! 因此保持单层。
 
 use gpui::{
-    Anchor, AnyElement, App, Context, DismissEvent, Entity, Focusable as _,
-    InteractiveElement as _, IntoElement as _, MouseButton, ParentElement as _, Pixels, Point,
-    Styled as _, Subscription, Window, anchored, deferred, div, prelude::FluentBuilder as _, px,
+    AnyElement, App, Context, DismissEvent, Entity, Focusable as _, InteractiveElement as _,
+    MouseButton, ParentElement as _, Pixels, Point, Styled as _, Subscription, Window, div,
+    prelude::FluentBuilder as _, px,
 };
 use gpui_component::menu::PopupMenuItem;
 
@@ -189,24 +189,19 @@ impl NebulaWorkspace {
     }
 
     pub(super) fn render_tab_context_menu(&self, cx: &gpui::App) -> Option<AnyElement> {
-        let state = self.tab_menu.as_ref()?;
-        if state.ix >= self.tabs.len()
-            || state
-                .pane
-                .is_some_and(|id| self.active != state.ix || self.tab_of_pane(id) != Some(state.ix))
-        {
-            return None;
-        }
-        Some(
-            deferred(
-                anchored()
-                    .position(state.position)
-                    .snap_to_window_with_margin(px(8.0))
-                    .anchor(Anchor::TopLeft)
-                    .child(crate::gpui_shell::ceteris::look::menu_enter("tab-menu", state.menu.clone(), cx)),
-            )
-            .with_priority(1)
-            .into_any_element(),
+        let open = self.tab_menu.as_ref().filter(|state| {
+            state.ix < self.tabs.len()
+                && !state.pane.is_some_and(|id| {
+                    self.active != state.ix || self.tab_of_pane(id) != Some(state.ix)
+                })
+        });
+        crate::gpui_shell::ceteris::look::menu_layer(
+            self.runtime_window_id,
+            "tab-menu",
+            open.map(|state| (state.position, state.menu.clone().into())),
+            1,
+            |menu| menu,
+            cx,
         )
     }
 

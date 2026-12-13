@@ -762,7 +762,8 @@ impl NebulaWorkspace {
             broadcast: false,
         };
         let at = tab_ix + 1;
-        self.insert_tab_at(at, tab, super::TabMeta::default());
+        let meta = super::TabMeta { born: Some(std::time::Instant::now()), ..Default::default() };
+        self.insert_tab_at(at, tab, meta);
         self.active = at;
         self.focus_active(window, cx);
         self.sync_side_panel_to_active(true, cx);

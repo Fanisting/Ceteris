@@ -44,8 +44,8 @@ impl PortFocus {
         let position = self.position.clone();
         line.with_animation(
             ("mobile-port-focus", self.generation),
-            Animation::new(Duration::from_millis(180))
-                .with_easing(|progress| crate::motion::Easing::EaseInOutCubic.sample(progress)),
+            Animation::new(crate::gpui_shell::motion::ENTER)
+                .with_easing(crate::gpui_shell::motion::silk),
             move |line, progress| {
                 let value = from + (target - from) * progress;
                 position.set(value);

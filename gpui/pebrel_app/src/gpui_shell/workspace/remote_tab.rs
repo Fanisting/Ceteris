@@ -30,6 +30,7 @@ impl NebulaWorkspace {
         let meta = TabMeta {
             shell_tag: Self::launch_shell_tag(&session),
             launch: Some(session),
+            born: Some(std::time::Instant::now()),
             ..TabMeta::default()
         };
         self.insert_tab_at(at, tab, meta);

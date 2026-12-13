@@ -1,7 +1,129 @@
-//! Shared timing for the confirmed input-focus and theme-reveal transitions.
+//! Shared motion of the GPUI shell: the Ceteris "Silk" curves and timings
+//! (option A, picked by the user on 2026-12-12 from four styles), the
+//! interruptible [`Glide`] for slots that fold and slide, and the input focus
+//! underline.
+//!
+//! Silk: soft deceleration, about 280 ms in and 180 ms out, a small 6 px drift.
+//! Call sites take their numbers from here instead of inventing their own.
+//! Not covered on purpose: the agent wave and the finish burst (the user kept
+//! today's), the terminal itself (its output never waits for motion), and the
+//! toasts and dialogs drawn by gpui-component.
 
-use gpui::{Animation, AnimationExt as _, Hsla, IntoElement as _, Styled as _, div, px, relative};
-use std::{cell::Cell, rc::Rc};
+use gpui::{
+    Animation, AnimationExt as _, App, ElementId, Hsla, IntoElement as _, Styled as _, Window,
+    div, px, relative,
+};
+use std::{
+    cell::Cell,
+    rc::Rc,
+    time::{Duration, Instant},
+};
+
+/// Something arriving: a tab, a menu, a viewer, a page.
+pub(crate) const ENTER: Duration = Duration::from_millis(280);
+/// Something leaving. Shorter than [`ENTER`], so a dismissed thing never lingers.
+pub(crate) const EXIT: Duration = Duration::from_millis(180);
+/// A slot folding or unfolding: the sidebar, the details panel, a tab list.
+pub(crate) const FOLD: Duration = Duration::from_millis(320);
+/// How far a small arriving thing drifts into place, in logical pixels.
+pub(crate) const DRIFT: f32 = 6.0;
+
+/// Silk arrival curve, CSS `cubic-bezier(0.2, 0.7, 0.2, 1)`: starts at a
+/// moderate speed and settles slowly, with no lurch in the middle.
+pub(crate) fn silk(t: f32) -> f32 {
+    crate::motion::cubic_bezier(0.2, 0.7, 0.2, 1.0, t)
+}
+
+/// Silk departure curve, CSS `cubic-bezier(0.4, 0, 0.6, 1)`: eases out of
+/// rest and away.
+pub(crate) fn silk_exit(t: f32) -> f32 {
+    crate::motion::cubic_bezier(0.4, 0.0, 0.6, 1.0, t)
+}
+
+/// A value that moves to its target along the Silk curve and, when the target
+/// changes mid way, carries on from where it is instead of restarting (a
+/// quick second click on a fold button reverses it smoothly).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(crate) struct Glide {
+    from: f32,
+    to: f32,
+    start: Instant,
+    duration: Duration,
+}
+
+impl Glide {
+    /// At rest on `value`.
+    pub(crate) fn at(value: f32, now: Instant) -> Self {
+        Self { from: value, to: value, start: now, duration: Duration::ZERO }
+    }
+
+    /// Head for `to` over `duration`, starting from the current value. A target
+    /// it already heads for changes nothing, so calling this every frame is fine.
+    pub(crate) fn aim(&mut self, to: f32, duration: Duration, now: Instant) {
+        if (to - self.to).abs() <= f32::EPSILON {
+            return;
+        }
+        self.from = self.value(now);
+        self.to = to;
+        self.start = now;
+        self.duration = duration;
+    }
+
+    /// Jump to `to` (reduced motion, the instant setting).
+    pub(crate) fn snap(&mut self, to: f32) {
+        self.from = to;
+        self.to = to;
+        self.duration = Duration::ZERO;
+    }
+
+    pub(crate) fn value(&self, now: Instant) -> f32 {
+        let progress = self.progress(now);
+        if progress >= 1.0 { self.to } else { self.from + (self.to - self.from) * silk(progress) }
+    }
+
+    pub(crate) fn settled(&self, now: Instant) -> bool {
+        self.progress(now) >= 1.0
+    }
+
+    fn progress(&self, now: Instant) -> f32 {
+        if self.duration.is_zero() {
+            return 1.0;
+        }
+        now.saturating_duration_since(self.start).as_secs_f32() / self.duration.as_secs_f32()
+    }
+}
+
+/// The current value of the glide stored under `key`, heading for `target`.
+/// A new key starts at rest on `start`. Asks for the next frame while it
+/// moves. Reduced motion and the "instant" tab motion setting snap.
+///
+/// Call it on every frame the animated element is drawn: the state lives only
+/// while drawn in consecutive frames (`use_keyed_state`), so a slot that stops
+/// drawing starts over from `start` next time.
+pub(crate) fn glide(
+    window: &mut Window,
+    cx: &mut App,
+    key: impl Into<ElementId>,
+    start: f32,
+    target: f32,
+    duration: Duration,
+) -> f32 {
+    let now = cx.background_executor().now();
+    let instant = cx.reduce_motion() || crate::gpui_shell::config::tab_reveal_instant(cx);
+    let state = window.use_keyed_state(key, cx, |_, _| Glide::at(start, now));
+    let (value, moving) = state.update(cx, |glide, _| {
+        if instant {
+            glide.snap(target);
+        } else {
+            glide.aim(target, duration, now);
+        }
+        (glide.value(now), !glide.settled(now))
+    });
+    if moving {
+        window.request_animation_frame();
+    }
+    value
+}
 
 #[derive(Default)]
 pub(super) struct FocusUnderline {
@@ -33,8 +155,7 @@ impl FocusUnderline {
         let progress = self.progress.clone();
         line.with_animation(
             ("search-focus-line", self.generation),
-            Animation::new(std::time::Duration::from_millis(180))
-                .with_easing(crate::gpui_shell::motion::ease),
+            Animation::new(ENTER).with_easing(silk),
             move |line, delta| {
                 let value = from + (target - from) * delta;
                 progress.set(value);
@@ -45,39 +166,49 @@ impl FocusUnderline {
     }
 }
 
-/// CSS cubic-bezier(0.85, 0, 0.15, 1), including its time-axis inversion.
-pub(super) fn ease(delta: f32) -> f32 {
-    let delta = delta.clamp(0.0, 1.0);
-    if delta == 0.0 || delta == 1.0 {
-        return delta;
-    }
-    let mut low = 0.0;
-    let mut high = 1.0;
-    for _ in 0..16 {
-        let t = (low + high) * 0.5;
-        let u = 1.0 - t;
-        let x = 3.0 * 0.85 * u * u * t + 3.0 * 0.15 * u * t * t + t * t * t;
-        if x < delta {
-            low = t;
-        } else {
-            high = t;
-        }
-    }
-    let t = (low + high) * 0.5;
-    t * t * (3.0 - 2.0 * t)
-}
-
 #[cfg(test)]
 mod tests {
-    use super::ease;
+    use super::*;
 
     #[test]
-    fn easing_matches_the_reference_time_axis_and_preserves_endpoints() {
-        assert_eq!(ease(0.0), 0.0);
-        assert_eq!(ease(1.0), 1.0);
-        assert!((ease(0.3953125) - 0.15625).abs() < 0.0001);
-        assert!((ease(0.6046875) - 0.84375).abs() < 0.0001);
-        let samples = (0..=100).map(|step| ease(step as f32 / 100.0)).collect::<Vec<_>>();
-        assert!(samples.windows(2).all(|pair| pair[0] <= pair[1]));
+    fn silk_curves_keep_their_ends_and_never_turn_back() {
+        for curve in [silk, silk_exit] {
+            assert_eq!(curve(0.0), 0.0);
+            assert_eq!(curve(1.0), 1.0);
+            let samples = (0..=100).map(|step| curve(step as f32 / 100.0)).collect::<Vec<_>>();
+            assert!(samples.windows(2).all(|pair| pair[0] <= pair[1] + 1e-6));
+        }
+        // Arrival is past half way early (deceleration); departure is not.
+        assert!(silk(0.3) > 0.5);
+        assert!(silk_exit(0.3) < 0.3);
+    }
+
+    #[test]
+    fn a_glide_reversed_mid_way_carries_on_from_where_it_is() {
+        let start = Instant::now();
+        let mut glide = Glide::at(0.0, start);
+        glide.aim(100.0, FOLD, start);
+        let half = start + FOLD / 2;
+        let reached = glide.value(half);
+        assert!(reached > 0.0 && reached < 100.0);
+        glide.aim(0.0, FOLD, half);
+        assert!((glide.value(half) - reached).abs() < 1e-3, "no jump on reversal");
+        assert!(glide.value(half + FOLD / 4) < reached);
+        assert!(glide.settled(half + FOLD));
+        assert_eq!(glide.value(half + FOLD), 0.0);
+    }
+
+    #[test]
+    fn aiming_at_the_same_target_again_does_not_restart() {
+        let start = Instant::now();
+        let mut glide = Glide::at(0.0, start);
+        glide.aim(10.0, ENTER, start);
+        let later = start + ENTER / 2;
+        let value = glide.value(later);
+        glide.aim(10.0, ENTER, later);
+        assert_eq!(glide.value(later), value);
+        glide.snap(3.0);
+        assert!(glide.settled(later));
+        assert_eq!(glide.value(later), 3.0);
     }
 }

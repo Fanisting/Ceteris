@@ -1,6 +1,6 @@
 //! Theme-aware switch presentation, using Button's pointer, keyboard and focus lifecycle.
 
-use std::{cell::Cell, rc::Rc, time::Duration};
+use std::{cell::Cell, rc::Rc};
 
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
@@ -117,8 +117,8 @@ impl RenderOnce for NebulaSwitch {
             track
                 .with_animation(
                     ElementId::NamedInteger(format!("switch-slide-{}", self.key).into(), epoch),
-                    Animation::new(Duration::from_millis(280))
-                        .with_easing(|t| crate::motion::Easing::CssStandard.sample(t)),
+                    Animation::new(crate::gpui_shell::motion::ENTER)
+                        .with_easing(crate::gpui_shell::motion::silk),
                     move |track, t| {
                         let current = from + (target - from) * t;
                         position.set(current);

@@ -554,8 +554,8 @@ impl SettingsPane {
                 .child(drawer)
                 .with_animation(
                     ("provider-exit-slide", generation),
-                    Animation::new(Duration::from_millis(180))
-                        .with_easing(crate::gpui_shell::motion::ease),
+                    Animation::new(crate::gpui_shell::motion::EXIT)
+                        .with_easing(crate::gpui_shell::motion::silk_exit),
                     move |drawer, t| drawer.right(px(-width * t)),
                 )
                 .into_any_element()
@@ -588,7 +588,8 @@ impl SettingsPane {
                 .child(overlay)
                 .with_animation(
                     ("provider-exit-fade", generation),
-                    Animation::new(Duration::from_millis(180)),
+                    Animation::new(crate::gpui_shell::motion::EXIT)
+                        .with_easing(crate::gpui_shell::motion::silk_exit),
                     |overlay, t| overlay.opacity(1.0 - t),
                 )
                 .into_any_element()

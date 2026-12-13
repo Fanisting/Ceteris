@@ -3,7 +3,7 @@
 use super::*;
 use crate::gpui_shell::toast::{ToastKind, toast};
 use crate::i18n::Message;
-use gpui::{Anchor, DismissEvent, Point, anchored, deferred};
+use gpui::{DismissEvent, Point};
 use gpui_component::menu::PopupMenuItem;
 
 pub(super) struct LauncherContextMenu {
@@ -161,22 +161,19 @@ impl NebulaWorkspace {
     }
 
     pub(super) fn render_launcher_context_menu(&self, cx: &gpui::App) -> Option<gpui::AnyElement> {
-        let state = self.launcher_menu.as_ref()?;
-        Some(
-            deferred(
-                anchored()
-                    .position(state.position)
-                    .anchor(Anchor::TopLeft)
-                    .snap_to_window_with_margin(px(8.0))
-                    .child(
-                        div()
-                            .id("launcher-context-menu")
-                            .debug_selector(|| "launcher-context-menu".to_owned())
-                            .child(crate::gpui_shell::ceteris::look::menu_enter("launcher-menu", state.menu.clone(), cx)),
-                    ),
-            )
-            .with_priority(2)
-            .into_any_element(),
+        crate::gpui_shell::ceteris::look::menu_layer(
+            self.runtime_window_id,
+            "launcher-menu",
+            self.launcher_menu.as_ref().map(|state| (state.position, state.menu.clone().into())),
+            2,
+            |menu| {
+                div()
+                    .id("launcher-context-menu")
+                    .debug_selector(|| "launcher-context-menu".to_owned())
+                    .child(menu)
+                    .into_any_element()
+            },
+            cx,
         )
     }
 

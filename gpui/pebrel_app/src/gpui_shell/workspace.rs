@@ -30,7 +30,7 @@ use gpui::{
     Focusable as _, FontWeight, InteractiveElement as _, IntoElement, KeyBinding, KeyDownEvent,
     MouseButton, MouseDownEvent, ObjectFit, ParentElement as _, Pixels, Render, RenderImage,
     SharedString, StatefulInteractiveElement as _, Styled as _, StyledImage as _, Subscription,
-    Window, canvas, div, ease_out_quint, fill, img, px, relative, size,
+    Window, canvas, div, fill, img, px, relative, size,
 };
 
 use crate::display::color::Rgb;
@@ -108,6 +108,7 @@ mod ceteris_layout;
 mod ceteris_top_sidebar;
 mod ceteris_tab_items;
 mod tab_scroll;
+mod top_tab_motion;
 mod top_tabs;
 mod vcs_panel;
 mod window_titlebar;
@@ -666,6 +667,9 @@ pub struct NebulaWorkspace {
     /// 首次手动切换后才启用折叠动画：启动帧保持静止落位（旧壳同感，
     /// spring 构造时直接初始化在端点上）。
     sidebar_fold_armed: bool,
+    /// Ceteris Silk motion: the tab just closed, still shrinking out of the
+    /// top strip (`top_tab_motion.rs`).
+    leaving_tab: Option<top_tab_motion::LeavingTab>,
     /// 同理，tab 列表的折叠动画也只在首次手动切换后启用。
     tabs_fold_armed: bool,
     /// 折叠/展开动画期间冻结视口高度：旧壳 `tabs_avail` 来自面板剩余高度，
@@ -822,7 +826,8 @@ impl NebulaWorkspace {
     fn insert_new_tab(&mut self, tab: WorkspaceTab) {
         let position = pebrel_settings::RuntimeSettings::load().new_tab_position;
         let at = new_tab_insert_index(position, self.active, self.tabs.len());
-        self.insert_tab_at(at, tab, TabMeta::default());
+        let meta = TabMeta { born: Some(std::time::Instant::now()), ..TabMeta::default() };
+        self.insert_tab_at(at, tab, meta);
         self.active = at;
         self.reveal_active_tab();
     }
@@ -959,6 +964,7 @@ impl NebulaWorkspace {
             density: runtime.density,
             sidebar_width,
             sidebar_fold_armed: false,
+            leaving_tab: None,
             tabs_fold_armed: false,
             tabs_fold_frozen: false,
             tabs_fold_seq: 0,
@@ -1221,7 +1227,12 @@ impl NebulaWorkspace {
         self.insert_tab_at(
             at,
             tab,
-            TabMeta { shell_tag, launch: Some(launch_session), ..TabMeta::default() },
+            TabMeta {
+                shell_tag,
+                launch: Some(launch_session),
+                born: Some(std::time::Instant::now()),
+                ..TabMeta::default()
+            },
         );
         self.active = at;
         self.reveal_active_tab();
@@ -1535,7 +1546,9 @@ impl NebulaWorkspace {
         // must first restore workspace chrome so an old entity cannot leave the
         // next active tab in an immersive layout.
         self.clear_reader_focus(cx);
+        let leaving = top_tab_motion::LeavingTab::new(ix, self.tab_title(ix, cx).to_string());
         let Some((tab, _meta)) = self.remove_tab_at(ix) else { return };
+        self.leaving_tab = Some(leaving);
         if let WorkspaceTab::Terminal { panes, .. } = &tab {
             let mut bounds = self.pane_bounds.borrow_mut();
             for pane in panes {

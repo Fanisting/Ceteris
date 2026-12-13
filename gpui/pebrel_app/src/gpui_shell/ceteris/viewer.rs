@@ -185,7 +185,7 @@ pub(crate) fn place(
     let viewer = div().size_full().child(viewer.clone()).with_animation(
         SharedString::from(format!("ceteris-viewer-enter-{}", viewer.entity_id())),
         gpui::Animation::new(enter.duration).with_easing(move |t| enter.easing.sample(t)),
-        |element, t| element.opacity(t).ml(gpui::px(-16.0 * (1.0 - t))),
+        |element, t| element.opacity(t).ml(gpui::px(-10.0 * (1.0 - t))),
     );
     match placement {
         Placement::Half => h_flex()

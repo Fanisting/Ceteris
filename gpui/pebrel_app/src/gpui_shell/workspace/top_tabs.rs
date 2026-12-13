@@ -3,14 +3,12 @@
 //! 这里只负责同一组 workspace tab 的第二种呈现；激活、关闭、重命名、排序
 //! 与 dock 都调用 `NebulaWorkspace` 既有动作，不维护平行状态。
 
-use std::time::Duration;
-
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    Animation, AnimationExt as _, App, ClickEvent, Context, FontWeight, InteractiveElement as _,
+    App, ClickEvent, Context, FontWeight, InteractiveElement as _,
     IntoElement as _, KeyDownEvent, Length, MouseButton, MouseDownEvent, ObjectFit,
     ParentElement as _, ScrollWheelEvent, SharedString, StatefulInteractiveElement as _,
-    Styled as _, StyledImage as _, Window, div, ease_out_quint, img, px,
+    Styled as _, StyledImage as _, Window, div, img, px,
 };
 
 use crate::gpui_shell::prelude::*;
@@ -50,14 +48,27 @@ const TOP_TAB_NUDGE_W: f32 = 22.0;
 const TOP_TAB_EDGE_BAND: f32 = 24.0;
 
 fn tab_width(viewport_w: f32, count: usize) -> f32 {
-    if count == 0 || viewport_w <= 1.0 {
+    tab_width_for_share(viewport_w, count as f32)
+}
+
+/// [`tab_width`] while tabs enter or leave: `share` counts a moving tab as
+/// the fraction of it that is there (`top_tab_motion`).
+fn tab_width_for_share(viewport_w: f32, share: f32) -> f32 {
+    if share <= f32::EPSILON || viewport_w <= 1.0 {
         return TOP_TAB_MAX_W;
     }
-    (viewport_w / count as f32).clamp(TOP_TAB_MIN_W, TOP_TAB_MAX_W)
+    (viewport_w / share).clamp(TOP_TAB_MIN_W, TOP_TAB_MAX_W)
 }
 
 fn tab_strip_width(tab_w: f32, count: usize) -> f32 {
-    tab_w * count as f32 + TOP_TAB_GAP * count.saturating_sub(1) as f32
+    tab_strip_width_for_share(tab_w, count as f32)
+}
+
+/// [`tab_strip_width`] while tabs enter or leave. A moving tab also pulls in
+/// its gap by the part of it that is missing (a negative right margin), so the
+/// laid out row is exactly this wide.
+fn tab_strip_width_for_share(tab_w: f32, share: f32) -> f32 {
+    tab_w * share + TOP_TAB_GAP * (share - 1.0).max(0.0)
 }
 
 /// tab 条是否装不下。装不下才画翻页按钮，也才允许自动滚。
@@ -201,6 +212,56 @@ impl NebulaWorkspace {
         // Built before the theme borrows `cx`: room for the items above.
         let ceteris_extras_w = self.ceteris_strip_extras_w(cx);
         let (_, tab_capacity_w) = self.ceteris_top_strip_capacity(window, ceteris_extras_w, cx);
+        // Ceteris Silk motion (`top_tab_motion.rs`), worked out before the theme
+        // borrows `cx`: a tab entering or leaving counts as the share of it that
+        // is there, so its neighbours resize smoothly.
+        let motion_now = std::time::Instant::now();
+        let motion_still = cx.reduce_motion() || crate::gpui_shell::config::tab_reveal_instant(cx);
+        let arrivals: Vec<f32> = (0..self.top_tab_count())
+            .map(|ix| {
+                let born = self.tab_meta.get(ix).and_then(|meta| meta.born);
+                if motion_still { 1.0 } else { super::top_tab_motion::arrival(born, motion_now) }
+            })
+            .collect();
+        let leaving = self
+            .leaving_tab
+            .as_ref()
+            .filter(|leaving| !motion_still && !leaving.gone(motion_now))
+            .map(|leaving| (leaving.ix, leaving.share(motion_now), leaving.title.clone()));
+        if arrivals.iter().any(|arrival| *arrival < 1.0) || leaving.is_some() {
+            window.request_animation_frame();
+        }
+        let tab_share = arrivals.iter().sum::<f32>() + leaving.as_ref().map_or(0.0, |l| l.1);
+        let tab_w = tab_width_for_share(tab_capacity_w, tab_share);
+        let pitch = tab_w + TOP_TAB_GAP;
+        let drag = self
+            .tab_drag
+            .as_ref()
+            .filter(|drag| drag.active && drag.axis == TabDragAxis::Horizontal)
+            .map(|drag| (drag.source, Self::drag_slot(drag, self.tabs.len()), drag.offset));
+        // Tabs making way for a dragged tab glide there and back.
+        let make_way: Vec<f32> = match drag {
+            Some((source, target, _)) => (0..self.top_tab_count())
+                .map(|ix| {
+                    let shift = if source < target && ix > source && ix <= target {
+                        -pitch
+                    } else if source > target && ix >= target && ix < source {
+                        pitch
+                    } else {
+                        0.0
+                    };
+                    crate::gpui_shell::motion::glide(
+                        window,
+                        cx,
+                        ("top-tab-make-way", ix),
+                        0.0,
+                        shift,
+                        crate::gpui_shell::motion::ENTER,
+                    )
+                })
+                .collect(),
+            None => Vec::new(),
+        };
         let theme = cx.theme();
         let muted = theme.muted_foreground;
         // No fill behind the active tab, so its text is the plain foreground.
@@ -209,15 +270,13 @@ impl NebulaWorkspace {
         let dark = theme.is_dark();
         let settings = cx.try_global::<crate::gpui_shell::config::Settings>();
         let tab_close_visible = settings.map(|settings| settings.tab_close_visible).unwrap_or(true);
-        let tab_reveal = settings
-            .map(|settings| settings.tab_reveal)
-            .unwrap_or(pebrel_settings::TabRevealName::Slide);
         let chrome_family = theme.font_family.clone();
         let metadata_family = theme.mono_font_family.clone();
         let symbol_family: SharedString = crate::font_install::SYMBOL_FONT_FAMILY.into();
         let label_px = settings.map(|settings| settings.ui_font_size_px).unwrap_or(15.0);
-        let tab_w = tab_width(tab_capacity_w, self.top_tab_count());
-        let strip_w = tab_strip_width(tab_w, self.top_tab_count());
+        // Moving tabs count as their share here too, so the visible strip and
+        // the buttons after it glide with them instead of jumping.
+        let strip_w = tab_strip_width_for_share(tab_w, tab_share);
         // 溢出时两端各让出一枚翻页按钮。这个反馈是单调的：`tab_w` 已被
         // `TOP_TAB_MIN_W` 钳死，扣掉按钮宽只会让溢出更成立，不会在"画了按钮
         // → 不溢出了 → 撤掉按钮"之间抖。
@@ -228,13 +287,7 @@ impl NebulaWorkspace {
             strip_w.min(tab_capacity_w)
         };
         let scroll_x = f32::from(self.top_tabs_scroll.offset().x);
-        let pitch = tab_w + TOP_TAB_GAP;
-        let drag = self
-            .tab_drag
-            .as_ref()
-            .filter(|drag| drag.active && drag.axis == TabDragAxis::Horizontal)
-            .map(|drag| (drag.source, Self::drag_slot(drag, self.tabs.len()), drag.offset));
-        let items = (0..self.top_tab_count())
+        let mut items = (0..self.top_tab_count())
             .map(|ix| {
                 let settings_navigation = self.settings_tab_open && ix == self.tabs.len();
                 let active = if settings_navigation {
@@ -324,16 +377,9 @@ impl NebulaWorkspace {
                     b: color.b as f32 / 255.0,
                     a: 1.0,
                 });
-                let (dragged, shift) = match drag {
-                    Some((source, _, _)) if ix == source => (true, 0.0),
-                    Some((source, target, _)) if source < target && ix > source && ix <= target => {
-                        (false, -pitch)
-                    },
-                    Some((source, target, _)) if source > target && ix >= target && ix < source => {
-                        (false, pitch)
-                    },
-                    _ => (false, 0.0),
-                };
+                let dragged = drag.is_some_and(|(source, _, _)| ix == source);
+                let shift = make_way.get(ix).copied().unwrap_or(0.0);
+                let arrival = arrivals.get(ix).copied().unwrap_or(1.0);
 
                 let ceteris_decor = std::mem::take(&mut ceteris_decor[ix]);
                 let row = h_flex()
@@ -604,22 +650,47 @@ impl NebulaWorkspace {
                     )
                     .into_any_element()
                 } else if shift != 0.0 {
-                    if tab_reveal == pebrel_settings::TabRevealName::Instant {
-                        row.left(px(shift)).into_any_element()
-                    } else {
-                        row.with_animation(
-                            ("top-tab-make-way", ix),
-                            Animation::new(Duration::from_millis(120))
-                                .with_easing(ease_out_quint()),
-                            move |row, t| row.left(px(shift * t)),
-                        )
+                    row.left(px(shift)).into_any_element()
+                } else if arrival < 1.0 {
+                    // A new tab grows into its slot, fades in and drifts up
+                    // into place (Silk enter). Clipped only while it grows.
+                    // Its missing gap is pulled in before it (after it when it
+                    // is first), so its right edge never passes the visible
+                    // strip and scroll-to-active does not nudge the row.
+                    let pull = px(-TOP_TAB_GAP * (1.0 - arrival));
+                    let row = if ix > 0 { row.ml(pull) } else { row.mr(pull) };
+                    row.w(px(tab_w * arrival))
+                        .overflow_hidden()
+                        .opacity(arrival)
+                        .top(px(crate::gpui_shell::motion::DRIFT * (1.0 - arrival)))
                         .into_any_element()
-                    }
                 } else {
                     row.into_any_element()
                 }
             })
             .collect::<Vec<_>>();
+        // A closed tab fades and shrinks out of its old place, gap included,
+        // so the tabs after it slide over instead of jumping.
+        if let Some((ix, share, title)) = leaving {
+            let ghost = div()
+                .id("top-tab-leaving")
+                .debug_selector(|| "top-tab-leaving".to_owned())
+                .flex_shrink_0()
+                .w(px(tab_w * share))
+                .mr(px(-TOP_TAB_GAP * (1.0 - share)))
+                .h(px(pill_h))
+                .overflow_hidden()
+                .opacity(share)
+                .px_2()
+                .flex()
+                .items_center()
+                .font_family(chrome_family.clone())
+                .text_size(px(label_px))
+                .text_color(muted)
+                .child(div().truncate().child(title))
+                .into_any_element();
+            items.insert(ix.min(items.len()), ghost);
+        }
 
 
         h_flex()

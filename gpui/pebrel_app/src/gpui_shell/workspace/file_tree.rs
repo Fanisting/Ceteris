@@ -11,10 +11,10 @@ use std::path::PathBuf;
 
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    Anchor, AppContext as _, ClipboardItem, Context, DismissEvent, Entity, Focusable as _,
+    AppContext as _, ClipboardItem, Context, DismissEvent, Entity, Focusable as _,
     InteractiveElement as _, IntoElement as _, MouseButton, MouseDownEvent, ParentElement as _,
     Pixels, Point, SharedString, StatefulInteractiveElement as _, Styled as _, Subscription,
-    Window, anchored, deferred, div, px, uniform_list,
+    Window, div, px, uniform_list,
 };
 use gpui_component::menu::PopupMenuItem;
 
@@ -903,17 +903,13 @@ impl NebulaWorkspace {
     }
 
     pub(super) fn render_file_tree_context_menu(&self, cx: &gpui::App) -> Option<gpui::AnyElement> {
-        let state = self.file_tree_menu.as_ref()?;
-        Some(
-            deferred(
-                anchored()
-                    .position(state.position)
-                    .snap_to_window_with_margin(px(8.0))
-                    .anchor(Anchor::TopLeft)
-                    .child(crate::gpui_shell::ceteris::look::menu_enter("file-tree-menu", state.menu.clone(), cx)),
-            )
-            .with_priority(1)
-            .into_any_element(),
+        crate::gpui_shell::ceteris::look::menu_layer(
+            self.runtime_window_id,
+            "file-tree-menu",
+            self.file_tree_menu.as_ref().map(|state| (state.position, state.menu.clone().into())),
+            1,
+            |menu| menu,
+            cx,
         )
     }
 

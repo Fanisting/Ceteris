@@ -88,6 +88,10 @@ pub enum Easing {
     LiquidToggle,
     #[default]
     SwiftOut,
+    /// Ceteris Silk arrival: `cubic-bezier(0.2, 0.7, 0.2, 1)`.
+    Silk,
+    /// Ceteris Silk departure: `cubic-bezier(0.4, 0, 0.6, 1)`.
+    SilkExit,
 }
 
 /// Product-level intent. Call sites choose why an element moves instead of
@@ -110,18 +114,19 @@ pub struct MotionSpec {
 impl MotionRole {
     pub const fn spec(self) -> MotionSpec {
         match self {
-            // 终端交互首先要求立即响应，因此所有一次性运动都控制在 150ms 内。
+            // Ceteris Silk (gpui_shell/motion.rs): soft and unhurried. The
+            // terminal's own output never waits on these; only chrome moves.
             Self::Enter => {
-                MotionSpec { duration: Duration::from_millis(120), easing: Easing::SwiftOut }
+                MotionSpec { duration: Duration::from_millis(280), easing: Easing::Silk }
             },
             Self::Exit => {
-                MotionSpec { duration: Duration::from_millis(90), easing: Easing::EaseInQuad }
+                MotionSpec { duration: Duration::from_millis(180), easing: Easing::SilkExit }
             },
             Self::Relocate => {
-                MotionSpec { duration: Duration::from_millis(140), easing: Easing::EaseInOutCubic }
+                MotionSpec { duration: Duration::from_millis(280), easing: Easing::Silk }
             },
             Self::Fade => {
-                MotionSpec { duration: Duration::from_millis(100), easing: Easing::Linear }
+                MotionSpec { duration: Duration::from_millis(200), easing: Easing::Silk }
             },
             Self::Continuous => MotionSpec { duration: Duration::ZERO, easing: Easing::Linear },
         }
@@ -141,6 +146,8 @@ impl Easing {
             Self::CssStandard => cubic_bezier(0.4, 0.0, 0.2, 1.0, t),
             Self::LiquidToggle => cubic_bezier(0.68, -0.6, 0.32, 1.6, t),
             Self::SwiftOut => 1.0 - (1.0 - t).powi(3),
+            Self::Silk => cubic_bezier(0.2, 0.7, 0.2, 1.0, t),
+            Self::SilkExit => cubic_bezier(0.4, 0.0, 0.6, 1.0, t),
         }
     }
 }
@@ -478,15 +485,17 @@ mod tests {
     }
 
     #[test]
-    fn semantic_specs_follow_terminal_motion_budget() {
+    fn semantic_specs_follow_the_silk_motion() {
         let enter = MotionRole::Enter.spec();
         let exit = MotionRole::Exit.spec();
         let relocate = MotionRole::Relocate.spec();
-        assert_eq!(enter.easing, Easing::SwiftOut);
-        assert_eq!(exit.easing, Easing::EaseInQuad);
-        assert_eq!(relocate.easing, Easing::EaseInOutCubic);
-        assert!(enter.duration <= Duration::from_millis(150));
+        assert_eq!(enter.easing, Easing::Silk);
+        assert_eq!(exit.easing, Easing::SilkExit);
+        assert_eq!(relocate.easing, Easing::Silk);
+        assert_eq!(enter.duration, Duration::from_millis(280));
         assert!(exit.duration < enter.duration);
+        // Reduced motion still caps every one time move.
+        assert_eq!(MotionPolicy::Reduced.duration(enter.duration), Duration::from_millis(120));
     }
 
     #[test]

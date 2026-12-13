@@ -391,6 +391,7 @@ impl NebulaWorkspace {
                 shell_tag,
                 launch: Some(launch_session),
                 has_bell: false,
+                born: Some(std::time::Instant::now()),
                 ..Default::default()
             },
         );

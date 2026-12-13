@@ -26,18 +26,20 @@ use std::time::Duration;
 
 /// Samples around each shape outline.
 pub(crate) const POINTS: usize = 120;
-pub(crate) const MORPH_INTERVAL: Duration = Duration::from_millis(650);
-const TURN_MS: f32 = 4666.0;
-const STIFFNESS: f32 = 200.0;
-const DAMPING_RATIO: f32 = 0.6;
+// Ceteris Silk motion: an unhurried morph and turn with only a whisper of
+// overshoot (was 650 ms, 4.7 s and a 0.6 damping ratio, which bounced).
+pub(crate) const MORPH_INTERVAL: Duration = Duration::from_millis(800);
+const TURN_MS: f32 = 5600.0;
+const STIFFNESS: f32 = 120.0;
+const DAMPING_RATIO: f32 = 0.85;
 /// Shape radius inside the circle: 38 of 48 px, and 0.86 leaves room for the
 /// spring overshoot.
 pub(crate) const CONTAINED_SCALE: f32 = (38.0 / 48.0) * 0.86;
 pub(crate) const BARE_SCALE: f32 = 0.92;
 /// Waits shorter than this show nothing, so fast loads never flash a loader.
 pub(crate) const DEFAULT_DELAY: Duration = Duration::from_millis(300);
-/// Fade in when the loader appears (`--md-duration-short3`).
-pub(crate) const FADE_IN: Duration = Duration::from_millis(150);
+/// Fade in when the loader appears (Silk enter).
+pub(crate) const FADE_IN: Duration = Duration::from_millis(280);
 
 const SHAPE_COUNT: usize = 7;
 
@@ -142,11 +144,13 @@ mod tests {
     use super::*;
 
     #[test]
-    fn spring_starts_at_zero_overshoots_and_settles_at_one() {
+    fn spring_starts_at_zero_barely_overshoots_and_settles_within_a_morph() {
         assert!(spring(0.0).abs() < 1e-6);
-        let peak = (0..650).map(|ms| spring(ms as f32 / 1000.0)).fold(f32::MIN, f32::max);
-        assert!(peak > 1.05 && peak < 1.25, "peak {peak}");
-        assert!((spring(0.65) - 1.0).abs() < 0.02, "settled {}", spring(0.65));
+        let end = MORPH_INTERVAL.as_secs_f32();
+        let peak = (0..800).map(|ms| spring(ms as f32 / 1000.0)).fold(f32::MIN, f32::max);
+        // Silk: a whisper of overshoot, not a bounce.
+        assert!(peak > 1.0 && peak < 1.02, "peak {peak}");
+        assert!((spring(end) - 1.0).abs() < 0.005, "settled {}", spring(end));
     }
 
     #[test]

@@ -26,6 +26,10 @@ pub(super) struct TabMeta {
     pub(super) has_bell: bool,
     /// Ceteris roles: the name the tab had before its first role (`tab_role.rs`).
     pub(super) role_prior_name: Option<Option<String>>,
+    /// Ceteris Silk motion: when a new tab was opened, so the top strip grows
+    /// and fades it in (`top_tab_motion.rs`). `None` for restored and moved
+    /// tabs, which appear in place.
+    pub(super) born: Option<std::time::Instant>,
 }
 
 /// 两种 tab 布局共用的只读展示数据。状态与动作仍由 `NebulaWorkspace`

@@ -32,10 +32,15 @@ const TOP_TAB_MIN_W: f32 = 160.0;
 const TOP_TAB_MAX_W: f32 = 220.0;
 const TOP_TAB_GAP: f32 = 4.0;
 const TOP_TAB_STATUS_W: f32 = 28.0;
+/// Height of every block in the tab row: the tabs, other windows' tabs, the
+/// quick launch box and the + button (option B: controls share one height and
+/// centre line). 28 fits the 34 px row of standard density and the 32 px row
+/// of compact density with room for the active tab's triangle above it.
+pub(super) const TOP_PILL_H: f32 = 28.0;
 /// What the tab row keeps besides the tab viewport: its two insets and the
 /// + button. The Ceteris items (shelf box, other windows' tabs, the
 /// quick launch box) come from `ceteris_strip_extras_w`.
-pub(super) const TOP_STRIP_RESERVED_W: f32 = TOP_TAB_LEFT_INSET * 2.0 + 32.0;
+pub(super) const TOP_STRIP_RESERVED_W: f32 = TOP_TAB_LEFT_INSET * 2.0 + TOP_PILL_H;
 
 /// Height of the tab row in the main panel: the tabs plus a 3 px margin above
 /// and below, 40 px at standard density like Electron's `.tab-bar`.
@@ -110,6 +115,8 @@ pub(super) fn top_new_tab_control(
         Button::new("top-new-tab")
             .icon(IconName::Plus)
             .secondary()
+            // The box only: `with_size` would also scale the icon.
+            .size(px(TOP_PILL_H))
             .tooltip(language.text(Message::CeterisSidebarNewTab))
             .on_click(on_click),
     )
@@ -204,7 +211,7 @@ impl NebulaWorkspace {
         // Ceteris: the ghost tab (quick launch) at the end of the strip.
         // Ceteris: tabs, the quick launch box and other windows' tabs share
         // one block height.
-        let pill_h = super::tab_scroll::tab_row_height(self.density) * 0.78;
+        let pill_h = TOP_PILL_H;
         let ceteris_ghost =
             crate::gpui_shell::ceteris::folder_sidebar::rows::top_ghost(self, pill_h, cx);
         // Ceteris: tabs held by other windows, greyed; a click focuses them.
@@ -405,7 +412,7 @@ impl NebulaWorkspace {
                     // Ceteris: a block like the sidebar rows and the quick launch
                     // box beside it (same height, all corners rounded), not a
                     // Pebrel tab attached to the content below.
-                    .rounded(px(crate::display::UI_CORNER_RADIUS_LOGICAL))
+                    .rounded(crate::gpui_shell::ceteris::look::block_radius())
                     .font_weight(FontWeight::NORMAL)
                     .cursor_pointer()
                     // TitleBar 的父层是 WindowControlArea::Drag；tab 必须自己
@@ -581,7 +588,8 @@ impl NebulaWorkspace {
                                 .flex()
                                 .items_center()
                                 .justify_center()
-                                .rounded(px(4.0))
+                                // A small mark inside the tab (a control): chip radius.
+                                .rounded(px(crate::display::ui::tokens::radius::CHIP))
                                 .hover(|style| style.bg(theme.muted.opacity(0.5)))
                                 .active(|style| style.bg(theme.muted))
                                 .flex_shrink_0()

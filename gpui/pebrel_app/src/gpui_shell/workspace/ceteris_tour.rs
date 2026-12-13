@@ -308,7 +308,7 @@ impl NebulaWorkspace {
             _ => {},
         }
         let later = h_flex()
-            .gap_3()
+            .gap(px(crate::display::ui::tokens::space::XS))
             .child(
                 Button::new("ceteris-tour-later")
                     .label(language.text(Message::CeterisTourLater))
@@ -344,12 +344,14 @@ impl NebulaWorkspace {
                         .debug_selector(|| "ceteris-tour".to_owned())
                         .occlude()
                         .w(px(380.0))
-                        .gap_2()
-                        .p_4()
+                        // A card with text (option B): 20 on every side, 12
+                        // between the text blocks, 16 above the button row.
+                        .gap(px(crate::gpui_shell::ceteris::look::TITLE_GAP))
+                        .p(px(crate::gpui_shell::ceteris::look::CARD_PAD))
                         .bg(popover)
                         .border_1()
                         .border_color(border)
-                        .rounded(px(crate::gpui_shell::ceteris::look::MENU_RADIUS))
+                        .rounded(crate::gpui_shell::ceteris::look::card_radius())
                         .shadow_lg()
                         .text_color(theme.popover_foreground)
                         .child(dots)
@@ -363,7 +365,15 @@ impl NebulaWorkspace {
                             div().text_size(px(13.0)).text_color(muted).child(language.text(body)),
                         )
                         .child(
-                            h_flex().justify_between().items_center().child(later).child(actions),
+                            h_flex()
+                                .mt(px(
+                                    crate::gpui_shell::ceteris::look::BLOCK_GAP
+                                        - crate::gpui_shell::ceteris::look::TITLE_GAP,
+                                ))
+                                .justify_between()
+                                .items_center()
+                                .child(later)
+                                .child(actions),
                         ),
                 )
                 .into_any_element(),

@@ -294,7 +294,8 @@ impl NebulaWorkspace {
                 .pr_2()
                 .pl(px(8.0 + row.depth as f32 * 16.0))
                 .gap_1()
-                .rounded(px(crate::display::UI_CORNER_RADIUS_LOGICAL))
+                // Rows of a sidebar column: control radius like the folder rows.
+                .rounded(crate::gpui_shell::ceteris::look::block_radius())
                 // 每行都带 1px 边（未选中时透明）：只在选中时加边会让行内文字
                 // 横跳 1px。
                 .border_1()

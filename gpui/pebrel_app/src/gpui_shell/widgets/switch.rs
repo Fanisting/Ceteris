@@ -93,7 +93,7 @@ impl RenderOnce for NebulaSwitch {
             .h(px(if small { 16.0 } else { 22.0 }))
             .relative()
             .flex_shrink_0()
-            .rounded(px(11.0))
+            .rounded_full()
             .border_1()
             .when(!self.disabled, |track| {
                 track.group_hover(group.clone(), move |style| {

@@ -753,7 +753,7 @@ pub(super) fn settings_card(element: gpui::Div, cx: &App) -> gpui::Div {
         border: gpui::white().opacity(0.10),
         sheen: GlassSurface::selection(ink(skin.accent)).sheen,
     };
-    element.rounded(px(12.0)).border_1().border_color(glass.border).bg(glass.background(0.009))
+    element.rounded(crate::gpui_shell::ceteris::look::card_radius()).border_1().border_color(glass.border).bg(glass.background(0.009))
 }
 
 fn apply_skin_tokens(chrome: &ResolvedTheme, cx: &mut App) {

@@ -347,7 +347,7 @@ impl NebulaWorkspace {
                     .pr(px(2.0))
                     .gap(px(2.0))
                     .items_center()
-                    .rounded(px(crate::display::UI_CORNER_RADIUS_LOGICAL))
+                    .rounded(crate::gpui_shell::ceteris::look::block_radius())
                     .border_1()
                     .border_color(theme.border)
                     .text_xs()

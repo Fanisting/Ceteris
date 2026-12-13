@@ -104,7 +104,7 @@ impl NebulaWorkspace {
                             .max_w(px(72.0))
                             .flex_shrink_0()
                             .px(px(4.0))
-                            .rounded(px(4.0))
+                            .rounded(px(crate::display::ui::tokens::radius::CHIP))
                             .border_1()
                             .border_color(color.opacity(0.38))
                             .bg(color.opacity(0.12))

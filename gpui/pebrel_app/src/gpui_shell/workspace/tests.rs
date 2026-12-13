@@ -125,7 +125,8 @@ mod title_bar_panel_control_tests {
             let new_tab = cx.debug_bounds("top-new-tab-geometry-probe").expect("new-tab bounds");
 
             assert_eq!(f32::from(tab.size.height), height);
-            assert_eq!(f32::from(new_tab.size.height), 32.0);
+            // Option B: the + is as tall as the tab pills and the quick launch box.
+            assert_eq!(f32::from(new_tab.size.height), super::top_tabs::TOP_PILL_H);
             assert_eq!(vertical_center(new_tab), vertical_center(tab));
         }
     }

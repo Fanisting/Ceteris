@@ -115,6 +115,7 @@ pub(super) fn broadcast_targets(order: &[u64], source: u64) -> Vec<u64> {
 pub(super) fn split_glyph(size_px: f32, color: Hsla) -> impl IntoElement {
     let cell = (size_px * 0.42).max(4.0);
     let gap = (size_px * 0.14).max(1.5);
+    // Drawing of a split, not a control: its corner scales with the glyph.
     let radius = (cell * 0.28).max(1.0);
     let square =
         move || div().size(px(cell)).rounded(px(radius)).border(px(1.0)).border_color(color);
@@ -139,6 +140,7 @@ pub(super) fn split_layout_icon(tab: &WorkspaceTab, label_px: f32, ink: Hsla) ->
                 .top(px(rect.y))
                 .w(px(rect.w))
                 .h(px(rect.h))
+                // A thin decorative mark (pane outline in a miniature).
                 .rounded(px(1.5))
                 .border(px(1.0))
                 .border_color(ink)

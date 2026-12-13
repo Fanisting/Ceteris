@@ -153,8 +153,8 @@ pub(crate) fn render(
             .debug_selector(move || format!("ceteris-skills-group-{index}"))
             .gap_1()
             .px_1()
-            .py(px(2.0))
-            .rounded(crate::gpui_shell::ceteris::look::block_radius())
+            .py_1()
+            .rounded(crate::gpui_shell::ceteris::look::item_radius())
             .cursor_pointer()
             .hover(move |style| style.bg(hover))
             .text_xs()
@@ -184,10 +184,12 @@ pub(crate) fn render(
                 v_flex()
                     .id(SharedString::from(format!("ceteris-skill-{index}-{row}")))
                     .debug_selector(move || format!("ceteris-skill-{index}-{row}"))
-                    .pl(px(18.0))
+                    // 20: the group header's 4 px padding, 12 px chevron and
+                    // 4 px gap, so names start under the group title.
+                    .pl(px(20.0))
                     .pr_1()
-                    .py(px(2.0))
-                    .rounded(crate::gpui_shell::ceteris::look::block_radius())
+                    .py_1()
+                    .rounded(crate::gpui_shell::ceteris::look::item_radius())
                     .cursor_pointer()
                     .hover(move |style| style.bg(hover))
                     .when(!tip.is_empty(), |row| {

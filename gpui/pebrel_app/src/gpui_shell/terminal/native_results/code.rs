@@ -223,6 +223,7 @@ impl Render for Code {
             cx.theme().background.darken(if cx.theme().is_dark() { 0.18 } else { 0.035 });
         let ink = cx.theme().foreground;
         let mut code_style =
+            // The code text sits flat inside the block, which owns the corner and the fill.
             gpui::StyleRefinement::default().p_0().rounded(px(0.0)).bg(gpui::transparent_black());
         code_style.text.font_family = Some(self.family.clone());
         code_style.text.font_size = Some(self.size.into());
@@ -260,7 +261,7 @@ impl Render for Code {
             .py(padding)
             .bg(background)
             .when(!is_diff, |block| {
-                block.rounded(px(9.0)).border_1().border_color(cx.theme().foreground.opacity(0.09))
+                block.rounded(crate::gpui_shell::ceteris::look::block_radius()).border_1().border_color(cx.theme().foreground.opacity(0.09))
             })
             .font_family(self.family.clone())
             .text_size(self.size)
@@ -348,13 +349,14 @@ impl Render for Code {
                 block.child(
                     div()
                         .absolute()
-                        .top(px(5.0))
-                        .right(px(5.0))
+                        .top(px(crate::display::ui::tokens::space::XXS))
+                        .right(px(crate::display::ui::tokens::space::XXS))
                         .flex()
                         .items_center()
-                        .gap(px(3.0))
+                        .gap(px(crate::display::ui::tokens::space::XXS))
                         .p(px(2.0))
-                        .rounded(crate::gpui_shell::ceteris::look::block_radius())
+                        // 4 in from the block's corner: control corner minus 4.
+                        .rounded(px(crate::display::ui::tokens::radius::CHIP))
                         .bg(background)
                         .font_family(cx.theme().font_family.clone())
                         .opacity(if tools { 1.0 } else { 0.0 })

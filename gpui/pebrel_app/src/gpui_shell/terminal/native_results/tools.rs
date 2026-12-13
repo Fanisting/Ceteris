@@ -2,7 +2,8 @@
 use super::*;
 use gpui_component::button::ButtonCustomVariant;
 
-pub(super) const TOOLBAR_HEIGHT: f32 = 38.0;
+/// 2 inset + 30 buttons + 2 inset + 2 border.
+pub(super) const TOOLBAR_HEIGHT: f32 = 36.0;
 
 impl NativeResult {
     pub(super) fn toolbar_element(
@@ -22,7 +23,8 @@ impl NativeResult {
             .bottom_0()
             .left(relative(target))
             .w(px(63.0))
-            .rounded(px(4.0))
+            // 2 in from the segmented control's corner: control corner minus 2.
+            .rounded(crate::gpui_shell::ceteris::look::item_radius())
             .bg(cx.theme().secondary)
             .border_1()
             .border_color(foreground.opacity(0.12));
@@ -51,21 +53,21 @@ impl NativeResult {
                 .child(Icon::new(icon).size(px(14.0)))
                 .child(language.text(message))
         };
-        let modes = div().p(px(1.0)).rounded(crate::gpui_shell::ceteris::look::block_radius()).bg(cx.theme().background.opacity(0.5)).child(
+        let modes = div().p(px(2.0)).rounded(crate::gpui_shell::ceteris::look::block_radius()).bg(cx.theme().background.opacity(0.5)).child(
             div()
                 .relative()
                 .flex()
                 .w(px(126.0))
-                .h(px(28.0))
+                .h(px(26.0))
                 .child(indicator)
                 .child(
                     Button::new("native-view")
                         .debug_selector(|| "native-result-view".into())
                         .small()
-                        .h(px(28.0))
+                        .h(px(26.0))
                         .w(px(63.0))
                         .px_0()
-                        .rounded(px(4.0))
+                        .rounded(crate::gpui_shell::ceteris::look::item_radius())
                         .custom(variant())
                         .toggled(!self.raw_mode)
                         .tooltip(language.text(Message::NativeResultView))
@@ -80,10 +82,10 @@ impl NativeResult {
                     Button::new("native-raw")
                         .debug_selector(|| "native-result-raw".into())
                         .small()
-                        .h(px(28.0))
+                        .h(px(26.0))
                         .w(px(63.0))
                         .px_0()
-                        .rounded(px(4.0))
+                        .rounded(crate::gpui_shell::ceteris::look::item_radius())
                         .custom(variant())
                         .toggled(self.raw_mode)
                         .tooltip(language.text(Message::NativeResultRaw))
@@ -122,9 +124,11 @@ impl NativeResult {
             .right(px(right))
             .flex()
             .items_center()
-            .gap(px(3.0))
-            .p(px(3.0))
-            .rounded(px(9.0))
+            .gap(px(crate::display::ui::tokens::space::XXS))
+            // Buttons 2 in from the edge keep the control corner; the bar is control + 2 = 12,
+            // the overlay corner.
+            .p(px(2.0))
+            .rounded(px(crate::gpui_shell::ceteris::look::MENU_RADIUS))
             .bg(crate::gpui_shell::theme::settings_panel_bg(cx))
             .border_1()
             .border_color(foreground.opacity(0.12))
@@ -162,7 +166,7 @@ impl NativeResult {
                     )
             })
             .child(modes)
-            .child(div().w(px(1.0)).h(px(14.0)).mx(px(3.0)).bg(foreground.opacity(0.09)))
+            .child(div().w(px(1.0)).h(px(14.0)).mx(px(crate::display::ui::tokens::space::XXS)).bg(foreground.opacity(0.09)))
             .when(table, |tools| {
                 tools.child(
                     Button::new("native-filter")
@@ -171,7 +175,7 @@ impl NativeResult {
                         .h(px(30.0))
                         .w(px(30.0))
                         .px_0()
-                        .rounded(px(5.0))
+                        .rounded(crate::gpui_shell::ceteris::look::block_radius())
                         .custom(variant())
                         .tooltip(language.text(Message::NativeResultFilter))
                         .toggled(self.filter_open)
@@ -198,7 +202,7 @@ impl NativeResult {
                     .h(px(30.0))
                     .min_w(px(30.0))
                     .px(px(8.0))
-                    .rounded(px(5.0))
+                    .rounded(crate::gpui_shell::ceteris::look::block_radius())
                     .custom(variant())
                     .disabled(!self.can_copy_source())
                     .tooltip(language.text(if copied {

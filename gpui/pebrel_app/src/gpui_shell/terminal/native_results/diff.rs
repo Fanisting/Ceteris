@@ -99,7 +99,7 @@ impl NativeResult {
                         .h(px(28.0))
                         .w(px(28.0))
                         .px_0()
-                        .rounded(px(5.0))
+                        .rounded(crate::gpui_shell::ceteris::look::block_radius())
                         .custom(
                             ButtonCustomVariant::new(cx)
                                 .foreground(cx.theme().muted_foreground)
@@ -135,7 +135,7 @@ impl NativeResult {
                 .w_full()
                 .min_w_0()
                 .mb(px(8.0))
-                .rounded(px(9.0))
+                .rounded(crate::gpui_shell::ceteris::look::block_radius())
                 .overflow_hidden()
                 .bg(background)
                 .border_1()

@@ -3,7 +3,7 @@ use gpui::Focusable as _;
 
 const EDITOR_WIDTH: f32 = 512.0;
 const EDITOR_HEIGHT: f32 = 720.0;
-const EDITOR_PADDING: f32 = 28.0;
+const EDITOR_PADDING: f32 = crate::gpui_shell::ceteris::look::CARD_PAD;
 
 pub(super) fn editor_input(
     state: &Entity<InputState>,
@@ -16,7 +16,7 @@ pub(super) fn editor_input(
     gpui::Styled::h(Input::new(state), px(SSH_EDITOR_CTL_H))
         .text_size(px(13.0))
         .px(px(12.0))
-        .rounded(px(7.0))
+        .rounded(crate::gpui_shell::ceteris::look::block_radius())
         .bg(theme.popover)
         .focus_bordered(false)
         .border_color(if focused { theme.ring.opacity(0.8) } else { theme.input })
@@ -36,7 +36,7 @@ pub(super) fn editor_field(label: &'static str, control: impl IntoElement) -> gp
     v_flex()
         .w_full()
         .min_w_0()
-        .gap(px(7.0))
+        .gap(px(crate::display::ui::tokens::space::XS))
         .child(div().text_xs().font_medium().child(label))
         .child(control)
 }
@@ -160,7 +160,7 @@ impl SettingsPane {
                                 .max_w(gpui::relative(1.0))
                                 .max_h(gpui::relative(1.0))
                                 .flex_none()
-                                .rounded(px(13.0))
+                                .rounded(crate::gpui_shell::ceteris::look::card_radius())
                                 .border_1()
                                 .border_color(theme.border.opacity(0.7))
                                 .bg(theme.popover)
@@ -280,7 +280,7 @@ impl SettingsPane {
                                         .border_t_1()
                                         .border_color(theme.border)
                                         .bg(theme.muted)
-                                        .rounded_b(px(13.0))
+                                        .rounded_b(crate::gpui_shell::ceteris::look::card_radius())
                                         .child(
                                             Button::new("ssh-editor-test")
                                                 .debug_selector(|| "ssh-editor-test".to_owned())
@@ -458,7 +458,7 @@ impl SettingsPane {
                     .flex_1()
                     .min_w_0()
                     .h(px(31.0))
-                    .rounded(gpui_component::button::ButtonRounded::Size(px(5.0)))
+                    .rounded(gpui_component::button::ButtonRounded::Size(px(crate::display::ui::tokens::radius::CHIP)))
                     .px_1()
                     .toggled(editor.auth == mode)
                     .text_color(if editor.auth == mode {
@@ -478,12 +478,12 @@ impl SettingsPane {
             .w_full()
             .child(div().text_xs().font_medium().child(language.pick("身份验证", "Authentication")))
             .child(
-                h_flex().mt_2().p(px(3.0)).rounded(px(8.0)).bg(theme.muted).child(
+                h_flex().mt_2().p(px(crate::display::ui::tokens::space::XXS)).rounded(crate::gpui_shell::ceteris::look::block_radius()).bg(theme.muted).child(
                     crate::gpui_shell::widgets::segmented::SegmentedRow::new(
                         "ssh-auth-modes",
                         selected_auth,
                         h_flex().w_full().h(px(31.0)).gap(px(3.0)).children(controls),
-                        div().rounded(px(5.0)).bg(theme.popover).shadow_sm(),
+                        div().rounded(px(crate::display::ui::tokens::radius::CHIP)).bg(theme.popover).shadow_sm(),
                     )
                     .w_full(),
                 ),

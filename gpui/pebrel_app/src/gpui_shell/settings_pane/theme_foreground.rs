@@ -238,7 +238,7 @@ impl SettingsPane {
             )
             .w(px(340.0).min(window.viewport_size().width - px(32.0)))
             .p(px(20.0))
-            .rounded(px(8.0))
+            .rounded(crate::gpui_shell::ceteris::look::card_radius())
             .title(
                 div()
                     .text_size(px(16.0))
@@ -321,7 +321,7 @@ impl SettingsPane {
             .debug_selector(|| "theme-foreground-sv".to_owned())
             .w_full()
             .h(px(SV_H))
-            .rounded(px(4.0))
+            .rounded(px(crate::display::ui::tokens::radius::CHIP))
             .overflow_hidden()
             .cursor_pointer()
             .track_focus(&sv_focus.clone().tab_stop(true))
@@ -388,6 +388,9 @@ impl SettingsPane {
             .debug_selector(|| "theme-foreground-hue".to_owned())
             .w_full()
             .h(px(HUE_H))
+            // Square on purpose: the hue strip is painted as plain quads and
+            // GPUI does not clip paint to a radius, so a rounded focus border
+            // would not match the strip under it.
             .rounded(px(0.0))
             .overflow_hidden()
             .cursor_pointer()
@@ -517,7 +520,7 @@ impl SettingsPane {
                     .child(
                         div()
                             .size_full()
-                            .rounded(px(3.0))
+                            .rounded(px(crate::display::ui::tokens::radius::CHIP))
                             .bg(super::rgb_hsla(color[0], color[1], color[2])),
                     )
                     .cursor_pointer()
@@ -557,7 +560,7 @@ impl SettingsPane {
                     .h(px(36.0))
                     .gap(px(8.0))
                     .px(px(8.0))
-                    .rounded(px(4.0))
+                    .rounded(crate::gpui_shell::ceteris::look::block_radius())
                     .border_1()
                     .border_color(if input.focus_handle(dialog_cx).is_focused(window) {
                         dialog_accent_color
@@ -568,7 +571,7 @@ impl SettingsPane {
                         div()
                             .size(px(20.0))
                             .flex_shrink_0()
-                            .rounded(px(3.0))
+                            .rounded(px(crate::display::ui::tokens::radius::CHIP))
                             .border_1()
                             .border_color(dialog_border_color)
                             .bg(super::rgb_hsla(current[0], current[1], current[2])),

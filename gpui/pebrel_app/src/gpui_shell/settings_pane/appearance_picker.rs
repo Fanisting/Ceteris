@@ -697,7 +697,7 @@ impl SettingsPane {
             .aria_toggled(if selected { Toggled::True } else { Toggled::False })
             .w(px(width))
             .flex_shrink_0()
-            .rounded(px(if theme_card { 6.0 } else { 8.0 }))
+            .rounded(crate::gpui_shell::ceteris::look::block_radius())
             .border_1()
             .border_color(if selected || focused {
                 colors.primary
@@ -827,7 +827,7 @@ impl SettingsPane {
         let viewport = window.viewport_size();
         let compact = f32::from(viewport.width) <= 720.0;
         let fixed_preview = draft.is_theme() && !compact;
-        let padding = if compact { 19.0 } else { 27.0 };
+        let padding = crate::gpui_shell::ceteris::look::CARD_PAD;
         let width = (f32::from(viewport.width) - if compact { 24.0 } else { 40.0 }).min(770.0);
         let height = f32::from(viewport.height) - 48.0;
         let title = if draft.is_theme() {
@@ -861,7 +861,7 @@ impl SettingsPane {
             .max_h(px(height.max(1.0)))
             .when(fixed_preview, |dialog| dialog.h(px(height.max(1.0))))
             .flex_shrink_0()
-            .rounded(px(14.0))
+            .rounded(crate::gpui_shell::ceteris::look::card_radius())
             .border_1()
             .border_color(colors.control)
             .bg(colors.surface)
@@ -873,8 +873,8 @@ impl SettingsPane {
             .child(
                 h_flex()
                     .px(px(padding))
-                    .pt(px(25.0))
-                    .pb(px(21.0))
+                    .pt(px(crate::gpui_shell::ceteris::look::CARD_PAD))
+                    .pb(px(crate::gpui_shell::ceteris::look::TITLE_GAP))
                     .gap_4()
                     .items_start()
                     .flex_shrink_0()
@@ -913,8 +913,8 @@ impl SettingsPane {
                     .when(fixed_preview, |body| body.flex_1().h_full().overflow_hidden())
                     .when(!fixed_preview, |body| body.overflow_y_scroll())
                     .px(px(padding))
-                    .pt(px(21.0))
-                    .pb(px(24.0))
+                    .pt(px(crate::gpui_shell::ceteris::look::BLOCK_GAP))
+                    .pb(px(crate::gpui_shell::ceteris::look::CARD_PAD))
                     .child(body),
             )
             .when_some(error, |dialog, error| {
@@ -930,8 +930,8 @@ impl SettingsPane {
             .child(
                 h_flex()
                     .px(px(padding))
-                    .py(px(17.0))
-                    .gap(px(9.0))
+                    .py(px(crate::display::ui::tokens::space::M))
+                    .gap(px(crate::display::ui::tokens::space::XS))
                     .justify_between()
                     .flex_shrink_0()
                     .border_t_1()

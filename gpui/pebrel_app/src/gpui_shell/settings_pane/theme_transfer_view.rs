@@ -35,7 +35,7 @@ impl SettingsPane {
         let width = (f32::from(viewport.width) - if compact { 24.0 } else { 40.0 })
             .min(if compact { 520.0 } else { 760.0 })
             .max(280.0);
-        let padding = if compact { 18.0 } else { 25.0 };
+        let padding = crate::gpui_shell::ceteris::look::CARD_PAD;
         let busy = self.theme_transfer.busy;
         let status = self.theme_transfer.status;
         let write_locked =
@@ -82,7 +82,7 @@ impl SettingsPane {
             .aria_label(title)
             .w(px(width))
             .max_h(px((f32::from(viewport.height) - 28.0).max(240.0)))
-            .rounded(px(14.0))
+            .rounded(crate::gpui_shell::ceteris::look::card_radius())
             .border_1()
             .border_color(colors.control)
             .bg(colors.surface)
@@ -102,8 +102,8 @@ impl SettingsPane {
             .child(
                 h_flex()
                     .px(px(padding))
-                    .pt(px(if compact { 18.0 } else { 23.0 }))
-                    .pb(px(if compact { 14.0 } else { 18.0 }))
+                    .pt(px(crate::gpui_shell::ceteris::look::CARD_PAD))
+                    .pb(px(crate::display::ui::tokens::space::M))
                     .gap(px(12.0))
                     .items_start()
                     .flex_shrink_0()
@@ -158,7 +158,7 @@ impl SettingsPane {
                     .flex_1()
                     .overflow_y_scroll()
                     .px(px(padding))
-                    .py(px(if compact { 16.0 } else { 21.0 }))
+                    .py(px(crate::gpui_shell::ceteris::look::CARD_PAD))
                     .child(body),
             )
             .when_some(error, |dialog, error| {
@@ -188,7 +188,7 @@ impl SettingsPane {
             .child(
                 h_flex()
                     .px(px(padding))
-                    .py(px(15.0))
+                    .py(px(crate::display::ui::tokens::space::M))
                     .gap(px(8.0))
                     .justify_end()
                     .flex_shrink_0()
@@ -394,8 +394,8 @@ impl SettingsPane {
             .debug_selector(move || format!("theme-transfer-candidate-{index}"))
             .w_full()
             .gap(px(8.0))
-            .p(px(if compact { 9.0 } else { 11.0 }))
-            .rounded(px(8.0))
+            .p(px(crate::display::ui::tokens::space::S))
+            .rounded(crate::gpui_shell::ceteris::look::block_radius())
             .border_1()
             .border_color(if selected { colors.primary } else { colors.control })
             .bg(if selected { selected_bg } else { colors.surface })

@@ -42,7 +42,7 @@ impl SettingsPane {
             )
             .w(px(340.0).min(window.viewport_size().width - px(32.0)))
             .p(px(20.0))
-            .rounded(px(8.0))
+            .rounded(crate::gpui_shell::ceteris::look::card_radius())
             .margin_top(px(((f32::from(window.viewport_size().height) - 450.0) * 0.5).max(16.0)))
             .max_h(px((f32::from(window.viewport_size().height) - 32.0).max(120.0)))
             .content(move |content, window, cx| {
@@ -168,14 +168,14 @@ impl SettingsPane {
                     .w_full()
                     .gap(px(10.0))
                     .items_center()
-                    .child(div().size(px(28.0)).rounded(px(5.0)).bg(theme_color_value(current)))
+                    .child(div().size(px(28.0)).rounded(px(crate::display::ui::tokens::radius::CHIP)).bg(theme_color_value(current)))
                     .child(
                         div()
                             .debug_selector(|| "theme-editor-color-hex".to_owned())
                             .flex_1()
                             .min_w_0()
                             .border_1()
-                            .rounded(px(4.0))
+                            .rounded(crate::gpui_shell::ceteris::look::block_radius())
                             .border_color(if input_focused { colors.primary } else { colors.line })
                             .child(
                                 Input::new(&input)
@@ -203,7 +203,7 @@ impl SettingsPane {
                         )))
                         .debug_selector(move || format!("theme-editor-color-palette-{index}"))
                         .size(px(32.0))
-                        .rounded(px(4.0))
+                        .rounded(px(crate::display::ui::tokens::radius::CHIP))
                         .bg(theme_color_value(color))
                         .border_color(if current == color {
                             colors.primary
@@ -290,7 +290,7 @@ fn editor_color_axis(
         .w_full()
         .h(px(if is_sv { 132.0 } else { 16.0 }))
         .flex_shrink_0()
-        .rounded(px(5.0))
+        .rounded(px(crate::display::ui::tokens::radius::CHIP))
         .overflow_hidden()
         .cursor_pointer()
         .track_focus(&focus.clone().tab_stop(true))

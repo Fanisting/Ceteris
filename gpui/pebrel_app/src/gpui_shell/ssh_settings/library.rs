@@ -213,7 +213,7 @@ impl SettingsPane {
                     .label(language.text(label))
                     .small()
                     .h(px(28.0))
-                    .rounded(crate::gpui_shell::ceteris::look::block_radius())
+                    .rounded(px(crate::display::ui::tokens::radius::CHIP))
                     .custom(
                         gpui_component::button::ButtonCustomVariant::new(cx)
                             .foreground(if selected {
@@ -251,12 +251,12 @@ impl SettingsPane {
             .gap_2()
             .items_center()
             .flex_wrap()
-            .child(h_flex().p(px(3.0)).rounded(px(8.0)).bg(cx.theme().secondary).child(
+            .child(h_flex().p(px(crate::display::ui::tokens::space::XXS)).rounded(crate::gpui_shell::ceteris::look::block_radius()).bg(cx.theme().secondary).child(
                 crate::gpui_shell::widgets::segmented::SegmentedRow::new(
                     "ssh-host-scope",
                     selected,
                     h_flex().gap(px(2.0)).h(px(28.0)).children(buttons),
-                    div().rounded(crate::gpui_shell::ceteris::look::block_radius()).bg(crate::gpui_shell::theme::settings_panel_bg(cx)),
+                    div().rounded(px(crate::display::ui::tokens::radius::CHIP)).bg(crate::gpui_shell::theme::settings_panel_bg(cx)),
                 ),
             ))
             .child(
@@ -529,7 +529,7 @@ impl SettingsPane {
                 .truncate()
                 .px(px(6.0))
                 .py(px(1.0))
-                .rounded(px(5.0))
+                .rounded(px(crate::display::ui::tokens::radius::CHIP))
                 .text_size(px(11.0))
                 .line_height(px(16.0))
                 .text_color(muted)
@@ -636,7 +636,7 @@ impl SettingsPane {
             .debug_selector(move || format!("ssh-host-icon-{ix}"))
             .size(px(32.0))
             .flex_shrink_0()
-            .rounded(px(8.0))
+            .rounded(px(crate::display::ui::tokens::radius::ICON_TILE))
             .bg(theme.secondary)
             .flex()
             .items_center()
@@ -785,7 +785,7 @@ impl SettingsPane {
                     .w_full()
                     .border_1()
                     .border_color(crate::gpui_shell::theme::settings_hairline(cx))
-                    .rounded(px(10.0))
+                    .rounded(crate::gpui_shell::ceteris::look::card_radius())
                     .overflow_hidden()
                     .bg(theme.foreground.opacity(0.028))
                     .when(host_count > 0, |card| card.child(host_rows))

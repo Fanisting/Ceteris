@@ -105,7 +105,7 @@ impl SettingsPane {
             },
             Some(Ok(listing)) => {
                 let total = listing.plugins.len() + listing.broken.len();
-                let mut list = v_flex().w_full().rounded_lg().border_1().border_color(border);
+                let mut list = v_flex().w_full().rounded(crate::gpui_shell::ceteris::look::card_radius()).border_1().border_color(border);
                 for (index, plugin) in listing.plugins.iter().enumerate() {
                     list = list.child(self.plugin_row(index, plugin, index + 1 < total, cx));
                 }
@@ -141,9 +141,9 @@ impl SettingsPane {
             .id("plugins-grant")
             .debug_selector(|| "plugins-grant".into())
             .w_full()
-            .p_4()
+            .p(px(crate::gpui_shell::ceteris::look::CARD_PAD))
             .gap_3()
-            .rounded_lg()
+            .rounded(crate::gpui_shell::ceteris::look::card_radius())
             .border_1()
             .border_color(cx.theme().ring)
             .child(

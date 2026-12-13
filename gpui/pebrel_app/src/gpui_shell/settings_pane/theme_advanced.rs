@@ -406,7 +406,7 @@ impl ThemeAdvancedEditor {
             if disabled {
                 div()
                     .size(px(20.0))
-                    .rounded(px(3.0))
+                    .rounded(px(crate::display::ui::tokens::radius::CHIP))
                     .border_1()
                     .border_color(colors.control)
                     .bg(color.map_or(colors.subtle, |[r, g, b]| rgb_hsla(r, g, b)))

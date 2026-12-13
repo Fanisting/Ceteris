@@ -106,7 +106,7 @@ impl SettingsPane {
             .justify_center()
             .items_center()
             .border_1()
-            .rounded(px(10.0))
+            .rounded(crate::gpui_shell::ceteris::look::block_radius())
             .border_color(gpui::rgb(if picker.dark_preview { 0x3d434d } else { 0xdfe3e9 }))
             .bg(gpui::rgb(if picker.dark_preview { 0x1a1d24 } else { 0xf0f2f5 }))
             .child(icon_image(draft, if compact { 76.0 } else { 104.0 }, window));
@@ -123,7 +123,7 @@ impl SettingsPane {
                     .h(px(25.0))
                     .px(px(9.0))
                     .text_size(px(10.0))
-                    .rounded(px(4.0))
+                    .rounded(px(crate::display::ui::tokens::radius::CHIP))
                     .toggled(picker.dark_preview == dark)
                     .text_color(if picker.dark_preview == dark {
                         colors.ink
@@ -138,12 +138,12 @@ impl SettingsPane {
                     }))
             })
             .collect::<Vec<_>>();
-        let tabs = h_flex().p(px(3.0)).rounded(crate::gpui_shell::ceteris::look::block_radius()).bg(colors.subtle).child(
+        let tabs = h_flex().p(px(crate::display::ui::tokens::space::XXS)).rounded(crate::gpui_shell::ceteris::look::block_radius()).bg(colors.subtle).child(
             crate::gpui_shell::widgets::segmented::SegmentedRow::new(
                 "icon-preview-modes",
                 usize::from(picker.dark_preview),
                 h_flex().h(px(25.0)).children(preview_buttons),
-                div().rounded(px(4.0)).bg(colors.surface),
+                div().rounded(px(crate::display::ui::tokens::radius::CHIP)).bg(colors.surface),
             ),
         );
         let title = v_flex()

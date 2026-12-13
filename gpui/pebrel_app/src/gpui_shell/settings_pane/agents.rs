@@ -121,7 +121,7 @@ impl SettingsPane {
         let muted = cx.theme().muted_foreground;
         let mut list = v_flex()
             .w_full()
-            .rounded_lg()
+            .rounded(crate::gpui_shell::ceteris::look::card_radius())
             .border_1()
             .border_color(crate::gpui_shell::theme::settings_hairline(cx));
         if let Some(rows) = self.agents.rows.as_ref() {

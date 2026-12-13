@@ -145,7 +145,7 @@ fn theme_sample_values(colors: ThemeSampleColors, token: bool, compact: bool) ->
             .h(px(if compact { 68.0 } else { 76.0 }))
             .px(px(8.0))
             .py(px(7.0))
-            .rounded(px(3.0))
+            .rounded(crate::gpui_shell::ceteris::look::item_radius())
             .border_1()
             .border_color(ink.opacity(0.10))
             .bg(background)
@@ -183,7 +183,7 @@ fn theme_sample_values(colors: ThemeSampleColors, token: bool, compact: bool) ->
             76.0
         }))
         .p(px(0.0))
-        .rounded(px(8.0))
+        .rounded(crate::gpui_shell::ceteris::look::item_radius())
         .bg(background)
         .child(
             v_flex()
@@ -191,7 +191,7 @@ fn theme_sample_values(colors: ThemeSampleColors, token: bool, compact: bool) ->
                 .justify_center()
                 .gap(px(if token { 4.0 } else { 6.0 }))
                 .p(px(if token { 5.0 } else { 8.0 }))
-                .rounded(px(0.0))
+                .rounded(crate::gpui_shell::ceteris::look::item_radius())
                 .bg(background)
                 .child(
                     h_flex()
@@ -245,7 +245,7 @@ impl SettingsPane {
         v_flex()
             .w_full()
             .min_w_0()
-            .rounded(px(9.0))
+            .rounded(crate::gpui_shell::ceteris::look::block_radius())
             .overflow_hidden()
             .border_1()
             .border_color(colors.control)
@@ -259,8 +259,9 @@ impl SettingsPane {
                     .justify_between()
                     .flex_shrink_0()
                     // GPUI's overflow mask is rectangular; each painted surface
-                    // must carry the radius where it meets the outer border.
-                    .rounded_t(px(8.0))
+                    // must carry the radius where it meets the outer border
+                    // (the block radius less the 1 px border, so it stays concentric).
+                    .rounded_t(px(crate::gpui_shell::ceteris::look::BLOCK_RADIUS - 1.0))
                     .bg(rgb_hsla(background[0], background[1], background[2]))
                     .child(
                         h_flex()
@@ -592,7 +593,7 @@ impl SettingsPane {
                             .child(
                                 div()
                                     .size_full()
-                                    .rounded(px(3.0))
+                                    .rounded(px(crate::display::ui::tokens::radius::CHIP))
                                     .bg(rgb_hsla(color[0], color[1], color[2])),
                             )
                             .cursor_pointer()

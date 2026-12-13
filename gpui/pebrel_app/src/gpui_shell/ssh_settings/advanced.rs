@@ -421,11 +421,11 @@ impl SettingsPane {
                 "仅覆盖这台主机，不改变全局网络设置。",
                 "Applies to this host without changing global network settings.",
             ), cx).mt_1())
-            .child(h_flex().mt_3().p(px(3.0)).rounded_lg().bg(theme.input)
+            .child(h_flex().mt_3().p(px(crate::display::ui::tokens::space::XXS)).rounded(crate::gpui_shell::ceteris::look::block_radius()).bg(theme.input)
                 .child(crate::gpui_shell::widgets::segmented::SegmentedRow::new(
                     "ssh-proxy-modes", selected_proxy,
                     h_flex().w_full().h(px(30.0)).gap(px(3.0)).children(proxy_buttons),
-                    div().rounded(px(5.0)).bg(theme.popover).shadow_sm(),
+                    div().rounded(px(crate::display::ui::tokens::radius::CHIP)).bg(theme.popover).shadow_sm(),
                 ).w_full()))
             .when(custom_proxy, |body| {
                 body.child(
@@ -483,11 +483,11 @@ impl SettingsPane {
             .child(
                 v_flex().mt_5().pt_5().border_t_1().border_color(theme.border)
                     .child(div().text_xs().font_medium().child(language.pick("SSH 跳板机", "SSH jump host")))
-                    .child(h_flex().mt_3().p(px(3.0)).rounded_lg().bg(theme.input)
+                    .child(h_flex().mt_3().p(px(crate::display::ui::tokens::space::XXS)).rounded(crate::gpui_shell::ceteris::look::block_radius()).bg(theme.input)
                         .child(crate::gpui_shell::widgets::segmented::SegmentedRow::new(
                             "ssh-jump-modes", selected_jump,
                             h_flex().w_full().h(px(30.0)).gap(px(3.0)).children(jump_buttons),
-                            div().rounded(px(5.0)).bg(theme.popover).shadow_sm(),
+                            div().rounded(px(crate::display::ui::tokens::radius::CHIP)).bg(theme.popover).shadow_sm(),
                         ).w_full()))
                     .when(editor.connection.jump_mode == SshHostJumpMode::Host, |section| {
                         section.child(

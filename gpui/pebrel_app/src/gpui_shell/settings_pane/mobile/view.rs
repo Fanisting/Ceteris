@@ -103,9 +103,9 @@ fn row(
         .debug_selector(move || id.into())
         .w_full()
         .gap(px(24.0))
-        .px(px(13.0))
+        .px(px(crate::display::ui::tokens::space::S))
         .py(px(12.0))
-        .rounded(px(8.0))
+        .rounded(crate::gpui_shell::ceteris::look::item_radius())
         .hover(|style| style.bg(crate::gpui_shell::theme::settings_hover_bg(cx, false)))
         .child(
             v_flex()
@@ -238,7 +238,7 @@ impl SettingsPane {
                 })
                 .small()
                 .h(px(28.0))
-                .rounded(crate::gpui_shell::ceteris::look::block_radius())
+                .rounded(px(crate::display::ui::tokens::radius::CHIP))
                 .custom(
                     gpui_component::button::ButtonCustomVariant::new(cx)
                         .foreground(if selected {
@@ -265,8 +265,8 @@ impl SettingsPane {
             .id("mobile-pairing-modes")
             .debug_selector(|| "mobile-pairing-modes".into())
             .mt(px(18.0))
-            .p(px(2.0))
-            .rounded(px(8.0))
+            .p(px(3.0))
+            .rounded(crate::gpui_shell::ceteris::look::block_radius())
             .border_1()
             .border_color(cx.theme().border)
             .bg(cx.theme().secondary)
@@ -274,7 +274,7 @@ impl SettingsPane {
                 "mobile-connection-mode",
                 usize::from(mode == Mode::Relay),
                 h_flex().h(px(28.0)).children(buttons),
-                div().rounded(crate::gpui_shell::ceteris::look::block_radius()).bg(crate::gpui_shell::theme::settings_panel_bg(cx)),
+                div().rounded(px(crate::display::ui::tokens::radius::CHIP)).bg(crate::gpui_shell::theme::settings_panel_bg(cx)),
             ));
         let mut steps = v_flex()
             .id("mobile-pairing-steps")
@@ -330,7 +330,7 @@ impl SettingsPane {
             .debug_selector(|| "mobile-qr".into())
             .size(px(196.0))
             .p(px(12.0))
-            .rounded(px(10.0))
+            .rounded(crate::gpui_shell::ceteris::look::block_radius())
             .bg(gpui::rgb(0xffffff))
             .flex()
             .items_center()
@@ -665,10 +665,10 @@ impl SettingsPane {
                     .id(SharedString::from(format!("mobile-device-{id}")))
                     .debug_selector(|| "mobile-device-row".into())
                     .w_full()
-                    .px(px(13.0))
+                    .px(px(crate::display::ui::tokens::space::S))
                     .py(px(12.0))
                     .gap(px(14.0))
-                    .rounded(px(8.0))
+                    .rounded(crate::gpui_shell::ceteris::look::item_radius())
                     .hover(|style| style.bg(crate::gpui_shell::theme::settings_hover_bg(cx, false)))
                     .child(
                         Icon::default()

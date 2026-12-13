@@ -467,7 +467,7 @@ impl SettingsPane {
                 .flex_shrink_0()
                 .px(px(5.0))
                 .py(px(1.0))
-                .rounded_sm()
+                .rounded(px(crate::display::ui::tokens::radius::CHIP))
                 .text_xs()
                 .text_color(color)
                 .border_1()
@@ -490,7 +490,7 @@ impl SettingsPane {
                     .px_1()
                     .gap_1()
                     .items_center()
-                    .rounded(crate::gpui_shell::ceteris::look::block_radius())
+                    .rounded(crate::gpui_shell::ceteris::look::item_radius())
                     .bg(selected_bg)
                     .when_some(glass, |row, glass| glass.apply(row))
                     .child(
@@ -573,7 +573,7 @@ impl SettingsPane {
                     .px_2()
                     .gap_1()
                     .items_center()
-                    .rounded(crate::gpui_shell::ceteris::look::block_radius())
+                    .rounded(crate::gpui_shell::ceteris::look::item_radius())
                     .cursor_pointer()
                     .hover(|row| row.bg(hover_bg))
                     .child(

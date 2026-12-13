@@ -177,7 +177,7 @@ impl SettingsPane {
                 .debug_selector(move || format!("community-theme-{index}"))
                 .w(px(card_width))
                 .flex_shrink_0()
-                .rounded(px(8.0))
+                .rounded(crate::gpui_shell::ceteris::look::block_radius())
                 .border_1()
                 .border_color(if previewing { colors.primary } else { colors.line })
                 .overflow_hidden()

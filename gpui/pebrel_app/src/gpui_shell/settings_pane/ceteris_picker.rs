@@ -268,7 +268,7 @@ impl SettingsPane {
             .flex()
             .items_center()
             .gap(px(6.0))
-            .rounded(crate::gpui_shell::ceteris::look::block_radius())
+            .rounded(crate::gpui_shell::ceteris::look::item_radius())
             .cursor_pointer()
             .hover(move |row| row.bg(colors.subtle))
             .child(

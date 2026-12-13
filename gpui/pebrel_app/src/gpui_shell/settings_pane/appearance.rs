@@ -84,11 +84,11 @@ impl SettingsPane {
             .min_w(px(166.0))
             .max_w(px(250.0))
             .flex_shrink_0()
-            .gap(px(11.0))
+            .gap(px(crate::display::ui::tokens::space::S))
             .py(px(8.0))
             .pl(px(8.0))
             .pr(px(10.0))
-            .rounded(px(9.0))
+            .rounded(crate::gpui_shell::ceteris::look::block_radius())
             .border_1()
             .border_color(if focus.is_focused(window) {
                 colors.control

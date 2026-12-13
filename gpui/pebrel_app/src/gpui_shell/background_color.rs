@@ -448,7 +448,7 @@ impl SettingsPane {
                 div()
                     .h(px(HEX_H))
                     .w_full()
-                    .rounded(px(7.0))
+                    .rounded(px(radius::CONTROL))
                     .border_1()
                     .border_color(hex_border)
                     .overflow_hidden()

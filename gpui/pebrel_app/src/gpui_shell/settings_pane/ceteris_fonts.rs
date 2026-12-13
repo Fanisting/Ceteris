@@ -58,7 +58,7 @@ impl SettingsPane {
                 .px_2()
                 .gap_1()
                 .items_center()
-                .rounded(crate::gpui_shell::ceteris::look::block_radius())
+                .rounded(crate::gpui_shell::ceteris::look::item_radius())
                 .child(
                     div()
                         .flex_1()
@@ -93,7 +93,7 @@ impl SettingsPane {
                         .flex_shrink_0()
                         .px(px(5.0))
                         .py(px(1.0))
-                        .rounded(crate::gpui_shell::ceteris::look::block_radius())
+                        .rounded(px(crate::display::ui::tokens::radius::CHIP))
                         .text_xs()
                         .text_color(muted)
                         .border_1()

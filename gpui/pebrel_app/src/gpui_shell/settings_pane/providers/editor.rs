@@ -137,12 +137,12 @@ impl SettingsPane {
                 .w_full()
                 .flex_none()
                 .min_w_0()
-                .gap(px(6.0))
+                .gap(px(crate::display::ui::tokens::space::XS))
                 .child(div().text_size(px(12.0)).text_color(muted).child(label))
                 .child(
                     gpui::Styled::h(Input::new(input).disabled(busy), px(38.0))
                         .text_size(px(14.0))
-                        .rounded(px(8.0))
+                        .rounded(crate::gpui_shell::ceteris::look::block_radius())
                         .bg(surface)
                         .border_1()
                         .border_color(border),
@@ -175,7 +175,7 @@ impl SettingsPane {
                 .left_0()
                 .w_full()
                 .max_h(px(210.0))
-                .rounded(px(8.0))
+                .rounded(px(crate::gpui_shell::ceteris::look::MENU_RADIUS))
                 .bg(cx.theme().popover)
                 .border_1()
                 .border_color(border)
@@ -198,7 +198,7 @@ impl SettingsPane {
             .child(
                 v_flex()
                     .w_full()
-                    .gap(px(6.0))
+                    .gap(px(crate::display::ui::tokens::space::XS))
                     .child(div().text_size(px(12.0)).text_color(muted).child("API Key"))
                     .child(
                         gpui::Styled::h(
@@ -207,7 +207,7 @@ impl SettingsPane {
                         )
                         .mask_toggle()
                         .text_size(px(14.0))
-                        .rounded(px(8.0))
+                        .rounded(crate::gpui_shell::ceteris::look::block_radius())
                         .bg(surface)
                         .border_1()
                         .border_color(border),
@@ -217,7 +217,7 @@ impl SettingsPane {
                 v_flex()
                     .w_full()
                     .relative()
-                    .gap(px(6.0))
+                    .gap(px(crate::display::ui::tokens::space::XS))
                     .child(
                         div()
                             .text_size(px(12.0))
@@ -235,7 +235,7 @@ impl SettingsPane {
                                         px(38.0),
                                     )
                                     .text_size(px(14.0))
-                                    .rounded(px(8.0))
+                                    .rounded(crate::gpui_shell::ceteris::look::block_radius())
                                     .bg(surface)
                                     .border_1()
                                     .border_color(border),
@@ -312,7 +312,7 @@ impl SettingsPane {
             .when(self.provider_ui.advanced_open, |section| {
                 section.child(
                     v_flex()
-                        .gap(px(6.0))
+                        .gap(px(crate::display::ui::tokens::space::XS))
                         .child(
                             div()
                                 .text_size(px(12.0))
@@ -326,7 +326,7 @@ impl SettingsPane {
                                 .w_full()
                                 .h(px(38.0))
                                 .bg(surface)
-                                .rounded(px(8.0))
+                                .rounded(crate::gpui_shell::ceteris::look::block_radius())
                                 .child(
                                     div()
                                         .flex_1()
@@ -377,7 +377,7 @@ impl SettingsPane {
             )
             .child(
                 v_flex()
-                    .gap(px(6.0))
+                    .gap(px(crate::display::ui::tokens::space::XS))
                     .child(
                         h_flex()
                             .justify_between()
@@ -414,7 +414,7 @@ impl SettingsPane {
                             .disabled(busy)
                             .h(px(104.0))
                             .text_size(px(12.0))
-                            .rounded(px(8.0))
+                            .rounded(crate::gpui_shell::ceteris::look::block_radius())
                             .bg(surface)
                             .border_1()
                             .border_color(border),
@@ -422,14 +422,14 @@ impl SettingsPane {
             )
             .child(
                 v_flex()
-                    .gap(px(6.0))
+                    .gap(px(crate::display::ui::tokens::space::XS))
                     .child(div().text_size(px(12.0)).child("config.toml (TOML)"))
                     .child(
                         Input::new(&self.provider_ui.config)
                             .disabled(busy)
                             .h(px(220.0))
                             .text_size(px(12.0))
-                            .rounded(px(8.0))
+                            .rounded(crate::gpui_shell::ceteris::look::block_radius())
                             .bg(surface)
                             .border_1()
                             .border_color(border),

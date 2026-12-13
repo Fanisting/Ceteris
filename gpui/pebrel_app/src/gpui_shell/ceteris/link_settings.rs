@@ -505,7 +505,7 @@ fn test_card(
     v_flex()
         .gap_0p5()
         .p_2()
-        .rounded_md()
+        .rounded(super::look::block_radius())
         .border_1()
         .border_color(muted)
         .children(lines.into_iter().map(|line| div().text_xs().child(line)))

@@ -297,7 +297,7 @@ impl PdfView {
             .occlude()
             .flex()
             .flex_col()
-            .rounded(px(8.0))
+            .rounded(px(crate::gpui_shell::ceteris::look::MENU_RADIUS))
             .border_1()
             .border_color(theme.border)
             .bg(theme.popover)

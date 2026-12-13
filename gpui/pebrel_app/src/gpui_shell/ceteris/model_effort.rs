@@ -289,8 +289,9 @@ pub(crate) fn pick_buttons(
         PickLook::Compact => gpui::Anchor::TopLeft,
         PickLook::Bar => gpui::Anchor::BottomLeft,
     };
+    // Buttons side by side 8 apart (option B).
     h_flex()
-        .gap_0p5()
+        .gap_2()
         .child(
             button("model", model_text, model_grey).dropdown_menu_with_anchor(anchor, model_menu),
         )

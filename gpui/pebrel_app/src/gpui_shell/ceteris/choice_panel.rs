@@ -311,7 +311,7 @@ impl Render for ChoicePanel {
             .max_h(px(420.0))
             .overflow_scroll()
             .p_2()
-            .rounded(px(super::look::BLOCK_RADIUS))
+            .rounded(super::look::block_radius())
             .text_size(px(ROW_TEXT))
             .line_height(px(ROW_TEXT * 1.4));
         match &self.view {
@@ -344,7 +344,9 @@ impl Render for ChoicePanel {
                                     .debug_selector(move || {
                                         format!("ceteris-choice-option-{index}")
                                     })
-                                    .rounded(px(4.0))
+                                    // 8 px inside the 10 px block: the
+                                    // smallest corner on the scale.
+                                    .rounded(px(crate::display::ui::tokens::radius::CHIP))
                                     .cursor_pointer()
                                     .hover(move |style| style.bg(hover))
                                     .children(rows)
@@ -386,12 +388,13 @@ impl Render for ChoicePanel {
             .debug_selector(|| "ceteris-choice-panel".to_owned())
             .occlude()
             .w_full()
-            .gap_2()
-            .p_3()
+            .gap(px(super::look::TITLE_GAP))
+            .p(px(super::look::CARD_PAD))
             .bg(popover)
             .border_1()
             .border_color(border)
-            .rounded(px(super::look::MENU_RADIUS))
+            // A notice (decision toast): card radius and padding, like toast.rs.
+            .rounded(super::look::card_radius())
             .shadow_lg()
             .child(header)
             .child(body)

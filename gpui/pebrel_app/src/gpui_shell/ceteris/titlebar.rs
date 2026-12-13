@@ -114,9 +114,12 @@ impl RenderOnce for AppName {
             .child(crate::brand::NAME);
         let channel = super::windows::channel_label(language).map(|label| {
             div()
-                .ml(px(6.0))
-                .px(px(6.0))
-                .py(px(1.0))
+                // A chip beside the name, as high as the Local badge.
+                .ml_2()
+                .h(px(20.0))
+                .px_2()
+                .flex()
+                .items_center()
                 .rounded(px(super::look::BLOCK_RADIUS))
                 .border_1()
                 .border_color(theme.border)
@@ -160,8 +163,8 @@ impl RenderOnce for AppName {
             .top(px(34.0))
             .left_0()
             .px(px(12.0))
-            .py(px(6.0))
-            .rounded(px(super::look::BLOCK_RADIUS))
+            .py(px(8.0))
+            .rounded(px(super::look::MENU_RADIUS))
             .bg(theme.popover)
             .border_1()
             .border_color(theme.border)

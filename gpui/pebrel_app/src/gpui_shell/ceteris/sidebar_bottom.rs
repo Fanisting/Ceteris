@@ -29,6 +29,9 @@ use crate::gpui_shell::workspace::NebulaWorkspace;
 use crate::i18n::Message;
 
 pub(crate) const BUTTON_SIZE: f32 = 32.0;
+/// Gap above the button row, and between its buttons (option B: buttons side
+/// by side 8 apart).
+const ROW_GAP: f32 = 8.0;
 /// Default height of an open card; the folder list above shrinks to make room.
 const CARD_HEIGHT: f32 = 280.0;
 /// What must stay visible above the card, so folders can always be reached
@@ -54,7 +57,7 @@ impl gpui::Render for NoPreview {
 fn dragged_height(bottom: f32, pointer_y: f32, viewport_h: f32) -> f32 {
     use pebrel_settings::ceteris::sidebar::CARD_MIN_HEIGHT;
     let max = (viewport_h - MIN_ABOVE).max(CARD_MIN_HEIGHT);
-    (bottom - pointer_y - BUTTON_SIZE - 4.0).clamp(CARD_MIN_HEIGHT, max)
+    (bottom - pointer_y - BUTTON_SIZE - ROW_GAP).clamp(CARD_MIN_HEIGHT, max)
 }
 
 /// This window's card height: dragged here, else saved, else the default.
@@ -102,7 +105,7 @@ fn square(
         .size(px(BUTTON_SIZE))
         .items_center()
         .justify_center()
-        .rounded(px(crate::display::UI_CORNER_RADIUS_LOGICAL))
+        .rounded(super::look::block_radius())
         .cursor_pointer()
         .text_color(muted)
         .hover(move |s| s.bg(hover).text_color(fg))
@@ -133,7 +136,7 @@ pub(crate) fn render(workspace: &NebulaWorkspace, cx: &mut Context<NebulaWorkspa
     let language = crate::gpui_shell::config::ui_language(cx);
     let open = workspace.ceteris_sidebar().bottom_panel;
     let card = workspace.ceteris_sidebar().bottom_card.borrow_mut().take();
-    let mut row = h_flex().w_full().pt_1().gap_1();
+    let mut row = h_flex().w_full().pt(px(ROW_GAP)).gap(px(ROW_GAP));
     // Settings sits alone at the left; the panel buttons stay at the right.
     // The title bar shows its own settings button only while the sidebar is
     // hidden (`render_sidebar_title_bar`).
@@ -250,8 +253,8 @@ mod tests {
 
     #[test]
     fn dragged_height_keeps_the_minimum_and_room_above() {
-        // Pointer 300 px above the bottom: the button row takes 36 of them.
-        assert_eq!(dragged_height(900.0, 600.0, 900.0), 264.0);
+        // Pointer 300 px above the bottom: the button row takes 40 of them.
+        assert_eq!(dragged_height(900.0, 600.0, 900.0), 260.0);
         assert_eq!(dragged_height(900.0, 880.0, 900.0), 120.0, "never below the minimum");
         assert_eq!(dragged_height(900.0, 0.0, 900.0), 900.0 - MIN_ABOVE, "folders stay visible");
         assert_eq!(dragged_height(300.0, 0.0, 300.0), 120.0, "tiny windows keep the minimum");

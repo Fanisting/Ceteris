@@ -98,8 +98,9 @@ pub(crate) fn render_layer(cx: &mut Context<NebulaWorkspace>) -> Option<AnyEleme
             .child(
                 div()
                     .px(px(12.0))
-                    .py(px(6.0))
-                    .rounded(px(8.0))
+                    .py(px(8.0))
+                    // A floating layer with text: the menu and popover radius.
+                    .rounded(px(super::look::MENU_RADIUS))
                     .bg(if waiting { theme.secondary } else { theme.warning })
                     .text_color(if waiting {
                         theme.secondary_foreground

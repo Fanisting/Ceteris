@@ -162,9 +162,10 @@ fn card(
         .id(SharedString::from(format!("ceteris-voice-{}", voice.id())))
         .debug_selector(move || format!("ceteris-voice-{}", voice.id()))
         .w(px(176.0))
-        .gap_1()
-        .p_2()
-        .rounded(super::look::block_radius())
+        .gap_2()
+        .p(px(super::look::CARD_PAD))
+        // A card in a row of cards: card radius, the same padding all round.
+        .rounded(super::look::card_radius())
         .border_1()
         .border_color(if chosen { primary } else { border })
         .cursor_pointer()
@@ -213,9 +214,10 @@ fn example_toast(
     });
     v_flex()
         .w(px(300.0))
-        .p_2()
-        .gap_1()
-        .rounded(super::look::block_radius())
+        .p(px(super::look::CARD_PAD))
+        .gap_2()
+        // Drawn as a notification, so it takes the notice card radius.
+        .rounded(super::look::card_radius())
         .border_1()
         .border_color(theme.border)
         .bg(theme.background)
@@ -229,7 +231,7 @@ fn example_toast(
                 .child(
                     div()
                         .px_1p5()
-                        .rounded(px(4.0))
+                        .rounded(px(crate::display::ui::tokens::radius::CHIP))
                         .bg(kind_color.opacity(0.15))
                         .text_color(kind_color)
                         .child(kind),

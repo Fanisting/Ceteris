@@ -27,17 +27,29 @@ use super::{CopyContents, FileViewer, file_name, message};
 use crate::gpui_shell::prelude::*;
 use crate::i18n::Message;
 
-/// Header height (Electron `.pdf-overlay-header`).
-const HEADER_H: f32 = 30.0;
+/// Header height: a 32 px row on the option B grid (Electron
+/// `.pdf-overlay-header` was 30), with 24 px buttons and pills 4 from its
+/// top and bottom.
+const HEADER_H: f32 = 32.0;
+/// Padding at the header's ends: 12 before the name, 8 after the close
+/// button, so the close icon sits about as far in as the name.
+const HEADER_PAD_L: f32 = 12.0;
+const HEADER_PAD_R: f32 = 8.0;
 /// Longest drawn name in a pill before it is cut.
 const NAME_MAX_PX: f32 = 160.0;
-/// Pill padding, border and the x.
-const PILL_EXTRA_PX: f32 = 29.0;
+/// Pill height, and the x inside it, 4 from the pill's end so it sits
+/// concentric in the round end.
+const PILL_H: f32 = 24.0;
+const PILL_X: f32 = 16.0;
+const PILL_INNER: f32 = 4.0;
+/// Pill padding (8 before the name, 4 after the x), the gap before the x,
+/// the x and the 1 px border on both sides.
+const PILL_EXTRA_PX: f32 = 8.0 + PILL_INNER + PILL_X + PILL_INNER + 2.0;
 const PILL_GAP_PX: f32 = 4.0;
 /// "+N" pill and its chevron.
 const MORE_PX: f32 = 46.0;
 /// Width of one header button.
-const BUTTON_PX: f32 = 26.0;
+const BUTTON_PX: f32 = 24.0;
 /// Rough advance of one UI character at the header size.
 const CHAR_PX: f32 = 7.0;
 
@@ -67,7 +79,10 @@ impl FileViewer {
         let fixed_buttons = 1
             + usize::from(!matches!(copy_contents, CopyContents::None))
             + if is_image { 3 } else { 0 };
-        let budget = self.header_width.get() - 18.0 - fixed_buttons as f32 * (BUTTON_PX + 8.0);
+        let budget = self.header_width.get()
+            - HEADER_PAD_L
+            - HEADER_PAD_R
+            - fixed_buttons as f32 * (BUTTON_PX + 8.0);
         let names = if self.files().len() > 1 {
             self.render_pills(budget, cx)
         } else {
@@ -86,8 +101,8 @@ impl FileViewer {
             .flex_shrink_0()
             .h(px(HEADER_H))
             .w_full()
-            .pl_3()
-            .pr_1()
+            .pl(px(HEADER_PAD_L))
+            .pr(px(HEADER_PAD_R))
             .gap_2()
             .items_center()
             .border_b_1()
@@ -162,10 +177,10 @@ impl FileViewer {
                     .id(group.clone())
                     .group(group.clone())
                     .debug_selector(move || format!("ceteris-viewer-pill-{index}"))
-                    .h(px(22.0))
+                    .h(px(PILL_H))
                     .pl_2()
-                    .pr(px(2.0))
-                    .gap(px(2.0))
+                    .pr(px(PILL_INNER))
+                    .gap(px(PILL_INNER))
                     .items_center()
                     .rounded_full()
                     .border_1()
@@ -187,7 +202,7 @@ impl FileViewer {
                         div()
                             .id(SharedString::from(format!("ceteris-pill-remove-{index}")))
                             .debug_selector(move || format!("ceteris-viewer-pill-remove-{index}"))
-                            .size(px(16.0))
+                            .size(px(PILL_X))
                             .flex()
                             .items_center()
                             .justify_center()

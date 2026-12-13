@@ -130,6 +130,9 @@ pub(super) fn add_folders(paths: Vec<std::path::PathBuf>, window: &mut Window, c
     });
 }
 
+/// Height of a filter chip and of the back button.
+const CHIP_H: f32 = 24.0;
+
 fn chip(
     id: impl Into<gpui::ElementId>,
     selected: bool,
@@ -138,14 +141,17 @@ fn chip(
     let theme = cx.theme();
     let (fg, muted, bg, hover) =
         (theme.foreground, theme.muted_foreground, theme.muted, theme.list_hover);
+    // A chip is a control (option B): 24 high on the 4 px grid, the block
+    // radius like the pebbles and buttons beside it. The 4 px gap is between
+    // a 6 px dot and its label, a mark rather than an icon.
     h_flex()
         .id(id.into())
-        .h(px(22.0))
+        .h(px(CHIP_H))
         .px_2()
         .gap_1()
         .items_center()
         .flex_shrink_0()
-        .rounded_full()
+        .rounded(crate::gpui_shell::ceteris::look::block_radius())
         .cursor_pointer()
         .text_size(px(12.0))
         .when(selected, |chip| chip.bg(bg).text_color(fg))
@@ -186,7 +192,10 @@ fn filter_bar(
     let target = back.and_then(|key| frame.tabs.iter().find(|t| t.key == key));
     let back_button = chip("ceteris-back-chip", false, cx)
         .debug_selector(|| "ceteris-back-chip".into())
-        .px_1p5()
+        // Square: an icon alone, so its box is as wide as it is high.
+        .w(px(CHIP_H))
+        .px_0()
+        .justify_center()
         .child(Icon::new(IconName::Undo2).xsmall());
     lead = lead.child(match target {
         Some(target) => {
@@ -245,7 +254,9 @@ fn filter_bar(
         );
     }
 
-    let mut bar = h_flex().w_full().flex_wrap().gap_1().px_1().pt_1().child(lead);
+    // No side padding: the first chip starts at the sidebar's inset, in line
+    // with the header chevron, the pebbles and the settings button.
+    let mut bar = h_flex().w_full().flex_wrap().gap_1().pt_1().child(lead);
     for (ix, (tag, _count)) in tags.iter().enumerate() {
         let selected = state.tag_filter.contains(tag);
         let rgb = folder_tags::tag_color_rgb(tag, colors);
@@ -321,7 +332,8 @@ fn header(
         .group(group)
         .w_full()
         .h(px(m.row_height))
-        .pl_2()
+        // No left padding: the chevron starts at the sidebar's inset, in line
+        // with the pebbles, the back button and the settings button.
         .items_center()
         .cursor_pointer()
         .on_click(cx.listener(|this, _, _, cx| {
@@ -360,7 +372,7 @@ fn header(
         .child(div().flex_1())
         .child(
             h_flex()
-                .gap(px(2.0))
+                .gap_1()
                 .child(
                     icon_button(
                         "ceteris-folder-layout",

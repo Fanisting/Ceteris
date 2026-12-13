@@ -16,7 +16,7 @@ use std::time::SystemTime;
 use gpui::{
     AnyElement, AppContext as _, Context, Entity, Global, InteractiveElement as _,
     IntoElement as _, ParentElement as _, StatefulInteractiveElement as _, Styled as _, Window,
-    div, px,
+    div,
 };
 use gpui_component::button::{Button, ButtonVariants as _};
 use gpui_component::input::{Input, InputState};
@@ -64,7 +64,7 @@ impl gpui::Render for PromptDrag {
         div()
             .px_2()
             .py_1()
-            .rounded(px(8.0))
+            .rounded(super::look::block_radius())
             .bg(cx.theme().popover)
             .border_1()
             .border_color(cx.theme().border)
@@ -132,15 +132,17 @@ fn edit_form(
         .primary()
         .label(language.text(Message::CeterisPromptsSave))
         .on_click(cx.listener(|_, _, _, cx| save_edit(cx)));
+    // Takes a row's place in the list, so it keeps the row radius; fields and
+    // buttons 8 apart.
     v_flex()
-        .gap_1()
+        .gap_2()
         .p_2()
-        .rounded(px(8.0))
+        .rounded(super::look::item_radius())
         .border_1()
         .border_color(cx.theme().border)
         .child(Input::new(&editing.name))
         .child(Input::new(&editing.text))
-        .child(h_flex().gap_1().justify_end().child(delete).child(cancel).child(save))
+        .child(h_flex().gap_2().justify_end().child(delete).child(cancel).child(save))
         .into_any_element()
 }
 
@@ -262,7 +264,7 @@ fn render(
             .gap_2()
             .px_2()
             .py_1()
-            .rounded(px(8.0))
+            .rounded(super::look::item_radius())
             .cursor_pointer()
             .hover(move |style| style.bg(hover))
             .on_drag(drag, |drag, _, _, cx| cx.new(|_| drag.clone()))
@@ -305,7 +307,7 @@ fn render(
         .gap_2()
         .p_2()
         .child(div().text_xs().text_color(muted).child(language.text(Message::CeterisPromptsHint)))
-        .child(h_flex().gap_1().child(div().flex_1().child(Input::new(&input))).child(add_button))
+        .child(h_flex().gap_2().child(div().flex_1().child(Input::new(&input))).child(add_button))
         .children(error.map(|error| div().text_xs().text_color(danger).child(error)))
         .child(v_flex().id("ceteris-prompts-list").overflow_y_scroll().gap_1().children(rows))
         .into_any_element()

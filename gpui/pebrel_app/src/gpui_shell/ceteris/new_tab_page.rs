@@ -31,17 +31,22 @@ const HOP: Duration = Duration::from_millis(2400);
 
 // Layout of Electron's `.empty-path-state` (global.css, material.css): one
 // column at most 720 px wide with 32 x 48 px padding, centred in the panel;
-// 20 px between sections, 8 px under a section title; every section lays its
-// buttons on the same grid, `repeat(auto-fill, minmax(160px, 1fr))` with
-// 8 px gaps, so Shell and Agents buttons share columns.
+// every section lays its buttons on the same grid,
+// `repeat(auto-fill, minmax(160px, 1fr))` with 8 px gaps, so Shell and Agents
+// buttons share columns. Option B spacing (shape-spacing.md): 24 between
+// sections like settings groups, 12 under a section title, cards with the
+// card radius and 10 from icon to label.
 const PAGE_MAX_W: f32 = 720.0;
 const PAGE_PAD_X: f32 = 48.0;
 const PAGE_PAD_Y: f32 = 32.0;
-const SECTION_GAP: f32 = 20.0;
+const SECTION_GAP: f32 = crate::display::ui::tokens::space::L;
+const TITLE_GAP: f32 = super::look::TITLE_GAP;
 const GRID_MIN_CELL: f32 = 160.0;
 const GRID_GAP: f32 = 8.0;
-/// Launch button height: 20 px line and 14 px padding above and below.
+/// Launch card height: 20 px line and 14 px padding above and below.
 const BUTTON_H: f32 = 48.0;
+/// Path bar height, a row on the 4 px grid.
+const PATH_BAR_H: f32 = 32.0;
 
 /// Columns of the launch grid in a panel `panel_w` wide (CSS auto-fill:
 /// as many 160 px cells as fit, at least one).
@@ -94,9 +99,9 @@ fn section_title(text: impl Into<SharedString>, cx: &Context<NebulaWorkspace>) -
         .child(text.into())
 }
 
-/// A section: its title, then its content 8 px below.
+/// A section: its title, then its content [`TITLE_GAP`] below.
 fn section(title: gpui::Div, body: impl IntoElement) -> gpui::Div {
-    v_flex().w_full().gap(px(GRID_GAP)).child(title).child(body)
+    v_flex().w_full().gap(px(TITLE_GAP)).child(title).child(body)
 }
 
 fn launch_grid(columns: u16) -> gpui::Div {
@@ -120,10 +125,10 @@ fn launch_button(
         .min_w_0()
         .h(px(BUTTON_H))
         .px(px(16.0))
-        .gap(px(12.0))
+        .gap(px(10.0))
         .items_center()
         .relative()
-        .rounded(crate::gpui_shell::ceteris::look::block_radius())
+        .rounded(super::look::card_radius())
         .bg(fill)
         .text_size(px(13.0))
         .text_color(fg)
@@ -212,7 +217,7 @@ fn render(
 
     let path_bar = h_flex()
         .w_full()
-        .h(px(28.0))
+        .h(px(PATH_BAR_H))
         .px_3()
         .gap_3()
         .items_center()

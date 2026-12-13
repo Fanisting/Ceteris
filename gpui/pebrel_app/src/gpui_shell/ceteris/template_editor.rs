@@ -184,7 +184,7 @@ fn confirm_delete(id: String, window: &mut Window, cx: &mut App) {
 fn tag(text: &'static str, cx: &App) -> AnyElement {
     div()
         .px_1()
-        .rounded_sm()
+        .rounded(px(crate::display::ui::tokens::radius::CHIP))
         .border_1()
         .border_color(cx.theme().border)
         .text_xs()

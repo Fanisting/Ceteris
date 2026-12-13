@@ -1489,9 +1489,10 @@ impl SettingsPane {
             .w(px(SETTINGS_NAV_WIDTH))
             .h_full()
             .flex_shrink_0()
-            .px_2()
-            .pt(px(12.0))
-            .pb(px(8.0))
+            // Option B sidebar: 12 from the panel edge on every side (8 here plus
+            // the rows' 4 px side margin; 12 at top and bottom).
+            .px(px(crate::display::ui::tokens::space::XS))
+            .py(px(crate::display::ui::tokens::space::S))
             .gap(px(2.0))
             .text_sm()
             .line_height(px(20.0))
@@ -1501,12 +1502,12 @@ impl SettingsPane {
                 div()
                     .id("settings-back")
                     .mx_1()
-                    .mb(px(10.0))
+                    .mb(px(crate::display::ui::tokens::space::S))
                     .h(px(SETTINGS_NAV_ROW_HEIGHT))
                     .px(px(10.0))
                     .flex()
                     .items_center()
-                    .gap(px(8.0))
+                    .gap(px(10.0))
                     .rounded(crate::gpui_shell::ceteris::look::block_radius())
                     .cursor_pointer()
                     .text_color(muted)
@@ -1522,7 +1523,7 @@ impl SettingsPane {
         for ix in self.matching_settings_sections(cx) {
             let group = NAV_GROUPS.iter().position(|(_, sections)| sections.contains(&ix));
             if !searching && previous_group.is_some() && previous_group != group {
-                items = items.child(div().h(px(10.0)).flex_shrink_0());
+                items = items.child(div().h(px(crate::display::ui::tokens::space::S)).flex_shrink_0());
             }
             previous_group = group;
             if ix == 1 && !searching {
@@ -1571,20 +1572,33 @@ impl SettingsPane {
             );
         }
         nav.child(div().flex_1().min_h_0().overflow_y_scrollbar().child(items))
-            .child(
-                Button::new("settings-restore-defaults")
-                    .icon(IconName::Undo2)
-                    .label(language.pick("恢复默认设置", "Restore defaults"))
-                    .ghost()
-                    .small()
-                    .w_full()
+            // A plain row like Back and the sections, not a gpui-component
+            // button: the button centred its content, so the icon and label sat
+            // off the list's icon column.
+            .child({
+                let tip: SharedString = language.pick("恢复设置与快捷键；保留 SSH 主机、凭据和历史，并备份原设置。", "Restores settings and shortcuts. Keeps SSH hosts, credentials and history, and backs up current settings.").into();
+                div()
+                    .id("settings-restore-defaults")
+                    .debug_selector(|| "settings-restore-defaults".to_owned())
+                    .mx_1()
+                    .mt(px(crate::display::ui::tokens::space::XXS))
                     .h(px(SETTINGS_NAV_ROW_HEIGHT))
-                    .justify_start()
-                    .px_3()
+                    .flex_shrink_0()
+                    .px(px(10.0))
+                    .flex()
+                    .items_center()
+                    .gap(px(10.0))
+                    .rounded(crate::gpui_shell::ceteris::look::block_radius())
+                    .cursor_pointer()
                     .text_color(muted)
-                    .tooltip(language.pick("恢复设置与快捷键；保留 SSH 主机、凭据和历史，并备份原设置。", "Restores settings and shortcuts. Keeps SSH hosts, credentials and history, and backs up current settings."))
-                    .on_click(cx.listener(|this, _, window, cx| this.confirm_reset_all_settings(window, cx))),
-            )
+                    .hover(move |item| item.bg(hover_bg).text_color(foreground))
+                    .tooltip(move |window, cx| {
+                        gpui_component::tooltip::Tooltip::new(tip.clone()).build(window, cx)
+                    })
+                    .on_click(cx.listener(|this, _, window, cx| this.confirm_reset_all_settings(window, cx)))
+                    .child(Icon::new(IconName::Undo2).size(px(SETTINGS_NAV_ICON_SIZE)).flex_shrink_0())
+                    .child(language.pick("恢复默认设置", "Restore defaults"))
+            })
             .into_any_element()
     }
 }

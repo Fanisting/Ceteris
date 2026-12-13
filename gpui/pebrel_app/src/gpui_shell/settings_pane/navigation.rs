@@ -206,7 +206,9 @@ impl SettingsPane {
                                         format!("settings-appearance-child-{index}")
                                     })
                                     .w_full()
-                                    .h(px(28.0))
+                                    // Option B sidebar rows are 32 to 34; sub rows take
+                                    // the lower end so the tree still reads as nested.
+                                    .h(px(32.0))
                                     .px(px(10.0))
                                     .text_sm(),
                                 selected,

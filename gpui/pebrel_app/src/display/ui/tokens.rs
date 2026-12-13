@@ -30,10 +30,15 @@ impl Density {
 pub mod space {
     use super::Density;
 
+    /// 浮层（菜单、popover）四周到行的内缩。
+    pub const INSET: f32 = 4.0;
+
     pub const XXS: f32 = 4.0;
     pub const XS: f32 = 8.0;
     pub const S: f32 = 12.0;
     pub const M: f32 = 16.0;
+    /// 卡片、对话框、通知的内边距（方案 B），四边相同。
+    pub const CARD: f32 = 20.0;
     pub const L: f32 = 24.0;
     pub const XL: f32 = 32.0;
 
@@ -44,26 +49,30 @@ pub mod space {
     }
 }
 
-/// 圆角阶梯。逐层递减：浮层 → 控件 → chip。
+/// 圆角阶梯：Ceteris 方案 B「同心柔和」（用户 2026-12-13 选定）。
 ///
-/// 参照 Windows 11 Fluent 2（`OverlayCornerRadius` = 8，`ControlCornerRadius` = 4），
-/// 不是 macOS 的 10–12。2026-07-29 侦察发现八个浮层用了六种圆角
-/// （命令面板 14、设置模态 12、确认框 12、AI 条 10、右键菜单 9、popup 8），
-/// 这是界面"不成体系"的直接来源。
+/// 规则：外层 = 内层 + 两者之间的留白，所以一层套一层时角是同心的。
+/// 卡片 16 → 菜单 12 → 控件 10 → 菜单项 8 → 键帽 6。
+/// 并排出现的同类块必须用同一档；不要在调用处写新的圆角数字。
+/// 圆点、开关、滚动条、计数徽标用 `rounded_full()`，不在这张表里。
+/// 规格与示意见 `docs/gpui-port/shape-spacing.md`。
 pub mod radius {
     use super::Density;
 
-    /// 浮层：命令面板、模态、右键菜单、下拉 popup。
-    pub const OVERLAY: f32 = 8.0;
-    /// 统一启动器：参考稿用更宽的外轮廓，面板宽度变化时仍保持柔和的弧线。
-    pub const LAUNCHER: f32 = 14.0;
-    /// 控件：combobox、spinner、输入框、按钮。
-    /// Fluent 本身是 4；我们的控件高 32px，6 更耐看，实机再校。
-    pub const CONTROL: f32 = 6.0;
+    /// 卡片：通知、名字卡、对话框、模态、设置分组、命令面板、新标签页卡片。
+    pub const SURFACE: f32 = 16.0;
+    /// 浮层：右键菜单、下拉 popup、popover。
+    pub const OVERLAY: f32 = 12.0;
+    /// 统一启动器 / 命令面板：大浮层，和卡片同一档。
+    pub const LAUNCHER: f32 = SURFACE;
+    /// 控件：按钮、输入框、下拉框、小块（pebble）、标签、侧栏导航行。
+    pub const CONTROL: f32 = 10.0;
+    /// 浮层里的行（菜单项、列表项）和 tooltip：浮层内缩 4，所以 12 − 4。
+    pub const ITEM: f32 = 8.0;
     /// 品牌/终端图标的中性 tile。
-    pub const ICON_TILE: f32 = 7.0;
-    /// chip / 键帽 / 徽标。
-    pub const CHIP: f32 = 4.0;
+    pub const ICON_TILE: f32 = 8.0;
+    /// 键帽、控件里的小标记：控件 − 4。
+    pub const CHIP: f32 = 6.0;
 
     /// 浮层圆角。紧凑整档下移：`OVERLAY` → `CONTROL`。
     #[inline]
@@ -71,10 +80,10 @@ pub mod radius {
         if density.compact() { CONTROL } else { OVERLAY }
     }
 
-    /// 控件圆角。紧凑整档下移：`CONTROL` → `CHIP`。
+    /// 控件圆角。紧凑整档下移：`CONTROL` → `ITEM`。
     #[inline]
     pub fn control(density: Density) -> f32 {
-        if density.compact() { CHIP } else { CONTROL }
+        if density.compact() { ITEM } else { CONTROL }
     }
 }
 
@@ -214,7 +223,7 @@ mod tests {
         assert_eq!(radius::overlay(Density::Standard), radius::OVERLAY);
         assert_eq!(radius::overlay(Density::Compact), radius::CONTROL);
         assert_eq!(radius::control(Density::Standard), radius::CONTROL);
-        assert_eq!(radius::control(Density::Compact), radius::CHIP);
+        assert_eq!(radius::control(Density::Compact), radius::ITEM);
 
         assert_eq!(space::major(Density::Standard), space::M);
         assert_eq!(space::major(Density::Compact), space::S);

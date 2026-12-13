@@ -132,14 +132,14 @@ fn notify_windows(release: &Release, cx: &mut App) {
         let (text, download) = (text.clone(), download.clone());
         let weak = workspace.downgrade();
         let shown = handle.update(cx, |_, window, cx| {
-            let note = Notification::info(text)
+            let note = Notification::new()
                 .id1::<State>("ceteris-update")
                 .autohide(false)
                 .content(move |_, _, cx| {
                     let download = download.clone();
+                    let text = text.clone();
                     let weak = weak.clone();
                     let get = Button::new("ceteris-update-download")
-                        .small()
                         .primary()
                         .label(language.text(Message::CeterisUpdateDownload))
                         .on_click(cx.listener(move |note, _, window, cx| {
@@ -147,7 +147,6 @@ fn notify_windows(release: &Release, cx: &mut App) {
                             cx.open_url(&download);
                         }));
                     let details = Button::new("ceteris-update-details")
-                        .small()
                         .ghost()
                         .label(language.text(Message::CeterisUpdateDetails))
                         .on_click(cx.listener(move |note, _, window, cx| {
@@ -158,9 +157,13 @@ fn notify_windows(release: &Release, cx: &mut App) {
                                 });
                             }
                         }));
-                    // The message line shows the text; the content adds only
-                    // the buttons (both render).
-                    h_flex().gap_2().justify_end().child(details).child(get).into_any_element()
+                    super::look::notice_body(
+                        gpui_component::notification::NotificationType::Info,
+                        text,
+                        cx,
+                    )
+                    .child(super::look::notice_actions().child(details).child(get))
+                    .into_any_element()
                 });
             crate::gpui_shell::toast::push_notification(window, cx, note, None);
         });

@@ -276,7 +276,7 @@ pub(crate) const BADGE_FLASH: std::time::Duration = std::time::Duration::from_mi
 ///
 /// `pub(crate)`: the GPUI shell maps this onto `gpui_component::Theme::radius`
 /// so its controls share the legacy pill curve.
-pub(crate) const UI_CORNER_RADIUS_LOGICAL: f32 = 8.0;
+pub(crate) const UI_CORNER_RADIUS_LOGICAL: f32 = ui::tokens::radius::CONTROL;
 
 /// Outer radius of the connected chrome shell (the L-frame formed by the top
 /// bar + left sidebar). Larger than the control radius so the whole window

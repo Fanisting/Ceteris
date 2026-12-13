@@ -912,8 +912,7 @@ fn apply_skin_tokens(chrome: &ResolvedTheme, cx: &mut App) {
     theme.scrollbar_thumb = wash(sk.track_off);
     theme.scrollbar_thumb_hover = wash_scaled(sk.track_off, 1.6);
 
-    // 字号与圆角：控件 pill 档 = 旧壳 UI_CORNER_RADIUS_LOGICAL(8)；浮层
-    // 12，低于终端卡的 14——三档呼应旧壳的圆角层级。
+    // 圆角由 `ceteris::look::apply_shape` 统一给（方案 B：控件 10、浮层 12）。
     theme.font_size = px(ui_font_size.unwrap_or(14.0));
     theme.mono_font_size = theme.font_size * (13.0 / 14.0);
 
@@ -930,8 +929,6 @@ fn apply_skin_tokens(chrome: &ResolvedTheme, cx: &mut App) {
     // A comma group gives its first font here; `typography::ui_font` adds the
     // rest as fallbacks.
     theme.font_family = super::typography::ui_primary_family(ui_font_family.as_deref()).into();
-    theme.radius = px(6.0);
-    theme.radius_lg = px(12.0);
     super::ceteris::look::apply_shape(theme);
 
     // 1.16 的 Button、Slider、Switch 等背景统一读取 ThemeTokens。Nebula 的

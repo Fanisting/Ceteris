@@ -1,6 +1,7 @@
-//! Ceteris shape language on Pebrel's widgets (md3-look): one radius for every
-//! filled or outlined block, the Material 3 menu and dialog corners, and the
-//! label size of block titles.
+//! Ceteris shape language on Pebrel's widgets: option B "concentric soft"
+//! (user pick 2026-12-13). Cards 16, menus 12, controls 10, menu rows 8; card
+//! padding 20 on every side. Numbers live in `display::ui::tokens`; this file
+//! names them for Ceteris widgets. Spec: `docs/gpui-port/shape-spacing.md`.
 //!
 //! Hook: `theme.rs` calls [`apply_shape`] once after it sets Pebrel's own
 //! radii, so gpui-component buttons, inputs, selects and switches take the
@@ -14,11 +15,21 @@
 
 use gpui::{Pixels, px};
 
-/// `--block-radius` in the Electron build: every filled or outlined block
-/// (buttons, chips, rows, cards, fields, the split view button).
-pub(crate) const BLOCK_RADIUS: f32 = 8.0;
-/// `--md-shape-md`: menus, popovers and dropdowns (Pebrel's `radius_lg`).
-pub(crate) const MENU_RADIUS: f32 = 12.0;
+/// Control radius (option B, `tokens::radius::CONTROL`): buttons, fields,
+/// chips, pebbles, tabs, sidebar rows, the split view button.
+pub(crate) const BLOCK_RADIUS: f32 = crate::display::ui::tokens::radius::CONTROL;
+/// Menus, popovers and dropdowns (Pebrel's `radius_lg`).
+pub(crate) const MENU_RADIUS: f32 = crate::display::ui::tokens::radius::OVERLAY;
+/// Cards: notices, the name card, dialogs, settings groups, new tab cards.
+pub(crate) const CARD_RADIUS: f32 = crate::display::ui::tokens::radius::SURFACE;
+/// Rows inside a menu or popover, and tooltips.
+pub(crate) const ITEM_RADIUS: f32 = crate::display::ui::tokens::radius::ITEM;
+/// Padding of a card on all four sides.
+pub(crate) const CARD_PAD: f32 = crate::display::ui::tokens::space::CARD;
+/// Gap between a card's title row and what follows it.
+pub(crate) const TITLE_GAP: f32 = crate::display::ui::tokens::space::S;
+/// Gap between blocks inside a card (field, text, action row).
+pub(crate) const BLOCK_GAP: f32 = crate::display::ui::tokens::space::M;
 /// Text size of block labels and titles (13 px in the Electron build).
 pub(crate) const BLOCK_TEXT: f32 = 13.0;
 
@@ -34,6 +45,16 @@ pub(crate) const BAR_INSET_BOTTOM: f32 = 6.0;
 /// The block radius as GPUI pixels, for `.rounded(...)`.
 pub(crate) fn block_radius() -> Pixels {
     px(BLOCK_RADIUS)
+}
+
+/// The card radius as GPUI pixels.
+pub(crate) fn card_radius() -> Pixels {
+    px(CARD_RADIUS)
+}
+
+/// The menu row radius as GPUI pixels.
+pub(crate) fn item_radius() -> Pixels {
+    px(ITEM_RADIUS)
 }
 
 /// A context menu arriving (Silk, 240 ms): it fades in while drifting down
@@ -185,16 +206,85 @@ pub(crate) fn page_enter(
 const MENU_IN: std::time::Duration = std::time::Duration::from_millis(240);
 const PAGE_IN: std::time::Duration = std::time::Duration::from_millis(240);
 
-/// Ceteris notice card shape on Pebrel's toast layer (`toasts`): the block
-/// radius instead of the menu radius, and 13 px text. Called by
+/// Ceteris notice card shape on Pebrel's toast layer: the card radius and
+/// the same padding on all four sides (option B). Called by
 /// `toast.rs::push_with_duration`, the single path every notice takes, so
-/// update, decision and agent notices all match. Colours, placement, the
-/// three card stack and Pebrel's slide motion stay Pebrel's.
+/// update, decision and agent notices all match.
+///
+/// Notices must not use the component's own title, message or type icon: it
+/// pins the icon at 18 px from the top and indents the text 24 px, which only
+/// lines up with its own 14 px padding. Build the inside with
+/// [`notice_body`] and [`notice_actions`] instead.
 pub(crate) fn notice_shape(
     note: gpui_component::notification::Notification,
 ) -> gpui_component::notification::Notification {
     use gpui::Styled as _;
-    note.rounded(px(BLOCK_RADIUS)).text_size(px(BLOCK_TEXT))
+    note.rounded(card_radius()).p(px(CARD_PAD)).text_size(px(BLOCK_TEXT))
+}
+
+/// One text line of a notice: 20 px, so a 16 px icon centres on it.
+const NOTICE_LINE: f32 = 20.0;
+
+/// The inside of a notice card: a header row (kind icon, then `title`
+/// beside it, wrapping under itself), followed by whatever the caller adds
+/// with `.child(...)`. Children after the header sit [`TITLE_GAP`] below it
+/// and span the card's full width. End with [`notice_actions`].
+pub(crate) fn notice_body(
+    kind: gpui_component::notification::NotificationType,
+    title: impl Into<gpui::SharedString>,
+    cx: &gpui::App,
+) -> gpui::Div {
+    use gpui::{ParentElement as _, Styled as _};
+    use gpui_component::notification::NotificationType;
+    use gpui_component::{ActiveTheme as _, Icon, IconName, h_flex, v_flex};
+    let (name, color) = match kind {
+        NotificationType::Info => (IconName::Info, cx.theme().info),
+        NotificationType::Success => (IconName::CircleCheck, cx.theme().success),
+        NotificationType::Warning => (IconName::TriangleAlert, cx.theme().warning),
+        NotificationType::Error => (IconName::CircleX, cx.theme().danger),
+    };
+    let header = h_flex()
+        .items_start()
+        .gap(px(10.0))
+        .child(
+            h_flex()
+                .flex_none()
+                .h(px(NOTICE_LINE))
+                .items_center()
+                .child(Icon::new(name).size(px(16.0)).text_color(color)),
+        )
+        .child(
+            gpui::div()
+                .flex_1()
+                .min_w_0()
+                .line_height(px(NOTICE_LINE))
+                .font_weight(gpui::FontWeight::SEMIBOLD)
+                .child(title.into()),
+        );
+    v_flex().w_full().gap(px(TITLE_GAP)).child(header)
+}
+
+/// Plain text under a notice header, in the muted text colour.
+pub(crate) fn notice_text(text: impl Into<gpui::SharedString>, cx: &gpui::App) -> gpui::Div {
+    use gpui::{ParentElement as _, Styled as _};
+    use gpui_component::ActiveTheme as _;
+    gpui::div()
+        .line_height(px(NOTICE_LINE))
+        .text_color(cx.theme().muted_foreground)
+        .child(text.into())
+}
+
+/// The button row at the bottom of a notice: right aligned, 8 px apart,
+/// [`BLOCK_GAP`] below the block above it (the body's own gap is
+/// [`TITLE_GAP`], so the row adds the difference). Use default size buttons
+/// (32 px), never `.small()`, so every notice has the same row height.
+pub(crate) fn notice_actions() -> gpui::Div {
+    use gpui::Styled as _;
+    gpui_component::h_flex()
+        .w_full()
+        .justify_end()
+        .gap(px(8.0))
+        .mt(px(BLOCK_GAP - TITLE_GAP))
 }
 
 /// Window frame colour (title bar, sidebar, tab strip) of a theme that names
@@ -350,7 +440,7 @@ mod tests {
     fn component_theme_takes_the_block_and_menu_radius() {
         let mut theme = gpui_component::Theme::default();
         super::apply_shape(&mut theme);
-        assert_eq!(theme.radius, gpui::px(8.0));
+        assert_eq!(theme.radius, gpui::px(10.0));
         assert_eq!(theme.radius_lg, gpui::px(12.0));
     }
 }

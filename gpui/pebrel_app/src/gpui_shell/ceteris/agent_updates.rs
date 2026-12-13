@@ -18,12 +18,12 @@ use std::collections::HashMap;
 use std::time::Duration;
 
 use gpui::{
-    App, AppContext as _, Entity, Global, IntoElement as _, ParentElement as _, Styled as _,
+    App, AppContext as _, Entity, Global, IntoElement as _, ParentElement as _,
     WeakEntity,
 };
 use gpui_component::button::{Button, ButtonVariants as _};
 use gpui_component::notification::Notification;
-use gpui_component::{Disableable as _, Sizable as _, h_flex};
+use gpui_component::{Disableable as _, Sizable as _};
 
 use crate::ceteris::agent_versions::{self, AgentVersion, Spec, Status};
 use crate::gpui_shell::terminal::view::TerminalView;
@@ -205,13 +205,13 @@ fn notify(version: &AgentVersion, cx: &mut App) {
     for handle in cx.windows() {
         let (text, latest) = (text.clone(), latest.clone());
         let _ = handle.update(cx, |_, window, cx| {
-            let note = Notification::info(text)
+            let note = Notification::new()
                 .id1::<State>(format!("agent-update-{id}"))
                 .autohide(false)
                 .content(move |_, _, cx| {
                     let latest = latest.clone();
+                    let text = text.clone();
                     let update = Button::new("ceteris-agent-update")
-                        .small()
                         .primary()
                         .label(language.text(Message::CeterisAgentUpdateUpdate))
                         .disabled(!has_plan)
@@ -220,7 +220,6 @@ fn notify(version: &AgentVersion, cx: &mut App) {
                             cx.defer(move |cx| run_update(id, cx));
                         }));
                     let skip = Button::new("ceteris-agent-skip")
-                        .small()
                         .ghost()
                         .label(language.text(Message::CeterisAgentUpdateSkip))
                         .on_click(cx.listener(move |note, _, window, cx| {
@@ -232,22 +231,20 @@ fn notify(version: &AgentVersion, cx: &mut App) {
                         }));
                     let reload = has_tabs.then(|| {
                         Button::new("ceteris-agent-reload")
-                            .small()
-                            .ghost()
+                                .ghost()
                             .label(language.text(Message::CeterisAgentUpdateFullReload))
                             .on_click(cx.listener(move |note, _, window, cx| {
                                 note.dismiss(window, cx);
                                 cx.defer(move |cx| super::agent_reload::ask(id, cx));
                             }))
                     });
-                    // The message line shows the text; content holds only the buttons.
-                    h_flex()
-                        .gap_2()
-                        .justify_end()
-                        .children(reload)
-                        .child(skip)
-                        .child(update)
-                        .into_any_element()
+                    super::look::notice_body(
+                        gpui_component::notification::NotificationType::Info,
+                        text,
+                        cx,
+                    )
+                    .child(super::look::notice_actions().children(reload).child(skip).child(update))
+                    .into_any_element()
                 });
             crate::gpui_shell::toast::push_notification(window, cx, note, None);
         });

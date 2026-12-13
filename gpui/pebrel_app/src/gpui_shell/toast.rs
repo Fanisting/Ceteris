@@ -24,7 +24,7 @@ use gpui::{
     AnyElement, App, InteractiveElement as _, IntoElement as _, ParentElement as _, Styled as _,
     Window, WindowId, div, px,
 };
-use gpui_component::notification::Notification;
+use gpui_component::notification::{Notification, NotificationType};
 use gpui_component::{Root, WindowExt as _};
 
 use crate::gpui_shell::prelude::*;
@@ -40,6 +40,10 @@ const MAX_NOTIFICATIONS: usize = 3;
 /// 组件库 Notification 默认固定 `w_112`，短短一句也会铺成近半个窗口。
 /// Nebula 的 toast 按内容收缩；过长消息到此上限后自然换行。
 const TOAST_MIN_WIDTH: f32 = 240.0;
+/// Space under the notice stack: the pane's bottom button row
+/// (`look::BAR_INSET_BOTTOM` + `look::BAR_BUTTON`) and a 12 px gap above it.
+const NOTICE_BOTTOM: f32 =
+    super::ceteris::look::BAR_INSET_BOTTOM + super::ceteris::look::BAR_BUTTON + 12.0;
 const TOAST_MAX_WIDTH: f32 = 440.0;
 
 /// 驻留消息的兜底寿命。
@@ -144,11 +148,17 @@ fn note(kind: ToastKind, text: String) -> Notification {
     // 右下就会整条溢出屏幕、把关闭按钮顶到看不见的地方。完整原文仍在日志
     // 与终端的「阅读 / 原文」里。
     let text = crate::notify::clamp_toast_body(&text);
-    let note = match kind {
-        ToastKind::Info => Notification::info(text),
-        ToastKind::Success => Notification::success(text),
-        ToastKind::Warning => Notification::warning(text),
+    let kind = match kind {
+        ToastKind::Info => NotificationType::Info,
+        ToastKind::Success => NotificationType::Success,
+        ToastKind::Warning => NotificationType::Warning,
     };
+    // Not `Notification::info(text)`: the component's own icon and message
+    // do not line up with the card padding (see `look::notice_shape`).
+    let text: gpui::SharedString = text.into();
+    let note = Notification::new().content(move |_, _, cx| {
+        super::ceteris::look::notice_body(kind, text.clone(), cx).into_any_element()
+    });
     // `refine_style` 在组件自身的 `w_112` 之后应用，所以这里能可靠覆盖
     // 固定宽度；auto 让短消息收紧，max_w 给长路径/错误信息提供换行约束。
     // 整张卡片点击即关闭（见 `toast` / `banner`），指针要和可点击保持一致。
@@ -194,13 +204,16 @@ pub fn render_layer(window: &mut Window, cx: &mut App) -> Option<AnyElement> {
             .flex()
             .items_end()
             .justify_end()
-            .p(px(20.0))
+            // Right edge 20 px; the bottom clears the pane's button row
+            // (split layout, model) so a notice never covers it.
+            .pr(px(20.0))
+            .pb(px(NOTICE_BOTTOM))
             // 约束动画和阴影的绘制范围。裁剪本身不限制卡片/堆叠高度，
             // 关闭按钮是否可达仍须由窗口尺寸与真实布局回归验证。
             .overflow_hidden()
             // 用全视口透明宿主明确右下锚点；宿主不注册命中，只有实际
             // Notification 卡片会 occlude/接收鼠标，周围终端仍可正常点击。
-            .child(v_flex().items_end().gap_2().children(items))
+            .child(v_flex().items_end().gap(px(12.0)).children(items))
             .into_any_element(),
     )
 }
@@ -731,9 +744,10 @@ mod tests {
             });
             let original = ids(cx);
             assert_eq!(original.len(), 2);
-            // The newest card is anchored 20px from the bottom-right corner.
+            // The newest card is anchored 20px from the right edge and
+            // NOTICE_BOTTOM above the bottom edge.
             let size = cx.update(|window, _| window.viewport_size());
-            let body = gpui::point(size.width - px(40.0), size.height - px(30.0));
+            let body = gpui::point(size.width - px(40.0), size.height - px(NOTICE_BOTTOM + 10.0));
             cx.simulate_click(body, gpui::Modifiers::default());
             settle_dismissal(cx);
             assert_eq!(ids(cx), vec![original[0]]);

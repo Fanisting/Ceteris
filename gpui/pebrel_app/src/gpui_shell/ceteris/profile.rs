@@ -19,7 +19,7 @@ use gpui::{App, AppContext as _, IntoElement as _, ParentElement as _, Styled as
 use gpui_component::button::{Button, ButtonVariants as _};
 use gpui_component::input::{Input, InputState};
 use gpui_component::notification::Notification;
-use gpui_component::{Sizable as _, h_flex, v_flex};
+use gpui_component::{Sizable as _, h_flex};
 use pebrel_settings::ceteris::profile::{ProfileSettings, clean_user_name};
 
 use crate::ceteris::agent_versions;
@@ -126,13 +126,12 @@ fn user_name_card(cx: &mut App) {
     log::info!("profile: user name card");
     let _ = handle.update(cx, |_, window, cx| {
         let input = cx.new(|cx| InputState::new(window, cx).default_value(os_user_name()));
-        let note = Notification::info(language.text(Message::CeterisProfileNameTitle).to_owned())
+        let note = Notification::new()
             .id1::<Marker>("user-name")
             .autohide(false)
             .content(move |_, _, cx| {
                 let save_input = input.clone();
                 let save = Button::new("ceteris-user-name-save")
-                    .small()
                     .primary()
                     .label(language.text(Message::CeterisPromptsSave))
                     .on_click(cx.listener(move |note, _, window, cx| {
@@ -141,7 +140,6 @@ fn user_name_card(cx: &mut App) {
                         cx.defer(move |cx| save_name(&raw, cx));
                     }));
                 let skip = Button::new("ceteris-user-name-skip")
-                    .small()
                     .ghost()
                     .label(language.text(Message::CeterisProfileSkip))
                     .on_click(cx.listener(|note, _, window, cx| {
@@ -153,11 +151,14 @@ fn user_name_card(cx: &mut App) {
                             )
                         });
                     }));
-                v_flex()
-                    .gap_2()
-                    .child(Input::new(&input))
-                    .child(h_flex().gap_2().justify_end().child(skip).child(save))
-                    .into_any_element()
+                super::look::notice_body(
+                    gpui_component::notification::NotificationType::Info,
+                    language.text(Message::CeterisProfileNameTitle),
+                    cx,
+                )
+                .child(Input::new(&input))
+                .child(super::look::notice_actions().child(skip).child(save))
+                .into_any_element()
             });
         crate::gpui_shell::toast::push_notification(window, cx, note, None);
         log::info!(

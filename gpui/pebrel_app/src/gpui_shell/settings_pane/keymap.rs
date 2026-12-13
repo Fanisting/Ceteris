@@ -341,7 +341,7 @@ impl SettingsPane {
             .flex()
             .items_center()
             .justify_center()
-            .rounded(px(crate::display::UI_CORNER_RADIUS_LOGICAL * 0.75))
+            .rounded(px(crate::display::ui::tokens::radius::CHIP))
             .text_size(px(self.font_size_px(cx) * 0.86))
             .when(clash, |chip| chip.bg(theme.danger).text_color(theme.danger_foreground))
             .when(!clash && (custom || capturing), |chip| {
@@ -403,8 +403,8 @@ impl SettingsPane {
             .h(px(SETTINGS_ROW_HEIGHT))
             .flex_shrink_0()
             .items_center()
-            .pr_4()
-            .rounded(px(crate::display::UI_CORNER_RADIUS_LOGICAL))
+            .pr(px(super::design::CARD_PAD_X))
+            .rounded(crate::gpui_shell::ceteris::look::item_radius())
             .cursor_pointer()
             .hover(|style| style.bg(crate::gpui_shell::theme::settings_hover_bg(cx, false)))
             // mouse_down 而非 click：容器（section 根）同捕一个 mouse_down
@@ -428,7 +428,7 @@ impl SettingsPane {
                     cx.notify();
                 }),
             )
-            .child(div().flex_1().min_w_0().pl_4().child(label))
+            .child(div().flex_1().min_w_0().pl(px(super::design::CARD_PAD_X)).child(label))
             .child(self.keymap_keycap(&cap_text, is_custom, clash, capturing, cx))
             .child(h_flex().gap_1()
                 .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
@@ -472,6 +472,7 @@ impl SettingsPane {
                 groups_block = groups_block.child(
                     div()
                         .pt_3()
+                        .pl(px(super::design::CARD_PAD_X))
                         .pb_1()
                         .text_size(px(self.font_size_px(cx) * 0.86))
                         .text_color(cx.theme().muted_foreground)
@@ -505,6 +506,7 @@ impl SettingsPane {
             groups_block = groups_block.child(
                 div()
                     .pt_3()
+                    .pl(px(super::design::CARD_PAD_X))
                     .pb_1()
                     .text_size(px(self.font_size_px(cx) * 0.86))
                     .text_color(cx.theme().muted_foreground)
@@ -518,12 +520,12 @@ impl SettingsPane {
                         .h(px(SETTINGS_ROW_HEIGHT))
                         .flex_shrink_0()
                         .items_center()
-                        .pr_4()
+                        .pr(px(super::design::CARD_PAD_X))
                         .child(
                             div()
                                 .flex_1()
                                 .min_w_0()
-                                .pl_4()
+                                .pl(px(super::design::CARD_PAD_X))
                                 .text_color(crate::gpui_shell::theme::faint_ink(cx))
                                 .child(label),
                         )
@@ -535,7 +537,7 @@ impl SettingsPane {
                                 .flex()
                                 .items_center()
                                 .justify_center()
-                                .rounded(px(crate::display::UI_CORNER_RADIUS_LOGICAL * 0.75))
+                                .rounded(px(crate::display::ui::tokens::radius::CHIP))
                                 .border_1()
                                 .border_color(cx.theme().border)
                                 .text_size(px(self.font_size_px(cx) * 0.86))

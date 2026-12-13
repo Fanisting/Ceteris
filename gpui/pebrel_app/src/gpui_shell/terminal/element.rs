@@ -1150,10 +1150,11 @@ fn paint_link_preview(
     let y =
         bounds.origin.y + layout.line_height * line as f32 + (layout.line_height - bubble_h) * 0.5;
     let bubble = Bounds::new(point(x, y), size(bubble_w, bubble_h));
-    // A tooltip-sized hint: item corner.
-    let corner = px(crate::display::ui::tokens::radius::ITEM);
+    let corner = px(crate::display::ui::tokens::radius::ITEM); // tooltip sized: item corner
     window.paint_quad(fill(bubble, cx.theme().popover).corner_radii(corner));
-    window.paint_quad(outline(bubble, cx.theme().border, gpui::BorderStyle::Solid).corner_radii(corner));
+    window.paint_quad(
+        outline(bubble, cx.theme().border, gpui::BorderStyle::Solid).corner_radii(corner),
+    );
     let _ = shaped.paint(
         point(x + pad, y + (bubble_h - layout.line_height * 0.85) * 0.5),
         layout.line_height * 0.85,
@@ -1627,9 +1628,7 @@ fn paint_completion_popup(
     };
     let visible = &items[popup.offset..(popup.offset + popup.rows).min(items.len())];
     let panel_bounds = popup.panel_bounds(bounds.origin);
-    // A menu over the grid: overlay corner, rows inset by `COMPLETION_PANEL_PAD` (4) take the
-    // item corner so the two stay concentric (docs/gpui-port/shape-spacing.md).
-    let panel_radius = px(crate::display::ui::tokens::radius::OVERLAY);
+    let panel_radius = px(crate::display::ui::tokens::radius::OVERLAY); // rows 4 in: ITEM
     window.paint_drop_shadows(
         panel_bounds,
         panel_radius.into(),
@@ -1672,13 +1671,9 @@ fn paint_completion_popup(
         };
         window.paint_quad(fill(row_bounds, background).corner_radii(row_radius));
         if is_selected {
-            // The 2 px kind bar stays clear of the row's rounded corners: it starts and ends
-            // one item radius in, with pill ends (a thin mark, shape-spacing.md rule 4).
-            let inset = px(crate::display::ui::tokens::radius::ITEM);
-            let bar = Bounds::new(
-                point(row_bounds.origin.x, row_bounds.origin.y + inset),
-                size(px(2.0), (row_bounds.size.height - inset * 2.0).max(px(0.0))),
-            );
+            // The 2 px bar keeps one item radius clear of the row's corners (thin mark: 1 px).
+            let (inset, height) = (row_radius, row_bounds.size.height - row_radius * 2.0);
+            let bar = Bounds::new(row_bounds.origin + point(px(0.0), inset), size(px(2.0), height));
             window.paint_quad(fill(bar, semantic).corner_radii(px(1.0)));
         }
 
@@ -1740,7 +1735,6 @@ fn paint_completion_popup(
     }
 
     if let Some((track, thumb)) = popup.scrollbar_bounds(bounds.origin, items.len()) {
-        // Scrollbars are pills: half the bar width.
         window.paint_quad(fill(track, colors.scroll_track).corner_radii(track.size.width / 2.0));
         window.paint_quad(fill(thumb, colors.scroll_thumb).corner_radii(thumb.size.width / 2.0));
     }

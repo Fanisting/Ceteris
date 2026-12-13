@@ -317,9 +317,8 @@ impl TextFileView {
             paragraph_gap: gpui::rems(0.7),
             heading_base_font_size: px(reader_presentation::HEADING_BASE),
             table: {
-                let mut frame = div()
-                    .rounded(px(reader_presentation::CODE_RADIUS))
-                    .overflow_hidden();
+                let mut frame =
+                    div().rounded(px(reader_presentation::CODE_RADIUS)).overflow_hidden();
                 let mut style = frame.style().clone();
                 style.overflow.x = Some(gpui::Overflow::Scroll);
                 style

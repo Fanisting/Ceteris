@@ -261,7 +261,10 @@ impl Render for Code {
             .py(padding)
             .bg(background)
             .when(!is_diff, |block| {
-                block.rounded(crate::gpui_shell::ceteris::look::block_radius()).border_1().border_color(cx.theme().foreground.opacity(0.09))
+                block
+                    .rounded(crate::gpui_shell::ceteris::look::block_radius())
+                    .border_1()
+                    .border_color(cx.theme().foreground.opacity(0.09))
             })
             .font_family(self.family.clone())
             .text_size(self.size)

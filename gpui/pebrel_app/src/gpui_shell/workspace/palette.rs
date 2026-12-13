@@ -470,7 +470,8 @@ impl NebulaWorkspace {
                 .when(results_scrollable, |row| row.pr(px(PALETTE_SCROLLBAR_CONTENT_GUTTER)))
                 .gap(px(space::XS))
                 .items_center()
-                .rounded(px(radius::CONTROL))
+                // Rows sit 8 px inside the 16 px card: 16 minus 8.
+                .rounded(px(radius::ITEM))
                 .cursor_pointer()
                 .tooltip(move |window, cx| {
                     gpui_component::tooltip::Tooltip::new(row_tooltip.clone()).build(window, cx)
@@ -565,7 +566,7 @@ impl NebulaWorkspace {
                     .flex_shrink_0()
                     .px(px(6.0))
                     .py(px(3.0))
-                    .rounded(px(5.0))
+                    .rounded(px(radius::CHIP))
                     .border_1()
                     .border_color(border)
                     .bg(surface_bg.opacity(0.45))
@@ -693,7 +694,7 @@ impl NebulaWorkspace {
                     .max_w_full()
                     .h(px(PALETTE_PANEL_HEIGHT))
                     .max_h_full()
-                    .rounded(px(16.0))
+                    .rounded(px(radius::LAUNCHER))
                     .border_1()
                     .border_color(border)
                     .bg(panel_bg)

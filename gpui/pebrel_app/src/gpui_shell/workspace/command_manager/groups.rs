@@ -241,7 +241,8 @@ impl NebulaWorkspace {
             .gap(px(crate::display::ui::tokens::space::XS))
             .px_2()
             .pr(px(18.0))
-            .rounded(crate::gpui_shell::ceteris::look::block_radius())
+            // Rows inside a popover, like the command rows (option B).
+            .rounded(crate::gpui_shell::ceteris::look::item_radius())
             .cursor_pointer()
             .role(gpui::Role::Button)
             .aria_label(name.clone())

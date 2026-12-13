@@ -87,7 +87,8 @@ impl NebulaWorkspace {
             .gap(px(space::XS))
             .px_2()
             .when(list_scrollable, |row| row.pr(px(18.0)))
-            .rounded(px(radius::CONTROL))
+            // Rows inside a popover (option B).
+            .rounded(px(radius::ITEM))
             .cursor_pointer()
             .when(selected, |row| row.bg(selected_bg))
             .when_some(

@@ -54,7 +54,9 @@ impl TerminalView {
                 .occlude()
                 .flex()
                 .flex_col()
-                .rounded(px(8.0))
+                // A floating bar: overlay corner; its 32 px buttons sit 4 in from every edge, so
+                // they take the item corner and stay concentric.
+                .rounded(cx.theme().radius_lg)
                 .border_1()
                 .border_color(cx.theme().border)
                 .bg(cx.theme().popover)
@@ -66,10 +68,10 @@ impl TerminalView {
                     div()
                         .debug_selector(|| "terminal-reading-search-row".to_owned())
                         .h(px(40.0))
-                        .px(px(5.0))
+                        .px(px(crate::display::ui::tokens::space::INSET))
                         .flex()
                         .items_center()
-                        .gap(px(2.0))
+                        .gap(px(crate::display::ui::tokens::space::XXS))
                         .child(
                             div()
                                 .id("reading-input-wrap")
@@ -100,7 +102,8 @@ impl TerminalView {
                         .child(
                             Button::new("reading-previous")
                                 .ghost()
-                                .size(px(28.0))
+                                .size(px(32.0))
+                                .rounded(crate::gpui_shell::ceteris::look::item_radius())
                                 .icon(IconName::ChevronUp)
                                 .aria_label(t(Message::TerminalReadingPrevious))
                                 .tooltip(t(Message::TerminalReadingPrevious))
@@ -112,7 +115,8 @@ impl TerminalView {
                         .child(
                             Button::new("reading-next")
                                 .ghost()
-                                .size(px(28.0))
+                                .size(px(32.0))
+                                .rounded(crate::gpui_shell::ceteris::look::item_radius())
                                 .icon(IconName::ChevronDown)
                                 .aria_label(t(Message::TerminalReadingNext))
                                 .tooltip(t(Message::TerminalReadingNext))
@@ -125,7 +129,8 @@ impl TerminalView {
                         .child(
                             Button::new("reading-close")
                                 .ghost()
-                                .size(px(28.0))
+                                .size(px(32.0))
+                                .rounded(crate::gpui_shell::ceteris::look::item_radius())
                                 .icon(IconName::Close)
                                 .aria_label(t(Message::TerminalReadingClose))
                                 .tooltip(t(Message::TerminalReadingClose))
@@ -140,7 +145,7 @@ impl TerminalView {
                             .flex()
                             .items_center()
                             .gap_1()
-                            .px_2()
+                            .px_3()
                             .pb_1()
                             .text_size(px(11.0))
                             .text_color(cx.theme().muted_foreground)
@@ -233,7 +238,7 @@ impl TerminalView {
             })
             .or_else(|| panel.truncated.then_some(Message::TerminalReadingTruncated));
         overlay = overlay.when_some(notice, |overlay, notice| {
-            overlay.child(div().px_2().pb_2().text_size(px(11.0)).child(t(notice)))
+            overlay.child(div().px_3().pb_2().text_size(px(11.0)).child(t(notice)))
         });
         // Bubble listeners let the Input/Button consume its own event first; occlude alone
         // does not prevent ancestor terminal handlers from reporting mouse input to a TUI.
@@ -266,7 +271,8 @@ impl TerminalView {
         let owner = cx.weak_entity();
         Button::new("reading-options")
             .ghost()
-            .size(px(28.0))
+            .size(px(32.0))
+            .rounded(crate::gpui_shell::ceteris::look::item_radius())
             .icon(IconName::Ellipsis)
             .aria_label(language.text(Message::TerminalReadingOptions))
             .tooltip(language.text(Message::TerminalReadingOptions))

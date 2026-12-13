@@ -115,8 +115,7 @@ impl TextFileView {
             .id("file-info-body")
             .flex_1()
             .min_h_0()
-            .px(px(design::PANEL_PADDING))
-            .py(px(22.0))
+            .p(px(design::PANEL_PADDING))
             .overflow_y_scroll()
             .child(
                 h_flex()
@@ -127,7 +126,7 @@ impl TextFileView {
                             .w(px(32.0))
                             .h(px(38.0))
                             .flex_shrink_0()
-                            .rounded(px(5.0))
+                            .rounded(px(crate::display::ui::tokens::radius::ICON_TILE))
                             .border_1()
                             .border_color(cx.theme().border)
                             .bg(cx.theme().muted)

@@ -15,6 +15,7 @@ use gpui::{
 };
 
 use crate::display::ssh_connect::{self, SshConnectState, stage_labels, stage_message};
+use crate::gpui_shell::ceteris::look::BLOCK_GAP;
 use crate::gpui_shell::prelude::*;
 
 pub(super) fn update_connection_state(
@@ -449,7 +450,7 @@ pub(super) fn overlay(
     let active = state.stage_index();
     let caption_h = ui_px * 0.75;
     let rail_block =
-        v_flex().w_full().gap(px(8.0)).mt(px(24.0)).child(rail_canvas(state, cx, &theme)).child(
+        v_flex().w_full().gap(px(8.0)).mt(px(BLOCK_GAP)).child(rail_canvas(state, cx, &theme)).child(
             div().relative().h(px(caption_h)).children(
                 labels
                     .iter()
@@ -503,7 +504,7 @@ pub(super) fn overlay(
     };
     let status_row = h_flex()
         .w_full()
-        .mt(px(24.0))
+        .mt(px(BLOCK_GAP))
         .justify_between()
         .child(
             div()
@@ -546,7 +547,7 @@ pub(super) fn overlay(
         let logs = state.logs();
         let start = logs.len().saturating_sub(6);
         v_flex()
-            .mt(px(24.0))
+            .mt(px(BLOCK_GAP))
             .rounded(crate::gpui_shell::ceteris::look::block_radius())
             .border_1()
             .border_color(hairline)
@@ -597,8 +598,8 @@ pub(super) fn overlay(
     let retry_destination = state.destination().to_owned();
     let buttons = h_flex()
         .w_full()
-        .mt(px(24.0))
-        .gap(px(12.0))
+        .mt(px(BLOCK_GAP))
+        .gap(px(crate::display::ui::tokens::space::XS))
         .justify_end()
         .when(failed, |buttons| {
             buttons.child(
@@ -647,8 +648,8 @@ pub(super) fn overlay(
                     v_flex()
                         .w(px(600.0))
                         .max_w(gpui::relative(1.0))
-                        .p(px(24.0))
-                        .rounded(px(8.0))
+                        .p(px(crate::gpui_shell::ceteris::look::CARD_PAD))
+                        .rounded(crate::gpui_shell::ceteris::look::card_radius())
                         .border_1()
                         .border_color(hairline)
                         .bg(panel)

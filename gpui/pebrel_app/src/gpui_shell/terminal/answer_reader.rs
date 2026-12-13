@@ -458,7 +458,7 @@ impl Render for AnswerReader {
                 .when(self.attention, |root| {
                     root.child(
                         div()
-                            .px_3()
+                            .px_4()
                             .py_1()
                             .text_sm()
                             .text_color(cx.theme().warning)
@@ -468,7 +468,7 @@ impl Render for AnswerReader {
                 .when(self.newer_answer, |root| {
                     root.child(
                         div()
-                            .px_3()
+                            .px_4()
                             .py_1()
                             .text_sm()
                             .text_color(muted)
@@ -476,19 +476,20 @@ impl Render for AnswerReader {
                     )
                 })
                 .when_some(self.notice(language), |root, notice| {
-                    root.child(div().px_3().py_2().text_sm().text_color(muted).child(notice))
+                    root.child(div().px_4().py_2().text_sm().text_color(muted).child(notice))
                 })
                 .when(self.preparing, |root| {
                     root.child(
                         div()
-                            .p_3()
+                            .px_4()
+                            .py_3()
                             .text_sm()
                             .text_color(muted)
                             .child(language.text(Message::ReaderPreparing)),
                     )
                 });
         let cwd = self.snapshot.cwd.clone();
-        let markdown = div().flex_1().min_h_0().min_w_0().px_3().py_2().child(
+        let markdown = div().flex_1().min_h_0().min_w_0().px_4().py_2().child(
             TextView::new(text)
                 .selectable(true)
                 .scrollable(true)
@@ -553,8 +554,8 @@ impl Render for AnswerReader {
                     .inset_0()
                     .occlude()
                     .bg(cx.theme().background)
-                    .p_3()
-                    .gap_2()
+                    .p_4()
+                    .gap_3()
                     .child(
                         h_flex()
                             .justify_between()

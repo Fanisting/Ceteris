@@ -479,7 +479,7 @@ impl NativeResult {
                 .h(px(29.0))
                 .flex_shrink_0()
                 .min_w_0()
-                .rounded(px(5.0))
+                .rounded(crate::gpui_shell::ceteris::look::item_radius())
                 .hover(|row| row.bg(cx.theme().foreground.opacity(0.035)))
                 .child(
                     div().w(px(18.0)).flex_shrink_0().child(
@@ -510,14 +510,14 @@ impl NativeResult {
                         .w(relative(0.20))
                         .max_w(px(180.0))
                         .h(px(3.0))
-                        .rounded_sm()
+                        .rounded_full()
                         .bg(cx.theme().foreground.opacity(0.09))
                         .when_some(phase.percent, |bar, percent| {
                             bar.child(
                                 div()
                                     .h_full()
                                     .w(relative(f32::from(percent) / 100.0))
-                                    .rounded_sm()
+                                    .rounded_full()
                                     .bg(cx.theme().primary.opacity(if percent == 100 {
                                         0.65
                                     } else {
@@ -616,7 +616,9 @@ impl Render for NativeResult {
                                         }
                                     })),
                                     paragraph_gap: rems(10.0 / window.rem_size().as_f32()),
-                                    inline_code_radius: px(4.0),
+                                    inline_code_radius: px(
+                                        crate::display::ui::tokens::radius::CHIP,
+                                    ),
                                     inline_code: gpui::HighlightStyle {
                                         background_color: Some(
                                             cx.theme().foreground.opacity(0.035),
@@ -762,7 +764,8 @@ impl Render for NativeResult {
                         }),
                 )
             })
-            // 细线固定表达结果归属，悬停只改变语义色。
+            // 细线固定表达结果归属，悬停只改变语义色。2 px 细线保留 1 px 圆角（细标记，
+            // shape-spacing.md 规则 4）。
             .child(
                 div()
                     .debug_selector(|| "native-result-line".into())

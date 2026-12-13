@@ -581,7 +581,9 @@ fn code_actions_copy_raw_source_and_search_languages(cx: &mut TestAppContext) {
     let language = cx.debug_bounds("markdown-language-picker").unwrap();
     assert_eq!(surface.size.height, text.size.height, "copy must not reserve a layout row");
     assert!(language.top() >= surface.top() && language.bottom() <= surface.top() + px(40.0));
-    assert!((language.left() - surface.left() - px(10.0)).abs() < px(1.0));
+    // Option B: the toolbar sits one menu inset (4) from the block's edge.
+    let inset = px(crate::display::ui::tokens::space::INSET);
+    assert!((language.left() - surface.left() - inset).abs() < px(1.0));
     cx.simulate_mouse_move(block.center(), None, gpui::Modifiers::default());
     cx.update(|window, cx| {
         let _ = window.draw(cx);

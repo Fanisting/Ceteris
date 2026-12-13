@@ -710,6 +710,7 @@ impl Render for TextFileView {
                         .appearance(false)
                         .bordered(false)
                         .focus_bordered(false)
+                        // Full bleed source editor: the panel owns the frame.
                         .rounded(px(0.0))
                         .font_family(cx.theme().mono_font_family.clone())
                         .text_size(cx.theme().mono_font_size)

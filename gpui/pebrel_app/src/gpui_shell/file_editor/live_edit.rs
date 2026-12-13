@@ -402,6 +402,7 @@ impl TextFileView {
                     .appearance(false)
                     .bordered(false)
                     .focus_bordered(false)
+                    // Inline edit in the reading flow: no frame of its own.
                     .rounded(px(0.0))
                     .w_full()
                     .px_0()

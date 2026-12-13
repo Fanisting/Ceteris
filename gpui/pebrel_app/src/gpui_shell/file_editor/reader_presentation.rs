@@ -25,9 +25,10 @@ pub(super) const PANEL_HEADER_HEIGHT: f32 = 44.0;
 pub(super) const CONTROL_HEIGHT: f32 = 32.0;
 pub(super) const ACTION_HEIGHT: f32 = 36.0;
 pub(super) const PANEL_PADDING: f32 = 20.0;
-pub(super) const CODE_RADIUS: f32 = 10.0;
-pub(super) const INLINE_CODE_RADIUS: f32 = 5.0;
-pub(super) const TABLE_TOP_RADIUS: f32 = 12.0;
+/// Code blocks and tables are blocks: control corner, same as everything shown beside them.
+pub(super) const CODE_RADIUS: f32 = crate::display::ui::tokens::radius::CONTROL;
+/// Inline code is a small mark inside a line of text.
+pub(super) const INLINE_CODE_RADIUS: f32 = crate::display::ui::tokens::radius::CHIP;
 
 pub(super) fn clamp_details_width(width: f32) -> f32 {
     width.clamp(DETAILS_MIN_WIDTH, DETAILS_MAX_WIDTH)

@@ -137,9 +137,9 @@ impl RenderOnce for LanguageRow {
             .debug_selector(move || selector.clone())
             .h(px(32.0))
             .w_full()
-            .gap(px(9.0))
-            .px(px(8.0))
-            .rounded(px(3.0))
+            .gap(px(10.0))
+            .px(px(10.0))
+            .rounded(crate::gpui_shell::ceteris::look::item_radius())
             .items_center()
             .text_size(px(12.0))
             .text_color(colors.ink)
@@ -249,7 +249,7 @@ fn render_language_picker(
         .relative()
         .w_auto()
         .min_w(px(48.0))
-        .h(px(28.0))
+        .h(px(32.0))
         .child(
             div()
                 .group("markdown-language-trigger")
@@ -258,8 +258,9 @@ fn render_language_picker(
                 .h_full()
                 .track_focus(&focus)
                 .tab_stop(true)
-                .px(px(7.0))
-                .rounded(px(3.0))
+                .px(px(crate::display::ui::tokens::space::S))
+                // 4 in from the code block's corner: control corner minus 4.
+                .rounded(px(crate::display::ui::tokens::radius::CHIP))
                 .text_size(px(11.0))
                 .text_color(colors.secondary)
                 .flex()
@@ -289,7 +290,7 @@ fn render_language_picker(
     picker.child(
         deferred(
             anchored()
-                .offset(gpui::point(px(0.0), px(28.0)))
+                .offset(gpui::point(px(0.0), px(32.0)))
                 .snap_to_window_with_margin(px(8.0))
                 .child(
                     div()
@@ -303,9 +304,9 @@ fn render_language_picker(
                         .text_color(colors.ink)
                         .border_1()
                         .border_color(colors.line)
-                        .rounded(px(12.0))
+                        .rounded(px(crate::gpui_shell::ceteris::look::MENU_RADIUS))
                         .shadow_md()
-                        .p(px(6.0))
+                        .p(px(crate::display::ui::tokens::space::INSET))
                         .child(
                             div().debug_selector(|| "markdown-language-search".to_owned()).child(
                                 List::new(&list)
@@ -501,7 +502,7 @@ pub(super) fn render_with_input(
     let colors = code_ui_colors(cx);
     let mut surface = div()
         .id("code-surface")
-        .px(px(18.0))
+        .px(px(crate::display::ui::tokens::space::M))
         .pt(px(40.0))
         .pb(px(16.0))
         .rounded(px(reader_presentation::CODE_RADIUS))
@@ -529,7 +530,7 @@ pub(super) fn render_with_input(
                 div()
                     .w_full()
                     .min_w_0()
-                    .px(px(18.0))
+                    .px(px(crate::display::ui::tokens::space::M))
                     .pt(px(40.0))
                     .pb(px(16.0))
                     .rounded(px(reader_presentation::CODE_RADIUS))
@@ -552,9 +553,11 @@ pub(super) fn render_with_input(
             h_flex()
                 .debug_selector(|| "markdown-code-toolbar".to_owned())
                 .absolute()
-                .top(px(4.0))
-                .left(px(10.0))
-                .right(px(8.0))
+                // 4 from the block's top, left and right edges, so the language label (12 in
+                // the trigger) starts at 16 like the code below it.
+                .top(px(crate::display::ui::tokens::space::INSET))
+                .left(px(crate::display::ui::tokens::space::INSET))
+                .right(px(crate::display::ui::tokens::space::INSET))
                 .justify_between()
                 .opacity(if picker_open || copied || keyboard_active { 1.0 } else { 0.0 })
                 .group_hover(hover_group, |bar| bar.opacity(1.0))
@@ -577,6 +580,7 @@ pub(super) fn render_with_input(
                                 .active(colors.hover),
                         )
                         .size(px(32.0))
+                        .rounded(px(crate::display::ui::tokens::radius::CHIP))
                         .icon(if copied { IconName::Check } else { IconName::Copy })
                         .aria_label(language.text(Message::EditorCopyCode))
                         .tooltip(language.text(Message::EditorCopyCode))

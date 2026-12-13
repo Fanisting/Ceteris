@@ -44,13 +44,14 @@ impl TextFileView {
             .min_w_0()
             .overflow_y_scroll()
             .occlude()
-            .p(px(16.0))
-            .rounded(px(10.0))
+            // A popover with text and fields: card padding, overlay corner, block gap.
+            .p(px(crate::gpui_shell::ceteris::look::CARD_PAD))
+            .rounded(px(crate::gpui_shell::ceteris::look::MENU_RADIUS))
             .border_1()
             .border_color(cx.theme().border)
             .bg(cx.theme().popover)
             .shadow_md()
-            .gap(px(12.0))
+            .gap(px(crate::gpui_shell::ceteris::look::BLOCK_GAP))
             .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
             .on_mouse_down(MouseButton::Middle, |_, _, cx| cx.stop_propagation())
             .on_mouse_down(MouseButton::Right, |_, _, cx| cx.stop_propagation())
@@ -59,7 +60,7 @@ impl TextFileView {
                 h_flex()
                     .w_full()
                     .min_w_0()
-                    .gap(px(10.0))
+                    .gap(px(crate::display::ui::tokens::space::XS))
                     .child(div().text_size(px(13.0)).font_semibold().child(language.text(title)))
                     .when(matches!(edit.syntax, ObjectSource::Math { .. }), |row| {
                         row.child(
@@ -118,7 +119,7 @@ impl TextFileView {
                                         .w(px(76.0))
                                         .h(px(49.0))
                                         .object_fit(gpui::ObjectFit::Contain)
-                                        .rounded(px(5.0)),
+                                        .rounded(px(crate::display::ui::tokens::radius::ITEM)),
                                 )
                             })
                             .child(
@@ -182,7 +183,7 @@ impl TextFileView {
                 h_flex()
                     .w_full()
                     .justify_end()
-                    .gap(px(6.0))
+                    .gap(px(crate::display::ui::tokens::space::XS))
                     .child(
                         Button::new("object-cancel")
                             .ghost()
@@ -248,7 +249,7 @@ impl TextFileView {
         v_flex()
             .w_full()
             .min_w_0()
-            .gap(px(6.0))
+            .gap(px(crate::display::ui::tokens::space::XS))
             .when(!math, |column| {
                 column.child(
                     div()
@@ -264,7 +265,8 @@ impl TextFileView {
                     .relative()
                     .w_full()
                     .min_w_0()
-                    .rounded_t(px(6.0))
+                    // A filled field with an underline: control corner on top only.
+                    .rounded_t(crate::gpui_shell::ceteris::look::block_radius())
                     .border_b_1()
                     .border_color(cx.theme().border)
                     .bg(cx.theme().background.opacity(0.4))

@@ -110,7 +110,8 @@ fn picker_trigger_popup_search_and_rows_keep_html_geometry(cx: &mut TestAppConte
         let _ = window.draw(cx);
     });
     let trigger = cx.debug_bounds("markdown-language-picker").unwrap();
-    assert_eq!(trigger.size.height, px(28.0));
+    // Option B: the trigger is as tall as the copy button beside it.
+    assert_eq!(trigger.size.height, px(32.0));
     let point = trigger.center();
     cx.simulate_mouse_down(point, MouseButton::Left, Modifiers::default());
     cx.simulate_mouse_up(point, MouseButton::Left, Modifiers::default());

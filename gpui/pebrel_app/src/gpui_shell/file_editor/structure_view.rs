@@ -208,6 +208,8 @@ impl TextFileView {
                                     .items_center()
                                     .justify_center()
                                     .debug_selector(move || format!("markdown-task-box-{block}"))
+                                    // 14 px checkbox: kept at 3. The 6 px chip corner would
+                                    // make it read as a radio button.
                                     .rounded(px(3.0))
                                     .border_1()
                                     .border_color(cx.theme().muted_foreground)
@@ -257,8 +259,7 @@ impl TextFileView {
                     .w_full()
                     .border_1()
                     .border_color(grid)
-                    .rounded(crate::gpui_shell::ceteris::look::block_radius())
-                    .rounded_t(px(reader_presentation::TABLE_TOP_RADIUS))
+                    .rounded(px(reader_presentation::CODE_RADIUS))
                     .overflow_hidden();
                 for (row_index, row) in rows.iter().enumerate() {
                     let mut line = h_flex()

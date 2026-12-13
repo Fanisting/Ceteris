@@ -230,7 +230,8 @@ impl TerminalView {
             .justify_center()
             .size(px(28.0))
             .mr(px(2.0))
-            .rounded(px(8.0))
+            // 2 in from the chip's edge: chip corner minus 2 is the item corner.
+            .rounded(crate::gpui_shell::ceteris::look::item_radius())
             .cursor_pointer()
             .hover(move |style| style.bg(hover))
             .on_mouse_down(MouseButton::Left, |_, window, cx| {
@@ -247,7 +248,7 @@ impl TerminalView {
                 .max_w(px(560.0))
                 .flex()
                 .items_center()
-                .rounded(px(8.0))
+                .rounded(crate::gpui_shell::ceteris::look::block_radius())
                 .bg(bg)
                 .text_color(fg)
                 .shadow_md()

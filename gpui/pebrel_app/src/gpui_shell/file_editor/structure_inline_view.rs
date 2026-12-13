@@ -45,7 +45,8 @@ impl TextFileView {
                             .focusable()
                             .tab_stop(true)
                             .cursor_pointer()
-                            .rounded(px(5.0))
+                            // An inline object inside a line of text: a small mark.
+                            .rounded(px(crate::display::ui::tokens::radius::CHIP))
                             .when(!math, |frame| {
                                 frame.hover(|style| style.bg(cx.theme().muted.opacity(0.45)))
                             })

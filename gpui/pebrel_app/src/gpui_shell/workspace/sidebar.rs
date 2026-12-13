@@ -258,10 +258,8 @@ impl NebulaWorkspace {
                 // 用户明确设置过的标签色：行左侧一条竖光条（上下各留 7、宽 2.5，
                 // 与旧壳 strip 同源）。默认标签不占这层视觉层级。
                 //
-                // 光条贴住行左缘，不沿用旧壳的左内缩 4：旧壳内容起点是 14px，这里
-                // 是 `px_2` = 0.5rem，rem 跟随界面字号（默认 14 → 7px，最小 10 →
-                // 5px）。内缩会让光条贴上图标；贴边时间隙就是内边距减光条宽，随
-                // 字号一起缩放。
+                // 光条贴住行左缘，不沿用旧壳的左内缩 4：内缩会让光条贴上图标；
+                // 贴边时间隙就是行内边距减光条宽。
                 let strip = tab_color.map(|color| gpui::Rgba {
                     r: color.r as f32 / 255.0,
                     g: color.g as f32 / 255.0,
@@ -675,9 +673,10 @@ impl NebulaWorkspace {
             .bg(crate::gpui_shell::theme::tab_bar_background(cx))
             // 上边距为零：侧栏 / 终端卡 / 右侧抽屉三列顶边一律贴 chrome 下沿
             // （用户 08-26 裁定「左侧 tab 抬到和文件树顶部一致」）。左右和底部
-            // 仍是旧壳的 8px。
-            .px_2()
-            .pb_2()
+            // 固定 12（方案 B 的侧栏内边距），不随界面字号缩放：文件夹标题、
+            // pebble、状态行和底部按钮都从这一列开始和结束。
+            .px(px(crate::display::ui::tokens::space::S))
+            .pb(px(crate::display::ui::tokens::space::S))
             .gap(px(tab_scroll::tab_row_gap(self.density)))
             // 待命阶段（未过阈值）的指针跟踪；激活后由根部罩层独占接管。
             .on_mouse_move(cx.listener(|this, event, window, cx| {

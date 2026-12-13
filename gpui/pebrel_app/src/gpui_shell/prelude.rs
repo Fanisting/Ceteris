@@ -49,10 +49,13 @@ use gpui::{
 use gpui_component::dialog::{CancelDialog, ConfirmDialog};
 
 const CONFIRM_DIALOG_WIDTH: f32 = 480.0;
-const CONFIRM_DIALOG_HORIZONTAL_PADDING: f32 = 26.0;
-const CONFIRM_DIALOG_TOP_PADDING: f32 = 26.0;
-const CONFIRM_DIALOG_BOTTOM_PADDING: f32 = 20.0;
-const CONFIRM_DIALOG_BASE_HEIGHT: f32 = 130.0;
+// Option B card: the same padding on all four sides (`look::CARD_PAD`).
+const CONFIRM_DIALOG_HORIZONTAL_PADDING: f32 = super::ceteris::look::CARD_PAD;
+const CONFIRM_DIALOG_TOP_PADDING: f32 = super::ceteris::look::CARD_PAD;
+const CONFIRM_DIALOG_BOTTOM_PADDING: f32 = super::ceteris::look::CARD_PAD;
+/// Height of a confirm dialog without its body text: paddings, title, gaps,
+/// footer. Was 130 with paddings 26 + 20; now 2 x 20, so 6 less.
+const CONFIRM_DIALOG_BASE_HEIGHT: f32 = 124.0;
 const CONFIRM_DIALOG_BODY_LINE_HEIGHT: f32 = 24.0;
 
 fn modal_dialog_width(window: &Window) -> f32 {
@@ -95,6 +98,8 @@ pub fn center_modal_dialog(dialog: Dialog, window: &Window, estimated_height: f3
     dialog
         .width(px(width))
         .margin_top(px(margin_top))
+        // A dialog is a card (option B): 16, not the component's radius_lg 12.
+        .rounded(super::ceteris::look::card_radius())
         .pt(px(CONFIRM_DIALOG_TOP_PADDING))
         .pb(px(CONFIRM_DIALOG_BOTTOM_PADDING))
         .px(px(CONFIRM_DIALOG_HORIZONTAL_PADDING))

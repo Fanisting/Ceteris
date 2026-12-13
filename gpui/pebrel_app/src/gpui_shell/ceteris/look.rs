@@ -41,6 +41,10 @@ pub(crate) const BAR_BUTTON: f32 = 30.0;
 pub(crate) const BAR_INSET_X: f32 = 8.0;
 /// Gap between the row and the pane's bottom edge.
 pub(crate) const BAR_INSET_BOTTOM: f32 = 6.0;
+/// Bottom offset of anything that floats over the lower part of a pane
+/// (next prompt chip, Link pill, notice stack): the button row plus 8, so it
+/// never covers the row (shape-spacing.md, spacing rule 5).
+pub(crate) const ABOVE_BAR: f32 = BAR_INSET_BOTTOM + BAR_BUTTON + 8.0;
 
 /// The block radius as GPUI pixels, for `.rounded(...)`.
 pub(crate) fn block_radius() -> Pixels {

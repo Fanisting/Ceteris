@@ -346,7 +346,8 @@ fn pill(text: String, cx: &mut Context<TerminalView>) -> AnyElement {
     div()
         .absolute()
         .left(px(16.0))
-        .bottom(px(12.0))
+        // Above the model and effort buttons, which share the bottom left.
+        .bottom(px(crate::gpui_shell::ceteris::look::ABOVE_BAR))
         .px(px(12.0))
         .py(px(6.0))
         .rounded(crate::gpui_shell::ceteris::look::block_radius())

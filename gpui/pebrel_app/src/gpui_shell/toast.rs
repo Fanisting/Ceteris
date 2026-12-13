@@ -40,10 +40,8 @@ const MAX_NOTIFICATIONS: usize = 3;
 /// 组件库 Notification 默认固定 `w_112`，短短一句也会铺成近半个窗口。
 /// Nebula 的 toast 按内容收缩；过长消息到此上限后自然换行。
 const TOAST_MIN_WIDTH: f32 = 240.0;
-/// Space under the notice stack: the pane's bottom button row
-/// (`look::BAR_INSET_BOTTOM` + `look::BAR_BUTTON`) and a 12 px gap above it.
-const NOTICE_BOTTOM: f32 =
-    super::ceteris::look::BAR_INSET_BOTTOM + super::ceteris::look::BAR_BUTTON + 12.0;
+/// Space under the notice stack: clear of the pane's bottom button row.
+const NOTICE_BOTTOM: f32 = super::ceteris::look::ABOVE_BAR;
 const TOAST_MAX_WIDTH: f32 = 440.0;
 
 /// 驻留消息的兜底寿命。

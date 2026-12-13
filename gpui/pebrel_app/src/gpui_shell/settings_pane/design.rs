@@ -322,9 +322,8 @@ impl SettingsPane {
 pub(super) fn settings_card(cx: &App) -> gpui::Div {
     let card = v_flex().w_full().min_w_0();
     if cx.theme().is_dark() {
-        // theme.rs gives the dark glass card its own 12; option B puts every
-        // settings group on the card radius, so it is overridden here.
-        crate::gpui_shell::theme::settings_card(card, cx).rounded(look::card_radius())
+        // theme.rs gives the dark glass card the card radius itself.
+        crate::gpui_shell::theme::settings_card(card, cx)
     } else {
         card.bg(crate::gpui_shell::theme::settings_card_fill(cx))
             .rounded(look::card_radius())

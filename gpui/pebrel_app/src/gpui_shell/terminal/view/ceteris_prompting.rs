@@ -244,7 +244,8 @@ impl TerminalView {
             div()
                 .absolute()
                 .right(px(16.0))
-                .bottom(px(12.0))
+                // Above the split layout buttons, which share the bottom right.
+                .bottom(px(crate::gpui_shell::ceteris::look::ABOVE_BAR))
                 .max_w(px(560.0))
                 .flex()
                 .items_center()

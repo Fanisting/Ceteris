@@ -349,7 +349,7 @@ fn pill(text: String, cx: &mut Context<TerminalView>) -> AnyElement {
         .bottom(px(12.0))
         .px(px(12.0))
         .py(px(6.0))
-        .rounded(px(8.0))
+        .rounded(crate::gpui_shell::ceteris::look::block_radius())
         .bg(theme.secondary)
         .text_color(theme.secondary_foreground)
         .text_sm()

@@ -152,9 +152,10 @@ impl TerminalView {
                 .top(px(4.0))
                 .right(px(12.0))
                 .gap_2()
-                .px_2()
+                .pl_3()
+                .pr_1()
                 .py_1()
-                .rounded(px(4.0))
+                .rounded(crate::gpui_shell::ceteris::look::block_radius())
                 .bg(cx.theme().popover)
                 .text_color(cx.theme().foreground)
                 .text_sm()
@@ -164,6 +165,8 @@ impl TerminalView {
                         .debug_selector(|| "cancel-file-upload".into())
                         .ghost()
                         .small()
+                        // 4 in from the pill's edge: control corner minus 4.
+                        .rounded(px(crate::display::ui::tokens::radius::CHIP))
                         .label(language.text(Message::CommonCancel))
                         .disabled(cancelled)
                         .on_click(cx.listener(|view, _, _, cx| {

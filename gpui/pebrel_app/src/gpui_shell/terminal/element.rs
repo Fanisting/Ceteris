@@ -1150,10 +1150,10 @@ fn paint_link_preview(
     let y =
         bounds.origin.y + layout.line_height * line as f32 + (layout.line_height - bubble_h) * 0.5;
     let bubble = Bounds::new(point(x, y), size(bubble_w, bubble_h));
-    window.paint_quad(fill(bubble, cx.theme().popover).corner_radii(px(6.0)));
-    window.paint_quad(
-        outline(bubble, cx.theme().border, gpui::BorderStyle::Solid).corner_radii(px(6.0)),
-    );
+    // A tooltip-sized hint: item corner.
+    let corner = px(crate::display::ui::tokens::radius::ITEM);
+    window.paint_quad(fill(bubble, cx.theme().popover).corner_radii(corner));
+    window.paint_quad(outline(bubble, cx.theme().border, gpui::BorderStyle::Solid).corner_radii(corner));
     let _ = shaped.paint(
         point(x + pad, y + (bubble_h - layout.line_height * 0.85) * 0.5),
         layout.line_height * 0.85,
@@ -1236,10 +1236,10 @@ fn grid_text(
 
 const COMPLETION_PANEL_WIDTH: f32 = 520.0;
 const COMPLETION_PANEL_PAD: f32 = 4.0;
-const COMPLETION_PANEL_GAP: f32 = 6.0;
+const COMPLETION_PANEL_GAP: f32 = 8.0;
 const COMPLETION_ROW_HEIGHT: f32 = 36.0;
 const COMPLETION_ROW_LEFT_PAD: f32 = 8.0;
-const COMPLETION_ROW_RIGHT_PAD: f32 = 9.0;
+const COMPLETION_ROW_RIGHT_PAD: f32 = 10.0;
 const COMPLETION_ICON_WIDTH: f32 = 22.0;
 const COMPLETION_ICON_SIZE: f32 = 17.0;
 const COMPLETION_COLUMN_GAP: f32 = 8.0;
@@ -1627,7 +1627,9 @@ fn paint_completion_popup(
     };
     let visible = &items[popup.offset..(popup.offset + popup.rows).min(items.len())];
     let panel_bounds = popup.panel_bounds(bounds.origin);
-    let panel_radius = px(6.0);
+    // A menu over the grid: overlay corner, rows inset by `COMPLETION_PANEL_PAD` (4) take the
+    // item corner so the two stay concentric (docs/gpui-port/shape-spacing.md).
+    let panel_radius = px(crate::display::ui::tokens::radius::OVERLAY);
     window.paint_drop_shadows(
         panel_bounds,
         panel_radius.into(),
@@ -1660,7 +1662,7 @@ fn paint_completion_popup(
         let is_hovered = Some(popup.offset + row) == hovered;
         let visual_kind = completion_visual_kind(item);
         let semantic = completion_kind_color(colors, visual_kind);
-        let row_radius = if is_selected || is_hovered { px(4.0) } else { px(0.0) };
+        let row_radius = px(crate::display::ui::tokens::radius::ITEM);
         let background = if is_selected {
             colors.selected_bg
         } else if is_hovered {
@@ -1670,10 +1672,14 @@ fn paint_completion_popup(
         };
         window.paint_quad(fill(row_bounds, background).corner_radii(row_radius));
         if is_selected {
-            window.paint_quad(fill(
-                Bounds::new(row_bounds.origin, size(px(2.0), row_bounds.size.height)),
-                semantic,
-            ));
+            // The 2 px kind bar stays clear of the row's rounded corners: it starts and ends
+            // one item radius in, with pill ends (a thin mark, shape-spacing.md rule 4).
+            let inset = px(crate::display::ui::tokens::radius::ITEM);
+            let bar = Bounds::new(
+                point(row_bounds.origin.x, row_bounds.origin.y + inset),
+                size(px(2.0), (row_bounds.size.height - inset * 2.0).max(px(0.0))),
+            );
+            window.paint_quad(fill(bar, semantic).corner_radii(px(1.0)));
         }
 
         let icon_slot = Bounds::new(
@@ -1734,8 +1740,9 @@ fn paint_completion_popup(
     }
 
     if let Some((track, thumb)) = popup.scrollbar_bounds(bounds.origin, items.len()) {
-        window.paint_quad(fill(track, colors.scroll_track).corner_radii(px(1.0)));
-        window.paint_quad(fill(thumb, colors.scroll_thumb).corner_radii(px(1.0)));
+        // Scrollbars are pills: half the bar width.
+        window.paint_quad(fill(track, colors.scroll_track).corner_radii(track.size.width / 2.0));
+        window.paint_quad(fill(thumb, colors.scroll_thumb).corner_radii(thumb.size.width / 2.0));
     }
 }
 

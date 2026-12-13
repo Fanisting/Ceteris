@@ -8,6 +8,11 @@ use gpui::{FontWeight, Pixels, RenderOnce, relative};
 use gpui_component::button::ButtonCustomVariant;
 
 const TRACK_INSET: f32 = 2.0;
+/// Option B: a segmented control is a control (10); the thumb and the
+/// segments sit `TRACK_INSET` inside it, so they take 10 minus 2, the item
+/// radius, and the corners stay concentric.
+const TRACK_RADIUS: f32 = crate::display::ui::tokens::radius::CONTROL;
+const SEGMENT_RADIUS: f32 = crate::display::ui::tokens::radius::ITEM;
 
 #[derive(IntoElement)]
 struct SettingsSegments {
@@ -66,7 +71,7 @@ impl RenderOnce for SettingsSegments {
             .bottom_0()
             .left(relative(target))
             .w(relative(1.0 / count))
-            .rounded(self.height / 2.0)
+            .rounded(px(SEGMENT_RADIUS))
             .border_1()
             .border_color(cx.theme().border.opacity(0.7))
             .bg(thumb)
@@ -90,7 +95,7 @@ impl RenderOnce for SettingsSegments {
             .border_1()
             .border_color(cx.theme().border)
             .p(px(TRACK_INSET - 1.0))
-            .rounded(self.height / 2.0 + px(TRACK_INSET))
+            .rounded(px(TRACK_RADIUS))
             .bg(track)
             .child(
                 h_flex().relative().w_full().h(self.height).child(indicator).children(self.buttons),
@@ -147,7 +152,7 @@ impl SettingsPane {
                             .small()
                             .h(height)
                             .px(px(12.0))
-                            .rounded(height / 2.0)
+                            .rounded(px(SEGMENT_RADIUS))
                             .custom(
                                 ButtonCustomVariant::new(cx)
                                     .foreground(if active {

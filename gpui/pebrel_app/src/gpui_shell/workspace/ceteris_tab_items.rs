@@ -141,7 +141,7 @@ pub(super) fn other_window_tabs(workspace: &NebulaWorkspace, cx: &mut Context<Ne
     let muted = cx.theme().muted_foreground;
     let border = cx.theme().border;
     // The height and corners of the tabs and the quick launch box beside them.
-    let pill_h = super::tab_scroll::tab_row_height(workspace.density) * 0.78;
+    let pill_h = super::top_tabs::TOP_PILL_H;
     tabs.into_iter()
         .map(|(window_id, title, pane_id)| {
             div()
@@ -152,7 +152,7 @@ pub(super) fn other_window_tabs(workspace: &NebulaWorkspace, cx: &mut Context<Ne
                 .max_w(px(160.0))
                 .flex()
                 .items_center()
-                .rounded(px(crate::display::UI_CORNER_RADIUS_LOGICAL))
+                .rounded(crate::gpui_shell::ceteris::look::block_radius())
                 .border_1()
                 .border_color(border.opacity(0.5))
                 .text_xs()

@@ -159,7 +159,9 @@ fn layout_icon(layout: PaneLayout, color: gpui::Hsla) -> gpui::Div {
         .h(px(H))
         .border(px(STROKE))
         .border_color(color)
-        .rounded(px(2.5))
+        // A drawing of a window inside a 30 px button, not a control: a thin
+        // decorative mark keeps 2 px (shape-spacing.md, corners rule 4).
+        .rounded(px(2.0))
         .overflow_hidden()
         .children(lines)
 }
@@ -333,7 +335,7 @@ impl NebulaWorkspace {
                     .absolute()
                     .right(px(look::BAR_INSET_X))
                     .bottom(px(look::BAR_INSET_BOTTOM))
-                    .gap_0p5()
+                    .gap(px(crate::display::ui::tokens::space::XXS))
                     .children(buttons),
             )
             .into_any_element()

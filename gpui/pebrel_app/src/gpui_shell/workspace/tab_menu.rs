@@ -402,7 +402,8 @@ impl NebulaWorkspace {
                         div()
                             .id(("tab-color", slot))
                             .size(px(20.0))
-                            .rounded(px(5.0))
+                            // A small mark inside a menu row: chip radius.
+                            .rounded(px(crate::display::ui::tokens::radius::CHIP))
                             .flex()
                             .items_center()
                             .justify_center()

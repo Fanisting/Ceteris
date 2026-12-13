@@ -674,9 +674,10 @@ impl NebulaWorkspace {
             // 叠到根底色上，把 Acrylic 的目标透明度二次增浓。
             .bg(crate::gpui_shell::theme::tab_bar_background(cx))
             // 上边距为零：侧栏 / 终端卡 / 右侧抽屉三列顶边一律贴 chrome 下沿
-            // （用户 08-26 裁定「左侧 tab 抬到和文件树顶部一致」）。左右和底部
-            // 仍是旧壳的 8px。
-            .px_2()
+            // （用户 08-26 裁定「左侧 tab 抬到和文件树顶部一致」）。Sides: one
+            // fixed sidebar inset (option B, 12 to 16 from the panel edge), so
+            // every row's first box starts at the same x whatever the UI font.
+            .px(px(crate::display::ui::tokens::space::S))
             .pb_2()
             .gap(px(tab_scroll::tab_row_gap(self.density)))
             // 待命阶段（未过阈值）的指针跟踪；激活后由根部罩层独占接管。

@@ -210,7 +210,8 @@ impl PdfView {
                         Message::CeterisPdfModeSlides,
                     ),
                 ]),
-                div().rounded(crate::gpui_shell::ceteris::look::block_radius()).bg(theme.background),
+                // The thumb sits 2 px inside the control: 10 - 2, the row radius.
+                div().rounded(crate::gpui_shell::ceteris::look::item_radius()).bg(theme.background),
             ));
         let counter = (total > 0).then(|| {
             language.format(
@@ -296,9 +297,9 @@ impl PdfView {
                     .bottom(px(10.0))
                     .left(px(10.0))
                     .max_w(px(520.0))
-                    .px(px(10.0))
-                    .py(px(6.0))
-                    .rounded(crate::gpui_shell::ceteris::look::block_radius())
+                    .px(px(12.0))
+                    .py(px(8.0))
+                    .rounded(px(crate::gpui_shell::ceteris::look::MENU_RADIUS))
                     .border_1()
                     .border_color(theme.border)
                     .bg(theme.popover)

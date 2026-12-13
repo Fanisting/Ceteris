@@ -43,7 +43,7 @@ impl SettingsPane {
             .px_3()
             .gap_3()
             .items_center()
-            .rounded(crate::gpui_shell::ceteris::look::block_radius())
+            .rounded(crate::gpui_shell::ceteris::look::item_radius())
             .cursor_pointer()
             .hover(move |row| row.bg(hover))
             .child(Icon::new(icon).small().text_color(muted))
@@ -119,7 +119,7 @@ impl SettingsPane {
                 .text_color(muted)
                 .child(title)
         };
-        let actions = crate::gpui_shell::theme::settings_card(v_flex(), cx)
+        let actions = crate::gpui_shell::theme::settings_card(v_flex(), cx).rounded(crate::gpui_shell::ceteris::look::card_radius())
             .flex_1()
             .min_w(px(280.0))
             .child(section_title(

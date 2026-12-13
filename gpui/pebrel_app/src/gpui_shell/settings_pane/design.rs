@@ -15,17 +15,24 @@ pub(super) const DESC_SCALE: f32 = 0.82;
 const GROUP_TITLE_SCALE: f32 = 16.0 / 14.0;
 /// 卡外分组标题比卡内条目略小、更淡：卡片本身已经说明了“这是一组”。
 const CARD_TITLE_SCALE: f32 = 12.5 / 14.0;
-const CARD_RADIUS: f32 = 10.0;
-/// 卡内行的左右留白，同时是行间细线的内缩量。
-pub(super) const CARD_PAD_X: f32 = 16.0;
+use crate::display::ui::tokens::space;
+use crate::gpui_shell::ceteris::look;
+
+/// 卡内行的左右留白，同时是行间细线的内缩量（方案 B：设置分组行左右 20）。
+pub(super) const CARD_PAD_X: f32 = space::CARD;
 /// label ↔ 说明。这 4px 在说"这两行是同一件事"。
 const LABEL_DESC_GAP: f32 = 4.0;
-/// 标准密度沿用原紧凑档的行留白；间距只由行内 padding 提供。
-const ROW_PAD_Y: f32 = 12.0;
-/// 紧凑档只再收紧少量留白，字号与控件命中区域保持不变。
-const ROW_PAD_Y_COMPACT: f32 = 10.0;
-/// 组与组。
-pub(super) const GROUP_GAP: f32 = 28.0;
+/// 行的上下留白（方案 B：设置分组行上下 16）；间距只由行内 padding 提供。
+const ROW_PAD_Y: f32 = space::M;
+/// 紧凑档在阶梯上降一档，字号与控件命中区域保持不变。
+const ROW_PAD_Y_COMPACT: f32 = space::S;
+/// 组与组（方案 B：24 到 32，取大的一档）。
+pub(super) const GROUP_GAP: f32 = space::XL;
+/// 卡外分组标题到卡片（方案 B：12）。
+const GROUP_TITLE_GAP: f32 = look::TITLE_GAP;
+/// 标题行里的 32 px 按钮（说明、恢复默认）在排版上只占一行字高，命中区向上下
+/// 各溢出这么多。否则带按钮的行比不带的高 12 px，同一张卡的行距就不齐了。
+const HEADING_BUTTON_BLEED: f32 = -6.0;
 pub(super) const CONTENT_MAX_WIDTH: f32 = 960.0;
 pub(super) const CONTENT_PAD_X: f32 = 32.0;
 pub(super) const CONTENT_PAD_TOP: f32 = 36.0;
@@ -70,7 +77,7 @@ impl SettingsPane {
     /// 组与组之间的间隔。
     ///
     pub(crate) fn group_divider(_cx: &Context<Self>) -> gpui::Div {
-        div().w_full().h(px(GROUP_GAP - 8.0)).flex_shrink_0()
+        div().w_full().h(px(GROUP_GAP - space::XS)).flex_shrink_0()
     }
 
     /// 设置行。`desc` 写后果；确实无后果可说的项才传空串（尽量不要有）。
@@ -118,8 +125,9 @@ impl SettingsPane {
                 .group(id.clone())
                 .custom(ButtonCustomVariant::new(cx).foreground(cx.theme().muted_foreground))
                 .size(px(32.0))
+                .my(px(HEADING_BUTTON_BLEED))
                 .px_0()
-                .rounded(crate::gpui_shell::ceteris::look::block_radius())
+                .rounded(look::block_radius())
                 .cursor_pointer()
                 .aria_label(action)
                 .tooltip(action)
@@ -130,7 +138,7 @@ impl SettingsPane {
                         .w(px(30.0))
                         .h(px(26.0))
                         .justify_center()
-                        .rounded(crate::gpui_shell::ceteris::look::block_radius())
+                        .rounded(look::block_radius())
                         .group_hover(id, move |style| style.bg(hover).text_color(ink))
                         .active(move |style| style.bg(ink.opacity(0.12)))
                         .child(Icon::new(IconName::Undo2).size(px(12.0))),
@@ -233,6 +241,7 @@ impl SettingsPane {
                                 .icon(IconName::Info)
                                 .ghost()
                                 .size(px(32.0))
+                                .my(px(HEADING_BUTTON_BLEED))
                                 .text_color(theme.muted_foreground)
                                 .accessibility_id(SharedString::from(format!(
                                     "settings-help-{label}"
@@ -263,7 +272,7 @@ impl SettingsPane {
             .when_some(desc.details.filter(|_| expanded), |text, details| {
                 text.child(
                     div()
-                        .mt(px(8.0))
+                        .mt(px(space::XS))
                         .text_size(px(base_px * DESC_SCALE))
                         .text_color(theme.muted_foreground)
                         .child(Self::desc_text(details, cx)),
@@ -313,10 +322,12 @@ impl SettingsPane {
 pub(super) fn settings_card(cx: &App) -> gpui::Div {
     let card = v_flex().w_full().min_w_0();
     if cx.theme().is_dark() {
-        crate::gpui_shell::theme::settings_card(card, cx)
+        // theme.rs gives the dark glass card its own 12; option B puts every
+        // settings group on the card radius, so it is overridden here.
+        crate::gpui_shell::theme::settings_card(card, cx).rounded(look::card_radius())
     } else {
         card.bg(crate::gpui_shell::theme::settings_card_fill(cx))
-            .rounded(px(CARD_RADIUS))
+            .rounded(look::card_radius())
             .shadow(crate::gpui_shell::theme::settings_card_shadow(cx))
     }
 }
@@ -353,8 +364,8 @@ impl gpui::RenderOnce for SettingsGroup {
             .w_full()
             .child(
                 div()
-                    .pl(px(4.0))
-                    .pb(px(8.0))
+                    .pl(px(space::XXS))
+                    .pb(px(GROUP_TITLE_GAP))
                     .text_size(px(self.base_px * CARD_TITLE_SCALE))
                     .font_weight(FontWeight::SEMIBOLD)
                     .text_color(theme.muted_foreground.blend(theme.foreground.opacity(0.55)))

@@ -254,7 +254,9 @@ fn filter_bar(
         );
     }
 
-    let mut bar = h_flex().w_full().flex_wrap().gap_1().px_1().pt_1().child(lead);
+    // No side padding: the first chip starts at the sidebar's inset, in line
+    // with the header chevron, the pebbles and the settings button.
+    let mut bar = h_flex().w_full().flex_wrap().gap_1().pt_1().child(lead);
     for (ix, (tag, _count)) in tags.iter().enumerate() {
         let selected = state.tag_filter.contains(tag);
         let rgb = folder_tags::tag_color_rgb(tag, colors);
@@ -330,7 +332,8 @@ fn header(
         .group(group)
         .w_full()
         .h(px(m.row_height))
-        .pl_2()
+        // No left padding: the chevron starts at the sidebar's inset, in line
+        // with the pebbles, the back button and the settings button.
         .items_center()
         .cursor_pointer()
         .on_click(cx.listener(|this, _, _, cx| {

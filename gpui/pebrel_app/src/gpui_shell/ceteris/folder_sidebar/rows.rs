@@ -700,14 +700,16 @@ pub(super) fn blocks(
         (theme.secondary, theme.primary, theme.foreground, theme.list_hover, theme.drop_target);
     let colors = folder_store::get(cx).folders.tag_colors().clone();
     // Option B: pebbles are controls side by side, 8 apart both ways
-    // (Electron had 4 and 5, which read as cramped). 4 px from the header.
+    // (Electron had 4 and 5, which read as cramped). 16 from the header row
+    // (the section's 8 px gap plus 8), the same as from the status filters to
+    // the bottom buttons.
     let mut wrap = h_flex()
         .id("ceteris-folder-blocks")
         .w_full()
         .flex_wrap()
         .items_center()
         .gap(px(PEBBLE_GAP))
-        .mt_1()
+        .mt_2()
         .overflow_y_scroll();
     for (position, folder) in shown.iter().enumerate() {
         let selected = frame.selected.as_ref() == Some(&folder.id);

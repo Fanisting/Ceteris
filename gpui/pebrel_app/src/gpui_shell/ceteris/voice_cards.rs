@@ -163,7 +163,7 @@ fn card(
         .debug_selector(move || format!("ceteris-voice-{}", voice.id()))
         .w(px(176.0))
         .gap_2()
-        .p_4()
+        .p(px(super::look::CARD_PAD))
         // A card in a row of cards: card radius, the same padding all round.
         .rounded(super::look::card_radius())
         .border_1()
@@ -214,7 +214,7 @@ fn example_toast(
     });
     v_flex()
         .w(px(300.0))
-        .p_4()
+        .p(px(super::look::CARD_PAD))
         .gap_2()
         // Drawn as a notification, so it takes the notice card radius.
         .rounded(super::look::card_radius())

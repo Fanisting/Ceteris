@@ -120,7 +120,7 @@ impl RenderOnce for AppName {
                 .px_2()
                 .flex()
                 .items_center()
-                .rounded(px(super::look::BLOCK_RADIUS))
+                .rounded(super::look::small_radius())
                 .border_1()
                 .border_color(theme.border)
                 .text_size(px(11.0))

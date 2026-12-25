@@ -254,7 +254,7 @@ impl NebulaWorkspace {
                             .h(px(18.0))
                             .items_center()
                             .justify_center()
-                            .rounded(crate::gpui_shell::ceteris::look::block_radius())
+                            .rounded(crate::gpui_shell::ceteris::look::small_radius())
                             .border_1()
                             .border_color(border)
                             .bg(bg)

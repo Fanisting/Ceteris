@@ -200,10 +200,14 @@ pub(crate) fn main_change(
         div()
             .id("ceteris-ntp-main-change-slot")
             .absolute()
-            .top(px(12.0)) // centred on the 48 px launch button
+            // As high as the launch button, so the row centres the text
+            // whatever height the small button has.
+            .top_0()
+            .bottom_0()
             .right(px(right))
-            .occlude()
-            .child(button)
+            .flex()
+            .items_center()
+            .child(div().occlude().child(button))
             .into_any_element(),
     )
 }

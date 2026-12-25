@@ -243,9 +243,7 @@ fn filter_bar(
             chip(id, selected, cx)
                 .debug_selector(move || id.into())
                 .tooltip(tooltip(language.text(hint)))
-                .child(
-                    div().relative().top(px(look::MARK_DROP)).size(px(6.0)).rounded_full().bg(dot),
-                )
+                .child(div().size(px(6.0)).rounded_full().bg(dot))
                 .child(language.text(label))
                 .when(count > 0, |chip| chip.child(div().opacity(0.7).child(count.to_string())))
                 .on_click(cx.listener(move |this, _, _, cx| {
@@ -268,8 +266,6 @@ fn filter_bar(
                 .tooltip(tooltip(language.text(Message::CeterisSidebarTagHint)))
                 .child(
                     div()
-                        .relative()
-                        .top(px(look::MARK_DROP))
                         .size(px(8.0))
                         .rounded_full()
                         .bg(gpui::rgb(rgb)),

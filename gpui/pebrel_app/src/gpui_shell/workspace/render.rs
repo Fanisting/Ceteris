@@ -408,7 +408,7 @@ impl Render for NebulaWorkspace {
                                     .absolute()
                                     .top_0()
                                     .left(px(card_style.margin.left))
-                                    .size(px(corner))
+                                    .size(px(corner * crate::gpui_shell::ceteris::look::CORNER_REACH))
                                     .bg(corner_fill)
                             }))
                             .child(
@@ -446,7 +446,10 @@ impl Render for NebulaWorkspace {
                                             bounds,
                                             draw_file_divider,
                                             dividers_under_title_bar,
-                                            left_divider.then_some(panel_corner.unwrap_or(0.0)),
+                                            left_divider.then_some(
+                                                panel_corner.unwrap_or(0.0)
+                                                    * crate::gpui_shell::ceteris::look::CORNER_REACH,
+                                            ),
                                             window,
                                             cx,
                                         );

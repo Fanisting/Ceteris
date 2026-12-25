@@ -596,7 +596,7 @@ fn ghost_strip(
                 .size(px(24.0))
                 .items_center()
                 .justify_center()
-                .rounded(crate::gpui_shell::ceteris::look::block_radius())
+                .rounded(crate::gpui_shell::ceteris::look::small_radius())
                 .cursor_pointer()
                 .hover(move |s| s.bg(hover))
                 .tooltip(tooltip(template.name.clone()))
@@ -812,7 +812,7 @@ fn open_block(
                     .size(px(look::CHIP))
                     .items_center()
                     .justify_center()
-                    .rounded(crate::gpui_shell::ceteris::look::block_radius())
+                    .rounded(crate::gpui_shell::ceteris::look::item_radius())
                     .hover(move |s| s.bg(hover))
                     .on_click(cx.listener(move |this, _, _, cx| {
                         cx.stop_propagation();
@@ -850,9 +850,6 @@ const PEBBLE_TAB_PAD: f32 = 16.0;
 /// (8, the small icon to label gap).
 const PEBBLE_DOT: f32 = 9.0;
 const PEBBLE_DOT_GAP: f32 = 8.0;
-/// How far the dot drops below the row centre to meet the name's glyph
-/// centre (measured on 13 px CJK and Latin names, 2026-12-07).
-const PEBBLE_DOT_DROP: f32 = 1.5;
 
 /// A tab under an opened pebble, as Electron draws it there
 /// (`.path-open-folder .session-item`): a status dot and the name, no icon.
@@ -930,12 +927,8 @@ fn pebble_tab_row(
                 }),
             )
         })
-        // The name's glyphs sit below the centre of their line box, so a dot
-        // centred on the box looks high; it moves down to the glyphs' middle.
         .child(
             div()
-                .relative()
-                .top(px(PEBBLE_DOT_DROP))
                 .size(px(PEBBLE_DOT))
                 .flex_shrink_0()
                 .rounded_full()

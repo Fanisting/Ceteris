@@ -322,7 +322,7 @@ fn render(
         .size(px(20.0))
         .items_center()
         .justify_center()
-        .rounded(crate::gpui_shell::ceteris::look::block_radius())
+        .rounded(crate::gpui_shell::ceteris::look::small_radius())
         .cursor_pointer()
         .hover(move |s| s.bg(hover))
         .tooltip(move |window, cx| {

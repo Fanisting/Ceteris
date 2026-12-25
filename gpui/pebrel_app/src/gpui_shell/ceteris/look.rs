@@ -24,6 +24,13 @@ pub(crate) const MENU_RADIUS: f32 = crate::display::ui::tokens::radius::OVERLAY;
 pub(crate) const CARD_RADIUS: f32 = crate::display::ui::tokens::radius::SURFACE;
 /// Rows inside a menu or popover, and tooltips.
 pub(crate) const ITEM_RADIUS: f32 = crate::display::ui::tokens::radius::ITEM;
+/// How far a smooth corner reaches along its edges, in radii (`SMOOTH_REACH`
+/// in `third_party/gpui_windows/src/shaders.hlsl`; keep both equal). Anything
+/// that fills the space behind a corner, or starts below one, uses this.
+#[cfg(windows)]
+pub(crate) const CORNER_REACH: f32 = 1.5;
+#[cfg(not(windows))]
+pub(crate) const CORNER_REACH: f32 = 1.0;
 /// Padding of a card on all four sides.
 pub(crate) const CARD_PAD: f32 = crate::display::ui::tokens::space::CARD;
 /// Gap between a card's title row and what follows it.
@@ -35,10 +42,6 @@ pub(crate) const BLOCK_TEXT: f32 = 13.0;
 /// An icon beside a label in a row or chip: chevrons, folders, back, warnings
 /// (user, 2026-12-25: 12 and 14 px read as too small next to the text).
 pub(crate) const ROW_ICON: f32 = 16.0;
-/// How far [`row_icon`] and the dots in chips drop below the row's centre:
-/// the label's glyphs sit that much below the centre of their line box
-/// (measured on screenshots, Latin and CJK, 2026-12-25).
-pub(crate) const MARK_DROP: f32 = 1.0;
 /// The glyph of a button that is only an icon, as in the title bar.
 pub(crate) const BUTTON_ICON: f32 = 18.0;
 /// Height of the small controls in the sidebar: filter chips, the back
@@ -58,12 +61,12 @@ pub(crate) const BAR_INSET_BOTTOM: f32 = 6.0;
 /// never covers the row (shape-spacing.md, spacing rule 5).
 pub(crate) const ABOVE_BAR: f32 = BAR_INSET_BOTTOM + BAR_BUTTON + 8.0;
 
-/// An icon that stands beside a label: [`ROW_ICON`] big, centred on the
-/// label's glyphs.
+/// An icon that stands beside a label: [`ROW_ICON`] big. `items_center` on the
+/// row is all it needs: the renderer centres text on its capitals
+/// (`third_party/gpui_windows`), so never nudge an icon or a label by hand.
 pub(crate) fn row_icon(icon: gpui_component::IconName) -> gpui_component::Icon {
-    use gpui::Styled as _;
     use gpui_component::Sizable as _;
-    gpui_component::Icon::new(icon).with_size(px(ROW_ICON)).relative().top(px(MARK_DROP))
+    gpui_component::Icon::new(icon).with_size(px(ROW_ICON))
 }
 
 /// The block radius as GPUI pixels, for `.rounded(...)`.
@@ -74,6 +77,13 @@ pub(crate) fn block_radius() -> Pixels {
 /// The card radius as GPUI pixels.
 pub(crate) fn card_radius() -> Pixels {
     px(CARD_RADIUS)
+}
+
+/// Corner of a block under 28 px high, or of one set 4 px inside a control
+/// (option B, `tokens::radius::CHIP`). At [`BLOCK_RADIUS`] such a block turns
+/// into a pill beside neighbours that are not.
+pub(crate) fn small_radius() -> Pixels {
+    px(crate::display::ui::tokens::radius::CHIP)
 }
 
 /// The menu row radius as GPUI pixels.

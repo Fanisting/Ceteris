@@ -28,7 +28,11 @@ Rules:
    (`rounded_t`, `rounded_tl`). A child inset by `d` takes `parent - d`, rounded to the table.
 4. Thin decorative marks (1 to 3 px bars, carets, focus underlines) may keep 1 or 2 px; say so in
    a comment.
-5. The terminal card radius is theme geometry (`PaneCardStyle`); leave it to the theme.
+5. A block under 28 px high takes `CHIP` (6, `look::small_radius()`): at 10 it turns into a pill.
+6. Corners are smooth: the curve starts 1.5 radii from the corner and tightens gradually, with
+   the same diagonal point as the circle. `third_party/gpui_windows` draws every quad that way,
+   so a call site only gives the radius. Pills and dots stay exact circles.
+7. The terminal card radius is theme geometry (`PaneCardStyle`); leave it to the theme.
 
 ## Spacing
 
@@ -53,7 +57,9 @@ Rules:
 Rules:
 1. Same gap on all sides of a card. Never pad the top differently from the bottom unless a
    header bar sits there.
-2. Text in a row with an icon: centre the icon on the first text line (icon box as tall as
+2. Text and icons are centred by `items_center` alone. The renderer centres a proportional
+   font on its capitals, not on its line box, so never nudge a label or an icon with `top(...)`.
+   Text of several lines with an icon: centre the icon on the first text line (icon box as tall as
    the line height, `items_start` on the row), not on the whole block.
 3. In a list or menu, if any row has an icon, every row reserves the icon column, so text
    starts at one x.

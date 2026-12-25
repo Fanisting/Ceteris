@@ -96,7 +96,7 @@ impl NebulaWorkspace {
                     .px_2()
                     .gap_1p5()
                     .items_center()
-                    .rounded(crate::gpui_shell::ceteris::look::block_radius())
+                    .rounded(crate::gpui_shell::ceteris::look::small_radius())
                     .text_size(px(crate::gpui_shell::ceteris::look::BLOCK_TEXT))
                     .text_color(if active { active_fg } else { fg })
                     .when(active, |pill| pill.bg(active_bg))

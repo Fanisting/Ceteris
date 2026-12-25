@@ -729,7 +729,7 @@ impl NebulaWorkspace {
                                     .flex_shrink_0()
                                     .items_center()
                                     .justify_center()
-                                    .rounded(crate::gpui_shell::ceteris::look::block_radius())
+                                    .rounded(crate::gpui_shell::ceteris::look::small_radius())
                                     .cursor_pointer()
                                     .text_color(muted)
                                     .hover(|button| button.bg(hover_bg).text_color(theme.foreground))

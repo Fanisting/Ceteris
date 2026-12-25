@@ -262,11 +262,6 @@ pub(crate) fn pick_buttons(
     let button = |suffix: &str, text: String, grey: bool| {
         let button = Button::new(SharedString::from(format!("{id}-{suffix}"))).child(
             div()
-                    // The bar's text lines up with the split icons in the
-                    // same row, which have no line box to sit low in.
-                    .when(look == PickLook::Bar, |text| {
-                        text.relative().top(px(-super::look::MARK_DROP))
-                    })
                     .when_grey(grey, muted)
                     .child(text),
         );

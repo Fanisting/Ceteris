@@ -83,6 +83,10 @@ toml_edit = "0.24.0"
 gpui_platform = { git = "https://github.com/Kuddev/zed", rev = "4f2c269fd288d29b58b641da56a0dd5608fb22df", version = "=0.1.0", features = ["font-kit"] }
 
 # TODO: Drop this pin and return to the crates.io release once the fix ships there.
+# Ceteris: smooth corners and centred UI text live in the Windows renderer (see its Cargo.toml).
+[patch."https://github.com/Kuddev/zed"]
+gpui_windows = { path = "third_party/gpui_windows" }
+
 [patch.crates-io]
 x11-clipboard = { git = "https://github.com/quininer/x11-clipboard.git", rev = "19ab2163cf0bd0db607e827a5214571990307866" }
 # Keep the 0.30.13 API/rwh_06 surface while backporting winit upstream

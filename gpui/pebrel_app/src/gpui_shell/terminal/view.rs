@@ -557,10 +557,11 @@ pub struct TerminalView {
 }
 
 impl TerminalView {
-    /// 默认画布（旧壳 `display` 的 `Dimensions { columns: 116, lines: 30 }`
-    /// 同源）：窗口按基准字号定形，spawn 网格再按当前缩放字号反推。
+    /// 默认画布：窗口按基准字号定形，spawn 网格再按当前缩放字号反推。
+    /// 40 行让默认窗口约为 3:2（与 stable 的 1200×800 一致）；旧壳的 30 行会
+    /// 开出近 2:1 的扁窗口。
     pub const DEFAULT_GRID_COLUMNS: u16 = 116;
-    pub const DEFAULT_GRID_LINES: u16 = 30;
+    pub const DEFAULT_GRID_LINES: u16 = 40;
 
     pub(super) fn cell_width_for_advance(&self, raw_width: f32, scale: f32) -> Pixels {
         typography::effective_cell_width(raw_width, self.cell_width_mode, scale, self.font_offset_x)

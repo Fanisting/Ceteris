@@ -58,6 +58,7 @@ pub(crate) mod skills;
 pub(crate) mod status_filter;
 pub(crate) mod template_editor;
 pub(crate) mod titlebar;
+pub(crate) mod window_bar;
 pub(crate) mod update_notice;
 pub(crate) mod viewer;
 pub(crate) mod windows;

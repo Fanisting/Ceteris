@@ -1,5 +1,6 @@
 use super::*;
 use crate::gpui_shell::wallpaper::workspace_strip::WorkspaceStrip;
+use crate::gpui_shell::ceteris::window_bar::WindowBar;
 use crate::{
     gpui_shell::widgets::toolbar_button, i18n::Message, platform::window_chrome::TitleBarLayout,
 };
@@ -183,7 +184,7 @@ impl NebulaWorkspace {
         let top_tabs = self.tabs_position == pebrel_settings::TabsPositionName::Top;
         let native_layout = crate::platform::window_chrome::layout(window);
         let title_bar_height = effective_title_bar_height(self.density, native_layout);
-        let bar = TitleBar::new()
+        let bar = WindowBar::new()
             .on_close_window(cx.listener(|workspace, _, window, cx| {
                 // Linux 的客户端标题栏默认直接销毁窗口；必须复用系统关窗的会话与文档守卫。
                 if workspace.should_close_window(window, cx) {
@@ -304,7 +305,7 @@ mod tests {
 
     impl Render for DocumentWindow {
         fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
-            v_flex().size_full().child(title_bar_frame().child(TitleBar::new().h(px(48.0)))).child(
+            v_flex().size_full().child(title_bar_frame().child(WindowBar::new().h(px(48.0)))).child(
                 div()
                     .debug_selector(|| "titlebar-selection-document".to_owned())
                     .child(TextView::new(&self.0).selectable(true)),

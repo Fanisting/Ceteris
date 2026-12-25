@@ -61,6 +61,10 @@ const CETERIS_ICONS: &[(&str, &[u8])] = icons![
     "download",
     "bell-ring",
     "bell-off",
+    "window-minimize",
+    "window-maximize",
+    "window-restore",
+    "window-close",
 ];
 
 const COMPRESSED_ICONS: &[(&str, &[u8])] = icons![
@@ -171,6 +175,14 @@ pub mod nav {
     pub const VCS_HISTORY: &str = "icons/nebula-vcs-history.svg";
     /// 两侧分支汇入结果并在交点标出冲突：三栏冲突解决入口。
     pub const VCS_CONFLICT: &str = "icons/nebula-vcs-conflict.svg";
+}
+
+/// Window buttons drawn to the extent and stroke of the toolbar icons.
+pub mod window {
+    pub const MINIMIZE: &str = "icons/nebula-window-minimize.svg";
+    pub const MAXIMIZE: &str = "icons/nebula-window-maximize.svg";
+    pub const RESTORE: &str = "icons/nebula-window-restore.svg";
+    pub const CLOSE: &str = "icons/nebula-window-close.svg";
 }
 
 /// Backup icons share the approved settings prototype geometry.

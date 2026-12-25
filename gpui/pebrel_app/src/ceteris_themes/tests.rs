@@ -59,8 +59,15 @@ fn every_builtin_theme_maps_with_exact_colours() {
 }
 
 #[test]
-fn ceteris_dark_matches_the_electron_default() {
+fn default_is_hidden_sea() {
     let definition = resolve(DEFAULT_REFERENCE).unwrap();
+    assert_eq!(definition.name, "Legado MD3 Hidden Sea");
+    assert!(definition.appearance.is_light());
+}
+
+#[test]
+fn ceteris_dark_matches_the_electron_default() {
+    let definition = resolve("ceteris:ceteris-dark").unwrap();
     assert_eq!(definition.name, "Ceteris Dark");
     assert_eq!(definition.terminal.background, [0x0e, 0x15, 0x14]);
     assert_eq!(definition.terminal.foreground, [0xdd, 0xe4, 0xe3]);

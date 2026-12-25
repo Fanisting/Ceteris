@@ -1,11 +1,11 @@
 //! Static built-in theme catalog, shared by terminal and chrome adapters.
 use crate::{ExactTermColors, Rgb8, TermTheme, ThemeName};
 
-/// `custom_theme` value used while the key is absent: Ceteris Dark, the default theme of the
-/// Electron build. The app resolves `ceteris:` references (pebrel_app `ceteris_themes`); an
-/// explicitly empty value still selects the built-in `theme`, so restore defaults returns
-/// here and choosing a Pebrel theme keeps working.
-pub const CETERIS_DEFAULT_THEME: &str = "ceteris:ceteris-dark";
+/// `custom_theme` value used while the key is absent: Legado MD3 Hidden Sea, the default theme
+/// (user, 2026-12-25; the Electron build starts in Ceteris Dark). The app resolves `ceteris:`
+/// references (pebrel_app `ceteris_themes`); an explicitly empty value still selects the
+/// built-in `theme`, so restore defaults returns here and choosing a Pebrel theme keeps working.
+pub const CETERIS_DEFAULT_THEME: &str = "ceteris:legado-md3-phoebe";
 
 /// The `custom_theme` value: absent means [`CETERIS_DEFAULT_THEME`], while a present but
 /// empty value (written when a built-in theme is chosen) stays empty. `RawSettings::value`
@@ -500,7 +500,7 @@ mod tests {
     }
 
     #[test]
-    fn absent_custom_theme_is_ceteris_dark_and_empty_keeps_the_builtin() {
+    fn absent_custom_theme_is_the_default_and_empty_keeps_the_builtin() {
         let theme = |text: &str| {
             crate::RuntimeSettings::from_raw(&crate::RawSettings::from_text(text)).custom_theme
         };

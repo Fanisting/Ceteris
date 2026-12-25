@@ -10,7 +10,7 @@
 //! - `ceteris:<live id>;seed=<rrggbb>;style=<style>;contrast=<level>` for live themes;
 //! - `custom:<slug>` for user files, the same id the Electron build stores.
 //!
-//! An absent `custom_theme` key means [`DEFAULT_REFERENCE`] (Ceteris Dark); an empty value
+//! An absent `custom_theme` key means [`DEFAULT_REFERENCE`] (Legado MD3 Hidden Sea); an empty value
 //! means a Pebrel built-in theme chosen in the picker.
 //!
 //! Do not put rendering or picker state here; `gpui_shell` owns those.

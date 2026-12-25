@@ -1,5 +1,5 @@
-//! Layout of the FOLDERS section: filter bar (back chip, Running, Needs you,
-//! tag chips), the header (title, count, layout switch, add), and the list.
+//! Layout of the FOLDERS section: quick back rows, filter bar (back chip,
+//! Running, Needs you, tag chips), the header (title, count, layout switch, add), and the list.
 //! Rows are drawn in `rows.rs`; menus and inline fields in `menus.rs`.
 //!
 //! Do not change folder data here; every action calls `folder_store` or the
@@ -162,6 +162,65 @@ fn tooltip(text: impl Into<SharedString>) -> impl Fn(&mut Window, &mut gpui::App
     move |window, cx| gpui_component::tooltip::Tooltip::new(text.clone()).build(window, cx)
 }
 
+/// The tabs the user goes back and forth between (`RecentTabs::quick_tabs`),
+/// one row each, above the filters: icon, name and folder. A click goes there.
+fn quick_tabs(
+    workspace: &NebulaWorkspace,
+    frame: &Frame,
+    cx: &mut Context<NebulaWorkspace>,
+) -> Option<AnyElement> {
+    let own = |key: u64| frame.tabs.iter().find(|tab| tab.key == key && !tab.foreign);
+    let keys = workspace.ceteris_sidebar().recent.quick_tabs(|key| own(key).is_some());
+    if keys.is_empty() {
+        return None;
+    }
+    let theme = cx.theme();
+    let (fg, bg, border, faint) =
+        (theme.foreground, theme.muted, theme.primary, theme.muted_foreground);
+    let rows = keys.into_iter().filter_map(own).map(|tab| {
+        let folder: SharedString = tab
+            .folder
+            .as_ref()
+            .and_then(|folder| frame.names.get(folder))
+            // A plain shell is named after its folder; once is enough.
+            .filter(|folder| tab.title.as_ref() != folder.as_str())
+            .cloned()
+            .unwrap_or_default()
+            .into();
+        let hint: SharedString = if folder.is_empty() {
+            tab.title.clone()
+        } else {
+            format!("{} · {folder}", tab.title).into()
+        };
+        let (key, ix) = (tab.key, tab.ix);
+        chip(("ceteris-quick-tab", key as usize), false, cx)
+            .debug_selector(move || format!("ceteris-quick-tab-{key}"))
+            .w_full()
+            .gap_2()
+            // Every row has the border, so the outline moves no text.
+            .border_1()
+            .border_color(gpui::transparent_black())
+            .when(tab.active, |row| row.bg(bg).text_color(fg).border_color(border))
+            .tooltip(tooltip(hint))
+            .on_click(cx.listener(move |this, _, window, cx| {
+                this.ceteris_activate_tab(ix, window, cx);
+            }))
+            .child(rows::tab_icon(tab, cx))
+            .child(div().flex_1().min_w_0().truncate().child(tab.title.clone()))
+            .child(div().max_w(relative(0.4)).flex_shrink_0().truncate().text_color(faint).child(folder))
+            .into_any_element()
+    });
+    let rows: Vec<AnyElement> = rows.collect();
+    Some(
+        v_flex()
+            .debug_selector(|| "ceteris-quick-tabs".into())
+            .w_full()
+            .gap(px(2.0))
+            .children(rows)
+            .into_any_element(),
+    )
+}
+
 fn filter_bar(
     workspace: &NebulaWorkspace,
     frame: &Frame,
@@ -290,7 +349,7 @@ fn filter_bar(
         bar =
             bar.child(div().w_full().child(gpui_component::input::Input::new(&edit.input).small()));
     }
-    bar.into_any_element()
+    v_flex().w_full().gap_1().children(quick_tabs(workspace, frame, cx)).child(bar).into_any_element()
 }
 
 fn header(

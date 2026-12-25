@@ -252,9 +252,11 @@ pub(crate) fn sync(
         }
     }
     let active = workspace.ceteris_active_key();
+    let keys = workspace.ceteris_terminal_keys();
     let state = workspace.ceteris_sidebar_mut();
     if active != state.last_active {
         state.last_active = active;
+        state.recent.keep(|key| keys.iter().any(|(_, k)| *k == key));
         if let Some(key) = active {
             state.recent.remember(key);
             if let Some(folder) = crate::ceteris::tab_folders::folder(key) {

@@ -399,7 +399,7 @@ fn folder_row(
     .into_any_element()
 }
 
-fn tab_icon(tab: &CeterisTab, cx: &Context<NebulaWorkspace>) -> AnyElement {
+pub(super) fn tab_icon(tab: &CeterisTab, cx: &Context<NebulaWorkspace>) -> AnyElement {
     if let Some(logo) = &tab.logo {
         return img(logo.clone()).size(px(16.0)).flex_shrink_0().into_any_element();
     }

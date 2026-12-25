@@ -23,6 +23,8 @@ pub(super) struct DetailsPanelState {
     pub(super) section: Option<DocumentSection>,
     width: f32,
     closing_width: Option<f32>,
+    /// Open share the slot was last drawn at (0 closed, 1 open).
+    shown: f32,
     resize: Option<super::sidebar_resize::ResizeDrag>,
     document: Option<(Entity<TextFileView>, Entity<DocumentDetails>)>,
     tab: Option<u8>,
@@ -36,6 +38,7 @@ impl Default for DetailsPanelState {
             section: Some(DocumentSection::Outline),
             width: DEFAULT_WIDTH,
             closing_width: None,
+            shown: 1.0,
             resize: None,
             document: None,
             tab: None,
@@ -74,6 +77,8 @@ impl NebulaWorkspace {
             cx.notify();
             return;
         }
+        // Opening is one motion, the slide: no tab change plays inside it.
+        self.details_panel.tab = None;
 
         self.sync_side_panel_to_active(true, cx);
 
@@ -359,7 +364,8 @@ impl NebulaWorkspace {
         }
         let active = self.details_tab(cx);
         if self.details_panel.tab != Some(active) {
-            self.details_panel.previous_tab = self.details_panel.tab;
+            // Just opened: the tab starts as the selected one, at full width.
+            self.details_panel.previous_tab = self.details_panel.tab.or(Some(active));
             self.details_panel.tab = Some(active);
             self.details_panel.transition = self.details_panel.transition.wrapping_add(1);
         }
@@ -388,8 +394,8 @@ impl NebulaWorkspace {
                 },
             }
         };
+        let tab_changed = self.details_panel.previous_tab != Some(active);
         let band = v_flex()
-            .relative()
             .w(px(width))
             .h_full()
             .pb(px(if remote && matches!(self.side_panel.view, PanelView::Files) {
@@ -402,11 +408,14 @@ impl NebulaWorkspace {
                 ("details-content", self.details_panel.transition),
                 Animation::new(crate::gpui_shell::motion::ENTER)
                     .with_easing(crate::gpui_shell::motion::silk),
-                |content, t| content.opacity(t),
+                move |content, t| content.opacity(if tab_changed { t } else { 1.0 }),
             ));
-        // One Silk glide of the open share drives both the slot width and the
-        // band sliding in, so a second click mid way turns back smoothly; the
-        // share glides, not the width, so resizing the panel stays immediate.
+        // One Silk glide of the open share drives the slot width, so a second
+        // click mid way turns back smoothly; the share glides, not the width,
+        // so resizing the panel stays immediate. The band stays at the slot's
+        // left edge, and that edge carries it in from the window's right side.
+        // Shifting the band as well moved it twice: an empty slot for the first
+        // half, then content at double speed.
         // Instant (and reduced motion) snap inside `glide`.
         let shown = crate::gpui_shell::motion::glide(
             window,
@@ -416,7 +425,7 @@ impl NebulaWorkspace {
             if open { 1.0 } else { 0.0 },
             crate::gpui_shell::motion::FOLD,
         );
-        let band = band.left(px(width * (1.0 - shown)));
+        self.details_panel.shown = shown;
         let slot = div()
             .id("workspace-details-slot")
             .debug_selector(|| "workspace-details-slot".to_owned())
@@ -451,7 +460,8 @@ impl NebulaWorkspace {
                 .absolute()
                 .top(px(self.ceteris_seam_top(window)))
                 .bottom_0()
-                .right(px(width - RESIZE_HIT_WIDTH * 0.5))
+                // On the panel's edge while it slides, not where it will stop.
+                .right(px(width * self.details_panel.shown - RESIZE_HIT_WIDTH * 0.5))
                 .w(px(RESIZE_HIT_WIDTH))
                 .occlude()
                 .cursor_col_resize()

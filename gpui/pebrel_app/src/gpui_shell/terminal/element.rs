@@ -763,13 +763,16 @@ impl Element for TerminalElement {
                     }
                     cells = &remaining[count..];
                 } else {
-                    let shaped = cell_fit::shape_cell(
+                    let (shaped, shift) = cell_fit::shape_grid_cell(
                         window.text_system(),
                         &cell.text,
                         font_size,
                         &run,
+                        &font,
                         layout.cell_width,
+                        text_line_height,
                     );
+                    let origin = origin + shift;
                     let _ = shaped.paint(
                         origin,
                         text_line_height,
@@ -835,7 +838,9 @@ impl Element for TerminalElement {
                 ),
                 size(layout.cell_width, layout.line_height * h),
             );
-            super::link_underline::paint(window, rect, bounds.origin.x, color.into());
+            // Faint, so a path does not look lower than the text beside it.
+            let line = Hsla::from(color).opacity(0.4);
+            super::link_underline::paint(window, rect, bounds.origin.x, line);
             if let Some(cursor) = &cursor_paint {
                 if let Some(color) = cursor.inverted_color(rect) {
                     window.with_content_mask(Some(ContentMask { bounds: cursor.rect }), |window| {

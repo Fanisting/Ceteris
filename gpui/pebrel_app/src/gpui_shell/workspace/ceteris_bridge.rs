@@ -42,8 +42,6 @@ pub(crate) struct SidebarMetrics {
     pub label_px: f32,
     pub title_scale: f32,
     pub width: f32,
-    pub header_icon: f32,
-    pub plus_size: f32,
 }
 
 impl NebulaWorkspace {
@@ -66,8 +64,6 @@ impl NebulaWorkspace {
             label_px,
             title_scale: SIDEBAR_TITLE_SCALE,
             width: self.sidebar_width,
-            header_icon: SIDEBAR_HEADER_ICON,
-            plus_size: SIDEBAR_PLUS_SIZE,
         }
     }
 

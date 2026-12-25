@@ -32,6 +32,18 @@ pub(crate) const TITLE_GAP: f32 = crate::display::ui::tokens::space::S;
 pub(crate) const BLOCK_GAP: f32 = crate::display::ui::tokens::space::M;
 /// Text size of block labels and titles (13 px in the Electron build).
 pub(crate) const BLOCK_TEXT: f32 = 13.0;
+/// An icon beside a label in a row or chip: chevrons, folders, back, warnings
+/// (user, 2026-12-25: 12 and 14 px read as too small next to the text).
+pub(crate) const ROW_ICON: f32 = 16.0;
+/// How far [`row_icon`] and the dots in chips drop below the row's centre:
+/// the label's glyphs sit that much below the centre of their line box
+/// (measured on screenshots, Latin and CJK, 2026-12-25).
+pub(crate) const MARK_DROP: f32 = 1.0;
+/// The glyph of a button that is only an icon, as in the title bar.
+pub(crate) const BUTTON_ICON: f32 = 18.0;
+/// Height of the small controls in the sidebar: filter chips, the back
+/// button, the `CC [model] [effort]` buttons and the header's icon buttons.
+pub(crate) const CHIP: f32 = 28.0;
 
 /// The bottom button row of a terminal tab: split layout buttons on the
 /// right (`workspace/ceteris_layout.rs`), the agent's model and effort on the
@@ -45,6 +57,14 @@ pub(crate) const BAR_INSET_BOTTOM: f32 = 6.0;
 /// (next prompt chip, Link pill, notice stack): the button row plus 8, so it
 /// never covers the row (shape-spacing.md, spacing rule 5).
 pub(crate) const ABOVE_BAR: f32 = BAR_INSET_BOTTOM + BAR_BUTTON + 8.0;
+
+/// An icon that stands beside a label: [`ROW_ICON`] big, centred on the
+/// label's glyphs.
+pub(crate) fn row_icon(icon: gpui_component::IconName) -> gpui_component::Icon {
+    use gpui::Styled as _;
+    use gpui_component::Sizable as _;
+    gpui_component::Icon::new(icon).with_size(px(ROW_ICON)).relative().top(px(MARK_DROP))
+}
 
 /// The block radius as GPUI pixels, for `.rounded(...)`.
 pub(crate) fn block_radius() -> Pixels {

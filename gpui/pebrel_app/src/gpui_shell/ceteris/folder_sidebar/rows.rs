@@ -23,6 +23,7 @@ use super::super::status_filter::{StatusFilter, status_of};
 use super::render::Frame;
 use super::{EditTarget, VisibleFolder, launch_template, menus, open_new_tab_page};
 use crate::ceteris::folder_tags;
+use crate::gpui_shell::ceteris::look;
 use crate::gpui_shell::workspace::{CeterisTab, NebulaWorkspace};
 use crate::i18n::Message;
 
@@ -195,15 +196,9 @@ fn tag_dots(tags: &[String], colors: &folder_tags::TagColors) -> Option<AnyEleme
         return None;
     }
     // 2 px between 6 px dots: a group of marks, tighter than the grid.
-    let dots = h_flex()
-        .gap(px(2.0))
-        .flex_shrink_0()
-        .children(tags.iter().take(4).map(|tag| {
-            div()
-                .size(px(6.0))
-                .rounded_full()
-                .bg(gpui::rgb(folder_tags::tag_color_rgb(tag, colors)))
-        }));
+    let dots = h_flex().gap(px(2.0)).flex_shrink_0().children(tags.iter().take(4).map(|tag| {
+        div().size(px(6.0)).rounded_full().bg(gpui::rgb(folder_tags::tag_color_rgb(tag, colors)))
+    }));
     Some(dots.into_any_element())
 }
 
@@ -378,18 +373,14 @@ fn folder_row(
                     }
                     cx.notify();
                 }))
-                .child(
-                    Icon::new(if expanded {
-                        IconName::ChevronDown
-                    } else {
-                        IconName::ChevronRight
-                    })
-                    .xsmall(),
-                ),
+                .child(look::row_icon(if expanded {
+                    IconName::ChevronDown
+                } else {
+                    IconName::ChevronRight
+                })),
         )
         .child(
-            Icon::new(if selected { IconName::FolderOpen } else { IconName::Folder })
-                .small()
+            look::row_icon(if selected { IconName::FolderOpen } else { IconName::Folder })
                 .flex_shrink_0(),
         );
     let row = match editing {
@@ -401,7 +392,7 @@ fn folder_row(
         },
     };
     row.when(unreachable, |row| {
-        row.child(Icon::new(IconName::TriangleAlert).xsmall().text_color(warning))
+        row.child(look::row_icon(IconName::TriangleAlert).text_color(warning))
     })
     .children(tag_dots(&tags, &colors))
     .children(status_dots(frame, &folder.id, cx))
@@ -420,7 +411,7 @@ fn tab_icon(tab: &CeterisTab, cx: &Context<NebulaWorkspace>) -> AnyElement {
             .text_color(cx.theme().muted_foreground)
             .child(glyph)
             .into_any_element(),
-        None => Icon::new(IconName::SquareTerminal).small().flex_shrink_0().into_any_element(),
+        None => look::row_icon(IconName::SquareTerminal).flex_shrink_0().into_any_element(),
     }
 }
 
@@ -512,7 +503,7 @@ pub(super) fn tab_row(
         .child(icon)
         .child(title)
         .children(drift)
-        .when(tab.foreign, |row| row.child(Icon::new(IconName::ExternalLink).xsmall()))
+        .when(tab.foreign, |row| row.child(look::row_icon(IconName::ExternalLink)))
         .into_any_element()
 }
 
@@ -529,7 +520,7 @@ fn cwd_drift_icon(
         .id(("ceteris-tab-cwd-drift", key as usize))
         .debug_selector(move || format!("ceteris-tab-cwd-drift-{key}"))
         .flex_shrink_0()
-        .child(Icon::new(IconName::TriangleAlert).xsmall().text_color(cx.theme().warning))
+        .child(look::row_icon(IconName::TriangleAlert).text_color(cx.theme().warning))
         .tooltip(tooltip(text))
         .into_any_element()
 }
@@ -812,13 +803,13 @@ fn open_block(
                 this.ceteris_sidebar_mut().block_open = None;
                 cx.notify();
             }))
-            .child(Icon::new(IconName::ChevronLeft).xsmall())
+            .child(look::row_icon(IconName::ChevronLeft))
             .child(div().flex_1().min_w_0().truncate().child(name))
             .children(tag_dots(&tags, &colors))
             .child(
                 h_flex()
                     .id("ceteris-pebble-new")
-                    .size(px(24.0))
+                    .size(px(look::CHIP))
                     .items_center()
                     .justify_center()
                     .rounded(crate::gpui_shell::ceteris::look::block_radius())
@@ -827,7 +818,7 @@ fn open_block(
                         cx.stop_propagation();
                         open_new_tab_page(this, new_folder.clone(), cx);
                     }))
-                    .child(Icon::new(IconName::SquareTerminal).small()),
+                    .child(Icon::new(IconName::SquareTerminal).with_size(px(look::BUTTON_ICON))),
             ),
     );
     // Electron's opened folder: the model line (ADR-038), then the tabs.
@@ -952,6 +943,6 @@ fn pebble_tab_row(
         )
         .child(title)
         .children(drift)
-        .when(tab.foreign, |row| row.child(Icon::new(IconName::ExternalLink).xsmall()))
+        .when(tab.foreign, |row| row.child(look::row_icon(IconName::ExternalLink)))
         .into_any_element()
 }

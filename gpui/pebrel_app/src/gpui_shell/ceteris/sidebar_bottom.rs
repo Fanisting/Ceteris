@@ -154,7 +154,7 @@ pub(crate) fn render(workspace: &NebulaWorkspace, cx: &mut Context<NebulaWorkspa
                         .on_click(cx.listener(|this, _, window, cx| {
                             this.ceteris_toggle_settings(window, cx);
                         }))
-                        .child(Icon::new(IconName::Settings).small()),
+                        .child(Icon::new(IconName::Settings).with_size(px(super::look::BUTTON_ICON))),
                 )
                 .children(super::update_notice::settings_dot(cx)),
         )
@@ -176,7 +176,7 @@ pub(crate) fn render(workspace: &NebulaWorkspace, cx: &mut Context<NebulaWorkspa
                 state.bottom_panel = (state.bottom_panel != Some(id)).then_some(id);
                 cx.notify();
             }))
-            .child(Icon::new(spec.icon.clone()).small()),
+            .child(Icon::new(spec.icon.clone()).with_size(px(super::look::BUTTON_ICON))),
         );
     }
     let files_open = workspace.ceteris_files_panel_open();
@@ -186,7 +186,7 @@ pub(crate) fn render(workspace: &NebulaWorkspace, cx: &mut Context<NebulaWorkspa
             .debug_selector(|| "ceteris-bottom-files".into())
             .tooltip(move |window, cx| gpui_component::tooltip::Tooltip::new(tip).build(window, cx))
             .on_click(cx.listener(|this, _, _, cx| this.ceteris_toggle_files_panel(cx)))
-            .child(Icon::new(IconName::FolderClosed).small()),
+            .child(Icon::new(IconName::FolderClosed).with_size(px(super::look::BUTTON_ICON))),
     );
     let height = card_height(workspace, cx);
     let (border, ring) = (cx.theme().border, cx.theme().ring);

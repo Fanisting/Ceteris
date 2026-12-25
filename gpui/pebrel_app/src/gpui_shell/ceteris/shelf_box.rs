@@ -17,7 +17,7 @@ use gpui::{
     AnyElement, Context, InteractiveElement as _, IntoElement as _, ParentElement as _,
     SharedString, StatefulInteractiveElement as _, Styled as _, div, px,
 };
-use gpui_component::{ActiveTheme as _, Icon, IconName, Sizable as _, h_flex};
+use gpui_component::{ActiveTheme as _, IconName, h_flex};
 
 use crate::gpui_shell::workspace::NebulaWorkspace;
 use crate::gpui_shell::workspace::ceteris_shelf;
@@ -38,7 +38,7 @@ pub(crate) fn render(cx: &mut Context<NebulaWorkspace>) -> Option<AnyElement> {
         h_flex()
             .id("ceteris-shelf-box")
             .debug_selector(|| "ceteris-shelf-box".into())
-            .h(px(24.0))
+            .h(px(super::look::CHIP))
             .px_1p5()
             .gap_1()
             .flex_shrink_0()
@@ -54,7 +54,7 @@ pub(crate) fn render(cx: &mut Context<NebulaWorkspace>) -> Option<AnyElement> {
             .on_click(cx.listener(|this, _, _, cx| {
                 this.toggle_ceteris_panel(ceteris_shelf::PANEL_ID, cx);
             }))
-            .child(Icon::new(IconName::Inbox).small())
+            .child(super::look::row_icon(IconName::Inbox))
             .child(div().text_xs().child(count.to_string()))
             .into_any_element(),
     )

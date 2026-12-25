@@ -7,12 +7,13 @@
 //! tab); the tab menu item toggles the same flag. Do not decide here whether
 //! a finish notifies: `ceteris::done_notify` and the workspace do.
 
-use gpui::{AnyElement, Context, IntoElement as _, SharedString};
+use gpui::{AnyElement, Context, IntoElement as _, SharedString, Styled as _, px};
 use gpui_component::button::{Button, ButtonVariants as _};
 use gpui_component::{Icon, Selectable as _, Sizable as _};
 
 use super::TerminalView;
 use crate::gpui_shell::assets::nav;
+use crate::gpui_shell::ceteris::look;
 use crate::i18n::Message;
 
 impl TerminalView {
@@ -43,8 +44,8 @@ impl TerminalView {
         let id = SharedString::from(format!("ceteris-tab-bell-{}", self.pane_id));
         let button = Button::new(id)
             .outline()
-            .xsmall()
-            .icon(Icon::default().path(icon))
+            .size(px(look::CHIP))
+            .icon(Icon::default().path(icon).with_size(px(look::ROW_ICON)))
             .selected(bell)
             .tooltip(language.text(tip))
             .on_click(cx.listener(move |view, _, window, cx| {

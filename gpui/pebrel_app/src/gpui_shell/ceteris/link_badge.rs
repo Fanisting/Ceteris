@@ -116,11 +116,12 @@ pub(crate) fn render(workspace: &NebulaWorkspace, cx: &mut Context<NebulaWorkspa
         .gap_1()
         .items_center()
         .children(dot.map(|color| div().size(px(6.0)).rounded_full().bg(color)))
-        .child(div().text_xs().text_color(badge_fg).child(text));
+        .child(div().text_size(px(super::look::BLOCK_TEXT)).text_color(badge_fg).child(text));
     // A filled chip, so it reads as the switch it is.
     let button = Button::new("ceteris-link-badge")
         .secondary()
         .xsmall()
+        .h(px(24.0))
         .px(px(8.0))
         .tooltip(language.text(Message::CeterisLinkBadgeTooltip))
         .child(content);

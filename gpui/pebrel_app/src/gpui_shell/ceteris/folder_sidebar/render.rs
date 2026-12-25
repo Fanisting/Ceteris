@@ -18,6 +18,7 @@ use super::super::folder_store;
 use super::super::status_filter::StatusFilter;
 use super::{folder_names, menus, rows, selected_folder, tab_facts, visible_folders};
 use crate::ceteris::folder_tags;
+use crate::gpui_shell::ceteris::look;
 use crate::gpui_shell::workspace::{CeterisTab, NebulaWorkspace};
 use crate::i18n::Message;
 
@@ -98,9 +99,7 @@ pub(crate) fn render_section(
         .debug_selector(|| "ceteris-folders".into())
         .w_full()
         .min_h_0()
-        .map(|section| {
-            if filters_below { section.flex_1() } else { section.max_h(relative(0.62)) }
-        })
+        .map(|section| if filters_below { section.flex_1() } else { section.max_h(relative(0.62)) })
         .gap(px(frame.metrics.row_gap))
         .drag_over::<ExternalPaths>(move |style, _, _, _| style.bg(drop_bg))
         .on_drop(cx.listener(|_, paths: &ExternalPaths, window, cx| {
@@ -131,7 +130,7 @@ pub(super) fn add_folders(paths: Vec<std::path::PathBuf>, window: &mut Window, c
 }
 
 /// Height of a filter chip and of the back button.
-const CHIP_H: f32 = 24.0;
+const CHIP_H: f32 = look::CHIP;
 
 fn chip(
     id: impl Into<gpui::ElementId>,
@@ -141,7 +140,7 @@ fn chip(
     let theme = cx.theme();
     let (fg, muted, bg, hover) =
         (theme.foreground, theme.muted_foreground, theme.muted, theme.list_hover);
-    // A chip is a control (option B): 24 high on the 4 px grid, the block
+    // A chip is a control (option B): 28 high on the 4 px grid, the block
     // radius like the pebbles and buttons beside it. The 4 px gap is between
     // a 6 px dot and its label, a mark rather than an icon.
     h_flex()
@@ -153,7 +152,7 @@ fn chip(
         .flex_shrink_0()
         .rounded(crate::gpui_shell::ceteris::look::block_radius())
         .cursor_pointer()
-        .text_size(px(12.0))
+        .text_size(px(look::BLOCK_TEXT))
         .when(selected, |chip| chip.bg(bg).text_color(fg))
         .when(!selected, |chip| chip.text_color(muted).hover(move |s| s.bg(hover)))
 }
@@ -196,7 +195,7 @@ fn filter_bar(
         .w(px(CHIP_H))
         .px_0()
         .justify_center()
-        .child(Icon::new(IconName::Undo2).xsmall());
+        .child(look::row_icon(IconName::Undo2));
     lead = lead.child(match target {
         Some(target) => {
             let folder = target
@@ -244,7 +243,9 @@ fn filter_bar(
             chip(id, selected, cx)
                 .debug_selector(move || id.into())
                 .tooltip(tooltip(language.text(hint)))
-                .child(div().size(px(6.0)).rounded_full().bg(dot))
+                .child(
+                    div().relative().top(px(look::MARK_DROP)).size(px(6.0)).rounded_full().bg(dot),
+                )
                 .child(language.text(label))
                 .when(count > 0, |chip| chip.child(div().opacity(0.7).child(count.to_string())))
                 .on_click(cx.listener(move |this, _, _, cx| {
@@ -265,7 +266,14 @@ fn filter_bar(
         bar = bar.child(
             chip(("ceteris-tag", ix), selected, cx)
                 .tooltip(tooltip(language.text(Message::CeterisSidebarTagHint)))
-                .child(div().size(px(8.0)).rounded_full().bg(gpui::rgb(rgb)))
+                .child(
+                    div()
+                        .relative()
+                        .top(px(look::MARK_DROP))
+                        .size(px(8.0))
+                        .rounded_full()
+                        .bg(gpui::rgb(rgb)),
+                )
                 .child(div().max_w(px(90.0)).truncate().child(tag.clone()))
                 .on_click(cx.listener(move |this, _, _, cx| {
                     this.ceteris_sidebar_mut().toggle_tag(&toggle);
@@ -308,7 +316,7 @@ fn header(
         h_flex()
             .id(id)
             .debug_selector(move || id.into())
-            .size(px(m.plus_size))
+            .size(px(look::CHIP))
             .flex_shrink_0()
             .items_center()
             .justify_center()
@@ -317,7 +325,7 @@ fn header(
             .text_color(muted)
             .hover(move |b| b.bg(hover).text_color(fg))
             .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
-            .child(icon.with_size(px(m.header_icon * 0.85)))
+            .child(icon.with_size(px(look::BUTTON_ICON)))
     };
     let next_layout = match layout {
         FolderLayout::List => FolderLayout::Blocks,
@@ -343,8 +351,7 @@ fn header(
         }))
         .child(
             h_flex().w(px(24.0)).h_full().items_center().child(
-                Icon::new(if collapsed { IconName::ChevronRight } else { IconName::ChevronDown })
-                    .xsmall()
+                look::row_icon(if collapsed { IconName::ChevronRight } else { IconName::ChevronDown })
                     .text_color(muted),
             ),
         )

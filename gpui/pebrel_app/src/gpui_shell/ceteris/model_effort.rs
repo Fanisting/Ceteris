@@ -21,13 +21,14 @@
 use std::rc::Rc;
 use std::time::{Duration, Instant};
 
+use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, App, Global, IntoElement as _, ParentElement as _, SharedString, Styled as _,
     Window, div, px,
 };
 use gpui_component::button::{Button, ButtonVariants as _};
 use gpui_component::menu::{DropdownMenu as _, PopupMenuItem};
-use gpui_component::{ActiveTheme as _, Sizable as _, h_flex};
+use gpui_component::{ActiveTheme as _, h_flex};
 
 use crate::ceteris::agent_model::ModelAgent;
 use crate::ceteris::agent_model_options::{self, ModelEffort, Options, model_label};
@@ -169,7 +170,7 @@ pub(crate) type OnPick = Rc<dyn Fn(Field, String, &mut Window, &mut App)>;
 /// How [`pick_buttons`] draws its two buttons.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum PickLook {
-    /// Small outlined buttons, for the sidebar folder row.
+    /// Outlined buttons as tall as the sidebar's chips, for the folder row.
     Compact,
     /// The tab's bottom row: as tall as the split layout buttons beside them,
     /// no frame and no fill at rest, hover tint only (user, 2026-12-07).
@@ -259,10 +260,23 @@ pub(crate) fn pick_buttons(
             }
         };
     let button = |suffix: &str, text: String, grey: bool| {
-        let button = Button::new(SharedString::from(format!("{id}-{suffix}")))
-            .child(div().when_grey(grey, muted).child(text));
+        let button = Button::new(SharedString::from(format!("{id}-{suffix}"))).child(
+            div()
+                    // The bar's text lines up with the split icons in the
+                    // same row, which have no line box to sit low in.
+                    .when(look == PickLook::Bar, |text| {
+                        text.relative().top(px(-super::look::MARK_DROP))
+                    })
+                    .when_grey(grey, muted)
+                    .child(text),
+        );
         match look {
-            PickLook::Compact => button.outline().xsmall(),
+            PickLook::Compact => button
+                .outline()
+                .h(px(super::look::CHIP))
+                .px_2()
+                .text_size(px(super::look::BLOCK_TEXT))
+                .rounded(super::look::block_radius()),
             PickLook::Bar => button
                 .ghost()
                 .h(px(crate::gpui_shell::ceteris::look::BAR_BUTTON))
@@ -368,7 +382,7 @@ pub(crate) fn folder_row(
                         .w(px(TAG_WIDTH))
                         .flex_shrink_0()
                         .justify_center()
-                        .text_xs()
+                        .text_size(px(super::look::BLOCK_TEXT))
                         .text_color(muted)
                         .child(tag),
                 )

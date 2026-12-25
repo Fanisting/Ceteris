@@ -469,6 +469,9 @@ const hiddenSea = themes.find((t) => t.id === 'legado-md3-phoebe');
 if (!hiddenSea) throw new Error('GPUI choices recolour legado-md3-phoebe, which the picker no longer lists');
 hiddenSea.ui['--md-secondary-container'] = '#f0e3a8';
 hiddenSea.ui['--md-on-secondary-container'] = '#524700';
+// The roles these two tokens come from, so the theme stays consistent with its own scheme.
+hiddenSea.md3.secondaryContainer = '#f0e3a8';
+hiddenSea.md3.onSecondaryContainer = '#524700';
 const kept = themes.filter(
   (t) => !GPUI_DROPPED.has(t.id) && !GPUI_DROPPED_GROUPS.has(t.group) && t.id !== CETERIS_LIGHT_FROM,
 );

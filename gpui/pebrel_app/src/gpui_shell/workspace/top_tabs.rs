@@ -278,7 +278,6 @@ impl NebulaWorkspace {
         let settings = cx.try_global::<crate::gpui_shell::config::Settings>();
         let tab_close_visible = settings.map(|settings| settings.tab_close_visible).unwrap_or(true);
         let chrome_family = theme.font_family.clone();
-        let metadata_family = theme.mono_font_family.clone();
         let symbol_family: SharedString = crate::font_install::SYMBOL_FONT_FAMILY.into();
         let label_px = settings.map(|settings| settings.ui_font_size_px).unwrap_or(15.0);
         // Moving tabs count as their share here too, so the visible strip and
@@ -310,7 +309,6 @@ impl NebulaWorkspace {
                     logo_image,
                     logo_pending,
                     program_glyph,
-                    shell_tag,
                     color,
                     renaming,
                     pane_count,
@@ -318,15 +316,6 @@ impl NebulaWorkspace {
                 } = self.top_tab_presentation(ix, cx, dark);
                 let hover_group: SharedString = format!("top-tab-hover-{ix}").into();
                 let cross_window_drag = self.cross_window_drag_payload(ix, cx);
-                let status_color = if active { active_fg } else { muted };
-                let status_width = Self::shell_status_width(
-                    window,
-                    shell_tag.as_ref(),
-                    &metadata_family,
-                    label_px * 0.8,
-                    TOP_TAB_STATUS_W,
-                    tab_w * 0.4,
-                );
                 let resting_status: Option<gpui::AnyElement> = match activity {
                     SidebarActivity::Running => {
                         let (track, head) =
@@ -368,15 +357,8 @@ impl NebulaWorkspace {
                             .text_color(theme.danger)
                             .into_any_element(),
                     ),
-                    SidebarActivity::Idle => shell_tag.map(|tag| {
-                        Self::shell_status_label(
-                            tag,
-                            metadata_family.clone(),
-                            label_px * 0.8,
-                            status_color,
-                        )
-                        .into_any_element()
-                    }),
+                    // An idle tab shows its name only, no shell name (user, 2026-12-25).
+                    SidebarActivity::Idle => None,
                 };
                 let strip = color.map(|color| gpui::Rgba {
                     r: color.r as f32 / 255.0,
@@ -606,7 +588,7 @@ impl NebulaWorkspace {
                         )
                     })
                     .child(
-                        Self::tab_status_slot(status_width)
+                        Self::tab_status_slot(TOP_TAB_STATUS_W)
                             .when_some(resting_status, |slot, status| {
                                 slot.child(
                                     h_flex()
@@ -615,11 +597,7 @@ impl NebulaWorkspace {
                                         .justify_end()
                                         .items_center()
                                         .group_hover(hover_group.clone(), |item| item.invisible())
-                                        .child(if matches!(activity, SidebarActivity::Idle) {
-                                            status
-                                        } else {
-                                            Self::tab_status_icon(status).into_any_element()
-                                        }),
+                                        .child(Self::tab_status_icon(status)),
                                 )
                             })
                             .child(

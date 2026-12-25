@@ -183,7 +183,6 @@ impl NebulaWorkspace {
             logo_image: None,
             logo_pending: false,
             program_glyph: None,
-            shell_tag: None,
             color: None,
             renaming: None,
             pane_count: 0,

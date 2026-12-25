@@ -52,25 +52,6 @@ pub(super) fn resting_activity(
 }
 
 impl NebulaWorkspace {
-    pub(super) fn shell_status_label(
-        tag: SharedString,
-        family: SharedString,
-        size_px: f32,
-        color: gpui::Hsla,
-    ) -> gpui::Div {
-        // As in 1.7, short labels keep their intrinsic width and align right in
-        // the status row. Only a long label is clipped to the available space.
-        div()
-            .max_w_full()
-            .min_w_0()
-            .truncate()
-            .font_family(family)
-            .text_size(px(size_px))
-            .font_weight(FontWeight::NORMAL)
-            .text_color(color)
-            .child(tag)
-    }
-
     pub(super) fn tab_status_slot(width: f32) -> gpui::Div {
         div().relative().w(px(width)).h_full().flex_shrink_0()
     }
@@ -82,32 +63,6 @@ impl NebulaWorkspace {
             .items_center()
             .justify_center()
             .child(icon)
-    }
-
-    /// Reserve the shaped shell label's width, capped to leave room for the title.
-    pub(super) fn shell_status_width(
-        window: &Window,
-        tag: Option<&SharedString>,
-        family: &SharedString,
-        size_px: f32,
-        minimum: f32,
-        maximum: f32,
-    ) -> f32 {
-        let Some(tag) = tag else { return minimum };
-        let line = window.text_system().shape_line(
-            tag.clone(),
-            px(size_px),
-            &[gpui::TextRun {
-                len: tag.len(),
-                font: gpui::font(family.clone()),
-                color: gpui::Hsla::default(),
-                background_color: None,
-                underline: None,
-                strikethrough: None,
-            }],
-            None,
-        );
-        f32::from(line.width).ceil().clamp(minimum, maximum.max(minimum))
     }
 
     /// 静态细轨道加 30% 的旋转弧。SVG 的缓存身份只含路径和像素尺寸，
@@ -202,7 +157,6 @@ impl NebulaWorkspace {
             .map(|settings| settings.tab_reveal)
             .unwrap_or(pebrel_settings::TabRevealName::Slide);
         let chrome_family = theme.font_family.clone();
-        let metadata_family = theme.mono_font_family.clone();
         let symbol_family: SharedString = crate::font_install::SYMBOL_FONT_FAMILY.into();
         // 界面字号独立于终端缩放。
         let label_px = settings.map(|settings| settings.ui_font_size_px).unwrap_or(15.0);
@@ -238,7 +192,6 @@ impl NebulaWorkspace {
                     logo_image,
                     logo_pending,
                     program_glyph,
-                    shell_tag,
                     color: tab_color,
                     renaming,
                     pane_count,
@@ -246,14 +199,6 @@ impl NebulaWorkspace {
                 } = self.tab_presentation(ix, cx, dark);
                 let hover_group: SharedString = format!("sidebar-tab-hover-{ix}").into();
                 let has_program_glyph = program_glyph.is_some();
-                let status_width = Self::shell_status_width(
-                    window,
-                    shell_tag.as_ref(),
-                    &metadata_family,
-                    label_px * SIDEBAR_TAG_SCALE,
-                    TAB_STATUS_SLOT_W,
-                    row_w * 0.45,
-                );
                 let cross_window_drag = self.cross_window_drag_payload(ix, cx);
                 // 用户明确设置过的标签色：行左侧一条竖光条（上下各留 7、宽 2.5，
                 // 与旧壳 strip 同源）。默认标签不占这层视觉层级。
@@ -266,7 +211,6 @@ impl NebulaWorkspace {
                     b: color.b as f32 / 255.0,
                     a: 1.0,
                 });
-                let status_color = if active { active_fg } else { muted };
                 let resting_status: Option<gpui::AnyElement> = match activity {
                     SidebarActivity::Running => {
                         let (track, head) =
@@ -320,15 +264,8 @@ impl NebulaWorkspace {
                             .text_color(theme.danger)
                             .into_any_element(),
                     ),
-                    SidebarActivity::Idle => shell_tag.map(|tag| {
-                        Self::shell_status_label(
-                            tag,
-                            metadata_family.clone(),
-                            label_px * SIDEBAR_TAG_SCALE,
-                            status_color,
-                        )
-                        .into_any_element()
-                    }),
+                    // An idle tab shows its name only, no shell name (user, 2026-12-25).
+                    SidebarActivity::Idle => None,
                 };
                 // 三类行位移（旧壳 tab_drag_draw_y 的语义）：被拖行骑指针，
                 // 源与落点之间的行向反方向让一个槽位，其余不动。存储顺序在
@@ -575,7 +512,7 @@ impl NebulaWorkspace {
                     )
                 })
                 .child(
-                    Self::tab_status_slot(status_width)
+                    Self::tab_status_slot(TAB_STATUS_ICON_SIDE)
                         .when_some(resting_status, |slot, status| {
                             slot.child(
                                 h_flex()
@@ -584,11 +521,7 @@ impl NebulaWorkspace {
                                     .justify_end()
                                     .items_center()
                                     .group_hover(hover_group.clone(), |item| item.invisible())
-                                    .child(if matches!(activity, SidebarActivity::Idle) {
-                                        status
-                                    } else {
-                                        Self::tab_status_icon(status).into_any_element()
-                                    }),
+                                    .child(Self::tab_status_icon(status)),
                             )
                         })
                         .child(
@@ -1021,97 +954,6 @@ impl NebulaWorkspace {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[cfg(feature = "gpui-test-support")]
-    mod layout {
-        use super::*;
-        use std::cell::RefCell;
-        use std::rc::Rc;
-
-        struct StatusProbe {
-            label: SharedString,
-            font_size: f32,
-            mask: Rc<RefCell<Option<Bounds<Pixels>>>>,
-        }
-
-        impl Render for StatusProbe {
-            fn render(
-                &mut self,
-                _window: &mut Window,
-                _cx: &mut Context<Self>,
-            ) -> impl IntoElement {
-                let mask = self.mask.clone();
-                h_flex()
-                    .id("status-probe-row")
-                    .debug_selector(|| "status-probe-row".to_owned())
-                    .w(px(200.0))
-                    .h(px(tab_scroll::tab_row_height(pebrel_settings::DensityName::Standard)))
-                    .px_2()
-                    .overflow_hidden()
-                    .child(div().flex_1())
-                    .child(
-                        NebulaWorkspace::tab_status_slot(TAB_STATUS_SLOT_W)
-                            .id("status-probe-slot")
-                            .debug_selector(|| "status-probe-slot".to_owned())
-                            .child(
-                                h_flex().absolute().inset_0().justify_end().items_center().child(
-                                    NebulaWorkspace::shell_status_label(
-                                        self.label.clone(),
-                                        ".SystemUIFont".into(),
-                                        self.font_size,
-                                        gpui::black(),
-                                    )
-                                    .id("status-probe-label")
-                                    .debug_selector(|| "status-probe-label".to_owned()),
-                                ),
-                            )
-                            .child(
-                                canvas(
-                                    |_, _, _| {},
-                                    move |_, _, window, _| {
-                                        *mask.borrow_mut() = Some(window.content_mask().bounds);
-                                    },
-                                )
-                                .absolute()
-                                .size_full(),
-                            ),
-                    )
-            }
-        }
-
-        #[gpui::test]
-        fn short_shells_align_right_long_shells_fit_and_glyph_ink_keeps_row_padding(
-            cx: &mut gpui::TestAppContext,
-        ) {
-            cx.update(gpui_component::init);
-            for font_size in [12.0, 15.0, 20.0] {
-                for label in ["sh", "debian", "a-very-long-shell-distribution-name"] {
-                    let mask = Rc::new(RefCell::new(None));
-                    let recorded = mask.clone();
-                    let (_, visual) = cx.add_window_view(|_, _| StatusProbe {
-                        label: label.into(),
-                        font_size,
-                        mask,
-                    });
-                    let row = visual.debug_bounds("status-probe-row").unwrap();
-                    let slot = visual.debug_bounds("status-probe-slot").unwrap();
-                    let text = visual.debug_bounds("status-probe-label").unwrap();
-                    assert!(text.size.width <= slot.size.width);
-                    assert_eq!(
-                        text.right(),
-                        slot.right(),
-                        "shell labels retain the 1.7 right edge"
-                    );
-                    if label == "sh" {
-                        assert!(text.size.width < slot.size.width, "short labels stay intrinsic");
-                    }
-                    let clip = recorded.borrow().expect("status paint mask");
-                    assert!(clip.right() > slot.right(), "glyph overhang must retain row padding");
-                    assert!(clip.right() <= row.right(), "the outer row still clips overflow");
-                }
-            }
-        }
-    }
 
     #[test]
     fn finished_dot_is_an_event_so_the_tab_you_are_watching_never_shows_it() {

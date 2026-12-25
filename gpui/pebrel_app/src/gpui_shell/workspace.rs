@@ -415,17 +415,15 @@ const SIDEBAR_MENU_W: f32 = 20.0;
 const SIDEBAR_HEADER_ICON: f32 = 18.0;
 
 /// 侧栏文字的字号档位，**乘在终端字号上**（旧壳 chrome 同源）：标签行走
-/// BODY(1.0)——旧壳 `draw_ui_text_tracked(.., 1.0, ..)`，分组标题与右侧
-/// shell 短标各压一档。硬编码 `text_sm`(14px) 时侧栏比旧壳整体小一号，
+/// BODY(1.0)——旧壳 `draw_ui_text_tracked(.., 1.0, ..)`，分组标题
+/// 压一档。硬编码 `text_sm`(14px) 时侧栏比旧壳整体小一号，
 /// 且用户调大字号也不跟——那是用户报的"按钮比旧版小太多"。
 const SIDEBAR_TITLE_SCALE: f32 = 0.82;
-const SIDEBAR_TAG_SCALE: f32 = 0.80;
 
 /// 侧栏 tab 标签的水平预算（逻辑 px）：外层 `p_2`、行内 `px_2`、行内
 /// `gap_2` 与右侧状态槽都从侧栏宽里扣掉，剩下的除以实测 cell 宽就是可用
 /// 列数。旧壳同一算法（可用像素跨度 ÷ cell_w = 列），所以省略号出现的
 /// 位置两壳一致。
-const TAB_STATUS_SLOT_W: f32 = 52.0;
 const TAB_LABEL_ICON_W: f32 = 16.0;
 const TAB_LABEL_ICON_SIZE: f32 = 15.0;
 

@@ -42,7 +42,6 @@ pub(super) struct TabPresentation {
     pub(super) logo_image: Option<Arc<RenderImage>>,
     pub(super) logo_pending: bool,
     pub(super) program_glyph: Option<&'static str>,
-    pub(super) shell_tag: Option<SharedString>,
     pub(super) color: Option<Rgb>,
     pub(super) renaming: Option<Entity<InputState>>,
     /// 本 tab 的分屏数（Terminal tab 才 > 0）。`> 1` 时行尾显示布局缩略图；
@@ -86,7 +85,6 @@ impl NebulaWorkspace {
         let active = ix == self.active;
         let title = self.tab_title(ix, cx);
         let is_settings = self.tabs[ix].is_settings();
-        let is_terminal = self.tabs[ix].is_terminal();
         let local_administrator = crate::platform::elevation::is_elevated().unwrap_or(false)
             && self.tabs[ix]
                 .focused_view()
@@ -133,14 +131,6 @@ impl NebulaWorkspace {
                 _ => None,
             });
         let meta = self.meta(ix);
-        // 分屏 tab 不画 shell 短标：一个 tab 里的 N 个 pane 完全可能跑着不同
-        // 的 shell，只贴其中一个（聚焦那个）是误导；数量胶囊「这是一组」才是
-        // 此时该占这个槽位的信息。顺带把 28px 让回标题——顶栏挤到 120px 时，
-        // 图标+胶囊+短标三样一起上，标题只剩两三个字符。
-        let shell_tag = (is_terminal && activity == SidebarActivity::Idle && pane_count <= 1)
-            .then_some(meta.shell_tag.clone())
-            .flatten()
-            .filter(|tag| !tag.is_empty());
         let renaming = self
             .tab_rename
             .as_ref()
@@ -156,7 +146,6 @@ impl NebulaWorkspace {
             logo_image,
             logo_pending,
             program_glyph,
-            shell_tag,
             color: meta.color,
             renaming,
             pane_count,

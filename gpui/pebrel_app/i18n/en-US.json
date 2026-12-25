@@ -2706,7 +2706,7 @@
       "none": "This agent has no skills here."
     },
     "agent_update": {
-      "available": "{agent} {to} is available (installed: {from}).",
+      "available": "{agent} {to} is released!",
       "update": "Update",
       "skip": "Skip this version",
       "full_reload": "Full reload",

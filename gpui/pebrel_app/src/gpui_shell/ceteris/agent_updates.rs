@@ -173,17 +173,13 @@ pub(crate) fn check_now(cx: &mut App) {
     .detach();
 }
 
+/// Only the agent and the released version (user, 2026-12-25).
 fn available_text(version: &AgentVersion, cx: &App) -> String {
     let language = crate::gpui_shell::config::ui_language(cx);
-    let text = language.format(
+    language.format(
         Message::CeterisAgentUpdateAvailable,
-        &[
-            ("agent", name_of(version.id)),
-            ("from", version.installed.as_deref().unwrap_or("?")),
-            ("to", version.latest.as_deref().unwrap_or("?")),
-        ],
-    );
-    with_user_name(text, cx)
+        &[("agent", name_of(version.id)), ("to", version.latest.as_deref().unwrap_or("?"))],
+    )
 }
 
 fn with_user_name(text: String, cx: &App) -> String {

@@ -2706,7 +2706,7 @@
       "none": "这个智能体在这里没有技能。"
     },
     "agent_update": {
-      "available": "{agent} {to} 已发布（已安装：{from}）。",
+      "available": "{agent} {to} 已发布!",
       "update": "更新",
       "skip": "跳过这个版本",
       "full_reload": "完整重载",

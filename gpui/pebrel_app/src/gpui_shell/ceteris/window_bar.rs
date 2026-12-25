@@ -16,8 +16,8 @@ use gpui_component::{ActiveTheme as _, Icon, InteractiveElementExt as _, StyledE
 
 use crate::gpui_shell::assets::window as icons;
 
-/// Drawn icon size of `toolbar_button`: its 32 px button sets the icon to half.
-const ICON: f32 = 16.0;
+/// Icon size of the title bar row. The panel button uses it too.
+pub(crate) const ICON: f32 = 16.0;
 /// A toolbar button (32) and the gap to the next one (8).
 const STEP: f32 = 40.0;
 /// Centres minimize one `STEP` after the last toolbar button.

@@ -4,7 +4,6 @@
 use super::*;
 use crate::display::side_panel::PanelView;
 use crate::gpui_shell::file_editor::{DocumentDetails, DocumentSection, TextFileView};
-use crate::gpui_shell::widgets::toolbar_button;
 use crate::i18n::Message;
 
 #[cfg(all(test, feature = "gpui-test-support"))]
@@ -168,7 +167,19 @@ impl NebulaWorkspace {
         let visible = self.side_panel.open
             && !self.ceteris_files_in_card()
             && !self.reader_focus_active(cx);
-        toolbar_button("toggle-right-sidebar", IconName::PanelRight, disabled)
+        // The icon is a child, not `.icon()`: the button would set its own size
+        // and draw it smaller than the window buttons beside it.
+        Button::new("toggle-right-sidebar")
+            .ghost()
+            .size(px(32.0))
+            .px_0()
+            .disabled(disabled)
+            .when(!disabled, |button| button.cursor_pointer())
+            .child(
+                Icon::new(IconName::PanelRight)
+                    .size(px(crate::gpui_shell::ceteris::window_bar::ICON))
+                    .flex_shrink_0(),
+            )
             .debug_selector(|| "toggle-right-sidebar".to_owned())
             .selected(visible)
             .when(visible, |button| button.bg(cx.theme().secondary))

@@ -25,7 +25,8 @@
  * GPUI only (user decision 2026-12-06), applied after the Electron sources are read, so the
  * Electron app keeps its own list: the themes in GPUI_DROPPED and the whole Pearl series are
  * left out, and Ceteris Light takes Pili Lime's colours (Pili Lime itself is then left out,
- * so the colours are listed once). See "GPUI choices" below.
+ * so the colours are listed once). Hidden Sea's chosen and button fill is gold, not blue.
+ * See "GPUI choices" below.
  *
  * Do not hand edit the output. Change the Electron source (or the GPUI choices) and run this
  * again.
@@ -460,6 +461,14 @@ for (const key of ['ui', 'terminal', 'md3', 'seed']) {
   if (lightSource[key] === undefined) delete ceterisLight[key];
   else ceterisLight[key] = lightSource[key];
 }
+/**
+ * Hidden Sea's chosen rows and filled buttons are soft gold instead of Phoebe's light blue
+ * (user, 2026-12-25). Pebrel mixes the button fill from this colour too.
+ */
+const hiddenSea = themes.find((t) => t.id === 'legado-md3-phoebe');
+if (!hiddenSea) throw new Error('GPUI choices recolour legado-md3-phoebe, which the picker no longer lists');
+hiddenSea.ui['--md-secondary-container'] = '#f0e3a8';
+hiddenSea.ui['--md-on-secondary-container'] = '#524700';
 const kept = themes.filter(
   (t) => !GPUI_DROPPED.has(t.id) && !GPUI_DROPPED_GROUPS.has(t.group) && t.id !== CETERIS_LIGHT_FROM,
 );

@@ -268,6 +268,32 @@ fn read_files() -> Option<ClipboardEntry> {
     )))
 }
 
+/// Formats a drag may offer a picture in (`dragged_image.rs`).
+pub(crate) mod drag_format {
+    use std::sync::LazyLock;
+
+    static DESCRIPTOR: LazyLock<u32> = LazyLock::new(|| {
+        super::register_clipboard_format(windows::core::w!("FileGroupDescriptorW"))
+    });
+    static CONTENTS: LazyLock<u32> =
+        LazyLock::new(|| super::register_clipboard_format(windows::core::w!("FileContents")));
+
+    // Registered formats are always in 0xC000..=0xFFFF, so they fit.
+    pub(crate) fn descriptor() -> u16 {
+        *DESCRIPTOR as u16
+    }
+    pub(crate) fn contents() -> u16 {
+        *CONTENTS as u16
+    }
+    pub(crate) fn png() -> u16 {
+        *super::CLIPBOARD_PNG_FORMAT as u16
+    }
+}
+
+pub(crate) fn dib_to_png(dib: &[u8]) -> Option<Vec<u8>> {
+    convert_to_png(&convert_dib_to_bmp(dib)?, ImageFormat::Bmp)
+}
+
 /// DIB is BMP without the 14-byte BITMAPFILEHEADER. Prepend one.
 fn convert_dib_to_bmp(dib: &[u8]) -> Option<Vec<u8>> {
     if dib.len() < 40 {

@@ -1,6 +1,7 @@
 #![cfg(target_os = "windows")]
 
 mod clipboard;
+mod dragged_image;
 mod cursor_visibility;
 mod destination_list;
 mod direct_manipulation;

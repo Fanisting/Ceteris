@@ -538,25 +538,28 @@ $global:NebulaPromptTemplate = {
             $output = "$leadingNewline$boundary$e[38;5;6m$loc$branchText $e[35m$NebPromptArrow $reset"
         } else {
             $segs = New-Object System.Collections.ArrayList
-            [void]$segs.Add(@{ bg=4; fg='38;5;0'; t=" $NebFolderIcon " })
-            [void]$segs.Add(@{ bg=$null; fg='39'; t="  $loc  " })
-            if ($branch) { [void]$segs.Add(@{ bg=$null; fg='38;5;6'; t=" $NebGitBranchIcon $branch  " }) }
-            [void]$segs.Add(@{ bg=$null; fg='39'; t=" $NebClockIcon $time  " })
+            # 图标底色用固定的浅蓝：浅色主题的 ANSI 4 是给文字用的深蓝，铺成色块太暗。
+            # 深色图标在它上面对深浅主题都清楚；真彩色同样不占扩展色槽。
+            [void]$segs.Add(@{ rgb='126;166;245'; fg='38;2;30;28;19'; t=" $NebFolderIcon " })
+            [void]$segs.Add(@{ fg='39'; t="  $loc  " })
+            if ($branch) { [void]$segs.Add(@{ fg='38;5;6'; t=" $NebGitBranchIcon $branch  " }) }
+            [void]$segs.Add(@{ fg='39'; t=" $NebClockIcon $time  " })
 
             # 49 = default background on both caps: the cap cell's square corners
             # always match the real terminal bg (any theme / wallpaper).
-            $out = "$reset$e[38;5;$($segs[0].bg)m$e[49m$NebLeftRound$reset"
+            $out = "$reset$e[38;2;$($segs[0].rgb)m$e[49m$NebLeftRound$reset"
             for ($i = 0; $i -lt $segs.Count; $i++) {
                 $s = $segs[$i]
-                $bg = if ($null -eq $s.bg) { '49' } else { "48;5;$($s.bg)" }
+                $bg = if ($null -eq $s.rgb) { '49' } else { "48;2;$($s.rgb)" }
                 $out += "$e[${bg}m$e[$($s.fg)m$($s.t)"
-                if ($null -ne $s.bg) {
-                    $out += "$reset$e[38;5;$($s.bg)m$e[49m$NebArrow$reset"
+                if ($null -ne $s.rgb) {
+                    $out += "$reset$e[38;2;$($s.rgb)m$e[49m$NebArrow$reset"
                 } else {
                     $out += $reset
                 }
             }
-            $output = "$leadingNewline$boundary$out`n`n$e[35m$NebPromptArrow $reset"
+            # 路径、时间和输入箭头在同一行。
+            $output = "$leadingNewline$boundary$out$e[35m$NebPromptArrow $reset"
         }
 
         if ($outermost) {
@@ -1491,6 +1494,7 @@ foreach ($powerline in @($true, $false)) {
     $rendered = prompt
     $colors = [regex]::Matches($rendered, '\x1b\[(?:38|48);5;(\d+)m')
     if ($colors.Count -eq 0) { throw 'No indexed prompt colors' }
+    if ($rendered.Contains("`n")) { throw 'Path, time and input arrow must share one line' }
     foreach ($color in $colors) {
         if ([int]$color.Groups[1].Value -gt 15) {
             throw "Prompt occupied extended color $($color.Groups[1].Value)"

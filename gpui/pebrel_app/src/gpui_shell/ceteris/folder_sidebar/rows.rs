@@ -690,10 +690,9 @@ pub(super) fn blocks(
     let (fill, primary, fg, hover, drop_bg) =
         (theme.secondary, theme.primary, theme.foreground, theme.list_hover, theme.drop_target);
     let colors = folder_store::get(cx).folders.tag_colors().clone();
-    // Option B: pebbles are controls side by side, 8 apart both ways
-    // (Electron had 4 and 5, which read as cramped). 16 from the header row
-    // (the section's 8 px gap plus 8), the same as from the status filters to
-    // the bottom buttons.
+    // Pebbles fill each line like words, 4 apart both ways. 16 from the header
+    // row (the section's 8 px gap plus 8), the same as from the status filters
+    // to the bottom buttons.
     let mut wrap = h_flex()
         .id("ceteris-folder-blocks")
         .w_full()
@@ -838,11 +837,13 @@ fn open_block(
 /// Width of the ring around the chosen pebble and the chosen tab of an
 /// opened pebble: a thin outline, not on the spacing grid.
 const PEBBLE_RING: f32 = 1.5;
-/// A pebble: 28 high on the 4 px grid, 12 from its ends to the text, 8 from
-/// its dots to the name and to the next pebble (option B).
+/// A pebble: 28 high on the 4 px grid and as wide as its name, 8 from its
+/// ends to the text, 4 from its dots to the name and to the next pebble. Kept
+/// tight on purpose: with 12 and 8 only two common names fit a line, so the
+/// folders read as a table of two columns instead of words filling a line.
 const PEBBLE_H: f32 = 28.0;
-const PEBBLE_PAD_X: f32 = 12.0;
-const PEBBLE_GAP: f32 = 8.0;
+const PEBBLE_PAD_X: f32 = 8.0;
+const PEBBLE_GAP: f32 = 4.0;
 /// Padding of an opened pebble's tab row inside its ring, the same at both
 /// ends.
 const PEBBLE_TAB_PAD: f32 = 16.0;

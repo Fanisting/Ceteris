@@ -186,7 +186,9 @@ impl TerminalView {
     /// layout: taking space would resize the PTY and make the agent redraw.
     pub(super) fn ceteris_overlay(&self, cx: &mut Context<Self>) -> Vec<AnyElement> {
         // The model veil goes last so it covers the chip during a switch.
-        let mut out: Vec<AnyElement> = self.next_prompt_chip(cx).into_iter().collect();
+        // The pinned typing line goes first: every button draws over it.
+        let mut out: Vec<AnyElement> = self.ceteris_type_line(cx).into_iter().collect();
+        out.extend(self.next_prompt_chip(cx));
         out.extend(self.ceteris_first_output_loader(cx));
         out.extend(self.ceteris_model_overlay(cx));
         out.extend(self.ceteris_link_overlay(cx));

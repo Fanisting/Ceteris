@@ -28,6 +28,7 @@ use super::view::TerminalView;
 use super::view::cursor::CursorGeometry;
 
 mod cell_fit;
+mod grid_fonts;
 #[cfg(test)]
 #[path = "element/color_tests.rs"]
 mod color_tests;
@@ -35,6 +36,7 @@ mod reading;
 mod snapshot;
 #[cfg(all(test, feature = "gpui-test-support"))]
 pub(in crate::gpui_shell) mod snapshot_probe;
+mod type_line;
 
 #[path = "element/app_colors.rs"]
 mod app_colors;
@@ -595,61 +597,14 @@ impl Element for TerminalElement {
             }
         }
 
-        let (font, bold_font, italic_font, bold_italic_font, font_size, ligatures) = {
+        let (font_size, ligatures) = {
             let view = self.view.read(cx);
-            (
-                view.font.clone(),
-                view.font_bold.clone(),
-                view.font_italic.clone(),
-                view.font_bold_italic.clone(),
-                view.font_size,
-                view.ligatures,
-            )
+            (view.font_size, view.ligatures)
         };
-        // 全宽（CJK 等）bold run 的字形策略（设置 `cjk_bold_regular`，默认
-        // 开）：bold 只提亮颜色（resolve 已做），字形保持 Regular——旧壳
-        // `wide_bold_use_regular` 的同义移植。CJK 假粗体在小字号糊成一团，
-        // 这是旧壳早已裁定过的取舍。
-        let cjk_bold_regular = cx
-            .try_global::<crate::gpui_shell::config::Settings>()
-            .map(|settings| settings.cjk_bold_regular)
-            .unwrap_or(true);
-        let cjk_fonts = cx
-            .try_global::<crate::gpui_shell::config::Settings>()
-            .and_then(|settings| settings.font_cjk.clone());
-        // Ceteris: Nerd Font icons (Private Use Area) go to the bundled Maple
-        // when the font group lists it behind another font (by default behind
-        // Cascadia Mono, which has no icons). GPUI on Windows looks fallback
-        // fonts up among the installed fonts only, so Maple, loaded by the
-        // app, never serves as a fallback and the icons would show as boxes.
-        let icon_fonts = cx.try_global::<crate::gpui_shell::config::Settings>().and_then(|settings| {
-            let families = crate::font_install::font_family_chain(&settings.font_family);
-            let maple = crate::font_install::REQUIRED_FONT_FAMILY;
-            let behind = families.first().is_some_and(|first| !first.eq_ignore_ascii_case(maple))
-                && families.iter().any(|family| family.eq_ignore_ascii_case(maple));
-            behind.then(|| {
-                [&font, &bold_font, &italic_font, &bold_italic_font].map(|base| gpui::Font {
-                    family: maple.into(),
-                    fallbacks: None,
-                    ..base.clone()
-                })
-            })
-        });
-        let pick_font = |bold: bool, italic: bool, wide: bool, icon: bool| {
-            if let Some(fonts) = icon_fonts.as_ref().filter(|_| icon) {
-                return fonts[usize::from(bold) + 2 * usize::from(italic)].clone();
-            }
-            let bold = bold && !(wide && cjk_bold_regular);
-            if let Some(fonts) = cjk_fonts.as_ref().filter(|_| wide) {
-                return fonts[usize::from(bold) + 2 * usize::from(italic)].clone();
-            }
-            match (bold, italic) {
-                (false, false) => font.clone(),
-                (true, false) => bold_font.clone(),
-                (false, true) => italic_font.clone(),
-                (true, true) => bold_italic_font.clone(),
-            }
-        };
+        let fonts = grid_fonts::GridFonts::of(self.view.read(cx), cx);
+        let font = fonts.base[0].clone();
+        let pick_font =
+            |bold: bool, italic: bool, wide: bool, icon: bool| fonts.pick(bold, italic, wide, icon);
         // 内建几何字形（框线/块元素/Powerline）：不走字体，直接以图元填充。
         // 几何由渲染合同裁定（含设备像素吸附），保证盖满单元格、相邻无缝
         // —— CJK 字体下的框线错位就此根治。

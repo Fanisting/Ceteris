@@ -126,7 +126,7 @@ impl TerminalView {
     }
 
     /// 一次取锁读出滚动条几何要的两个量：当前回滚位置与历史行数。
-    pub(super) fn scroll_state(&self) -> (usize, usize) {
+    pub(in crate::gpui_shell::terminal) fn scroll_state(&self) -> (usize, usize) {
         if let Some(state) = self.native_results.projection.borrow().scroll_state() {
             return state;
         }
@@ -140,7 +140,7 @@ impl TerminalView {
     }
 
     /// 把回滚位置落到 `target`（滚动条拖拽的落点提交）。
-    pub(super) fn scroll_to_offset(&self, target: usize, current: usize) {
+    pub(in crate::gpui_shell::terminal) fn scroll_to_offset(&self, target: usize, current: usize) {
         if let Some(session) = &self.session
             && self.native_results.scroll_to(target, &mut session.term.lock())
         {

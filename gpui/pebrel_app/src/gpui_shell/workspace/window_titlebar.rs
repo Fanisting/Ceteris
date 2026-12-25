@@ -1,9 +1,7 @@
 use super::*;
 use crate::gpui_shell::wallpaper::workspace_strip::WorkspaceStrip;
 use crate::gpui_shell::ceteris::window_bar::WindowBar;
-use crate::{
-    gpui_shell::widgets::toolbar_button, i18n::Message, platform::window_chrome::TitleBarLayout,
-};
+use crate::platform::window_chrome::TitleBarLayout;
 
 fn title_bar_height(_density: pebrel_settings::DensityName) -> f32 {
     // Content density must not compress the application chrome.
@@ -154,27 +152,6 @@ pub(super) fn title_bar_right_controls() -> gpui::Div {
 }
 
 impl NebulaWorkspace {
-    pub(super) fn render_terminal_find_button(
-        &self,
-        settings_active: bool,
-        cx: &mut Context<Self>,
-    ) -> gpui_component::button::Button {
-        let language = crate::gpui_shell::config::ui_language(cx);
-        let disabled = settings_active
-            || self.tabs.get(self.active).and_then(WorkspaceTab::focused_view).is_none();
-        toolbar_button("terminal-find", IconName::Search, disabled)
-            .debug_selector(|| "terminal-find".to_owned())
-            .aria_label(language.text(Message::TerminalReadingOpen))
-            .tooltip(language.text(Message::TerminalReadingShortcut))
-            .on_click(cx.listener(|this, _, window, cx| {
-                this.run_workspace_palette_action(
-                    WorkspacePaletteAction::TerminalReading { commands: false },
-                    window,
-                    cx,
-                );
-            }))
-    }
-
     pub(super) fn render_window_title_bar(
         &self,
         settings_active: bool,
@@ -237,7 +214,7 @@ mod tests {
     };
 
     #[gpui::test]
-    fn terminal_find_precedes_command_manager_in_both_tab_layouts(cx: &mut TestAppContext) {
+    fn right_panel_button_keeps_its_row_in_both_tab_layouts(cx: &mut TestAppContext) {
         use crate::gpui_shell::workspace::windowing;
         cx.update(|cx| {
             gpui_component::init(cx);
@@ -283,11 +260,8 @@ mod tests {
                     // The app's controls must keep their row in full screen.
                     // TestWindow cannot verify the AppKit overlay's transparency.
                     let title = window.debug_bounds("workspace-titlebar").unwrap();
-                    let find = window.debug_bounds("terminal-find").unwrap();
-                    let commands = window.debug_bounds("command-manager-toggle").unwrap();
-                    assert!(find.right() < commands.left(), "{position:?}, {fullscreen}");
-                    assert!(find.top() >= title.top() && find.bottom() <= title.bottom());
-                    assert!(commands.top() >= title.top() && commands.bottom() <= title.bottom());
+                    let panel = window.debug_bounds("toggle-right-sidebar").unwrap();
+                    assert!(panel.top() >= title.top() && panel.bottom() <= title.bottom());
                     let expected_height = if crate::platform::Platform::current()
                         == crate::platform::Platform::MacOS
                     {

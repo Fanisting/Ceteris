@@ -13,7 +13,6 @@ use gpui::{
 
 use crate::gpui_shell::prelude::*;
 use crate::gpui_shell::terminal::view::SidebarActivity;
-use crate::gpui_shell::widgets::toolbar_button;
 use crate::i18n::{Message, UiLanguage};
 
 use super::window_titlebar::title_bar_right_controls;
@@ -147,7 +146,6 @@ impl NebulaWorkspace {
     ) -> gpui::AnyElement {
         let link_badge = crate::gpui_shell::ceteris::link_badge::render(self, cx).into_any_element();
         let port_forward_button = self.render_port_forward_button(cx);
-        let language = crate::gpui_shell::config::ui_language(cx);
         h_flex()
             .size_full()
             .min_w_0()
@@ -156,24 +154,6 @@ impl NebulaWorkspace {
             .child(div().h_full().flex_1().min_w_0())
             .child(
                 title_bar_right_controls()
-                    .child(self.render_terminal_find_button(settings_active, cx))
-                    .child(
-                        toolbar_button(
-                            "top-toggle-command-manager",
-                            Icon::new(Icon::empty())
-                                .path(crate::gpui_shell::assets::nav::COMMAND_MANAGER),
-                            false,
-                        )
-                            .debug_selector(|| "command-manager-toggle".into())
-                            .selected(self.command_manager_open)
-                            .when(self.command_manager_open, |button| {
-                                crate::gpui_shell::theme::selected_glass(button, cx)
-                            })
-                            .tooltip(language.text(Message::ChromeCommandList))
-                            .on_click(cx.listener(|this, _, window, cx| {
-                                this.toggle_command_manager(window, cx);
-                            })),
-                    )
                     .when_some(port_forward_button, |controls, button| controls.child(button))
                     .child(self.render_right_sidebar_button(settings_active, cx)),
             )

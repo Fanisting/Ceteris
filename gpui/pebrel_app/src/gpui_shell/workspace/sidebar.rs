@@ -929,21 +929,6 @@ impl NebulaWorkspace {
                 window_titlebar::title_bar_right_controls()
                     .children(crate::gpui_shell::ceteris::pebble::title_pebble(cx))
                     .when_some(broadcast_button, |controls, button| controls.child(button))
-                    .child(self.render_terminal_find_button(settings_active, cx))
-                    .child(
-                        toolbar_button(
-                            "toggle-command-manager",
-                            Icon::new(Icon::empty())
-                                .path(crate::gpui_shell::assets::nav::COMMAND_MANAGER),
-                            false,
-                        )
-                        .debug_selector(|| "command-manager-toggle".into())
-                        .selected(self.command_manager_open)
-                        .tooltip(language.text(Message::ChromeCommandList))
-                        .on_click(cx.listener(|this, _, window, cx| {
-                            this.toggle_command_manager(window, cx);
-                        })),
-                    )
                     .when_some(port_forward_button, |controls, button| controls.child(button))
                     .child(self.render_right_sidebar_button(settings_active, cx)),
             )

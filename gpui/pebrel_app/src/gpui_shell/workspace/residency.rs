@@ -19,14 +19,6 @@ use crate::runtime_api::{
     RuntimeSplitDirection, RuntimeTab, RuntimeWindow,
 };
 
-/// 关窗处置。`tray` 故意不参与：旧壳无托盘也会 detach，GPUI 一律 hide，
-/// 禁止「没托盘就 minimize」。
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(super) enum ResidencyCloseAction {
-    Hide,
-    Close,
-}
-
 fn runtime_close_confirmation(process: String, details: Value) -> ApiError {
     ApiError::new(
         "confirmation_required",
@@ -35,18 +27,15 @@ fn runtime_close_confirmation(process: String, details: Value) -> ApiError {
     .details(details)
 }
 
-pub(super) fn residency_close_action(
-    keep_session: bool,
-    has_live_panes: bool,
-    empty_workspace: bool,
-    tray: bool,
-) -> ResidencyCloseAction {
-    let _ = tray;
-    if keep_session && (has_live_panes || empty_workspace) {
-        ResidencyCloseAction::Hide
-    } else {
-        ResidencyCloseAction::Close
-    }
+/// Whether a window's close button only hides it; the app then ends from the
+/// tray menu's Quit (user, 2026-12-25). What the window holds does not matter:
+/// one with only files or a PDF hides like one with terminals.
+///
+/// A `private` instance (`--new-instance`) cannot be reached by starting the
+/// app again, so it hides only while its `tray` icon can bring it back. The
+/// normal instance hides without a tray icon too, never minimizes.
+fn close_button_hides(keep_session: bool, private: bool, tray: bool) -> bool {
+    keep_session && (tray || !private)
 }
 
 impl NebulaWorkspace {
@@ -1102,23 +1091,18 @@ impl NebulaWorkspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> bool {
-        // Private windows have no public resident discovery path.
-        if self.window_role != super::windowing::WindowRole::Regular
-            || crate::platform::startup::instance::is_private()
-        {
+        if self.window_role != super::windowing::WindowRole::Regular {
             return false;
         }
         let runtime = pebrel_settings::RuntimeSettings::load();
         // 平台藏不了窗口就没有「驻留」可言：不拦关闭，否则 Unix 上会变成
         // 既不关也不藏（设置页那一行也按同一能力位隐藏）。
         let can_hide = crate::platform::CAPABILITIES.hide_window_on_close;
-        if residency_close_action(
+        if !close_button_hides(
             runtime.keep_session && can_hide,
-            self.has_live_terminal_panes(),
-            self.tabs.is_empty(),
+            crate::platform::startup::instance::is_private(),
             runtime.tray,
-        ) != ResidencyCloseAction::Hide
-        {
+        ) {
             return false;
         }
         if let Err(error) = super::windowing::save_current_window_session(
@@ -1145,12 +1129,6 @@ impl NebulaWorkspace {
         self.window_hidden = crate::gpui_shell::hide_native_window(window);
         self.window_hidden
     }
-
-    fn has_live_terminal_panes(&self) -> bool {
-        self.tabs
-            .iter()
-            .any(|tab| matches!(tab, WorkspaceTab::Terminal { panes, .. } if !panes.is_empty()))
-    }
 }
 
 fn runtime_layout(tree: &SplitTree<u64>) -> RuntimeLayout {
@@ -1170,7 +1148,7 @@ fn runtime_layout(tree: &SplitTree<u64>) -> RuntimeLayout {
 
 #[cfg(test)]
 mod tests {
-    use super::{ResidencyCloseAction, residency_close_action};
+    use super::close_button_hides;
 
     #[cfg(feature = "gpui-test-support")]
     #[gpui::test]
@@ -1239,25 +1217,12 @@ mod tests {
     }
 
     #[test]
-    fn closing_last_tab_can_reside_without_preserving_a_terminal_process() {
+    fn close_button_hides_unless_nothing_could_bring_the_window_back() {
         for tray in [false, true] {
-            assert_eq!(residency_close_action(true, false, true, tray), ResidencyCloseAction::Hide);
-            assert_eq!(
-                residency_close_action(false, false, true, tray),
-                ResidencyCloseAction::Close
-            );
+            assert!(close_button_hides(true, false, tray));
+            assert!(!close_button_hides(false, false, tray), "keep sessions off closes");
         }
-    }
-
-    #[test]
-    fn keep_session_hides_even_when_tray_is_off() {
-        assert_eq!(
-            residency_close_action(true, true, false, false),
-            ResidencyCloseAction::Hide,
-            "tray=false must still hide, never minimize"
-        );
-        assert_eq!(residency_close_action(true, true, false, true), ResidencyCloseAction::Hide);
-        assert_eq!(residency_close_action(false, true, false, false), ResidencyCloseAction::Close);
-        assert_eq!(residency_close_action(true, false, false, true), ResidencyCloseAction::Close);
+        assert!(close_button_hides(true, true, true));
+        assert!(!close_button_hides(true, true, false), "a private instance needs its tray icon");
     }
 }

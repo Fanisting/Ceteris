@@ -42,6 +42,22 @@ fn type_rows(screen: &[String]) -> Option<std::ops::Range<usize>> {
     Some(top.0.max(end.saturating_sub(screen.len() / 2))..end)
 }
 
+fn screen_text<T>(term: &pebrel_terminal::Term<T>) -> Vec<String> {
+    (0..term.screen_lines())
+        .map(|row| {
+            let line = &term.grid()[Line(row as i32)];
+            (0..term.columns()).map(|col| line[Column(col)].c).collect()
+        })
+        .collect()
+}
+
+/// First row of the live input box, counted from the top of the screen.
+pub(in crate::gpui_shell::terminal) fn type_box_start<T>(
+    term: &pebrel_terminal::Term<T>,
+) -> Option<usize> {
+    type_rows(&screen_text(term)).map(|rows| rows.start)
+}
+
 impl TerminalView {
     pub(in crate::gpui_shell::terminal) fn ceteris_type_line(
         &self,
@@ -57,15 +73,10 @@ impl TerminalView {
                 return None;
             }
             let (rows, cols) = (term.screen_lines(), term.columns());
-            let screen: Vec<String> = (0..rows)
-                .map(|row| {
-                    let line = &term.grid()[Line(row as i32)];
-                    (0..cols).map(|col| line[Column(col)].c).collect()
-                })
-                .collect();
-            let first = type_rows(&screen)?.start;
-            let config = SnapshotConfig { rows: (rows - first) as u16, cols: cols as u16 };
-            (RenderSnapshot::capture_from(&term, &config, Line(first as i32)), first)
+            let live = type_rows(&screen_text(&term))?;
+            let config = SnapshotConfig { rows: live.len() as u16, cols: cols as u16 };
+            // The live box is pinned to the last row (`native_results::viewport`).
+            (RenderSnapshot::capture_from(&term, &config, Line(live.start as i32)), rows - live.len())
         };
         let view = cx.entity();
         let (cell, line_height) = (self.cell_width, self.line_height);

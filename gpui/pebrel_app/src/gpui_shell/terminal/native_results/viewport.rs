@@ -94,6 +94,20 @@ impl Projection {
             )
         })
     }
+    /// Fills a pane that is not full yet with blank space above source row
+    /// `top`, so what starts there ends on the last row of the pane.
+    fn pin_to_bottom(&mut self, top: i64) {
+        let used = self.visual(self.bottom as f64) - self.visual(self.first as f64);
+        let gap = self.screen as f64 - used;
+        let row = top - 1;
+        let taken = |slot: &Slot| (slot.start..slot.start + i64::from(slot.rows)).contains(&row);
+        if gap <= 0.0 || row < self.first || self.slots.iter().any(taken) {
+            return;
+        }
+        let at = self.slots.partition_point(|slot| slot.start < row);
+        let slot = Slot { id: BOX_GAP, start: row, rows: 1, height: 1.0 + gap, hide_source: false };
+        self.slots.insert(at, slot);
+    }
     fn publish(&mut self, term: &mut Term<EventProxy>) {
         let min = self.visual(self.first as f64);
         let max = (self.visual(self.bottom as f64) - self.screen as f64).max(min);
@@ -112,6 +126,9 @@ impl Projection {
     }
 }
 
+/// Slot id of the space above a pinned agent box; surfaces never use it.
+const BOX_GAP: u64 = u64::MAX;
+
 #[derive(Default)]
 pub(in crate::gpui_shell::terminal) struct Views {
     pub entities: HashMap<u64, Entity<NativeResult>>,
@@ -121,6 +138,10 @@ pub(in crate::gpui_shell::terminal) struct Views {
     sources: Vec<(Weak<Surface>, u64, i64)>,
     expanded_folds: std::collections::HashSet<u64>,
     fold_anchor: Option<f64>,
+    /// Absolute first row of the Claude Code input box while it is pinned to
+    /// the bottom of the pane (user, 2026-12-25). Kept while a dialog replaces
+    /// the box, so the dialog opens at the bottom too.
+    box_top: Option<i64>,
 }
 
 impl Views {
@@ -173,6 +194,7 @@ impl Views {
         term: &mut Term<EventProxy>,
         screen: usize,
         automatic_command_views: bool,
+        pin_box: bool,
         cx: &gpui::App,
     ) {
         let floor = (term.grid().scrolled_out() + term.history_size()) as i64;
@@ -182,6 +204,7 @@ impl Views {
         let mut projection = self.projection.borrow_mut();
         if !enabled {
             projection.active = false;
+            self.box_top = None;
             term.set_presentation_origin(None);
             return;
         }
@@ -246,7 +269,7 @@ impl Views {
             (start <= projection.top && projection.top < start + slot.height)
                 .then_some((slot.id, projection.top - start))
         });
-        let had_slots = !projection.slots.is_empty();
+        let had_slots = projection.active || !projection.slots.is_empty();
         let follow = !had_slots
             || projection.visual(projection.bottom as f64)
                 - projection.screen as f64
@@ -300,7 +323,18 @@ impl Views {
         let live_end = last_content.max(term.grid().cursor.point.line.0.max(0) as usize + 1);
         projection.bottom = floor + live_end as i64;
         projection.screen = screen;
-        projection.active = !projection.slots.is_empty();
+        self.box_top = if pin_box {
+            super::super::element::type_box_start(term)
+                .map(|row| floor + row as i64)
+                // Without a box, keep its place unless the screen was cleared above it.
+                .or(self.box_top.filter(|top| !source_layout_changed && *top < projection.bottom))
+        } else {
+            None
+        };
+        if let Some(top) = self.box_top {
+            projection.pin_to_bottom(top);
+        }
+        projection.active = !projection.slots.is_empty() || self.box_top.is_some();
         if !projection.active {
             term.set_presentation_origin(None);
             if had_slots && follow && !external_scroll {
@@ -434,6 +468,20 @@ mod tests {
             assert_eq!(scrolled.origin.y, original.origin.y - px(20.0));
             assert_eq!(scrolled.size, original.size);
         }
+    }
+
+    #[test]
+    fn a_pinned_box_ends_on_the_last_row_and_text_above_it_stays() {
+        // Four rows of text, then a three row box, in a pane of twenty rows.
+        let mut p = Projection { bottom: 7, screen: 20, active: true, ..Default::default() };
+        p.pin_to_bottom(4);
+        assert_eq!((p.row(0.0), p.row(3.0)), (0.0, 3.0));
+        assert_eq!((p.row(4.0), p.row(7.0)), (17.0, 20.0));
+        assert_eq!(p.source_row(18.0), 5.0, "a click on the box reaches its own row");
+        // A full pane needs no space.
+        let mut full = Projection { bottom: 30, screen: 20, active: true, ..Default::default() };
+        full.pin_to_bottom(27);
+        assert!(full.slots.is_empty());
     }
 
     #[test]

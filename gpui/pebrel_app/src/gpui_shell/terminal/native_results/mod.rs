@@ -65,10 +65,16 @@ impl TerminalView {
             });
         }
         self.native_results.reconcile_retention(cx);
+        let pin_box = self
+            .running_program
+            .as_deref()
+            .and_then(crate::ai_agents::AgentKind::parse)
+            .is_some_and(|agent| agent == crate::ai_agents::AgentKind::Claude);
         self.native_results.sync(
             &mut session.term.lock(),
             self.grid_rows(),
             automatic_command_views,
+            pin_box,
             cx,
         );
         let placements = self.native_results.placements();

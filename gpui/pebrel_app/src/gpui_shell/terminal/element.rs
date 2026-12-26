@@ -38,6 +38,7 @@ mod snapshot;
 #[cfg(all(test, feature = "gpui-test-support"))]
 pub(in crate::gpui_shell) mod snapshot_probe;
 mod type_line;
+pub(super) use type_line::type_box_start;
 
 #[path = "element/app_colors.rs"]
 mod app_colors;

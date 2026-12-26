@@ -28,6 +28,14 @@
 
 文档和代码对不上时,以代码为准,并在回报里指出哪里过时了。
 
+**读代码也一样,省上下文**:
+
+* 先用 `grep -n` 定位,再只读需要的行,一次最多约 150 行。不要用 `cat`、`git show` 整份打印大文件,也不要在一条命令里连着打印几个文件。
+* 可能很长的输出(构建、测试、日志、diff)先用 `--stat`、`tail`、`grep` 过滤。
+* 需要翻很多文件才能回答的问题,交给只读子 agent,只拿回结论和 `文件:行号`。
+* 确实需要整份文件时(例如要重写它)可以整份读。
+* 有 `mcp__fastsh__*` 工具时,只读的短命令(`rg`、`ls`、`sed -n`、`git status/log/diff/show`)优先用 `mcp__fastsh__run`,几个独立检查合成一次 `run_batch`;工具未加载就先用 ToolSearch 加载一次。循环、`if`、heredoc、写文件、commit、构建和测试仍用 Bash。fastsh 报 `shell parse error` 或 `unsupported flag` 时,直接改用 Bash 重跑。
+
 ---
 
 ## 2. 三条边界(越过即停,先问开发者)

@@ -4,6 +4,25 @@
 
 ## [Unreleased]
 
+## [0.5.0] (2026-12-26)
+
+只发布 Windows 版。macOS 和 Linux 停在 0.4.8。
+
+### 新增
+
+- **Windows 版用 Rust 重写,由 GPU 绘制。** 安装后叫 Ceteris Next,和 0.4.x 并存,数据分开。设置里的“从 Ceteris(Electron)导入”可以搬来文件夹、标签、模板、提示词和设置。说明见 `features/ceteris-next.md`。
+- **切换都有平滑动画。** 标签标记会滑动,列表会折叠展开,高亮和菜单会淡入。终端文字不做动画。
+- **强度用一条线来选。** 模型、强度和铃铛在终端下方排成一行。
+- **Claude Code 的输入框固定在窗格底部。**
+- **内置 PDF 引擎(MuPDF)。**
+- **终端默认字体改为 Maple Mono,** 标签标题用同一字体。
+
+### 变化
+
+- Ceteris Link 只能连接另一台 Ceteris Next,不能连接 0.4.x。
+- agent hooks 默认关闭,需要时再打开。
+- 新版(`gpui/` 文件夹)使用 AGPL-3.0-or-later 许可。
+
 ## [0.4.8] (2026-11-23)
 
 ### 新增

@@ -1,0 +1,15 @@
+if [[ $CETERIS_ZDOTDIR_WAS_SET == 1 ]]; then
+    ZDOTDIR=$CETERIS_ORIGINAL_ZDOTDIR
+    [[ ${CETERIS_ZDOTDIR_EXPORTED:-1} == 1 ]] || typeset +x ZDOTDIR
+else
+    unset ZDOTDIR
+fi
+if [[ -r ${ZDOTDIR-$HOME}/.zprofile ]]; then
+    source "${ZDOTDIR-$HOME}/.zprofile"
+fi
+CETERIS_ZDOTDIR_WAS_SET=${+ZDOTDIR}
+CETERIS_ORIGINAL_ZDOTDIR=${ZDOTDIR-}
+[[ ${(t)ZDOTDIR-} == *export* ]] && CETERIS_ZDOTDIR_EXPORTED=1 || CETERIS_ZDOTDIR_EXPORTED=0
+if [[ -o rcs && -n ${CETERIS_ZSH_INTEGRATION-} ]]; then
+    export ZDOTDIR=$CETERIS_ZSH_INTEGRATION
+fi

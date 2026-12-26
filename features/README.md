@@ -8,6 +8,7 @@ The Version column shows the first release that contains the feature. "Next" mea
 
 | Feature                                                               | Summary                                                                                                    | Version |
 | --------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- | ------- |
+| [The new Windows app](ceteris-next.md) | Native Rust app with a GPU terminal, smooth motion and a built-in PDF engine; Windows only | 0.5.0 |
 | [Terminal tabs and windows](terminal-tabs-and-windows.md)             | Tabs grouped by folder, equal windows, terminals that outlive their windows                                | 0.1.0   |
 | [Resize split panes](split-pane-resize.md)                            | Drag the line between split terminals; double-click resets it                                              | 0.4.5   |
 | [Reopen tabs at launch](reopen-tabs-at-launch.md)                     | Tabs and agent conversations come back after a quit, update or crash                                       | 0.4.3   |

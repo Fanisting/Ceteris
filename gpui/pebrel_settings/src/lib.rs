@@ -1,0 +1,1416 @@
+//! Nebula 运行时用户设置（`nebula_settings.txt`）与主题终端色表的共享读取。
+//!
+//! 这是两个 UI 壳同读的权威实现：设置文件的路径解析、键值语义，以及每个
+//! 主题对终端色表的影响（背景替换、浅色主题的前景/ANSI-16 替换、Powerline
+//! 提示符槽位）。设置界面写入的 `nebula_settings.txt` 是运行时用户意图的
+//! 权威来源，优先级高于 `nebula.toml` 的对应字段。
+//!
+//! 同步事实（记录在案）：
+//! - `pebrel_app/src/display/ui/theme.rs` 是旧壳体内的既有实现；本 crate 的
+//!   色值与其逐字一致。旧壳按 P4 裁定冻结保留，新 UI 一律读这里；改主题
+//!   色值时两处同步，直到 P3 接入完成后旧壳引用此 crate。
+//! - `pebrel_terminal::tty::windows` 里有一份私有的同款路径/键值读取；引擎
+//!   不能依赖 UI 侧 crate（依赖方向是铁律），属有意保留的最小重复。
+//! - `follow_system_theme` 的系统外观联动暂未在此实现（消费方自行处理）。
+
+use std::collections::HashMap;
+
+pub mod ceteris;
+pub mod channel;
+mod config_defaults;
+pub use config_defaults::{UiValueKind, install_config_defaults, ui_value_kind};
+mod agent_hooks;
+pub use agent_hooks::AgentHook;
+mod app_icon;
+pub use app_icon::{AppIconName, AppIconPalette};
+mod background_media;
+pub use background_media::BackgroundMediaKind;
+mod background_effects;
+pub use background_effects::{BackgroundEffectRequest, BackgroundEffects};
+mod terminal_effects;
+pub use terminal_effects::{EffectAnimation, TerminalEffects};
+mod shader_parameters;
+pub use shader_parameters::ShaderTiming;
+mod tab_bar_material;
+pub use tab_bar_material::TabBarMaterial;
+mod cursor_motion;
+mod custom_theme;
+pub use cursor_motion::CursorMotion;
+pub use custom_theme::{
+    IndexedPalette, TerminalThemeColors, ThemeAppearance, ThemeDefinition, ThemeEffects,
+    ThemeLayout, ThemeTypography, ThemeUiColors, ThemeValidationError, foreground_recommendations,
+    meets_wcag_aa, wcag_contrast_ratio,
+};
+mod language;
+mod ligatures;
+pub use ligatures::Ligatures;
+mod notifications;
+pub use notifications::NotificationDuration;
+mod prompt_suggestions;
+pub use prompt_suggestions::PromptSuggestions;
+mod quick_terminal;
+mod scrolling;
+pub use scrolling::{
+    DEFAULT_SCROLL_SPEED, DEFAULT_SCROLLBACK_LINES, MAX_SCROLL_SPEED, MIN_SCROLL_SPEED,
+    SCROLL_SPEED_STEP, SCROLLBACK_VALUES, ScrollbarVisibility, normalize_scroll_speed,
+};
+mod themes;
+pub use language::{LanguageInfo, LanguagePref};
+pub use quick_terminal::{QuickTerminalMode, QuickTerminalSize};
+pub use themes::{CETERIS_DEFAULT_THEME, FreshPalette, ReviewedPalette};
+mod reset;
+pub use reset::restore_default_settings;
+mod paths;
+pub use paths::{
+    canonical_data_file_name, default_settings_dir, is_migration_artifact, legacy_data_file_name,
+    settings_dir, settings_path,
+};
+
+/// `nebula_settings.txt` 的键值视图。行格式 `key=value`；键大小写不敏感，
+/// 值两端修剪；空值视为未设置。
+#[derive(Clone, Debug, Default)]
+pub struct RawSettings {
+    values: HashMap<String, String>,
+}
+
+impl RawSettings {
+    pub fn load() -> Self {
+        Self::try_load().unwrap_or_else(|_| config_defaults::apply(Self::default()))
+    }
+
+    /// 安装/卸载等授权路径不能把读取失败当成默认开启。
+    pub fn try_load() -> std::io::Result<Self> {
+        let saved = match std::fs::read_to_string(settings_path()) {
+            Ok(text) => Ok(Self::from_text(&text)),
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(Self::default()),
+            Err(error) => Err(error),
+        }?;
+        Ok(config_defaults::apply(saved))
+    }
+
+    /// Already-decoded scalar preferences from the application configuration adapter.
+    pub fn from_values(values: impl IntoIterator<Item = (String, String)>) -> Self {
+        Self {
+            values: values
+                .into_iter()
+                .map(|(key, value)| (key.to_ascii_lowercase(), value))
+                .collect(),
+        }
+    }
+
+    pub fn from_text(text: &str) -> Self {
+        let mut values = HashMap::new();
+        for line in text.lines() {
+            if let Some((key, value)) = line.split_once('=') {
+                values.insert(key.trim().to_ascii_lowercase(), value.trim().to_owned());
+            }
+        }
+        Self { values }
+    }
+
+    pub fn value(&self, key: &str) -> Option<&str> {
+        self.values
+            .get(&key.to_ascii_lowercase())
+            .map(String::as_str)
+            .filter(|value| !value.is_empty())
+    }
+
+    pub fn command_history_persists(&self) -> bool {
+        self.bool_on("command_history_persist").unwrap_or(true)
+    }
+
+    pub fn f32(&self, key: &str) -> Option<f32> {
+        self.value(key)?.parse().ok()
+    }
+
+    /// `1/true/yes/on` → true；`0/false/no/off` → false；其余 `None`。
+    pub fn bool_on(&self, key: &str) -> Option<bool> {
+        match self.value(key)?.to_ascii_lowercase().as_str() {
+            "1" | "true" | "yes" | "on" => Some(true),
+            "0" | "false" | "no" | "off" => Some(false),
+            _ => None,
+        }
+    }
+}
+
+/// 把若干键值写回 `nebula_settings.txt`：已有键**原地替换**（保留行序、
+/// 未知键与原样格式），缺失键追加到尾部。全量读-改-写；与旧壳的全量覆盖
+/// 写并存时后写者胜——与旧壳多窗口的既有语义一致。
+pub fn persist_keys(updates: &[(&str, String)]) -> std::io::Result<()> {
+    let path = settings_path();
+    let text = match std::fs::read_to_string(&path) {
+        Ok(text) => text,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => String::new(),
+        Err(error) => return Err(error),
+    };
+    let updated = apply_updates(&text, updates);
+    std::fs::create_dir_all(settings_dir())?;
+    std::fs::write(&path, updated)
+}
+
+/// `nebula_settings.txt` 里的 `keybind=combo:Action` 行（行序即优先级，
+/// 后写者胜）。两壳共读这一份；`RawSettings` 的哈希视图按 key 去重，表达
+/// 不了多行 keybind，必须走行级解析。
+pub fn keybind_pairs() -> Vec<(String, String)> {
+    std::fs::read_to_string(settings_path())
+        .map(|text| keybind_pairs_from_text(&text))
+        .unwrap_or_default()
+}
+
+/// [`keybind_pairs`] 的纯文本解析，单测锁定。
+pub fn keybind_pairs_from_text(text: &str) -> Vec<(String, String)> {
+    let mut pairs = Vec::new();
+    for line in text.lines() {
+        let Some((key, value)) = line.split_once('=') else { continue };
+        if !key.trim().eq_ignore_ascii_case("keybind") {
+            continue;
+        }
+        let Some((combo, action)) = value.split_once(':') else { continue };
+        let (combo, action) = (combo.trim(), action.trim());
+        if combo.is_empty() || action.is_empty() {
+            continue;
+        }
+        pairs.push((combo.to_owned(), action.to_owned()));
+    }
+    pairs
+}
+
+/// 整表替换全部 `keybind=` 行（删除旧行、按给定顺序追加到尾部），其余行
+/// 原样保留（注释、未知键、行序）。键位编辑器的提交路径——逐行增删的
+/// 语义由调用方（keymap.rs）先算好整表再落盘。
+pub fn persist_keybinds(pairs: &[(String, String)]) -> std::io::Result<()> {
+    let path = settings_path();
+    let text = std::fs::read_to_string(&path).unwrap_or_default();
+    let updated = apply_keybinds(&text, pairs);
+    std::fs::create_dir_all(settings_dir())?;
+    std::fs::write(&path, updated)
+}
+
+/// [`persist_keybinds`] 的纯文本变换，单测锁定。
+pub fn apply_keybinds(text: &str, pairs: &[(String, String)]) -> String {
+    let mut out = String::with_capacity(text.len() + 64);
+    for line in text.lines() {
+        let is_keybind =
+            line.split_once('=').is_some_and(|(key, _)| key.trim().eq_ignore_ascii_case("keybind"));
+        if !is_keybind {
+            out.push_str(line);
+            out.push('\n');
+        }
+    }
+    for (combo, action) in pairs {
+        out.push_str("keybind=");
+        out.push_str(combo);
+        out.push(':');
+        out.push_str(action);
+        out.push('\n');
+    }
+    out
+}
+
+/// [`persist_keys`] 的纯文本变换，单测锁定行为。
+pub fn apply_updates(text: &str, updates: &[(&str, String)]) -> String {
+    let mut pending: Vec<(usize, &(&str, String))> = updates.iter().enumerate().collect();
+    let mut out = String::with_capacity(text.len() + 64);
+
+    for line in text.lines() {
+        let key = line.split_once('=').map(|(key, _)| key.trim().to_ascii_lowercase());
+        let hit = key
+            .as_deref()
+            .and_then(|key| pending.iter().position(|(_, (k, _))| k.eq_ignore_ascii_case(key)));
+        match hit {
+            Some(ix) => {
+                let (_, (key, value)) = pending.remove(ix);
+                out.push_str(key);
+                out.push('=');
+                out.push_str(value);
+            },
+            None => out.push_str(line),
+        }
+        out.push('\n');
+    }
+
+    // 追加缺失键，保持调用方给出的次序。
+    pending.sort_by_key(|(order, _)| *order);
+    for (_, (key, value)) in pending {
+        out.push_str(key);
+        out.push('=');
+        out.push_str(value);
+        out.push('\n');
+    }
+    out
+}
+
+pub type Rgb8 = [u8; 3];
+/// RGBA color used where the reviewed UI palette carries an explicit alpha.
+pub type Rgba8 = [u8; 4];
+
+/// 主题标识；`nebula_settings.txt` 里 `theme=` 持久化 [`Self::prompt_name`]。
+#[derive(Copy, Clone, Debug, PartialEq, Eq, Default)]
+pub enum ThemeName {
+    Nebula,
+    SilverLight,
+    SteelDark,
+    LimestoneLight,
+    CoalDark,
+    LinenLight,
+    MossDark,
+    /// 深色：Nord 配色（Arctic Ice Studio 公开色板）。出厂默认。
+    ///
+    /// 跟随系统时与 Nord Light 配对；显式主题选择保持独立。
+    #[default]
+    Nord,
+    /// 浅色：基于 Nord 色板的浅色适配。
+    NordLight,
+    /// Warm Sand；保留 Rust 变体名与旧 Paper 配置的兼容读取。
+    Paper,
+    BreezeLight,
+    BreezeDark,
+    MintLight,
+    MintDark,
+    CatppuccinMocha,
+    CatppuccinLatte,
+    CatppuccinFrappe,
+    CatppuccinMacchiato,
+    /// Slate Light；兼容旧 GlassLight 标识。
+    GlassLight,
+    GlassDark,
+}
+
+impl ThemeName {
+    pub fn from_prompt_name(name: &str) -> Option<Self> {
+        Some(match name {
+            // 改名前保存的键仍可读取；旧版读到 "Pebrel" 时回落的默认主题也是它。
+            "Pebrel" | "Nebula" => Self::Nebula,
+            "SilverLight" => Self::SilverLight,
+            "SteelDark" => Self::SteelDark,
+            "LimestoneLight" => Self::LimestoneLight,
+            "CoalDark" => Self::CoalDark,
+            "LinenLight" => Self::LinenLight,
+            "MossDark" => Self::MossDark,
+            "Nord" => Self::Nord,
+            "Paper" | "WarmSand" => Self::Paper,
+            "NordLight" => Self::NordLight,
+            "BreezeLight" => Self::BreezeLight,
+            "BreezeDark" => Self::BreezeDark,
+            "MintLight" => Self::MintLight,
+            "MintDark" => Self::MintDark,
+            "CatppuccinMocha" => Self::CatppuccinMocha,
+            "CatppuccinLatte" => Self::CatppuccinLatte,
+            "CatppuccinFrappe" => Self::CatppuccinFrappe,
+            "CatppuccinMacchiato" => Self::CatppuccinMacchiato,
+            "GlassLight" | "SlateLight" => Self::GlassLight,
+            "GlassDark" => Self::GlassDark,
+
+            _ => return None,
+        })
+    }
+
+    pub const fn prompt_name(self) -> &'static str {
+        match self {
+            Self::Nebula => "Pebrel",
+            Self::SilverLight => "SilverLight",
+            Self::SteelDark => "SteelDark",
+            Self::LimestoneLight => "LimestoneLight",
+            Self::CoalDark => "CoalDark",
+            Self::LinenLight => "LinenLight",
+            Self::MossDark => "MossDark",
+            Self::Nord => "Nord",
+            Self::Paper => "WarmSand",
+            Self::NordLight => "NordLight",
+            Self::BreezeLight => "BreezeLight",
+            Self::BreezeDark => "BreezeDark",
+            Self::MintLight => "MintLight",
+            Self::MintDark => "MintDark",
+            Self::CatppuccinMocha => "CatppuccinMocha",
+            Self::CatppuccinLatte => "CatppuccinLatte",
+            Self::CatppuccinFrappe => "CatppuccinFrappe",
+            Self::CatppuccinMacchiato => "CatppuccinMacchiato",
+            Self::GlassLight => "SlateLight",
+            Self::GlassDark => "GlassDark",
+        }
+    }
+
+    /// 主题对终端色表的全部影响（旧壳 `apply_term_colors` 的数据形态）。
+    pub fn term_theme(self) -> TermTheme {
+        // 背景与 is_light 来自各主题 palette()；powerline 为提示符段色
+        // （icon bg/fg、path bg/fg、branch bg/fg、time bg/fg）。
+        match self {
+            Self::NordLight
+            | Self::Paper
+            | Self::BreezeLight
+            | Self::BreezeDark
+            | Self::MintLight
+            | Self::MintDark
+            | Self::CatppuccinMocha
+            | Self::CatppuccinLatte
+            | Self::CatppuccinFrappe
+            | Self::CatppuccinMacchiato
+            | Self::GlassLight
+            | Self::GlassDark => themes::fresh_terminal(self),
+            Self::Nebula => TermTheme {
+                background: [15, 17, 26],
+                is_light: false,
+                exact: None,
+                powerline: [
+                    [57, 75, 112],
+                    [192, 202, 245],
+                    [41, 52, 82],
+                    [169, 177, 214],
+                    [47, 79, 79],
+                    [139, 213, 202],
+                    [29, 33, 46],
+                    [100, 116, 139],
+                ],
+            },
+            Self::SilverLight => TermTheme {
+                background: [255, 255, 255],
+                is_light: true,
+                exact: None,
+                powerline: [
+                    [229, 231, 235],
+                    [55, 65, 81],
+                    [243, 244, 246],
+                    [55, 65, 81],
+                    [224, 242, 254],
+                    [3, 105, 161],
+                    [249, 250, 251],
+                    [107, 114, 128],
+                ],
+            },
+            Self::SteelDark => TermTheme {
+                background: [26, 28, 36],
+                is_light: false,
+                exact: None,
+                powerline: [
+                    [71, 85, 105],
+                    [241, 245, 249],
+                    [51, 65, 85],
+                    [203, 213, 225],
+                    [59, 82, 73],
+                    [163, 184, 153],
+                    [40, 44, 56],
+                    [148, 163, 184],
+                ],
+            },
+            Self::LimestoneLight => TermTheme {
+                background: [255, 255, 255],
+                is_light: true,
+                exact: None,
+                powerline: [
+                    [214, 211, 209],
+                    [250, 250, 249],
+                    [231, 229, 228],
+                    [68, 64, 60],
+                    [200, 198, 167],
+                    [41, 37, 36],
+                    [235, 233, 230],
+                    [163, 160, 151],
+                ],
+            },
+            Self::CoalDark => TermTheme {
+                background: [23, 23, 23],
+                is_light: false,
+                exact: None,
+                powerline: [
+                    [82, 82, 82],
+                    [245, 245, 245],
+                    [64, 64, 64],
+                    [212, 212, 212],
+                    [74, 79, 65],
+                    [181, 181, 166],
+                    [48, 48, 48],
+                    [115, 115, 115],
+                ],
+            },
+            Self::LinenLight => TermTheme {
+                background: [255, 255, 255],
+                is_light: true,
+                exact: None,
+                powerline: [
+                    [212, 212, 208],
+                    [255, 255, 255],
+                    [229, 229, 223],
+                    [63, 63, 63],
+                    [181, 196, 177],
+                    [45, 45, 45],
+                    [236, 236, 230],
+                    [176, 179, 176],
+                ],
+            },
+            Self::MossDark => TermTheme {
+                background: [30, 33, 30],
+                is_light: false,
+                exact: None,
+                powerline: [
+                    [75, 85, 72],
+                    [240, 253, 244],
+                    [59, 66, 56],
+                    [220, 252, 231],
+                    [60, 79, 60],
+                    [187, 247, 208],
+                    [42, 47, 42],
+                    [107, 114, 107],
+                ],
+            },
+            Self::Nord => TermTheme {
+                background: [0x2e, 0x34, 0x40],
+                is_light: false,
+                exact: Some(ExactTermColors {
+                    foreground: [0xf1, 0xf6, 0xff],
+                    ansi: [
+                        [0x3b, 0x42, 0x52],
+                        [0xbf, 0x61, 0x6a],
+                        [0xa3, 0xbe, 0x8c],
+                        [0xeb, 0xcb, 0x8b],
+                        [0x81, 0xa1, 0xc1],
+                        [0xb4, 0x8e, 0xad],
+                        [0x88, 0xc0, 0xd0],
+                        [0xe5, 0xe9, 0xf0],
+                        [0x4c, 0x56, 0x6a],
+                        [0xbf, 0x61, 0x6a],
+                        [0xa3, 0xbe, 0x8c],
+                        [0xeb, 0xcb, 0x8b],
+                        [0x81, 0xa1, 0xc1],
+                        [0xb4, 0x8e, 0xad],
+                        [0x8f, 0xbc, 0xbb],
+                        [0xec, 0xef, 0xf4],
+                    ],
+                    cursor: Some([0xe5, 0xe9, 0xf0]),
+                    cursor_text: Some([0x2e, 0x34, 0x40]),
+                    cursor_stroke: Some([0x88, 0xc0, 0xd0]),
+                    selection_foreground: Some([0x2e, 0x34, 0x40]),
+                    selection_background: Some([0xe5, 0xe9, 0xf0]),
+                }),
+                // Nord 色板没有 Nebula 的 Powerline 槽位；以下只用它的
+                // surface / ANSI / token 色为 Nebula 提示符保持同主题可读性。
+                powerline: [
+                    [0x3b, 0x42, 0x52],
+                    [0xec, 0xef, 0xf4],
+                    [0x4c, 0x56, 0x6a],
+                    [0xe5, 0xe9, 0xf0],
+                    [0x43, 0x4c, 0x5e],
+                    [0x88, 0xc0, 0xd0],
+                    [0x2e, 0x34, 0x40],
+                    [0x7b, 0x82, 0x94],
+                ],
+            },
+        }
+    }
+
+    /// Built-in themes share a flat terminal surface. Window/widget radii are separate.
+    /// Explicit user geometry remains configurable; choosing a preset restores its geometry.
+    pub fn card_geometry(self) -> ThemeCardGeometry {
+        ThemeCardGeometry { radius: 0.0, gutter: 0.0, shadow: false, divider: 1.0 }
+    }
+}
+
+/// 主题明确携带的终端色表。`None` 字段表示主题没有声明该值，调用方应保留
+/// 用户配置或宿主默认值；这对没有 cursor/selection 数据的 Paper 很重要。
+#[derive(Copy, Clone, Debug, PartialEq, Eq)]
+pub struct ExactTermColors {
+    pub foreground: Rgb8,
+    pub ansi: [Rgb8; 16],
+    pub cursor: Option<Rgb8>,
+    pub cursor_text: Option<Rgb8>,
+    pub cursor_stroke: Option<Rgb8>,
+    pub selection_foreground: Option<Rgb8>,
+    pub selection_background: Option<Rgb8>,
+}
+
+/// 一个主题对终端色表的影响。浅色主题额外用 [`LIGHT_FOREGROUND`] 与
+/// [`LIGHT_ANSI`] 替换前景与 ANSI-16（配置的暗底配色在浅底上不可读）。
+/// dim 表与 bright_foreground 有意不动——与旧壳逐字段一致。
+#[derive(Copy, Clone, Debug, PartialEq, Eq)]
+pub struct TermTheme {
+    pub background: Rgb8,
+    pub is_light: bool,
+    /// 只有自带完整终端 palette 的主题使用；现有七个主题保持 `None`，继续
+    /// 走原来的背景/浅色替换合同。
+    pub exact: Option<ExactTermColors>,
+    /// 旧提示符段色参考；不再发布到终端扩展色表。
+    pub powerline: [Rgb8; 8],
+}
+
+/// 浅色主题的替换前景（#24292f）。
+pub const LIGHT_FOREGROUND: Rgb8 = [36, 41, 47];
+
+/// 浅色主题的 ANSI-16 替换表（GitHub Primer Light 派生；BrightWhite 刻意
+/// 用灰——纯白会消失在白底终端上）。
+pub const LIGHT_ANSI: [Rgb8; 16] = [
+    [36, 41, 47],    // black #24292f
+    [207, 34, 46],   // red #cf222e
+    [26, 127, 55],   // green #1a7f37
+    [154, 103, 0],   // yellow #9a6700
+    [9, 105, 218],   // blue #0969da
+    [130, 80, 223],  // magenta #8250df
+    [27, 124, 131],  // cyan #1b7c83
+    [110, 119, 129], // white #6e7781
+    [87, 96, 106],   // bright black #57606a
+    [164, 14, 38],   // bright red #a40e26
+    [45, 164, 78],   // bright green #2da44e
+    [191, 135, 0],   // bright yellow #bf8700
+    [33, 139, 255],  // bright blue #218bff
+    [164, 117, 249], // bright magenta #a475f9
+    [49, 146, 170],  // bright cyan #3192aa
+    [140, 149, 159], // bright white #8c959f
+];
+
+#[derive(Copy, Clone, Debug, PartialEq, Eq)]
+pub enum CursorShapeName {
+    Block,
+    Beam,
+    Underline,
+    Hollow,
+}
+
+impl CursorShapeName {
+    pub fn from_settings(value: &str) -> Option<Self> {
+        match value.trim().to_ascii_lowercase().as_str() {
+            "block" => Some(Self::Block),
+            "beam" | "bar" => Some(Self::Beam),
+            "underline" => Some(Self::Underline),
+            "hollow" => Some(Self::Hollow),
+            _ => None,
+        }
+    }
+
+    pub fn settings_value(self) -> &'static str {
+        match self {
+            Self::Block => "block",
+            Self::Beam => "beam",
+            Self::Underline => "underline",
+            Self::Hollow => "hollow",
+        }
+    }
+}
+
+/// 下面的小枚举都是 `nebula_settings.txt` 的键值域，取值与旧壳设置页
+/// 逐字一致（parse 宽容：未知值回退默认）。
+
+#[derive(Copy, Clone, Debug, PartialEq, Eq, Default)]
+pub enum AcceptKeyName {
+    Right,
+    Tab,
+    #[default]
+    Both,
+}
+
+impl AcceptKeyName {
+    pub fn from_settings(value: &str) -> Option<Self> {
+        match value.trim().to_ascii_lowercase().as_str() {
+            "right" => Some(Self::Right),
+            "tab" => Some(Self::Tab),
+            "both" => Some(Self::Both),
+            _ => None,
+        }
+    }
+
+    pub fn settings_value(self) -> &'static str {
+        match self {
+            Self::Right => "right",
+            Self::Tab => "tab",
+            Self::Both => "both",
+        }
+    }
+}
+
+#[derive(Copy, Clone, Debug, PartialEq, Eq, Default)]
+pub enum CompletionStyleName {
+    #[default]
+    Inline,
+    Popup,
+    Hybrid,
+}
+
+impl CompletionStyleName {
+    pub const ALL: [Self; 3] = [Self::Inline, Self::Popup, Self::Hybrid];
+    pub const VALUES: [&'static str; 3] = ["inline", "popup", "hybrid"];
+
+    pub fn cycle(self) -> Self {
+        match self {
+            Self::Inline => Self::Popup,
+            Self::Popup => Self::Hybrid,
+            Self::Hybrid => Self::Inline,
+        }
+    }
+
+    /// 混合模式仅在用户请求后显示列表，候选生成仍复用已有两种呈现。
+    pub fn active_style(self, popup_requested: bool) -> Self {
+        match self {
+            Self::Hybrid if popup_requested => Self::Popup,
+            Self::Hybrid => Self::Inline,
+            style => style,
+        }
+    }
+
+    pub fn from_settings(value: &str) -> Option<Self> {
+        match value.trim().to_ascii_lowercase().as_str() {
+            "inline" | "ghost" => Some(Self::Inline),
+            "popup" | "menu" | "list" => Some(Self::Popup),
+            "hybrid" => Some(Self::Hybrid),
+            _ => None,
+        }
+    }
+
+    pub fn settings_value(self) -> &'static str {
+        match self {
+            Self::Inline => "inline",
+            Self::Popup => "popup",
+            Self::Hybrid => "hybrid",
+        }
+    }
+}
+
+#[cfg(test)]
+mod completion_mode_tests {
+    use super::*;
+
+    #[test]
+    fn modes_round_trip_preserve_other_settings_and_reset_to_inline() {
+        for mode in CompletionStyleName::ALL {
+            let input = "accept=right\nunknown=keep\ncompletion_style=inline\n";
+            let saved = apply_updates(input, &[("completion_style", mode.settings_value().into())]);
+            assert_eq!(
+                RuntimeSettings::from_raw(&RawSettings::from_text(&saved)).completion_style,
+                mode
+            );
+            assert!(saved.contains("unknown=keep"));
+            assert!(saved.contains("accept=right"));
+            assert_eq!(CompletionStyleName::from_settings(mode.settings_value()), Some(mode));
+        }
+        assert_eq!(CompletionStyleName::Hybrid.cycle(), CompletionStyleName::Inline);
+        assert_eq!(CompletionStyleName::from_settings("ghost"), Some(CompletionStyleName::Inline));
+        assert_eq!(CompletionStyleName::from_settings("list"), Some(CompletionStyleName::Popup));
+        assert_eq!(
+            RuntimeSettings::from_raw(&RawSettings::from_text("completion_style=invalid"))
+                .completion_style,
+            CompletionStyleName::Inline
+        );
+    }
+}
+
+/// 标签栏位置。这里只提供产品当前支持的两种布局，避免把设置扩成未实现的
+/// 通用停靠系统。
+///
+/// Ceteris defaults to `Top`, its Electron window layout: tabs on top of the
+/// main panel and the folder sidebar beside it (`ceteris_top_sidebar.rs`).
+#[derive(Copy, Clone, Debug, PartialEq, Eq, Default)]
+pub enum TabsPositionName {
+    Sidebar,
+    #[default]
+    Top,
+}
+
+impl TabsPositionName {
+    pub fn from_settings(value: &str) -> Option<Self> {
+        match value.trim().to_ascii_lowercase().as_str() {
+            "sidebar" => Some(Self::Sidebar),
+            "top" => Some(Self::Top),
+            _ => None,
+        }
+    }
+
+    pub fn settings_value(self) -> &'static str {
+        match self {
+            Self::Sidebar => "sidebar",
+            Self::Top => "top",
+        }
+    }
+}
+
+#[derive(Copy, Clone, Debug, PartialEq, Eq, Default)]
+pub enum TabRevealName {
+    #[default]
+    Slide,
+    Instant,
+}
+
+impl TabRevealName {
+    pub fn from_settings(value: &str) -> Option<Self> {
+        match value.trim().to_ascii_lowercase().as_str() {
+            "slide" => Some(Self::Slide),
+            "instant" => Some(Self::Instant),
+            _ => None,
+        }
+    }
+
+    pub fn settings_value(self) -> &'static str {
+        match self {
+            Self::Slide => "slide",
+            Self::Instant => "instant",
+        }
+    }
+}
+
+#[derive(Copy, Clone, Debug, PartialEq, Eq, Default)]
+pub enum DensityName {
+    #[default]
+    Standard,
+    Compact,
+}
+
+impl DensityName {
+    pub fn from_settings(value: &str) -> Option<Self> {
+        match value.trim().to_ascii_lowercase().as_str() {
+            "standard" => Some(Self::Standard),
+            "compact" => Some(Self::Compact),
+            _ => None,
+        }
+    }
+
+    pub fn settings_value(self) -> &'static str {
+        match self {
+            Self::Standard => "standard",
+            Self::Compact => "compact",
+        }
+    }
+}
+
+#[derive(Copy, Clone, Debug, PartialEq, Eq, Default)]
+pub enum NewTabPositionName {
+    #[default]
+    AfterCurrent,
+    End,
+}
+
+impl NewTabPositionName {
+    pub fn from_settings(value: &str) -> Option<Self> {
+        match value.trim().to_ascii_lowercase().as_str() {
+            "after_current" => Some(Self::AfterCurrent),
+            "end" => Some(Self::End),
+            _ => None,
+        }
+    }
+
+    pub fn settings_value(self) -> &'static str {
+        match self {
+            Self::AfterCurrent => "after_current",
+            Self::End => "end",
+        }
+    }
+}
+
+/// 新进程启动时如何选择承载新标签的窗口。
+///
+/// 默认保留 Nebula 既有的单实例行为：优先交给任意虚拟桌面上最近使用的
+/// 窗口。`UseExisting` 进一步限定为当前虚拟桌面；找不到合适窗口时，两者
+/// 都会回退为创建新窗口，不能把启动请求静默丢弃。
+#[derive(Copy, Clone, Debug, PartialEq, Eq, Default)]
+pub enum WindowingBehaviorName {
+    UseNew,
+    #[default]
+    UseAnyExisting,
+    UseExisting,
+}
+
+impl WindowingBehaviorName {
+    pub fn from_settings(value: &str) -> Option<Self> {
+        match value.trim().to_ascii_lowercase().as_str() {
+            "use_new" | "usenew" => Some(Self::UseNew),
+            "use_any_existing" | "useanyexisting" => Some(Self::UseAnyExisting),
+            "use_existing" | "useexisting" => Some(Self::UseExisting),
+            _ => None,
+        }
+    }
+
+    pub fn settings_value(self) -> &'static str {
+        match self {
+            Self::UseNew => "use_new",
+            Self::UseAnyExisting => "use_any_existing",
+            Self::UseExisting => "use_existing",
+        }
+    }
+}
+
+/// 侧栏版本控制视图的数据源：自动探测（就近的 .svn 提示 + git 优先），
+/// 或强制只认 Git / SVN（混合仓库、或想屏蔽其中一种时用）。
+#[derive(Copy, Clone, Debug, PartialEq, Eq, Default)]
+pub enum VcsDisplayName {
+    #[default]
+    Auto,
+    Git,
+    Svn,
+}
+
+impl VcsDisplayName {
+    pub fn from_settings(value: &str) -> Option<Self> {
+        match value.trim().to_ascii_lowercase().as_str() {
+            "auto" => Some(Self::Auto),
+            "git" => Some(Self::Git),
+            "svn" => Some(Self::Svn),
+            _ => None,
+        }
+    }
+
+    pub fn settings_value(self) -> &'static str {
+        match self {
+            Self::Auto => "auto",
+            Self::Git => "git",
+            Self::Svn => "svn",
+        }
+    }
+}
+
+/// 终端 BEL（`^G`）的通知方式：关 / 闪烁 / 声音 / 两者。
+/// 缺省 `Both`：旧壳给 AI CLI 回合结束的可听提示默认是开的。
+#[derive(Copy, Clone, Debug, PartialEq, Eq, Default)]
+pub enum BellModeName {
+    None,
+    Visual,
+    Audible,
+    #[default]
+    Both,
+}
+
+impl BellModeName {
+    pub fn from_settings(value: &str) -> Option<Self> {
+        match value.trim().to_ascii_lowercase().as_str() {
+            "none" | "off" => Some(Self::None),
+            "visual" => Some(Self::Visual),
+            "audible" => Some(Self::Audible),
+            "both" => Some(Self::Both),
+            _ => None,
+        }
+    }
+
+    pub fn settings_value(self) -> &'static str {
+        match self {
+            Self::None => "none",
+            Self::Visual => "visual",
+            Self::Audible => "audible",
+            Self::Both => "both",
+        }
+    }
+
+    pub fn visual(self) -> bool {
+        matches!(self, Self::Visual | Self::Both)
+    }
+
+    pub fn audible(self) -> bool {
+        matches!(self, Self::Audible | Self::Both)
+    }
+}
+
+/// 窗口背景模糊材质：关 / Mica 系列 / Aero / Acrylic。
+///
+/// 五档对应不同的 DWM 成本模型，落点在
+/// `gpui_shell::wallpaper::apply_windows_accent_policy`：
+/// - `None`：AccentPolicy 全零 + `DWMSBT_NONE`，透明交换链直接按内容 alpha 合成。
+/// - `Mica` / `MicaAlt`：系统合成器提供壁纸 backdrop、模糊和色调，
+///   Nebula 不读取壁纸文件，也不在客户区仿画材质；不逐帧采样其他窗口。
+/// - `Aero`：实时 BlurBehind + 半透明深色玻璃色调。
+/// - `Acrylic`：`ACCENT_ENABLE_ACRYLICBLURBEHIND`。DWM 对窗口后方**实时
+///   内容**逐帧高斯模糊 + 噪点 + 饱和度。观感最好，也是唯一能透出后方其他
+///   窗口的档位；2026-08-22 实测这一档把 dwm.exe 顶到 28% 均值。
+///
+/// # 缺省为什么是 Mica 而不是 Acrylic
+///
+/// 2026-08-22 用户实测：3K@165Hz 下 Acrylic 档 `ceteris.exe` 22.7% +
+/// `dwm.exe` 28.3%，关掉模糊后卡顿立刻好转。默认档必须是性能安全的那个，
+/// 想要实时透视的用户显式选高质量。
+#[derive(Copy, Clone, Debug, PartialEq, Eq, Default)]
+/// 窗口背景材质。**按 DWM 每帧成本递增排列**，不是质量递进——五者是五套成本
+/// 模型，不存在"越靠后越好"：
+///
+/// - `None`：无材质。窗口按不透明度直接透出后方内容，不模糊。
+/// - `Mica`：Windows 系统壁纸 backdrop；由 DWM 合成，不含后方其他窗口。
+/// - `MicaAlt`：Mica 的更强色调变体，适合带标签栏的窗口。
+/// - `Aero`：实时模糊窗口**后方的真实内容**，并叠加 Win32 深色玻璃色调。
+/// - `Acrylic`：实时模糊 + tint/噪点/饱和度，最贵。
+pub enum BlurModeName {
+    #[default]
+    None,
+    Mica,
+    MicaAlt,
+    Aero,
+    Acrylic,
+}
+
+impl BlurModeName {
+    pub fn from_settings(value: &str) -> Option<Self> {
+        match value.trim().to_ascii_lowercase().as_str() {
+            "none" | "off" | "0" | "false" | "no" => Some(Self::None),
+            "mica" => Some(Self::Mica),
+            "mica-alt" => Some(Self::MicaAlt),
+            "aero" | "blurbehind" => Some(Self::Aero),
+            "acrylic" => Some(Self::Acrylic),
+            // 旧壳的布尔开关：`blur=1` 只表达"我要模糊"，并不表达要哪种材质。
+            // 迁到 Mica 而非 Acrylic——本次改动的初衷就是降 GPU 占用，把存量
+            // 用户留在最贵的那一档等于没修。想要实时透视的人显式改成 aero。
+            "1" | "true" | "yes" | "on" => Some(Self::Mica),
+            _ => None,
+        }
+    }
+
+    pub fn settings_value(self) -> &'static str {
+        match self {
+            Self::None => "none",
+            Self::Mica => "mica",
+            Self::MicaAlt => "mica-alt",
+            Self::Aero => "aero",
+            Self::Acrylic => "acrylic",
+        }
+    }
+
+    /// 是否需要窗口内容保留透明像素（除 `None` 外都要，否则材质被自己盖住）。
+    pub fn enabled(self) -> bool {
+        !matches!(self, Self::None)
+    }
+}
+
+#[derive(Copy, Clone, Debug, PartialEq, Eq, Default)]
+pub enum CellWidthModeName {
+    #[default]
+    Compact,
+    Relaxed,
+}
+
+impl CellWidthModeName {
+    pub fn from_settings(value: &str) -> Option<Self> {
+        match value.trim().to_ascii_lowercase().as_str() {
+            "compact" => Some(Self::Compact),
+            "relaxed" => Some(Self::Relaxed),
+            _ => None,
+        }
+    }
+
+    pub fn settings_value(self) -> &'static str {
+        match self {
+            Self::Compact => "compact",
+            Self::Relaxed => "relaxed",
+        }
+    }
+}
+
+#[derive(Copy, Clone, Debug, PartialEq, Eq, Default)]
+pub enum ProxyModeName {
+    #[default]
+    Off,
+    System,
+    Custom,
+}
+
+impl ProxyModeName {
+    pub fn from_settings(value: &str) -> Option<Self> {
+        match value.trim().to_ascii_lowercase().as_str() {
+            "off" => Some(Self::Off),
+            "system" => Some(Self::System),
+            "custom" => Some(Self::Custom),
+            _ => None,
+        }
+    }
+
+    pub fn settings_value(self) -> &'static str {
+        match self {
+            Self::Off => "off",
+            Self::System => "system",
+            Self::Custom => "custom",
+        }
+    }
+}
+
+/// 新 UI 消费的运行时设置。字段与出厂默认逐项对照旧壳
+/// `nebula_settings_load`；`Option` 字段的 `None` = 键未设置，调用方自选
+/// 回退（如 font_family 回落 nebula.toml）。
+#[derive(Clone)]
+pub struct RuntimeSettings {
+    pub language: LanguagePref,
+    pub theme: ThemeName,
+    pub app_icon: AppIconName,
+    /// 系统外观变化时自动在主题家族的深浅成员间切换（默认关，尊重显式选择）。
+    pub follow_system_theme: bool,
+    pub font_family: Option<String>,
+    pub font_family_cjk: Option<String>,
+    pub ui_font_family: Option<String>,
+    pub ui_font_size_px: Option<f32>,
+    /// **逻辑像素**（旧壳写盘语义：设置页 spinner 与 Ctrl+滚轮缩放持久化时
+    /// 已除以 scale factor）。`None` = 跟随 nebula.toml 的 `font.size`（pt）。
+    pub font_size_px: Option<f32>,
+    /// Ctrl+滚轮缩放终端字号。默认开启以保留既有行为；关闭时该手势被整体
+    /// 消费：既不缩放，也不回落成普通滚动。不影响普通滚轮与键盘字号快捷键。
+    pub ctrl_wheel_font_zoom: bool,
+    /// Automatically present supported ordinary commands in a native result view.
+    pub automatic_command_views: bool,
+    /// Enabled by default; explicit theme mode follows the selected theme.
+    pub ligatures: Ligatures,
+    pub cursor_shape: Option<CursorShapeName>,
+    pub cursor_blink: Option<bool>,
+    pub cursor_motion: CursorMotion,
+    pub copy_on_select: bool,
+    /// Maximum retained history for new terminals, without altering open sessions.
+    pub scrollback_lines: usize,
+    /// Wheel multiplier; pixel-precise trackpad input is independent.
+    pub scroll_speed: f32,
+    pub scrollbar_visibility: ScrollbarVisibility,
+    /// GUI override for mouse.focus_follows_mouse in TOML; absent there too means false.
+    pub focus_follows_mouse: Option<bool>,
+    /// Preserve the existing dimming of inactive split panes unless explicitly disabled.
+    pub dim_inactive_panes: bool,
+    /// 裸 shell 风险粘贴确认：开 = 换行、提权命令或控制字符先确认；关 = 直接粘贴。
+    pub multiline_paste_confirm: bool,
+    /// 标签页关闭按钮（叉号）是否渲染：关 = 不渲染，仍可用中键关闭。
+    pub tab_close_visible: bool,
+    /// Keep the automatic tab title on the local directory or SSH destination.
+    pub static_tab_titles: bool,
+    /// 新建本地终端是否把 Windows 系统代理写入代理环境变量。自定义代理地址
+    /// 不看这个开关：网络页填了地址就会写入新终端。默认关。已打开的会话不改。
+    pub terminal_proxy: bool,
+    /// Refresh Windows registry variables for new panes. Disable to inherit the
+    /// launching process environment, including its temporary PATH additions.
+    pub refresh_environment: bool,
+    pub powerline: bool,
+    /// 默认 shell 的原始 id（`shell=` 原文：powershell/bash/cmd/pwsh/WSL
+    /// 发行版等）。解析归 shell 检测层，这里只做持久化往返。
+    pub shell: Option<String>,
+    pub startup_directory: Option<String>,
+    /// AI 内联补全（ghost text）。
+    pub ghost: bool,
+    pub accept: AcceptKeyName,
+    pub completion_style: CompletionStyleName,
+    /// Append submitted commands to `pebrel_history*.jsonl`. Off keeps new commands
+    /// in memory only. Saved history still loads. Restart to apply file edits.
+    pub command_history_persist: bool,
+    pub prompt_suggestions: PromptSuggestions,
+    /// 全宽字形（CJK 等）bold run 用 Regular 字形（粗体提亮不加粗）。
+    pub cjk_bold_regular: bool,
+    pub tabs_position: TabsPositionName,
+    pub tab_reveal: TabRevealName,
+    pub density: DensityName,
+    pub new_tab_position: NewTabPositionName,
+    pub windowing_behavior: WindowingBehaviorName,
+    pub cell_width_mode: CellWidthModeName,
+    /// 侧栏版本控制视图的数据源（auto/git/svn）。
+    pub vcs_display: VcsDisplayName,
+    /// 终端 BEL：关 / 闪烁 / 声音 / 两者（缺省两者）。
+    pub bell: BellModeName,
+    /// AI message toasts inside the application. System notifications and
+    /// terminal/tab state are independent. Default on for existing users.
+    pub ai_toasts: bool,
+    /// Display lifetime for in-app cards; default mode retains each kind's lifetime.
+    pub notification_duration: NotificationDuration,
+    /// 新会话欢迎屏 fastfetch（默认关：启动速度优先于观感，旧壳裁定）。
+    pub fetch: bool,
+    pub keep_session: bool,
+    /// Start the first window hidden when a system tray is available and enabled.
+    pub silent_start: bool,
+    pub restore_session: bool,
+    pub resume_ai: bool,
+    /// 常驻系统托盘图标。
+    pub tray: bool,
+    pub blur: BlurModeName,
+    pub opacity: f32,
+    /// File-only overrides shared by sidebar and top tab layouts.
+    pub tab_bar_material: TabBarMaterial,
+    /// Whether the corresponding material value was explicitly present in
+    /// `nebula_settings.txt`. Theme defaults may fill an absent value, while
+    /// an explicit user value (including `none` or `1.0`) remains authoritative.
+    opacity_explicit: bool,
+    blur_explicit: bool,
+    /// 终端背景覆盖色（设置页取色器写入，优先于主题背景）。
+    pub background: Option<Rgb8>,
+    /// 终端主题默认文字色覆盖。与 `background` 分开持久化，切换主题时
+    /// 可由调用方清除以恢复主题内置前景色。
+    pub theme_foreground: Option<Rgb8>,
+    /// Serialized custom theme identifier or payload. The settings layer only
+    /// preserves this value; file loading and format decoding belong to the
+    /// application adapter.
+    pub custom_theme: Option<String>,
+    /// 壁纸路径（空 = 无壁纸）。fit/alignment 存原文，解析归渲染层
+    /// （旧壳 `renderer::image` 的 parse 是权威记号表）。
+    pub background_image: Option<String>,
+    pub background_media_kind: BackgroundMediaKind,
+    /// 壁纸自身透明度，独立于窗口 opacity（保文字对比度，旧壳同语义）。
+    pub background_image_opacity: f32,
+    pub background_image_fit: Option<String>,
+    pub background_image_alignment: Option<String>,
+    /// 壁纸铺满整窗（含侧栏/标题栏）而非仅终端卡。
+    pub background_image_cover_chrome: bool,
+    /// Local opt-in only; theme packages cannot authorize shader execution.
+    pub background_effects: BackgroundEffects,
+    pub terminal_effects: TerminalEffects,
+    pub panel_resize: bool,
+    /// 左侧 Tab 栏逻辑宽；与旧壳的持久化键、钳制范围共用。
+    pub sidebar_width: f32,
+    pub ssh_proxy_mode: ProxyModeName,
+    pub ssh_proxy_url: String,
+    pub ssh_proxy_no_proxy: String,
+    pub quick_terminal_hotkey: String,
+    pub quick_terminal_mode: QuickTerminalMode,
+    /// Remembered logical size; independent of monitor DPI.
+    pub quick_terminal_size: Option<QuickTerminalSize>,
+    /// 终端卡圆角（逻辑像素）。`None` = 跟随主题自带的几何
+    /// （见 [`ThemeName::card_geometry`]）。两壳同径：旧壳的
+    /// `UI_SHELL_RADIUS_LOGICAL` 直接引用 [`DEFAULT_PANE_CARD_RADIUS`]，
+    /// 不再各写一份字面量。
+    pub pane_card_radius: Option<f32>,
+    /// 终端卡与周围 chrome 的卡缝（逻辑像素）。**只作用于左 / 右 / 下三边**，
+    /// 上边恒为零（08-26 裁定：侧栏 / 终端卡 / 右侧抽屉三列顶边都贴 chrome
+    /// 下沿）。四边各自的值由 GPUI 壳的 `PaneCardStyle::margin` 表达。
+    pub pane_card_gutter: Option<f32>,
+    /// 终端卡投影。`shadow` 关掉 + 半径与卡缝归零，就是「铺满到边」的形态。
+    pub pane_card_shadow: Option<bool>,
+    /// 侧栏与终端之间的竖线宽度（逻辑像素，0 = 不画）。卡缝归零后两块深色
+    /// 面板会糊成一片，竖线是那种铺满形态下唯一的结构分界；有卡缝时它是
+    /// 多余的，所以默认按主题给（见 [`ThemeName::card_geometry`]）。
+    pub pane_card_divider: Option<f32>,
+    /// Ceteris-only feature settings; see `ceteris/mod.rs`.
+    pub ceteris: ceteris::CeterisSettings,
+}
+
+/// 主题自带的终端卡几何。
+///
+/// 四个键一组：`radius`（圆角）、`gutter`（卡与周围 chrome 的外间距）、
+/// `shadow`（投影）、`divider`（侧栏与终端之间的竖线）。卡几何跟主题走：
+/// 切主题就换形态，不需要用户再去设置里调一次。
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct ThemeCardGeometry {
+    pub radius: f32,
+    pub gutter: f32,
+    pub shadow: bool,
+    pub divider: f32,
+}
+
+/// 旧壳默认快速终端热键。
+pub const DEFAULT_QUICK_TERMINAL_HOTKEY: &str = "ctrl+`";
+pub const DEFAULT_BACKGROUND_IMAGE_OPACITY: f32 = 0.38;
+pub const DEFAULT_SIDEBAR_WIDTH: f32 = 230.0;
+pub const MIN_SIDEBAR_WIDTH: f32 = 170.0;
+pub const MAX_SIDEBAR_WIDTH: f32 = 420.0;
+/// 终端卡几何的单一真源。旧壳的 `UI_SHELL_RADIUS_LOGICAL` 与 GPUI 壳的
+/// `PaneCardStyle` 都从这里取默认值——半径曾经在 `display/mod.rs` 里写死、
+/// 卡缝曾经在 `workspace.rs` 里写死，两处各写一份字面量就是那圈白边的来源。
+///
+/// 上限 28 是让半径不超过卡最窄边一半之前的实用上界；0 与卡缝 0 搭配就是
+/// 「铺满到窗口边、无圆角」的形态（[`ThemeName::Nord`] 用的就是这组值）。
+pub const DEFAULT_PANE_CARD_RADIUS: f32 = 14.0;
+pub const MIN_PANE_CARD_RADIUS: f32 = 0.0;
+pub const MAX_PANE_CARD_RADIUS: f32 = 28.0;
+pub const DEFAULT_PANE_CARD_GUTTER: f32 = 8.0;
+pub const MIN_PANE_CARD_GUTTER: f32 = 0.0;
+pub const MAX_PANE_CARD_GUTTER: f32 = 32.0;
+pub const MAX_PANE_CARD_DIVIDER: f32 = 4.0;
+impl RuntimeSettings {
+    pub fn load() -> Self {
+        Self::from_raw(&RawSettings::load())
+    }
+
+    /// 启动时再检查目录：保存后可能被删除，各启动入口应使用同一有效性规则。
+    pub fn startup_directory_path(&self) -> Option<std::path::PathBuf> {
+        let directory = self.startup_directory.as_deref()?.trim();
+        if directory.is_empty() {
+            return None;
+        }
+        let path = std::path::PathBuf::from(directory);
+        path.is_dir().then_some(path)
+    }
+
+    pub fn from_raw(raw: &RawSettings) -> Self {
+        let blur = raw.value("blur").and_then(BlurModeName::from_settings).unwrap_or_default();
+        let blur_explicit = raw.value("blur").and_then(BlurModeName::from_settings).is_some();
+        // Theme colors are opaque by default. Material selection never lowers opacity.
+        let opacity = raw.f32("opacity").unwrap_or(1.0).clamp(0.0, 1.0);
+        let opacity_explicit = raw.f32("opacity").is_some();
+
+        Self {
+            language: raw
+                .value("language")
+                .and_then(LanguagePref::from_settings)
+                .unwrap_or_default(),
+            theme: raw.value("theme").and_then(ThemeName::from_prompt_name).unwrap_or_default(),
+            app_icon: raw
+                .value("app_icon")
+                .and_then(AppIconName::from_settings)
+                .unwrap_or_default(),
+            follow_system_theme: raw.bool_on("follow_system_theme").unwrap_or(false),
+            font_family: raw.value("font_family").map(str::to_owned),
+            font_family_cjk: raw.value("font_family_cjk").map(str::to_owned),
+            ui_font_family: raw.value("ui_font_family").map(str::to_owned),
+            ui_font_size_px: raw.f32("ui_font_size").map(|size| size.clamp(10.0, 24.0)),
+            font_size_px: raw.f32("font_size").map(|size| size.clamp(4.0, 96.0)),
+            scrollbar_visibility: raw
+                .value("scrollbar_visibility")
+                .and_then(ScrollbarVisibility::from_settings)
+                .unwrap_or_default(),
+            ctrl_wheel_font_zoom: raw.bool_on("ctrl_wheel_font_zoom").unwrap_or(true),
+            automatic_command_views: raw.bool_on("automatic_command_views").unwrap_or(true),
+            ligatures: raw
+                .value("ligatures")
+                .and_then(Ligatures::from_settings)
+                .unwrap_or_default(),
+            cursor_shape: raw.value("cursor_shape").and_then(CursorShapeName::from_settings),
+            cursor_blink: raw.bool_on("cursor_blink"),
+            cursor_motion: raw
+                .value("cursor_motion")
+                .and_then(CursorMotion::from_settings)
+                .unwrap_or_default(),
+            copy_on_select: raw.bool_on("copy_on_select").unwrap_or(true),
+            scrollback_lines: scrolling::scrollback_lines(raw),
+            scroll_speed: normalize_scroll_speed(
+                raw.f32("scroll_speed").unwrap_or(DEFAULT_SCROLL_SPEED),
+            ),
+            focus_follows_mouse: raw.bool_on("focus_follows_mouse"),
+            dim_inactive_panes: raw.bool_on("dim_inactive_panes").unwrap_or(true),
+            multiline_paste_confirm: raw.bool_on("multiline_paste_confirm").unwrap_or(true),
+            tab_close_visible: raw.bool_on("tab_close_visible").unwrap_or(true),
+            static_tab_titles: raw.bool_on("static_tab_titles").unwrap_or(false),
+            terminal_proxy: raw.bool_on("terminal_proxy").unwrap_or(false),
+            refresh_environment: raw.bool_on("refresh_environment").unwrap_or(true),
+            powerline: raw.bool_on("powerline").unwrap_or(true),
+            shell: raw.value("shell").or_else(|| raw.value("executor")).map(str::to_owned),
+            startup_directory: raw.value("startup_directory").map(str::to_owned),
+            ghost: raw.value("ghost").map(|v| v != "0").unwrap_or(true),
+            accept: raw.value("accept").and_then(AcceptKeyName::from_settings).unwrap_or_default(),
+            completion_style: raw
+                .value("completion_style")
+                .and_then(CompletionStyleName::from_settings)
+                .unwrap_or_default(),
+            command_history_persist: raw.command_history_persists(),
+            prompt_suggestions: PromptSuggestions::from_raw(raw),
+            cjk_bold_regular: raw.bool_on("cjk_bold_regular").unwrap_or(true),
+            tabs_position: raw
+                .value("tabs_position")
+                .and_then(TabsPositionName::from_settings)
+                .unwrap_or_default(),
+            tab_reveal: raw
+                .value("tab_reveal")
+                .and_then(TabRevealName::from_settings)
+                .unwrap_or_default(),
+            density: raw.value("density").and_then(DensityName::from_settings).unwrap_or_default(),
+            new_tab_position: raw
+                .value("new_tab_position")
+                .and_then(NewTabPositionName::from_settings)
+                .unwrap_or_default(),
+            windowing_behavior: raw
+                .value("windowing_behavior")
+                .and_then(WindowingBehaviorName::from_settings)
+                .unwrap_or_default(),
+            cell_width_mode: raw
+                .value("cell_width_mode")
+                .and_then(CellWidthModeName::from_settings)
+                .unwrap_or_default(),
+            vcs_display: raw
+                .value("vcs_display")
+                .and_then(VcsDisplayName::from_settings)
+                .unwrap_or_default(),
+            bell: raw.value("bell").and_then(BellModeName::from_settings).unwrap_or_default(),
+            ai_toasts: raw.bool_on("ai_toasts").unwrap_or(true),
+            notification_duration: raw
+                .value("notification_duration")
+                .and_then(NotificationDuration::from_settings)
+                .unwrap_or_default(),
+            fetch: raw.bool_on("fetch").unwrap_or(false),
+            keep_session: raw.bool_on("keep_session").unwrap_or(true),
+            silent_start: raw.bool_on("silent_start").unwrap_or(false),
+            restore_session: raw.bool_on("restore_session").unwrap_or(true),
+            resume_ai: raw.bool_on("resume_ai").unwrap_or(true),
+            tray: raw.bool_on("tray").unwrap_or(true),
+            blur,
+            opacity,
+            tab_bar_material: TabBarMaterial::from_raw(raw),
+            opacity_explicit,
+            blur_explicit,
+            background: raw.value("background").and_then(parse_hex_rgb),
+            theme_foreground: raw.value("theme_foreground").and_then(parse_hex_rgb),
+            custom_theme: Some(themes::custom_theme(raw)),
+            background_image: raw
+                .value("background_image")
+                .map(str::trim)
+                .filter(|v| !v.is_empty())
+                .map(str::to_owned),
+            // 默认 0.38：旧壳 display/settings 同值（壁纸压不过文字）。
+            background_media_kind: raw
+                .value("background_media_kind")
+                .and_then(BackgroundMediaKind::parse)
+                .unwrap_or_default(),
+            background_image_opacity: raw
+                .f32("background_image_opacity")
+                .map(|o| o.clamp(0.0, 1.0))
+                .unwrap_or(DEFAULT_BACKGROUND_IMAGE_OPACITY),
+            background_image_fit: raw.value("background_image_fit").map(str::to_owned),
+            background_image_alignment: raw.value("background_image_alignment").map(str::to_owned),
+            background_image_cover_chrome: raw
+                .bool_on("background_image_cover_chrome")
+                .unwrap_or(false),
+            background_effects: BackgroundEffects::from_raw(raw),
+            terminal_effects: TerminalEffects::from_raw(raw),
+            panel_resize: raw.bool_on("panel_resize").unwrap_or(true),
+            sidebar_width: raw
+                .f32("sidebar_w")
+                .map(|width| width.clamp(MIN_SIDEBAR_WIDTH, MAX_SIDEBAR_WIDTH))
+                .unwrap_or(DEFAULT_SIDEBAR_WIDTH),
+            ssh_proxy_mode: raw
+                .value("ssh_proxy_mode")
+                .and_then(ProxyModeName::from_settings)
+                .unwrap_or_default(),
+            ssh_proxy_url: raw.value("ssh_proxy_url").unwrap_or_default().to_owned(),
+            ssh_proxy_no_proxy: raw.value("ssh_proxy_no_proxy").unwrap_or_default().to_owned(),
+            quick_terminal_mode: raw
+                .value("quick_terminal_mode")
+                .and_then(QuickTerminalMode::from_settings)
+                .unwrap_or_default(),
+            quick_terminal_size: raw
+                .f32("quick_terminal_width")
+                .zip(raw.f32("quick_terminal_height"))
+                .and_then(|(w, h)| QuickTerminalSize::new(w, h)),
+            quick_terminal_hotkey: raw
+                .values
+                .get("quick_terminal_hotkey")
+                .cloned()
+                // Ceteris red line: no global hotkey unless the user sets one.
+                .unwrap_or_default(),
+            // 这四项一律保留 `Option`：`None` 就是「用户没设过」，让
+            // `ThemeName::card_geometry` 的主题默认生效。若在这里就 unwrap 成
+            // 具体数字，切主题便再也换不了形态——那正是要避免的。
+            pane_card_radius: raw
+                .f32("pane_card_radius")
+                .map(|r| r.clamp(MIN_PANE_CARD_RADIUS, MAX_PANE_CARD_RADIUS)),
+            pane_card_gutter: raw
+                .f32("pane_card_gutter")
+                .map(|g| g.clamp(MIN_PANE_CARD_GUTTER, MAX_PANE_CARD_GUTTER)),
+            pane_card_shadow: raw.bool_on("pane_card_shadow"),
+            pane_card_divider: raw
+                .f32("pane_card_divider")
+                .map(|d| d.clamp(0.0, MAX_PANE_CARD_DIVIDER)),
+            ceteris: ceteris::CeterisSettings::from_raw(raw),
+        }
+    }
+
+    /// True when the user supplied a valid opacity value, including the
+    /// explicit default `1.0`.
+    pub fn opacity_is_explicit(&self) -> bool {
+        self.opacity_explicit
+    }
+
+    /// True when the user supplied a valid blur/material value, including the
+    /// explicit `none` choice.
+    pub fn blur_is_explicit(&self) -> bool {
+        self.blur_explicit
+    }
+}
+
+/// 解析 `#rgb` 或 `#rrggbb`；# 前缀可省，写盘统一使用六位形式。
+pub fn parse_hex_rgb(value: &str) -> Option<Rgb8> {
+    let hex = value.trim();
+    let hex = hex.strip_prefix('#').unwrap_or(hex);
+    if !matches!(hex.len(), 3 | 6) || !hex.bytes().all(|byte| byte.is_ascii_hexdigit()) {
+        return None;
+    }
+    if hex.len() == 3 {
+        let r = u8::from_str_radix(&hex[0..1], 16).ok()? * 17;
+        let g = u8::from_str_radix(&hex[1..2], 16).ok()? * 17;
+        let b = u8::from_str_radix(&hex[2..3], 16).ok()? * 17;
+        return Some([r, g, b]);
+    }
+    let r = u8::from_str_radix(&hex[0..2], 16).ok()?;
+    let g = u8::from_str_radix(&hex[2..4], 16).ok()?;
+    let b = u8::from_str_radix(&hex[4..6], 16).ok()?;
+    Some([r, g, b])
+}
+
+/// 格式化为 `#rrggbb`（写盘格式，与旧壳一致）。
+pub fn format_hex_rgb(rgb: Rgb8) -> String {
+    format!("#{:02x}{:02x}{:02x}", rgb[0], rgb[1], rgb[2])
+}
+
+#[cfg(test)]
+mod tests;

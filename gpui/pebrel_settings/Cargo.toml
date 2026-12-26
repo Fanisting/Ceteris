@@ -1,0 +1,18 @@
+[package]
+name = "pebrel-settings"
+version = "0.5.0"
+license = "GPL-3.0-or-later"
+description = "Shared reader for Nebula runtime user settings (nebula_settings.txt) and theme terminal-color tables"
+publish = false
+edition.workspace = true
+rust-version.workspace = true
+
+[features]
+# Test builds of dependent crates enable this through dev-dependencies, so the
+# data directory defaults to a per-process temp folder and `cargo test` never
+# writes the real %APPDATA%\CeterisNext. Never enable it in a product build.
+isolated-data-dir = []
+
+# 刻意零依赖：任何壳（winit 旧壳 / GPUI）与任何渲染后端都能免费引用，
+# 不给依赖图带来任何新节点。
+[dependencies]

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Ceteris Runtime"
+  short_description: "Control Ceteris panes and delegate tasks to terminal agents"
+  default_prompt: "Use $ceteris-runtime to inspect my terminal workspace, resolve the intended pane or agent, and carry out the requested actions through the Runtime API."

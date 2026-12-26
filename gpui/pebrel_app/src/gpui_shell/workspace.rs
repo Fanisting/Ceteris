@@ -796,7 +796,7 @@ pub struct NebulaWorkspace {
     /// 侧栏和顶栏共用 GPUI 屏幕帧时钟。
     spinner_phase: f32,
     spinner_last: std::time::Instant,
-    /// render 与 next-frame 回调之间的单槽门闩：防止其他 UI 更新重复挂帧。
+    /// render 与计时器回调之间的单槽门闩：防止其他 UI 更新重复挂帧。
     spinner_frame_pending: std::cell::Cell<bool>,
     /// 上一次 render 是否真的画出了运行态徽章；滚出视口后不应继续唤醒窗口。
     spinner_visible: std::cell::Cell<bool>,
@@ -1554,7 +1554,27 @@ impl NebulaWorkspace {
         // must first restore workspace chrome so an old entity cannot leave the
         // next active tab in an immersive layout.
         self.clear_reader_focus(cx);
-        let leaving = top_tab_motion::LeavingTab::new(ix, self.tab_title(ix, cx).to_string());
+        let folder = match self.tabs.get(ix) {
+            Some(WorkspaceTab::Terminal { panes, .. }) => {
+                panes.first().and_then(|pane| crate::ceteris::tab_folders::folder(pane.id))
+            },
+            _ => None,
+        };
+        let leaving = top_tab_motion::LeavingTab::new(
+            ix,
+            self.tab_title(ix, cx).to_string(),
+            folder.clone(),
+        );
+        // Closing the current tab stays in its folder: the next tab there, else
+        // the one before it, else the folder's new tab page.
+        let in_folder = crate::gpui_shell::ceteris::folder_sidebar::strip_tabs(self);
+        let closes_current =
+            ix == self.active && self.ceteris_sidebar.launch_page.is_none() && folder.is_some();
+        let next_in_folder = in_folder
+            .iter()
+            .find(|&&other| other > ix)
+            .map(|other| other - 1)
+            .or_else(|| in_folder.iter().rev().find(|&&other| other < ix).copied());
         let Some((tab, _meta)) = self.remove_tab_at(ix) else { return };
         self.leaving_tab = Some(leaving);
         if let WorkspaceTab::Terminal { panes, .. } = &tab {
@@ -1580,6 +1600,16 @@ impl NebulaWorkspace {
             self.active -= 1;
         }
         self.active = self.active.min(self.tabs.len().saturating_sub(1));
+        if closes_current && !self.tabs.is_empty() {
+            match (next_in_folder, folder) {
+                (Some(next), _) => self.active = next,
+                (None, Some(folder)) => {
+                    let over = self.ceteris_active_key();
+                    self.ceteris_sidebar.open_launch_page(folder, over);
+                },
+                (None, None) => {},
+            }
+        }
         if let Err(error) = windowing::save_current_window_session(
             self.runtime_window_id,
             self.snapshot_session(cx),

@@ -275,10 +275,10 @@ pub(crate) fn pick_buttons(
                 .rounded(super::look::block_radius()),
             PickLook::Bar => button
                 .outline()
-                .h(px(crate::gpui_shell::ceteris::look::BAR_BUTTON))
+                .h(px(super::look::BAR_MARK))
                 .px_2()
-                .text_size(px(crate::gpui_shell::ceteris::look::BLOCK_TEXT))
-                .rounded(crate::gpui_shell::ceteris::look::block_radius()),
+                .text_size(px(super::look::BLOCK_TEXT))
+                .rounded(super::look::small_radius()),
         }
     };
     let model_menu = menu_for(

@@ -39,6 +39,7 @@ use gpui::{
 use gpui_component::ActiveTheme as _;
 
 use crate::ceteris::shape_loader::{BARE_SCALE, CONTAINED_SCALE, FADE_IN, frame};
+use crate::gpui_shell::motion::{DECOR_FRAME, frame_after};
 pub(crate) use crate::ceteris::shape_loader::DEFAULT_DELAY;
 
 /// A clock unused for this long restarts at the first shape.
@@ -116,12 +117,12 @@ impl RenderOnce for ShapeLoader {
         let wait = window.use_keyed_state(self.id.clone(), cx, |_, _| Wait { since: now });
         let waited = now.saturating_duration_since(wait.read(cx).since);
         if waited < self.delay {
-            // Keep frames coming so the loader appears when the delay ends.
-            window.request_animation_frame();
+            // One frame when the delay ends, so the loader appears.
+            frame_after(window, cx, (self.id.clone(), "frame"), self.delay - waited);
             return div().into_any_element();
         }
         if !reduced {
-            window.request_animation_frame();
+            frame_after(window, cx, (self.id.clone(), "frame"), DECOR_FRAME);
         }
         let elapsed = clock_elapsed(now, cx);
         let scale = if self.contained { CONTAINED_SCALE } else { BARE_SCALE };

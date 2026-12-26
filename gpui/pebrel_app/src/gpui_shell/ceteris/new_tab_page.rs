@@ -15,7 +15,7 @@ use std::time::Duration;
 
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    Animation, AnimationExt as _, AnyElement, Context, InteractiveElement as _, IntoElement,
+    AnyElement, Context, InteractiveElement as _, IntoElement,
     ParentElement as _, SharedString, StatefulInteractiveElement as _, Styled as _, Window, div,
     px,
 };
@@ -27,7 +27,47 @@ use crate::ceteris::template_usage::FrequentTier;
 use crate::gpui_shell::workspace::NebulaWorkspace;
 use crate::i18n::Message;
 
+/// One round of hops, and how much of it a button moves.
 const HOP: Duration = Duration::from_millis(2400);
+const HOP_SHARE: f32 = 0.3;
+/// How much later in the round each next button starts.
+const HOP_STAGGER: f32 = 0.18;
+/// Rounds played when the page opens; then the buttons rest. They used to hop
+/// for ever, which redrew the whole window as long as the page was open.
+const HOP_ROUNDS: f32 = 3.0;
+
+/// How far button `index` is raised, `t` rounds after the page opened, in
+/// logical pixels. Silk: a slow 2.5 px swell and settle (sine squared, no
+/// sharp start or stop).
+fn hop_lift(t: f32, index: usize) -> f32 {
+    let own = t - index as f32 * HOP_STAGGER;
+    let phase = own.rem_euclid(1.0);
+    if own < 0.0 || own >= HOP_ROUNDS || phase >= HOP_SHARE {
+        return 0.0;
+    }
+    (phase / HOP_SHARE * std::f32::consts::PI).sin().powi(2) * 2.5
+}
+
+/// How long the page can wait for its next frame while `buttons` hop: one
+/// frame while a button moves, up to the next start while all rest, `None`
+/// after the last round.
+fn next_hop_frame(t: f32, buttons: usize) -> Option<Duration> {
+    let wait = (0..buttons)
+        .filter_map(|index| {
+            let own = t - index as f32 * HOP_STAGGER;
+            if own < 0.0 {
+                return Some(-own);
+            }
+            let phase = own.rem_euclid(1.0);
+            let round = own.floor();
+            if round < HOP_ROUNDS && phase < HOP_SHARE {
+                return Some(0.0);
+            }
+            (round + 1.0 < HOP_ROUNDS).then_some(1.0 - phase)
+        })
+        .min_by(f32::total_cmp)?;
+    Some(HOP.mul_f32(wait).max(crate::gpui_shell::motion::DECOR_FRAME))
+}
 
 // Layout of Electron's `.empty-path-state` (global.css, material.css): one
 // column at most 720 px wide with 32 x 48 px padding, centred in the panel;
@@ -142,33 +182,18 @@ fn launch_button(
 }
 
 /// Frequent buttons rise softly once per cycle, staggered by position, like a
-/// row of small animals peeking up in turn. Others stay still. Silk: a slow
-/// 2.5 px swell and settle (sine squared, no sharp start or stop).
+/// row of small animals peeking up in turn. Others stay still. `hops` is the
+/// time since the page opened in rounds, `None` while nothing moves.
 fn with_hop(
     button: gpui::Stateful<gpui::Div>,
     tier: Option<FrequentTier>,
     hop_index: usize,
-    cx: &Context<NebulaWorkspace>,
-) -> AnyElement {
-    if tier.is_none() || crate::gpui_shell::config::tab_reveal_instant(cx) {
-        return button.into_any_element();
+    hops: Option<f32>,
+) -> gpui::Stateful<gpui::Div> {
+    match hops.filter(|_| tier.is_some()) {
+        Some(t) => button.top(px(-hop_lift(t, hop_index))),
+        None => button,
     }
-    let offset = hop_index as f32 * 0.18;
-    button
-        .with_animation(
-            SharedString::from(format!("ceteris-hop-{hop_index}")),
-            Animation::new(HOP).repeat(),
-            move |b, t| {
-                let phase = (t - offset).rem_euclid(1.0);
-                let lift = if phase < 0.3 {
-                    (phase / 0.3 * std::f32::consts::PI).sin().powi(2) * 2.5
-                } else {
-                    0.0
-                };
-                b.top(px(-lift))
-            },
-        )
-        .into_any_element()
 }
 
 fn render(
@@ -210,6 +235,17 @@ fn render(
         let hop = hop_order.iter().position(|k| k.as_str() == key).unwrap_or(0);
         (tier, hop)
     };
+    let still = cx.reduce_motion() || crate::gpui_shell::config::tab_reveal_instant(cx);
+    let hops = (!still && !hop_order.is_empty()).then(|| {
+        let now = cx.background_executor().now();
+        let opened = *window
+            .use_keyed_state(format!("ceteris-hop-{folder}"), cx, |_, _| now)
+            .read(cx);
+        now.saturating_duration_since(opened).as_secs_f32() / HOP.as_secs_f32()
+    });
+    if let Some(wait) = hops.and_then(|t| next_hop_frame(t, hop_order.len())) {
+        crate::gpui_shell::motion::frame_after(window, cx, "ceteris-hop-frame", wait);
+    }
     let theme = cx.theme();
     // No fill of its own: the page shows the panel's colour, the same as the
     // tab row above it, so the panel stays one plain block.
@@ -267,7 +303,7 @@ fn render(
             })),
             tier,
             hop,
-            cx,
+            hops,
         ));
     }
     if let Some(template) = shell_template.filter(|_| shell_grid_is_empty_hint()) {
@@ -309,7 +345,7 @@ fn render(
             })),
             tier,
             hop,
-            cx,
+            hops,
         ));
     }
     column = column.child(section(
@@ -396,7 +432,7 @@ fn render(
             .on_click(cx.listener(move |this, _, window, cx| {
                 launch_template(this, &folder_id, &id, window, cx);
             }));
-            let button = with_hop(button, tier, hop, cx);
+            let button = with_hop(button, tier, hop, hops);
             // One grid cell (the main agent: the whole row). Extras sit over
             // the button and occlude it (new_tab_extras.rs).
             grid = grid.child(
@@ -452,7 +488,19 @@ fn greeting(language: crate::display::UiLanguage, cx: &Context<NebulaWorkspace>)
 
 #[cfg(test)]
 mod tests {
-    use super::grid_columns;
+    use super::{HOP_ROUNDS, grid_columns, hop_lift, next_hop_frame};
+
+    #[test]
+    fn launch_buttons_hop_in_turn_and_then_ask_for_no_more_frames() {
+        assert!(hop_lift(0.15, 0) > 2.4 && hop_lift(0.15, 1) == 0.0);
+        assert!(hop_lift(0.33, 1) > 2.4);
+        // Between two rounds the page sleeps until the next one starts.
+        assert!(next_hop_frame(0.5, 1).unwrap() > super::HOP.mul_f32(0.49));
+        assert_eq!(next_hop_frame(0.1, 2), Some(crate::gpui_shell::motion::DECOR_FRAME));
+        assert_eq!(next_hop_frame(HOP_ROUNDS + 0.2, 2), None);
+        assert_eq!(hop_lift(HOP_ROUNDS + 0.1, 0), 0.0);
+        assert_eq!(next_hop_frame(0.0, 0), None);
+    }
 
     #[test]
     fn grid_fits_160_px_cells_like_css_auto_fill() {

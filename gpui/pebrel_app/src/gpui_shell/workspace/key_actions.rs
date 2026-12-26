@@ -72,10 +72,12 @@ impl NebulaWorkspace {
         // Validate before activate_tab, which also leaves Settings. Missing
         // numbered tabs must not change the active page or its focus.
         let top = self.tabs_position == pebrel_settings::TabsPositionName::Top;
-        let count = if top { self.top_tab_count() } else { self.tabs.len() };
+        // Numbers count what the strip shows: the selected folder's tabs.
+        let shown = top.then(|| self.top_strip_shown());
+        let count = shown.as_ref().map_or(self.tabs.len(), Vec::len);
         let Some(index) = action.index_for(count) else { return };
-        if top {
-            self.activate_top_tab(index, window, cx);
+        if let Some(shown) = shown {
+            self.activate_top_tab(shown[index], window, cx);
         } else {
             self.activate_tab(index, window, cx);
         }
@@ -90,13 +92,20 @@ impl NebulaWorkspace {
         cx: &mut Context<Self>,
     ) {
         if self.tabs_position == pebrel_settings::TabsPositionName::Top {
-            let len = self.top_tab_count();
+            let shown = self.top_strip_shown();
+            let len = shown.len();
             if len == 0 {
                 return;
             }
             let current = if self.settings_open { self.tabs.len() } else { self.active };
-            let next = if next { (current + 1) % len } else { (current + len - 1) % len };
-            self.activate_top_tab(next, window, cx);
+            let place = shown.iter().position(|&ix| ix == current);
+            let next = match place {
+                Some(place) if next => (place + 1) % len,
+                Some(place) => (place + len - 1) % len,
+                None if next => 0,
+                None => len - 1,
+            };
+            self.activate_top_tab(shown[next], window, cx);
             self.focus_active(window, cx);
             return;
         }

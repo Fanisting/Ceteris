@@ -487,6 +487,10 @@ fn bottom_left(element: AnyElement) -> AnyElement {
         .absolute()
         .bottom(px(look::BAR_INSET_BOTTOM))
         .left(px(look::BAR_INSET_X))
+        // The full row, so the lower outlines share the drawings' centre line.
+        .h(px(look::BAR_BUTTON))
+        .flex()
+        .items_center()
         .debug_selector(|| "ceteris-model-buttons".to_owned())
         .child(element)
         .into_any_element()

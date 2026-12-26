@@ -58,14 +58,6 @@ pub(super) fn ui_primary_family(chain: Option<&str>) -> String {
         .unwrap_or_else(|| UI_FONT_FAMILY.to_owned())
 }
 
-/// The terminal's own regular font with its fallbacks, for tab titles.
-pub(super) fn terminal_font(cx: &App) -> Font {
-    match cx.try_global::<super::config::Settings>() {
-        Some(settings) => super::terminal::view::terminal_font(settings),
-        None => font(cx.theme().mono_font_family.clone()),
-    }
-}
-
 pub(super) fn ui_font(cx: &App) -> Font {
     let mut result = font(cx.theme().font_family.clone());
     // The rest of the chosen group comes before the CJK fallbacks.

@@ -172,6 +172,10 @@ pub struct NebulaInlineImage {
 #[derive(Debug, Clone)]
 pub(crate) struct RuntimeSubmitBarrier {
     pub(crate) baseline_screen: String,
+    /// The text went to the shell prompt, so Enter follows alone. The Right
+    /// key Claude needs before Enter would accept the shell's grey history
+    /// suggestion there (`claude` ran as `claude --continue`).
+    pub(crate) at_shell: bool,
 }
 
 #[derive(Debug, Default, Clone)]

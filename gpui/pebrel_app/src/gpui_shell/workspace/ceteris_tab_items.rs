@@ -138,10 +138,10 @@ pub(super) fn active_tab_triangle(slide: f32, cx: &App) -> gpui::AnyElement {
 /// Greyed chips for the tabs other windows hold. Clicking one focuses its
 /// window and tab through the notification focus path.
 pub(super) fn other_window_tabs(workspace: &NebulaWorkspace, cx: &mut Context<NebulaWorkspace>) -> Vec<gpui::AnyElement> {
-    let tabs = super::windowing::ceteris_other_window_tabs(workspace.runtime_window_id, cx);
+    let tabs = strip_other_tabs(workspace, cx);
     let muted = cx.theme().muted_foreground;
     let border = cx.theme().border;
-    let title_font = crate::gpui_shell::typography::terminal_font(cx);
+    let title_font = crate::gpui_shell::typography::ui_font(cx);
     // The height and corners of the tabs and the quick launch box beside them.
     let pill_h = super::top_tabs::TOP_PILL_H;
     tabs.into_iter()
@@ -168,6 +168,18 @@ pub(super) fn other_window_tabs(workspace: &NebulaWorkspace, cx: &mut Context<Ne
                 .into_any_element()
         })
         .collect()
+}
+
+/// Other windows' tabs of the folder this strip shows.
+pub(super) fn strip_other_tabs(
+    workspace: &NebulaWorkspace,
+    cx: &gpui::App,
+) -> Vec<(u64, String, u64)> {
+    use crate::gpui_shell::ceteris::folder_sidebar;
+    let folder = folder_sidebar::strip_folder(workspace);
+    let mut tabs = super::windowing::ceteris_other_window_tabs(workspace.runtime_window_id, cx);
+    tabs.retain(|(_, _, pane)| folder_sidebar::in_strip_folder(*pane, folder.as_deref()));
+    tabs
 }
 
 impl NebulaWorkspace {

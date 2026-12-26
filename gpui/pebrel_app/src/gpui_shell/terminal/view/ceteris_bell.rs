@@ -18,6 +18,9 @@ use crate::gpui_shell::assets::nav;
 use crate::gpui_shell::ceteris::look;
 use crate::i18n::Message;
 
+/// The bell inside its outline.
+const BELL_ICON: f32 = 14.0;
+
 impl TerminalView {
     /// The pane runs an agent Ceteris can notify about.
     fn ceteris_bell_agent(&self) -> Option<crate::ai_agents::AgentKind> {
@@ -47,15 +50,17 @@ impl TerminalView {
         let id = SharedString::from(format!("ceteris-tab-bell-{}", self.pane_id));
         let button = Button::new(id)
             .outline()
-            .size(px(look::BAR_BUTTON))
-            .rounded(look::block_radius())
+            .h(px(look::BAR_MARK))
+            .w(px(look::BAR_MARK + 6.0))
+            .px_0()
+            .rounded(look::small_radius())
             // The same outline on or off, like its neighbours: the colour marks it on.
             .child(crate::gpui_shell::ceteris::switch_motion::arrive(
                 icon,
                 div().child(
                     Icon::default()
                         .path(icon)
-                        .with_size(px(look::BUTTON_ICON))
+                        .with_size(px(BELL_ICON))
                         .text_color(if bell { theme.primary } else { theme.muted_foreground }),
                 ),
                 0.0,

@@ -405,6 +405,9 @@ impl TerminalView {
             self.pending_shell_command = Some(pending);
             return;
         }
+        if let Some(pending) = &mut self.pending_runtime_submit {
+            pending.at_shell = true;
+        }
         self.recovery.submitted = self.recovery.awaiting_confirmation;
         if let Some(kind) = kind {
             self.running_program = Some(kind.slug().to_owned());

@@ -3,7 +3,7 @@
 //! Each tab keeps its live wave values in window keyed state, so a change of
 //! work morphs the line instead of jumping and a stopped wave can flatten and
 //! fade after the tab stopped running. The element asks for the next frame
-//! only while the line moves; idle tabs cost nothing. Reduced motion draws a
+//! only while the line moves, at most 30 a second; idle tabs cost nothing. Reduced motion draws a
 //! still wave and a still warning line.
 //!
 //! Do not decide the work kind or pace here; they come from the pane's
@@ -68,7 +68,12 @@ pub(crate) fn tab_wave(wave: TabWave, window: &mut Window, cx: &mut App) -> Opti
         (state.live, state.breath, moving)
     });
     if moving && !wave.offscreen {
-        window.request_animation_frame();
+        crate::gpui_shell::motion::frame_after(
+            window,
+            cx,
+            format!("{}-frame", wave.key),
+            crate::gpui_shell::motion::AMBIENT_FRAME,
+        );
     }
     if wave.blocked {
         let alpha = if reduced {

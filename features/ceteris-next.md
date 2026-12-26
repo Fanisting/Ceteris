@@ -6,7 +6,7 @@ It installs as **Ceteris Next**, beside an existing Ceteris 0.4.x, with its own 
 
 ## What is new
 
-- **Native terminal.** The terminal is drawn on the GPU instead of in a web page. It uses Maple Mono, which includes Chinese and icon glyphs, and tab titles use the same font.
+- **Native terminal.** The terminal is drawn on the GPU instead of in a web page. It uses Cascadia Mono, with Maple Mono behind it for Chinese and icon glyphs.
 - **Smooth motion.** The tab marker slides, lists fold, and highlights and menus fade in. Terminal text is never animated.
 - **Built-in PDF engine.** PDFs open with MuPDF, as a scroll or as slides with thumbnails.
 - **Effort line.** Pick the effort level of Claude Code on a line with stops. The model, effort and bell buttons sit in one row under the terminal.

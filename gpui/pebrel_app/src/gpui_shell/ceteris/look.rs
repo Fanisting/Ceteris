@@ -52,6 +52,10 @@ pub(crate) const CHIP: f32 = 28.0;
 /// right (`workspace/ceteris_layout.rs`), the agent's model, effort and bell on
 /// the left (`terminal/view/ceteris_model.rs`). Same height, same baseline.
 pub(crate) const BAR_BUTTON: f32 = 30.0;
+/// Height of what is seen in that row: the split drawings and the outlines of
+/// the model, effort and bell buttons, centred in the [`BAR_BUTTON`] row
+/// (user, 2026-12-26: the outlines must not be taller than the drawings).
+pub(crate) const BAR_MARK: f32 = 20.0;
 /// Gap between the row and the pane's side edges.
 pub(crate) const BAR_INSET_X: f32 = 8.0;
 /// Gap between the row and the pane's bottom edge.

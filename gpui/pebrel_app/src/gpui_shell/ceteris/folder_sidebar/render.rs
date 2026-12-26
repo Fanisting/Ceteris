@@ -253,7 +253,10 @@ fn filter_bar(
         .max_w(relative(1.0))
         .min_w_0()
         .gap_1()
-        .children(crate::gpui_shell::ceteris::shelf_box::render(cx));
+        .children(crate::gpui_shell::ceteris::shelf_box::render(
+            crate::gpui_shell::ceteris::shelf_box::SIDEBAR_ID,
+            cx,
+        ));
 
     // Always there, dimmed while there is nothing to go back to, so it does
     // not appear and shift the filters when a second tab is opened.

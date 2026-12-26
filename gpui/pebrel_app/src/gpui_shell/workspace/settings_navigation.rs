@@ -139,7 +139,7 @@ impl NebulaWorkspace {
             self.sidebar_fold_armed = !sidebar_slide_instant;
         }
         if self.settings_open && self.tabs_position == TabsPositionName::Top {
-            self.top_tabs_scroll.scroll_to_item(self.tabs.len());
+            self.reveal_in_top_strip();
         }
     }
 
@@ -162,6 +162,24 @@ impl NebulaWorkspace {
 
     pub(super) fn top_tab_count(&self) -> usize {
         self.tabs.len() + usize::from(self.settings_tab_open)
+    }
+
+    /// Top strip entries in order: the selected folder's tabs, then the
+    /// settings tab (index `tabs.len()`) while it is open.
+    pub(super) fn top_strip_shown(&self) -> Vec<usize> {
+        let mut shown = crate::gpui_shell::ceteris::folder_sidebar::strip_tabs(self);
+        if self.settings_tab_open {
+            shown.push(self.tabs.len());
+        }
+        shown
+    }
+
+    /// Scrolls the top strip to its current entry, if it shows one.
+    pub(super) fn reveal_in_top_strip(&self) {
+        let current = if self.settings_open { self.tabs.len() } else { self.active };
+        if let Some(place) = self.top_strip_shown().iter().position(|&ix| ix == current) {
+            self.top_tabs_scroll.scroll_to_item(place);
+        }
     }
 
     pub(super) fn top_tab_presentation(
@@ -199,7 +217,8 @@ impl NebulaWorkspace {
         if self.settings_tab_open && index == self.tabs.len() {
             self.open_settings(window, cx);
         } else {
-            self.activate_tab(index, window, cx);
+            // The active tab again also leaves the new tab page over it.
+            self.ceteris_activate_tab(index, window, cx);
         }
     }
 

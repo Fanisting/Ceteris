@@ -331,23 +331,23 @@ mod tests {
             assert!(workspace.spinner_visible.get(), "a real running badge must be painted");
             workspace.spinner_phase
         });
-        for _ in 0..8 {
-            cx.executor().advance_clock(Duration::from_millis(16));
-            cx.update(|window, cx| {
-                assert!(window.simulate_next_frame(cx) > 0);
-            });
-            draw(cx);
+        // Ends before the 150 ms wait of a resized grid, which repaints once.
+        for _ in 0..4 {
+            assert_eq!(spinner_tick(workspace, cx), 1);
         }
         assert_ne!(workspace.read_with(cx, |workspace, _| workspace.spinner_phase), phase);
         let after: Vec<_> = terminals.iter().map(|terminal| painted(terminal, cx).count).collect();
         assert_eq!(after, before, "spinner frames must reuse actual terminal paint");
     }
 
-    fn spinner_tick(cx: &mut VisualTestContext) -> usize {
-        cx.executor().advance_clock(Duration::from_millis(16));
+    /// One spinner period; returns how many frames were asked for.
+    fn spinner_tick(workspace: &Entity<NebulaWorkspace>, cx: &mut VisualTestContext) -> usize {
+        let armed = workspace.read_with(cx, |workspace, _| workspace.spinner_frame_pending.get());
+        cx.executor().advance_clock(crate::gpui_shell::motion::AMBIENT_FRAME);
+        cx.run_until_parked();
         let callbacks = cx.update(|window, cx| window.simulate_next_frame(cx));
         draw(cx);
-        callbacks
+        callbacks + usize::from(armed)
     }
 
     #[track_caller]
@@ -356,9 +356,9 @@ mod tests {
             assert!(workspace.spinner_visible.get());
             workspace.spinner_phase
         });
-        assert_eq!(spinner_tick(cx), 1, "visible badges share one workspace frame callback");
+        assert_eq!(spinner_tick(workspace, cx), 1, "visible badges share one workspace frame callback");
         assert_ne!(workspace.read_with(cx, |workspace, _| workspace.spinner_phase), phase);
-        assert_eq!(spinner_tick(cx), 1, "actual paint must renew frame demand");
+        assert_eq!(spinner_tick(workspace, cx), 1, "actual paint must renew frame demand");
     }
 
     #[track_caller]
@@ -369,9 +369,9 @@ mod tests {
         });
         // The last visible paint may already have queued one callback. It must
         // expire without advancing phase or renewing itself after the hide.
-        assert!(spinner_tick(cx) <= 1);
+        assert!(spinner_tick(workspace, cx) <= 1);
         assert_eq!(workspace.read_with(cx, |workspace, _| workspace.spinner_phase), phase);
-        assert_eq!(spinner_tick(cx), 0, "hidden badges must leave no frame demand");
+        assert_eq!(spinner_tick(workspace, cx), 0, "hidden badges must leave no frame demand");
     }
 
     fn click_tabs_toggle(cx: &mut VisualTestContext) {
@@ -455,7 +455,7 @@ mod tests {
         for _ in 0..2 {
             window.dispatch_action(ToggleSidebar);
             draw(&mut window);
-            assert_eq!(spinner_tick(&mut window), 0, "the title bar asks for no frames");
+            assert_eq!(spinner_tick(&workspace, &mut window), 0, "the title bar asks for no frames");
         }
     }
 
@@ -527,7 +527,7 @@ mod tests {
         draw(&mut window);
         // The tab row has no popover menu in Ceteris, so idle tabs settle at
         // once.
-        assert_eq!(spinner_tick(&mut window), 0, "settled idle top tabs request no frames");
+        assert_eq!(spinner_tick(&workspace, &mut window), 0, "settled idle top tabs request no frames");
         for terminal in &terminals {
             terminal.update(&mut window, |view, cx| {
                 view.running_program = Some("cache-fixture-command".into());

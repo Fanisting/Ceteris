@@ -15,7 +15,7 @@
 //!   closes the new tab page when another tab becomes active.
 //! - Pebrel's TABS list below shows the selected folder's tabs, like the
 //!   Electron tab strip ([`tab_shown`]); with no folder selected it shows
-//!   them all. This section never reorders it.
+//!   them all. The top tab strip follows the same rule ([`strip_tabs`]). This section never reorders it.
 //!
 //! Do not add keyboard shortcuts here (red line: mouse first). Do not put file
 //! writes here; go through `folder_store::mutate`.
@@ -37,6 +37,8 @@ mod render;
 pub(crate) mod rows;
 
 pub(crate) use render::render_section;
+#[cfg(all(test, feature = "gpui-test-support"))]
+pub(crate) use rows::select_folder;
 
 /// The new tab page of a folder, shown in the main area of this window.
 #[derive(Clone, Debug, PartialEq)]
@@ -280,6 +282,12 @@ pub(crate) fn sync(
 /// Other windows draw this window's tabs as faded rows, but a change here does
 /// not invalidate them. When the rows they draw changed, notify them.
 fn notify_other_windows(workspace: &mut NebulaWorkspace, cx: &mut Context<NebulaWorkspace>) {
+    let me = cx.entity().entity_id();
+    // Runs on every draw: with one window there is nobody to tell.
+    if crate::gpui_shell::workspace::windowing::ceteris_windows::other_workspaces(cx, me).is_empty()
+    {
+        return;
+    }
     let signature: Vec<TabSignature> = workspace
         .ceteris_tabs(cx)
         .into_iter()
@@ -298,7 +306,6 @@ fn notify_other_windows(workspace: &mut NebulaWorkspace, cx: &mut Context<Nebula
         return;
     }
     state.published = signature;
-    let me = cx.entity().entity_id();
     // Deferred: this runs inside the workspace render.
     cx.defer(move |cx| {
         for other in
@@ -321,21 +328,51 @@ pub(crate) fn selected_folder(workspace: &NebulaWorkspace) -> Option<FolderId> {
 
 /// Which tab indexes the TABS list shows: those of the selected folder, plus
 /// tabs without a folder (documents, settings, tabs whose shell has not
-/// reported a folder yet) and the active tab. `None` shows every tab.
+/// reported a folder yet). `None` shows every tab.
+///
+/// The active tab gets no exception: under the new tab page of another folder
+/// it is still active, but it belongs to the folder the user just left.
 pub(crate) fn shown_tabs(workspace: &NebulaWorkspace) -> Option<HashSet<usize>> {
     let selected = selected_folder(workspace)?;
+    Some(tabs_of(workspace, &selected).into_iter().collect())
+}
+
+fn tabs_of(workspace: &NebulaWorkspace, selected: &str) -> Vec<usize> {
     let keys = workspace.ceteris_terminal_keys();
-    let active = workspace.ceteris_active_key();
-    Some(
-        (0..workspace.ceteris_tab_count())
-            .filter(|ix| {
-                let Some((_, key)) = keys.iter().find(|(tab, _)| tab == ix) else { return true };
-                Some(*key) == active
-                    || crate::ceteris::tab_folders::folder(*key)
-                        .is_none_or(|folder| folder == selected)
-            })
-            .collect(),
-    )
+    (0..workspace.ceteris_tab_count())
+        .filter(|ix| {
+            let Some((_, key)) = keys.iter().find(|(tab, _)| tab == ix) else { return true };
+            in_strip_folder(*key, Some(selected))
+        })
+        .collect()
+}
+
+/// Whether the tab with first pane `key` belongs in the strip of `folder`.
+/// Tabs without a folder and strips without a folder match everything.
+pub(crate) fn in_strip_folder(key: u64, folder: Option<&str>) -> bool {
+    let Some(folder) = folder else { return true };
+    crate::ceteris::tab_folders::folder(key).is_none_or(|own| own == folder)
+}
+
+/// The folder whose tabs the top strip shows: the selected one, else (on the
+/// settings page or a document tab) the folder of the last terminal tab, so
+/// the strip does not fill with every folder's tabs there.
+pub(crate) fn strip_folder(workspace: &NebulaWorkspace) -> Option<FolderId> {
+    selected_folder(workspace).or_else(|| {
+        workspace
+            .ceteris_sidebar()
+            .recent
+            .back_target(None, |_| true)
+            .and_then(crate::ceteris::tab_folders::folder)
+    })
+}
+
+/// Tab indexes the top strip shows, in order, without the settings tab.
+pub(crate) fn strip_tabs(workspace: &NebulaWorkspace) -> Vec<usize> {
+    match strip_folder(workspace) {
+        Some(folder) => tabs_of(workspace, &folder),
+        None => (0..workspace.ceteris_tab_count()).collect(),
+    }
 }
 
 /// Whether the TABS list shows tab `ix` (see [`shown_tabs`]).

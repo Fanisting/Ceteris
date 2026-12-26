@@ -99,7 +99,7 @@ impl NebulaWorkspace {
     /// Logical width of the Ceteris items in the top row besides the tabs.
     pub(super) fn ceteris_strip_extras_w(&self, cx: &mut App) -> f32 {
         let ghost = crate::gpui_shell::ceteris::folder_sidebar::rows::top_ghost_width(self, cx);
-        let others = super::windowing::ceteris_other_window_tabs(self.runtime_window_id, cx).len();
+        let others = super::ceteris_tab_items::strip_other_tabs(self, cx).len();
         let shelf = super::ceteris_shelf::shelf_len(cx) > 0;
         extras_width(ghost, others, shelf)
     }

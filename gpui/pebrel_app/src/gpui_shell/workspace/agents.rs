@@ -124,9 +124,14 @@ impl NebulaWorkspace {
             return;
         }
         self.spinner_frame_pending.set(true);
-        let workspace = cx.weak_entity();
-        window.on_next_frame(move |window, cx| {
-            let _ = workspace.update(cx, |workspace, cx| {
+        // A timer, not the next display frame: each spinner frame draws the
+        // whole window, up to 240 times a second on a fast screen, for as long
+        // as a command runs. The tab wave keeps the same pace, so both move in
+        // one draw.
+        let timer = cx.background_executor().timer(crate::gpui_shell::motion::AMBIENT_FRAME);
+        cx.spawn_in(window, async move |workspace, cx| {
+            timer.await;
+            let _ = workspace.update_in(cx, |workspace, window, cx| {
                 workspace.spinner_frame_pending.set(false);
                 if !workspace.spinner_visible.get() || workspace.spinner_offscreen(window) {
                     return;
@@ -138,7 +143,8 @@ impl NebulaWorkspace {
                     (workspace.spinner_phase + delta.as_secs_f32() / PERIOD_SECS).rem_euclid(1.0);
                 cx.notify();
             });
-        });
+        })
+        .detach();
     }
 
     /// 转圈没有观众只有两种情况：托盘隐藏（Nebula 自己记账）和最小化。

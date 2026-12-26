@@ -657,6 +657,7 @@ impl TerminalView {
         )?;
         self.pending_runtime_submit = Some(crate::display::state::RuntimeSubmitBarrier {
             baseline_screen: self.runtime_screen_snapshot().unwrap_or_default(),
+            at_shell: true,
         });
         self.capture_runtime_prompt();
         let run = crate::runtime_api::begin_runtime_run();
@@ -728,6 +729,7 @@ impl TerminalView {
             } else {
                 self.pending_runtime_submit = Some(crate::display::state::RuntimeSubmitBarrier {
                     baseline_screen: self.runtime_screen_snapshot().unwrap_or_default(),
+                    at_shell: self.running_program.is_none(),
                 });
             }
         }
@@ -868,6 +870,7 @@ impl TerminalView {
             )?;
             self.pending_runtime_submit = Some(crate::display::state::RuntimeSubmitBarrier {
                 baseline_screen: self.runtime_screen_snapshot().unwrap_or_default(),
+                at_shell: self.running_program.is_none(),
             });
         }
         if codex_submit {
@@ -1271,7 +1274,9 @@ impl TerminalView {
         // A cold CLI can negotiate a different keyboard protocol while its
         // text is being echoed. Encode Enter at delivery, never at queuing.
         let submit_bytes = crate::input::terminal_input::build_runtime_deferred_submission(
-            self.running_program.as_deref(),
+            // The launch already names the agent while the shell still reads
+            // the line, so the program alone does not tell who gets Enter.
+            self.running_program.as_deref().filter(|_| !pending.at_shell),
             self.term_mode(),
         );
         self.pending_runtime_submit = None;

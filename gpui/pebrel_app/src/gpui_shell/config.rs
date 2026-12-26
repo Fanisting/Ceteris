@@ -152,7 +152,7 @@ fn effective_font_sizes(
 ) -> (f32, f32) {
     let theme_font_size_px = theme_font_size_px.map(|size| size.clamp(4.0, 96.0));
     let base_font_size_px = theme_font_size_px
-        .unwrap_or_else(|| toml_font_size_pt.unwrap_or(11.25).clamp(4.0, 96.0) * 4.0 / 3.0);
+        .unwrap_or_else(|| toml_font_size_pt.unwrap_or(DEFAULT_TERMINAL_FONT_PT).clamp(4.0, 96.0) * 4.0 / 3.0);
     let font_size_px = runtime_font_size_px.or(theme_font_size_px).unwrap_or(base_font_size_px);
     (font_size_px, base_font_size_px)
 }
@@ -290,7 +290,13 @@ impl Settings {
             base_font_size_px,
             ctrl_wheel_font_zoom: runtime.ctrl_wheel_font_zoom,
             automatic_command_views: runtime.automatic_command_views,
-            ui_font_size_px: runtime.ui_font_size_px.unwrap_or(base_font_size_px),
+            ui_font_size_px: runtime.ui_font_size_px.unwrap_or(
+                if theme_font_size_px.is_none() && raw.font.size.is_none() {
+                    DEFAULT_UI_FONT_PX
+                } else {
+                    base_font_size_px
+                },
+            ),
             ui_font_family: runtime.ui_font_family.clone(),
             ui_font_size_override: runtime.ui_font_size_px,
             font_offset_x: f32::from(offset.x),
@@ -480,13 +486,20 @@ fn rgba8(color: pebrel_settings::Rgb8) -> gpui::Rgba {
     }
 }
 
-/// The terminal font by default: the bundled Maple Mono (user, 2026-12-26),
-/// which also covers Chinese and the Nerd Font icons.
+/// The terminal font group by default: Cascadia Mono, as in the Electron build
+/// (user, 2026-12-26); the bundled Maple Mono behind it covers Chinese and the
+/// Nerd Font icons Cascadia Mono lacks.
 fn default_font_family() -> &'static str {
     DEFAULT_TERMINAL_FONT_FAMILY
 }
 
-pub(crate) const DEFAULT_TERMINAL_FONT_FAMILY: &str = "Maple Mono Normal NF CN";
+pub(crate) const DEFAULT_TERMINAL_FONT_FAMILY: &str = "Cascadia Mono, Maple Mono Normal NF CN";
+
+/// Default terminal text size, 14 px as in the user's Electron build.
+const DEFAULT_TERMINAL_FONT_PT: f32 = 10.5;
+/// Default interface text size. Its own number, so the terminal's default can
+/// change without resizing the whole interface.
+const DEFAULT_UI_FONT_PX: f32 = 15.0;
 
 /// 显式窗口网格、物理坐标与首个普通窗口的冷启动恢复值。
 ///
@@ -893,8 +906,10 @@ mod tests {
     };
 
     #[test]
-    fn default_terminal_font_is_the_bundled_maple() {
-        assert_eq!(super::default_font_family(), crate::font_install::REQUIRED_FONT_FAMILY);
+    fn default_terminal_font_is_cascadia_with_maple_behind_it() {
+        let families = crate::font_install::font_family_chain(super::default_font_family());
+        assert_eq!(families, ["Cascadia Mono", crate::font_install::REQUIRED_FONT_FAMILY]);
+        assert_eq!(effective_font_sizes(None, None, None).0, 14.0);
     }
 
     #[test]

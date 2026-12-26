@@ -85,6 +85,11 @@ use crate::gpui_shell::prelude::{ActiveTheme as _, Colorize as _};
 use crate::{config::UiConfig, font_install::REQUIRED_FONT_FAMILY};
 use typography::mono_font;
 
+/// The regular face the terminal draws with; tab titles use it too.
+pub(crate) fn terminal_font(settings: &Settings) -> gpui::Font {
+    mono_font(&settings.font_family, FontWeight::NORMAL, FontStyle::Normal, settings.ligatures)
+}
+
 /// Overlay 滚动条的拇指宽度、最小高度与命中放宽量（逻辑 px；旧壳
 /// `scrollbar_geometry` 的 4/24/8 设备 px 在同一 DPI 语义下等值）。4px 的细条
 /// 不好抓，所以命中带比可见拇指左右各宽 `SLOP`。
@@ -1212,8 +1217,7 @@ impl TerminalView {
         self.completion_editor.invalidate();
         self.editor_query_task = None;
 
-        self.font =
-            mono_font(&families[0], FontWeight::NORMAL, FontStyle::Normal, settings.ligatures);
+        self.font = terminal_font(settings);
         self.font_bold =
             mono_font(&families[1], FontWeight::BOLD, FontStyle::Normal, settings.ligatures);
         self.font_italic =

@@ -141,6 +141,7 @@ pub(super) fn other_window_tabs(workspace: &NebulaWorkspace, cx: &mut Context<Ne
     let tabs = super::windowing::ceteris_other_window_tabs(workspace.runtime_window_id, cx);
     let muted = cx.theme().muted_foreground;
     let border = cx.theme().border;
+    let title_font = crate::gpui_shell::typography::terminal_font(cx);
     // The height and corners of the tabs and the quick launch box beside them.
     let pill_h = super::top_tabs::TOP_PILL_H;
     tabs.into_iter()
@@ -156,6 +157,7 @@ pub(super) fn other_window_tabs(workspace: &NebulaWorkspace, cx: &mut Context<Ne
                 .rounded(crate::gpui_shell::ceteris::look::block_radius())
                 .border_1()
                 .border_color(border.opacity(0.5))
+                .font(title_font.clone())
                 .text_xs()
                 .text_color(muted.opacity(0.7))
                 .cursor_pointer()

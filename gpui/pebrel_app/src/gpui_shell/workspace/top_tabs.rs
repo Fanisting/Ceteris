@@ -260,7 +260,8 @@ impl NebulaWorkspace {
         let dark = theme.is_dark();
         let settings = cx.try_global::<crate::gpui_shell::config::Settings>();
         let tab_close_visible = settings.map(|settings| settings.tab_close_visible).unwrap_or(true);
-        let chrome_family = theme.font_family.clone();
+        // Titles read in the terminal's font (user, 2026-12-26).
+        let title_font = crate::gpui_shell::typography::terminal_font(cx);
         let symbol_family: SharedString = crate::font_install::SYMBOL_FONT_FAMILY.into();
         let label_px = settings.map(|settings| settings.ui_font_size_px).unwrap_or(15.0);
         // Moving tabs count as their share here too, so the visible strip and
@@ -373,7 +374,7 @@ impl NebulaWorkspace {
                     .items_center()
                     .gap_2()
                     .px_2()
-                    .font_family(chrome_family.clone())
+                    .font(title_font.clone())
                     // Ceteris: a block like the sidebar rows and the quick launch
                     // box beside it (same height, all corners rounded), not a
                     // Pebrel tab attached to the content below.
@@ -532,14 +533,14 @@ impl NebulaWorkspace {
                                 Input::new(&input)
                                     .w_full()
                                     .text_size(px(label_px))
-                                    .font_family(chrome_family.clone()),
+                                    .font(title_font.clone()),
                             )
                             .into_any_element(),
                         None => div()
                             .flex_1()
                             .min_w_0()
                             .truncate()
-                            .font_family(chrome_family.clone())
+                            .font(title_font.clone())
                             .text_size(px(label_px))
                             .font_weight(FontWeight::NORMAL)
                             .child(title)
@@ -656,7 +657,7 @@ impl NebulaWorkspace {
                 .px_2()
                 .flex()
                 .items_center()
-                .font_family(chrome_family.clone())
+                .font(title_font.clone())
                 .text_size(px(label_px))
                 .text_color(muted)
                 .child(div().truncate().child(title))

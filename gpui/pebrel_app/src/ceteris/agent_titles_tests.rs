@@ -39,8 +39,22 @@ fn prompts_carry_guide_limit_and_bounded_screens() {
     assert!(system.contains(DEFAULT_GUIDE));
     assert!(system_prompt("Verb first", 30).contains("rules for titles: Verb first"));
     let screen = "x".repeat(5000);
-    let user = user_prompt(&screen, Some("asked"), "", Some("◐ Fix"));
+    let user = user_prompt(Some(&screen), Some("asked"), "", Some("◐ Fix"));
     assert!(user.starts_with("Current title: (none)\nTitle the agent set itself: ◐ Fix"));
     assert!(user.contains("last prompt:\nasked"));
     assert_eq!(user.lines().last().unwrap().len(), 4000);
+    assert!(user_prompt(None, Some("asked"), "", None).ends_with("last prompt:\nasked"));
+}
+
+#[test]
+fn the_first_prompt_names_an_untitled_tab_and_later_ones_wait_for_the_turn() {
+    use AgentStatus::{Blocked, Done, Idle, Unknown, Working};
+    assert_eq!(title_step(Idle, Working, false), TitleStep::NameFromPrompt);
+    assert_eq!(title_step(Done, Working, false), TitleStep::NameFromPrompt);
+    assert_eq!(title_step(Idle, Working, true), TitleStep::Remember);
+    assert_eq!(title_step(Unknown, Working, false), TitleStep::Remember);
+    assert_eq!(title_step(Blocked, Working, false), TitleStep::Nothing);
+    assert_eq!(title_step(Working, Blocked, false), TitleStep::Nothing);
+    assert_eq!(title_step(Working, Done, true), TitleStep::NameFromTurn);
+    assert_eq!(title_step(Working, Idle, false), TitleStep::NameFromTurn);
 }

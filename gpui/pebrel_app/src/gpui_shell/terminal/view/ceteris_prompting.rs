@@ -80,7 +80,7 @@ impl TerminalView {
         let status = self.agent_activity.status();
         let previous = std::mem::replace(&mut self.ceteris_prompting.last_status, status);
         if previous != status {
-            self.ceteris_titles_on_status(previous, status, Self::ceteris_screen_tail, cx);
+            self.ceteris_titles_on_status(previous, status, cx);
         }
         if matches!(status, AgentStatus::Working | AgentStatus::Blocked) {
             self.ceteris_clear_suggestion(cx);

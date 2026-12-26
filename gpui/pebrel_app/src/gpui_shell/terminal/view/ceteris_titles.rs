@@ -1,6 +1,7 @@
 //! Agent tab titles on one pane (Ceteris feature `agent-titles`, ADR-029):
 //! "New Tab" until the agent has a task, agent titles shortened to the
-//! user's limit, and optional AI titles written after each turn.
+//! user's limit, and optional AI titles written when the first prompt is sent
+//! and after each turn.
 //!
 //! The workspace's manual tab name wins before `tab_label` runs, so a name
 //! the user typed is never replaced. Pebrel's "static tab titles" setting
@@ -11,7 +12,7 @@
 use gpui::{App, Context, EventEmitter as _};
 
 use crate::ai_agents::AgentStatus;
-use crate::ceteris::agent_titles;
+use crate::ceteris::agent_titles::{self, TitleStep};
 use crate::i18n::Message;
 
 use super::{TerminalView, TerminalViewEvent};
@@ -51,29 +52,35 @@ impl TerminalView {
         ))
     }
 
-    /// Follows the agent's turns: remembers the screen when a turn starts
-    /// and, when it ends, asks for an AI title if the user turned that on.
+    /// Follows the agent's turns (see [`agent_titles::title_step`]): remembers
+    /// the screen when a turn starts, and asks for an AI title on the first
+    /// prompt and after each turn if the user turned that on.
+    ///
+    /// Reads `ceteris_screen_text`, not the next prompt tail: a new Claude Code
+    /// tab draws at the top of a tall pane, and full screen agents need titles too.
     pub(super) fn ceteris_titles_on_status(
         &mut self,
         previous: AgentStatus,
         status: AgentStatus,
-        screen: impl FnOnce(&Self) -> Option<String>,
         cx: &mut Context<Self>,
     ) {
-        if status == AgentStatus::Working && previous != AgentStatus::Working {
-            self.ceteris_prompting.prompt_screen = screen(self);
-            return;
+        let titled = self.ceteris_prompting.ai_title.is_some();
+        let step = agent_titles::title_step(previous, status, titled);
+        if matches!(step, TitleStep::Remember | TitleStep::NameFromPrompt) {
+            self.ceteris_prompting.prompt_screen = self.ceteris_screen_text();
         }
-        let finished = previous == AgentStatus::Working
-            && matches!(status, AgentStatus::Done | AgentStatus::Idle);
+        let screen = match step {
+            TitleStep::Nothing | TitleStep::Remember => return,
+            TitleStep::NameFromPrompt => None,
+            TitleStep::NameFromTurn => self.ceteris_screen_text(),
+        };
         let Some(settings) = crate::gpui_shell::config::ceteris(cx) else { return };
         let settings = settings.agent_titles.clone();
-        if !finished || !settings.ai || self.ceteris_agent_label(cx).is_none() {
+        if !settings.ai || self.ceteris_agent_label(cx).is_none() {
             return;
         }
-        let Some(now) = screen(self) else { return };
         let input = agent_titles::TitleInput {
-            screen: now,
+            screen,
             prompt_screen: self.ceteris_prompting.prompt_screen.clone(),
             current_title: self.ceteris_prompting.ai_title.clone().unwrap_or_default(),
             agent_title: self.reported_ai_task().map(str::to_owned),

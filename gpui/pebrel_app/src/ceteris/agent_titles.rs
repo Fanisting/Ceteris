@@ -3,14 +3,16 @@
 //! An agent tab is named "New Tab" until the agent reports a task; a title
 //! that only names the agent does not count. Agent titles lose leading
 //! spinners and symbols and are cut to the user's limit (8..=60, default 24).
-//! Optionally a model writes the title after each turn from the last prompt
-//! and the screen, following the user's guide; it answers KEEP while the task
-//! is the same. Manual names are never overwritten (the workspace's custom
+//! Optionally a model writes the title, following the user's guide: once when
+//! the first prompt is sent, so "New Tab" goes at once, and after each turn from
+//! the last prompt and the screen. It answers KEEP while the task is the same or
+//! when no task was stated yet. Manual names are never overwritten (the workspace's custom
 //! name wins before any of this runs).
 //!
 //! Pure rules plus [`ask_title`], which calls the prediction provider through
 //! `next_prompt::client`. Do not touch GPUI here.
 
+use crate::ai_agents::AgentStatus;
 use crate::ceteris::next_prompt::client;
 
 pub(crate) const DEFAULT_GUIDE: &str = "Two to four words naming the task, like a short \
@@ -20,6 +22,36 @@ writes in. No quotes, no ending punctuation, and no agent, app or folder names."
 const MAX_SCREEN_CHARS: usize = 4000;
 const MAX_PROMPT_CHARS: usize = 2000;
 const MAX_GUIDE_CHARS: usize = 2000;
+
+/// What a change of agent status means for the tab's AI title.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum TitleStep {
+    Nothing,
+    /// A turn started: remember the screen, which shows the prompt.
+    Remember,
+    /// The first prompt of a tab without a title: remember it and ask now.
+    NameFromPrompt,
+    /// A turn ended: ask with the prompt and the screen now.
+    NameFromTurn,
+}
+
+/// ```text
+/// Idle/Done --prompt--> Working : NameFromPrompt without a title, else Remember
+/// Unknown -----------> Working : Remember (a starting agent reads as Working
+///                                before the user typed anything)
+/// Blocked --answer---> Working : Nothing (same turn; the screen shows an approval,
+///                                not the prompt)
+/// Working -----------> Idle/Done : NameFromTurn
+/// ```
+pub(crate) fn title_step(previous: AgentStatus, status: AgentStatus, titled: bool) -> TitleStep {
+    use AgentStatus::{Blocked, Done, Idle, Unknown, Working};
+    match (previous, status) {
+        (Idle | Done, Working) if !titled => TitleStep::NameFromPrompt,
+        (Idle | Done | Unknown, Working) => TitleStep::Remember,
+        (Working, Idle | Done) => TitleStep::NameFromTurn,
+        (Blocked | Working, Working) | (_, Idle | Done | Blocked | Unknown) => TitleStep::Nothing,
+    }
+}
 
 /// Product names an agent may put in its title before it has a task.
 const AGENT_PRODUCT_TITLES: &[&str] = &[
@@ -129,6 +161,9 @@ pub(crate) fn system_prompt(guide: &str, max_chars: usize) -> String {
             .to_owned(),
         format!("The user's rules for titles: {rules}"),
         "If the current title still fits the task, answer exactly KEEP.".to_owned(),
+        "If the user has not stated a task yet (only a greeting, a slash command or a welcome \
+         screen), answer exactly KEEP."
+            .to_owned(),
         "Answer with the title alone on one line.".to_owned(),
     ]
     .join("\n")
@@ -144,7 +179,7 @@ fn tail(text: &str, max: usize) -> &str {
 }
 
 pub(crate) fn user_prompt(
-    screen: &str,
+    screen: Option<&str>,
     prompt_screen: Option<&str>,
     current_title: &str,
     agent_title: Option<&str>,
@@ -158,8 +193,10 @@ pub(crate) fn user_prompt(
         lines.push("Screen when the user sent their last prompt:".to_owned());
         lines.push(tail(prompt, MAX_PROMPT_CHARS).to_owned());
     }
-    lines.push("Screen now:".to_owned());
-    lines.push(tail(screen, MAX_SCREEN_CHARS).to_owned());
+    if let Some(screen) = screen {
+        lines.push("Screen now:".to_owned());
+        lines.push(tail(screen, MAX_SCREEN_CHARS).to_owned());
+    }
     lines.join("\n")
 }
 
@@ -196,9 +233,10 @@ pub(crate) fn clean_title(reply: &str, max_chars: usize) -> Option<String> {
     Some(fit_title(&clean, max_chars))
 }
 
-/// What the tab knows when a turn ends.
+/// What the tab knows when a title is asked for.
 pub(crate) struct TitleInput {
-    pub screen: String,
+    /// The screen after the turn; `None` when the prompt was only just sent.
+    pub screen: Option<String>,
     pub prompt_screen: Option<String>,
     pub current_title: String,
     pub agent_title: Option<String>,
@@ -215,7 +253,7 @@ pub(crate) fn ask_title(input: &TitleInput) -> Result<Option<String>, String> {
     let provider = client::configured_provider()?;
     let system = system_prompt(&input.guide, input.max_chars);
     let user = user_prompt(
-        &input.screen,
+        input.screen.as_deref(),
         input.prompt_screen.as_deref(),
         &input.current_title,
         input.agent_title.as_deref(),
@@ -225,7 +263,9 @@ pub(crate) fn ask_title(input: &TitleInput) -> Result<Option<String>, String> {
         &client::Ask {
             system: &system,
             user: &user,
-            max_tokens: 40,
+            // A title needs about 10, but newer models think first and answer nothing
+            // when 40 runs out (Mistral 5, GLM 5.3 and Kimi K3.2, tested 2026-12-26).
+            max_tokens: 600,
             temperature: 0.2,
             timeout: std::time::Duration::from_secs(10),
         },

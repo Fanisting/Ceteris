@@ -448,16 +448,20 @@ impl Element for TerminalElement {
             } else {
                 crate::display::ui::tokens::terminal_feedback::STROKE_CURSOR_ALPHA_DARK
             };
+            let (top, height) = if cursor.shape == CursorShape::Underline {
+                (px(0.0), layout.line_height)
+            } else {
+                let view = self.view.read(cx);
+                let (font, size) = (&view.font, view.font_size);
+                cell_fit::cursor_extent(window.text_system(), font, size, layout.line_height)
+            };
             CursorPaint {
                 rect: Bounds::new(
                     point(
                         bounds.origin.x + layout.cell_width * visual.col as f32,
-                        bounds.origin.y + layout.line_height * visual.row as f32,
+                        bounds.origin.y + layout.line_height * visual.row as f32 + top,
                     ),
-                    size(
-                        layout.cell_width * if cursor.wide { 2.0 } else { 1.0 },
-                        layout.line_height,
-                    ),
+                    size(layout.cell_width * if cursor.wide { 2.0 } else { 1.0 }, height),
                 ),
                 shape: cursor.shape,
                 focused,

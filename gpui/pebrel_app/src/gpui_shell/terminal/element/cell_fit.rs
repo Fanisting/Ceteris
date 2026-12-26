@@ -124,6 +124,44 @@ pub(super) fn shape_grid_cell(
     (icon, point(px(dx), px(dy)))
 }
 
+/// The cursor's margin above and below a capital letter, as a share of its height.
+const CURSOR_MARGIN: f32 = 0.15;
+
+/// Top and height of the cursor for capitals `cap_height` tall on `baseline`.
+fn cursor_band(baseline: f32, cap_height: f32, line_height: f32) -> (f32, f32) {
+    let margin = cap_height * CURSOR_MARGIN;
+    let top = (baseline - cap_height - margin).max(0.0);
+    (top, (baseline + margin).min(line_height) - top)
+}
+
+/// Where a block or bar cursor sits in its line (top, height): as tall as the
+/// letters, not as the line, whose spacing made it stand out over the text.
+pub(super) fn cursor_extent(
+    text_system: &gpui::WindowTextSystem,
+    font: &Font,
+    font_size: Pixels,
+    line_height: Pixels,
+) -> (Pixels, Pixels) {
+    let run = TextRun {
+        len: 1,
+        font: font.clone(),
+        color: gpui::Hsla::default(),
+        background_color: None,
+        underline: None,
+        strikethrough: None,
+    };
+    let letter = text_system.shape_line(SharedString::new_static("H"), font_size, &[run], None);
+    let cap = text_system.typographic_bounds(text_system.resolve_font(font), font_size, 'H');
+    let Some(cap) = cap.ok().filter(|cap| cap.size.height > px(0.0)) else {
+        return (px(0.0), line_height);
+    };
+    let line = line_height.as_f32();
+    let (ascent, descent) = (letter.ascent.as_f32(), letter.descent.as_f32());
+    let baseline = (line - ascent - descent) / 2.0 + ascent;
+    let (top, height) = cursor_band(baseline, cap.size.height.as_f32(), line);
+    (px(top), px(height))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -138,6 +176,14 @@ mod tests {
         assert!((dy + baseline(scale) - (-3.0 + 11.0) * scale - 16.0).abs() < 1e-3);
         // A small icon is moved, never enlarged.
         assert_eq!(icon_placement((0.0, 0.0, 8.0, 8.0), 16.0, 16.0, 13.0, baseline).0, 1.0);
+    }
+
+    #[test]
+    fn the_cursor_is_centred_on_capitals_and_stays_in_its_line() {
+        let (top, height) = cursor_band(16.0, 10.0, 22.0);
+        assert!((top - 4.5).abs() < 1e-3 && (height - 13.0).abs() < 1e-3);
+        assert!((top + height / 2.0 - 11.0).abs() < 1e-3, "the middle of the capitals");
+        assert_eq!(cursor_band(10.0, 10.0, 11.0), (0.0, 11.0));
     }
 
     #[test]

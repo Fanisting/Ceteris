@@ -1,27 +1,21 @@
 //! The snake (贪吃蛇) above the launch buttons of the new tab page: draws
-//! `crate::ceteris::brick_snake::Game`, runs its timer and takes the keys.
+//! `crate::ceteris::brick_snake::Game` and runs its timer. It only decorates:
+//! it plays by itself and takes no clicks, keys or focus.
 //!
-//! It plays by itself once when the page opens, then sleeps. A click starts a
-//! game: arrow keys or WASD steer, Space pauses, Escape stops. The keys only
-//! count while the field has focus, so nothing here is an app shortcut, and
-//! losing focus or a click elsewhere pauses.
-//!
-//! The view redraws once per step, not per frame, and not at all while the
-//! snake sleeps: an open page must not keep the GPU busy. With reduced motion
-//! there is no demo; a game the user starts still runs.
+//! The view redraws once per step, not per frame, not during a nap and not
+//! while the window is in the background: an open page must not keep the GPU
+//! busy. With reduced motion the snake stays asleep.
 //!
 //! Do not put rules here; they are tested in `crate::ceteris::brick_snake`.
 
 use gpui::{
-    App, AppContext as _, Bounds, ClickEvent, Context, Corners, Entity, FocusHandle, Hsla,
-    InteractiveElement as _, IntoElement, KeyDownEvent, ParentElement as _, Pixels, Render,
-    SharedString, StatefulInteractiveElement as _, Styled as _, Subscription, Task, Window, canvas,
-    div, fill, point, px, size,
+    App, AppContext as _, Bounds, Context, Corners, Entity, Hsla, InteractiveElement as _,
+    IntoElement, ParentElement as _, Pixels, Render, Styled as _, Subscription, Task, Window,
+    canvas, div, fill, point, px, size,
 };
-use gpui_component::{ActiveTheme as _, v_flex};
+use gpui_component::ActiveTheme as _;
 
 use crate::ceteris::brick_snake::{Cell, Direction, FIELD_H, FIELD_W, Game, Phase};
-use crate::i18n::Message;
 
 /// Largest and smallest cell edge; under the smallest the page leaves it out.
 const CELL_MAX: f32 = 10.0;
@@ -40,14 +34,13 @@ fn cell_size(width: f32) -> Option<f32> {
 
 pub(super) struct BrickSnake {
     game: Game,
-    focus: FocusHandle,
     cell: f32,
     timer: Option<Task<()>>,
-    _focus_out: Subscription,
+    _activation: Subscription,
 }
 
 /// The snake for a page column `width` wide, or `None` when it is too narrow.
-/// It lives as long as the page is shown, so each opening plays the demo once.
+/// It lives as long as the page is shown, so each opening starts with a meal.
 pub(super) fn snake(width: f32, window: &mut Window, cx: &mut App) -> Option<Entity<BrickSnake>> {
     let cell = cell_size(width)?;
     let holder = window.use_keyed_state("ceteris-brick-snake", cx, |window, cx| {
@@ -60,92 +53,33 @@ pub(super) fn snake(width: f32, window: &mut Window, cx: &mut App) -> Option<Ent
 
 impl BrickSnake {
     fn new(cell: f32, window: &mut Window, cx: &mut Context<Self>) -> Self {
-        let focus = cx.focus_handle();
-        let focus_out = cx.on_focus_out(&focus, window, |view, _, _, cx| {
-            view.pause(cx);
+        let activation = cx.observe_window_activation(window, |view, window, cx| {
+            view.schedule(window.is_window_active(), cx);
         });
         let mut game = Game::new();
         if !cx.reduce_motion() {
-            game.demo();
+            game.wake();
         }
-        let mut view = Self { game, focus, cell, timer: None, _focus_out: focus_out };
-        view.schedule(cx);
+        let mut view = Self { game, cell, timer: None, _activation: activation };
+        view.schedule(window.is_window_active(), cx);
         view
     }
 
-    /// Waits for the next step. Replaces the running timer, so there is one.
-    fn schedule(&mut self, cx: &mut Context<Self>) {
-        self.timer = self.game.interval().map(|wait| {
+    /// Waits for the next step, or stops the snake where it is when `active`
+    /// is off. Replaces the running timer, so there is never more than one.
+    fn schedule(&mut self, active: bool, cx: &mut Context<Self>) {
+        let wait = self.game.interval();
+        self.timer = (active && !cx.reduce_motion()).then(|| {
             cx.spawn(async move |this, cx| {
                 cx.background_executor().timer(wait).await;
                 // Err: the page closed before the step.
                 let _ = this.update(cx, |view, cx| {
                     view.game.step();
-                    view.schedule(cx);
+                    view.schedule(true, cx);
                     cx.notify();
                 });
             })
         });
-    }
-
-    fn pause(&mut self, cx: &mut Context<Self>) {
-        self.game.set_paused(true);
-        cx.notify();
-    }
-
-    fn click(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        self.focus.focus(window, cx);
-        match self.game.phase() {
-            Phase::Playing => return,
-            Phase::Paused => self.game.set_paused(false),
-            _ => self.game.play(),
-        }
-        self.schedule(cx);
-        cx.notify();
-    }
-
-    fn key(&mut self, event: &KeyDownEvent, cx: &mut Context<Self>) {
-        let modifiers = event.keystroke.modifiers;
-        if modifiers.control || modifiers.alt || modifiers.platform {
-            return;
-        }
-        let phase = self.game.phase();
-        let key = event.keystroke.key.as_str();
-        match (key, phase) {
-            ("space", Phase::Playing) => self.game.set_paused(true),
-            ("space", Phase::Paused) => self.game.set_paused(false),
-            ("space" | "enter", Phase::Crashed | Phase::Won | Phase::Resting) => self.game.play(),
-            ("escape", Phase::Playing | Phase::Paused | Phase::Crashed | Phase::Won) => {
-                self.game.rest();
-            },
-            _ => {
-                let Some(direction) = Direction::from_key(key) else { return };
-                if phase == Phase::Playing {
-                    self.game.turn(direction);
-                }
-                // The timer keeps its pace: a turn must not delay the step.
-                cx.stop_propagation();
-                return;
-            },
-        }
-        self.schedule(cx);
-        cx.stop_propagation();
-        cx.notify();
-    }
-
-    fn caption(&self, cx: &App) -> String {
-        let language = crate::gpui_shell::config::ui_language(cx);
-        let count = self.game.score().to_string();
-        let scored = |message| language.format(message, &[("count", &count)]);
-        match self.game.phase() {
-            Phase::Resting | Phase::Demo | Phase::Homing => {
-                language.text(Message::CeterisNewTabPageSnakeStart).to_string()
-            },
-            Phase::Playing => scored(Message::CeterisNewTabPageSnakePlaying),
-            Phase::Paused => scored(Message::CeterisNewTabPageSnakePaused),
-            Phase::Crashed => scored(Message::CeterisNewTabPageSnakeCrashed),
-            Phase::Won => language.text(Message::CeterisNewTabPageSnakeWon).to_string(),
-        }
     }
 }
 
@@ -218,33 +152,17 @@ impl Render for BrickSnake {
             word: self.game.word().collect(),
             snake: self.game.snake().iter().copied().collect(),
             direction: self.game.direction(),
-            asleep: matches!(self.game.phase(), Phase::Resting | Phase::Crashed),
+            asleep: self.game.phase() == Phase::Napping,
             brick: theme.primary,
             skin: theme.success,
             eye: theme.background,
             pupil: theme.foreground,
         };
-        let muted = theme.muted_foreground;
-        let caption = SharedString::from(self.caption(cx));
-        v_flex()
-            .id("ceteris-brick-snake")
+        div()
             .debug_selector(|| "ceteris-brick-snake".into())
             .w_full()
-            .items_center()
-            .gap(px(super::look::TITLE_GAP))
-            .cursor_pointer()
-            .track_focus(&self.focus)
-            .on_key_down(cx.listener(|view, event, _, cx| view.key(event, cx)))
-            // An empty part of the page takes no focus, so a click there has
-            // to pause by itself.
-            .on_mouse_down_out(cx.listener(|view, _, _, cx| view.pause(cx)))
-            .on_click(cx.listener(|view, event: &ClickEvent, window, cx| {
-                // Space and Enter also arrive as clicks; `key` handles them,
-                // and a second answer would undo a pause.
-                if !event.is_keyboard() {
-                    view.click(window, cx);
-                }
-            }))
+            .flex()
+            .justify_center()
             .child(
                 canvas(
                     |_, _, _| (),
@@ -253,7 +171,6 @@ impl Render for BrickSnake {
                 .w(px(cell * f32::from(FIELD_W)))
                 .h(px(cell * f32::from(FIELD_H))),
             )
-            .child(div().text_size(px(12.0)).text_color(muted).child(caption))
     }
 }
 

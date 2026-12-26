@@ -2,14 +2,14 @@
 //! in bricks and the snake eats them, one cell longer per brick.
 //!
 //! ```text
-//! Resting --demo()--> Demo --DEMO_BRICKS eaten or boxed in--> Homing --home, word whole--> Resting
-//!    any --play()--> Playing --hits itself--> Crashed    Playing --last brick--> Won
-//!                    Playing <--set_paused()--> Paused
+//! Napping --NAP over--> Eating --PATIENCE steps without a brick--> Homing --home, word whole--> Napping
 //! ```
 //!
-//! The snake wraps at the edges, so only its own body ends a game. Time is
-//! counted in steps: the view asks [`Game::interval`] how long to wait and
-//! calls [`Game::step`]. No interval means nothing moves and nothing redraws.
+//! It plays by itself; there is no user control. It wraps at the edges and
+//! never boxes itself in: it only takes a step after which it can still reach
+//! its own tail, and circles behind the tail until a brick is safe. Time is
+//! counted in steps: the view waits [`Game::interval`], then calls
+//! [`Game::step`].
 //!
 //! Do not put GPUI types or clocks here; drawing and timers live in
 //! `gpui_shell/ceteris/brick_snake.rs`.
@@ -24,13 +24,12 @@ const CELLS: usize = FIELD_W as usize * FIELD_H as usize;
 const WORD_TOP: i16 = 2;
 const START_LEN: usize = 6;
 const START_HEAD: Cell = (9, 15);
-/// Bricks the snake eats on its own before it goes back to sleep.
-const DEMO_BRICKS: usize = 48;
+/// How long it sleeps between two meals.
+const NAP: Duration = Duration::from_secs(8);
+/// Steps without a brick after which it gives up and goes home.
+const PATIENCE: usize = 150;
 /// Bricks laid back per step on the way home.
 const LAID_BACK: usize = 3;
-/// Turns remembered ahead, so a quick "up, left" is not lost between steps.
-const TURNS: usize = 2;
-
 /// Half size letters, `#` is two by two bricks. Same shapes for the row count:
 /// six rows, the first only for the "t" and the dot of the "i".
 const LETTERS: [[&str; 6]; 7] = [
@@ -57,17 +56,6 @@ pub(crate) enum Direction {
 impl Direction {
     const ALL: [Self; 4] = [Self::Right, Self::Up, Self::Left, Self::Down];
 
-    /// The arrow keys and WASD.
-    pub(crate) fn from_key(key: &str) -> Option<Self> {
-        match key {
-            "up" | "w" => Some(Self::Up),
-            "down" | "s" => Some(Self::Down),
-            "left" | "a" => Some(Self::Left),
-            "right" | "d" => Some(Self::Right),
-            _ => None,
-        }
-    }
-
     pub(crate) fn delta(self) -> Cell {
         match self {
             Self::Up => (0, -1),
@@ -76,26 +64,13 @@ impl Direction {
             Self::Right => (1, 0),
         }
     }
-
-    fn opposite(self) -> Self {
-        match self {
-            Self::Up => Self::Down,
-            Self::Down => Self::Up,
-            Self::Left => Self::Right,
-            Self::Right => Self::Left,
-        }
-    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Phase {
-    Resting,
-    Demo,
+    Napping,
+    Eating,
     Homing,
-    Playing,
-    Paused,
-    Crashed,
-    Won,
 }
 
 pub(crate) struct Game {
@@ -103,11 +78,12 @@ pub(crate) struct Game {
     /// Head first.
     snake: VecDeque<Cell>,
     direction: Direction,
-    turns: VecDeque<Direction>,
     word: Vec<Cell>,
     bricks: Vec<bool>,
     /// In the order they were eaten, so they can be laid back in reverse.
     eaten: Vec<Cell>,
+    /// Steps since the last brick.
+    hungry: usize,
 }
 
 fn index((x, y): Cell) -> usize {
@@ -140,24 +116,24 @@ impl Game {
     pub(crate) fn new() -> Self {
         let word = word();
         let mut game = Self {
-            phase: Phase::Resting,
+            phase: Phase::Napping,
             snake: VecDeque::new(),
             direction: Direction::Right,
-            turns: VecDeque::new(),
             word,
             bricks: Vec::new(),
             eaten: Vec::new(),
+            hungry: 0,
         };
-        game.reset(Phase::Resting);
+        game.reset();
         game
     }
 
-    fn reset(&mut self, phase: Phase) {
-        self.phase = phase;
+    /// The sleeping snake under the whole word.
+    fn reset(&mut self) {
+        self.phase = Phase::Napping;
         self.snake =
             (0..START_LEN as i16).map(|back| (START_HEAD.0 - back, START_HEAD.1)).collect();
         self.direction = Direction::Right;
-        self.turns.clear();
         self.eaten.clear();
         self.bricks = vec![false; CELLS];
         for &cell in &self.word {
@@ -182,77 +158,33 @@ impl Game {
         self.word.iter().map(|&cell| (cell, self.bricks[index(cell)]))
     }
 
-    pub(crate) fn score(&self) -> usize {
-        self.eaten.len()
+    /// Starts a meal without waiting for the nap to end.
+    pub(crate) fn wake(&mut self) {
+        self.phase = Phase::Eating;
+        self.hungry = 0;
     }
 
-    /// The snake plays by itself for a while.
-    pub(crate) fn demo(&mut self) {
-        self.reset(Phase::Demo);
-    }
-
-    /// A new game for the user.
-    pub(crate) fn play(&mut self) {
-        self.reset(Phase::Playing);
-    }
-
-    /// Back to the sleeping snake and the whole word, at once.
-    pub(crate) fn rest(&mut self) {
-        self.reset(Phase::Resting);
-    }
-
-    /// Pauses or resumes a user's game; other phases stay as they are.
-    pub(crate) fn set_paused(&mut self, paused: bool) {
-        self.phase = match (self.phase, paused) {
-            (Phase::Playing, true) => Phase::Paused,
-            (Phase::Paused, false) => Phase::Playing,
-            (phase, _) => phase,
-        };
-    }
-
-    /// Queues a turn. A turn back into the neck, or the same way, is ignored.
-    pub(crate) fn turn(&mut self, to: Direction) {
-        let last = self.turns.back().copied().unwrap_or(self.direction);
-        if self.turns.len() < TURNS && to != last && to != last.opposite() {
-            self.turns.push_back(to);
-        }
-    }
-
-    /// Time until the next step, or `None` while nothing moves. A user's game
-    /// speeds up from 110 to 65 ms over the first 90 bricks.
-    pub(crate) fn interval(&self) -> Option<Duration> {
+    /// Time until the next step.
+    pub(crate) fn interval(&self) -> Duration {
         match self.phase {
-            Phase::Demo => Some(Duration::from_millis(80)),
-            Phase::Homing => Some(Duration::from_millis(45)),
-            Phase::Playing => Some(Duration::from_millis(110 - (self.score() as u64 / 2).min(45))),
-            Phase::Resting | Phase::Paused | Phase::Crashed | Phase::Won => None,
+            Phase::Napping => NAP,
+            Phase::Eating => Duration::from_millis(80),
+            Phase::Homing => Duration::from_millis(45),
         }
     }
 
     pub(crate) fn step(&mut self) {
         match self.phase {
-            Phase::Playing => {
-                if let Some(turn) = self.turns.pop_front() {
-                    self.direction = turn;
-                }
-                if !self.advance(true) {
-                    self.phase = Phase::Crashed;
-                } else if self.eaten.len() == self.word.len() {
-                    self.phase = Phase::Won;
-                }
-            },
-            Phase::Demo => {
-                let way = self.way_to(|game, cell| game.bricks[index(cell)]);
-                match way {
-                    Some(way) if self.eaten.len() < DEMO_BRICKS => {
-                        self.direction = way;
-                        self.advance(true);
-                    },
-                    _ => self.phase = Phase::Homing,
-                }
+            Phase::Napping => self.wake(),
+            Phase::Eating => match self.way_to_eat() {
+                Some(way) if self.hungry < PATIENCE => {
+                    let before = self.eaten.len();
+                    self.advance(way);
+                    self.hungry = if self.eaten.len() > before { 0 } else { self.hungry + 1 };
+                },
+                _ => self.phase = Phase::Homing,
             },
             Phase::Homing => self.step_home(),
-            Phase::Resting | Phase::Paused | Phase::Crashed | Phase::Won => {},
         }
     }
 
@@ -268,62 +200,94 @@ impl Game {
         }
         if self.snake[0] == START_HEAD {
             if self.eaten.is_empty() {
-                self.rest();
+                self.reset();
             }
             return;
         }
         // Boxed in by its own body: it waits, since the body gets shorter.
-        if let Some(way) = self.way_to(|_, cell| cell == START_HEAD) {
-            self.direction = way;
-            self.advance(false);
+        if let Some((way, _)) = way_to(&self.snake, self.direction, |cell| cell == START_HEAD) {
+            self.advance(way);
         }
     }
 
-    /// Moves the head one cell; false when it would hit the body. The tail
-    /// tip moves away in the same step, so its cell is free unless a brick is
-    /// eaten there, which cannot happen: the body never covers a brick in play.
-    fn advance(&mut self, eat: bool) -> bool {
-        let next = neighbour(self.snake[0], self.direction);
-        if self.snake.iter().take(self.snake.len() - 1).any(|&cell| cell == next) {
-            return false;
-        }
+    /// Moves the head one cell along a way [`way_to`] found free. A
+    /// brick there is eaten only during a meal, and lengthens the snake.
+    fn advance(&mut self, way: Direction) {
+        self.direction = way;
+        let next = neighbour(self.snake[0], way);
         self.snake.push_front(next);
-        if eat && std::mem::take(&mut self.bricks[index(next)]) {
+        if self.phase == Phase::Eating && std::mem::take(&mut self.bricks[index(next)]) {
             self.eaten.push(next);
         } else {
             self.snake.pop_back();
         }
-        true
     }
 
-    /// First move of a shortest path around the body to the nearest goal.
-    fn way_to(&self, goal: impl Fn(&Self, Cell) -> bool) -> Option<Direction> {
-        let mut seen = vec![false; CELLS];
-        for &cell in self.snake.iter().take(self.snake.len() - 1) {
-            seen[index(cell)] = true;
+    /// Towards the nearest brick when that is safe, else the safe step that
+    /// is farthest from the tail, which leaves the most room.
+    fn way_to_eat(&self) -> Option<Direction> {
+        let brick = way_to(&self.snake, self.direction, |cell| self.bricks[index(cell)]);
+        if let Some((way, _)) = brick
+            && self.tail_distance_after(way).is_some()
+        {
+            return Some(way);
         }
-        let mut open: VecDeque<(Cell, Direction)> = VecDeque::new();
-        // Straight on first, so ties do not make the snake zigzag.
-        let first = std::iter::once(self.direction)
-            .chain(Direction::ALL.into_iter().filter(|way| *way != self.direction));
-        for way in first {
-            let cell = neighbour(self.snake[0], way);
-            if !std::mem::replace(&mut seen[index(cell)], true) {
-                open.push_back((cell, way));
-            }
-        }
-        while let Some((cell, way)) = open.pop_front() {
-            if goal(self, cell) {
-                return Some(way);
-            }
-            for next in Direction::ALL.map(|to| neighbour(cell, to)) {
-                if !std::mem::replace(&mut seen[index(next)], true) {
-                    open.push_back((next, way));
-                }
-            }
-        }
-        None
+        Direction::ALL
+            .into_iter()
+            .filter_map(|way| Some((self.tail_distance_after(way)?, way)))
+            .max_by_key(|(distance, _)| *distance)
+            .map(|(_, way)| way)
     }
+
+    /// Steps from the head to the tail tip once it has moved along `way`;
+    /// `None` when that step hits the body or cuts the head off.
+    fn tail_distance_after(&self, way: Direction) -> Option<usize> {
+        let next = neighbour(self.snake[0], way);
+        if self.snake.iter().take(self.snake.len() - 1).any(|&cell| cell == next) {
+            return None;
+        }
+        let mut moved = self.snake.clone();
+        moved.push_front(next);
+        if !self.bricks[index(next)] {
+            moved.pop_back();
+        }
+        let tail = moved[moved.len() - 1];
+        way_to(&moved, way, |cell| cell == tail).map(|(_, distance)| distance)
+    }
+}
+
+/// First move and length of a shortest path around the body to the nearest
+/// goal. The tail tip moves away in the same step, so its cell counts as free.
+fn way_to(
+    snake: &VecDeque<Cell>,
+    direction: Direction,
+    goal: impl Fn(Cell) -> bool,
+) -> Option<(Direction, usize)> {
+    let mut seen = vec![false; CELLS];
+    for &cell in snake.iter().take(snake.len() - 1) {
+        seen[index(cell)] = true;
+    }
+    let mut open: VecDeque<(Cell, Direction, usize)> = VecDeque::new();
+    // Straight on first, so ties do not make the snake zigzag.
+    let first = std::iter::once(direction)
+        .chain(Direction::ALL.into_iter().filter(|way| *way != direction));
+    for way in first {
+        let cell = neighbour(snake[0], way);
+        if !std::mem::replace(&mut seen[index(cell)], true) {
+            open.push_back((cell, way, 1));
+        }
+    }
+    while let Some((cell, way, distance)) = open.pop_front() {
+        if goal(cell) {
+            return Some((way, distance));
+        }
+        for next in Direction::ALL.map(|to| neighbour(cell, to)) {
+            if !std::mem::replace(&mut seen[index(next)], true) {
+                open.push_back((next, way, distance + 1));
+            }
+        }
+    }
+    None
 }
 
 #[cfg(test)]

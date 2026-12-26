@@ -1,10 +1,9 @@
 //! Visible-block-scoped language picker and code clipboard actions.
 use super::*;
-use gpui::{ClickEvent, ClipboardItem, FocusHandle, Hsla, RenderOnce, Window, anchored, deferred};
-use gpui_component::Size;
-use gpui_component::list::{List, ListDelegate, ListEvent, ListState};
+use gpui::{ClipboardItem, FocusHandle, Hsla, Window};
 use gpui_component::text::{MarkdownExtensions, MarkdownNode, TextView, TextViewStyle};
 
+use super::super::ceteris::language_picker::{LanguageChosen, LanguagePicker};
 use super::super::copy_feedback::CopyFeedback;
 
 #[derive(Clone)]
@@ -15,16 +14,13 @@ pub(super) struct CodeSpec {
 }
 
 struct CodeLanguage {
-    list: Entity<ListState<LanguageListDelegate>>,
-    focus: FocusHandle,
+    picker: Entity<LanguagePicker>,
     controls_focus: FocusHandle,
-    open: bool,
     plain: SharedString,
-    selected: SharedString,
     copy_feedback: Entity<CopyFeedback>,
     _copy_feedback_subscription: Subscription,
     span: Option<(usize, usize)>,
-    _subscription: Subscription,
+    _subscriptions: [Subscription; 2],
     content: Entity<TextViewState>,
     markdown: String,
 }
@@ -37,297 +33,23 @@ struct CodeLanguage {
 #[derive(Clone, Copy)]
 struct CodeUiColors {
     ink: Hsla,
-    secondary: Hsla,
     code: Hsla,
     hover: Hsla,
-    popup: Hsla,
-    line: Hsla,
-    accent: Hsla,
 }
 
 fn code_ui_colors(cx: &App) -> CodeUiColors {
     let theme = cx.theme();
     CodeUiColors {
         ink: super::super::theme::code_block_foreground(cx),
-        secondary: theme.muted_foreground,
         code: super::super::theme::code_block_background(cx),
         hover: theme.list_hover,
-        popup: theme.popover,
-        line: theme.border,
-        accent: theme.ring,
     }
-}
-
-#[derive(Clone)]
-struct LanguageOption {
-    name: SharedString,
-    aliases: SharedString,
-}
-
-impl LanguageOption {
-    fn new(name: SharedString) -> Self {
-        let lower = name.to_lowercase();
-        let aliases = match lower.as_str() {
-            "rust" | "rs" => "rust rs",
-            "javascript" | "js" => "javascript js",
-            "typescript" | "ts" => "typescript ts",
-            "python" | "py" => "python py",
-            "cpp" | "c++" => "cpp c++",
-            "csharp" | "c#" => "csharp c#",
-            "html" | "xml" => "html xml",
-            "bash" | "shell" | "sh" | "zsh" => "bash shell sh zsh",
-            "markdown" | "md" => "markdown md",
-            "plaintext" | "text" | "纯文本" => "plaintext text 纯文本",
-            _ => lower.as_str(),
-        };
-        Self { name, aliases: aliases.into() }
-    }
-
-    fn matches(&self, query: &str) -> bool {
-        let query = query.trim().to_lowercase();
-        query.is_empty()
-            || self.name.to_lowercase().contains(&query)
-            || self.aliases.to_lowercase().contains(&query)
-    }
-}
-
-struct LanguageListDelegate {
-    items: Vec<LanguageOption>,
-    filtered: Vec<LanguageOption>,
-    selected: SharedString,
-}
-
-impl LanguageListDelegate {
-    fn new(items: Vec<LanguageOption>, selected: SharedString) -> Self {
-        Self { filtered: items.clone(), items, selected }
-    }
-
-    fn set_selected(&mut self, selected: SharedString) {
-        self.selected = selected;
-    }
-}
-
-#[derive(Clone, IntoElement)]
-struct LanguageRow {
-    option: LanguageOption,
-    highlighted: bool,
-    checked: bool,
-}
-
-impl gpui_component::Selectable for LanguageRow {
-    fn selected(mut self, selected: bool) -> Self {
-        self.highlighted = selected;
-        self
-    }
-
-    fn is_selected(&self) -> bool {
-        self.highlighted
-    }
-
-    fn secondary_selected(self, _: bool) -> Self {
-        self
-    }
-}
-
-impl RenderOnce for LanguageRow {
-    fn render(self, _: &mut Window, cx: &mut App) -> impl IntoElement {
-        let colors = code_ui_colors(cx);
-        let selector = format!("markdown-language-option-{}", self.option.name);
-        h_flex()
-            .debug_selector(move || selector.clone())
-            .h(px(32.0))
-            .w_full()
-            .gap(px(10.0))
-            .px(px(10.0))
-            .rounded(crate::gpui_shell::ceteris::look::item_radius())
-            .items_center()
-            .text_size(px(12.0))
-            .text_color(colors.ink)
-            .when(self.highlighted, |row| row.bg(colors.hover))
-            .when(!self.highlighted, |row| row.hover(|row| row.bg(colors.hover)))
-            // 语言列表只显示名称，用底色和字重区分当前选择。
-            .when(self.checked && !self.highlighted, |row| row.bg(colors.code).font_semibold())
-            .child(div().flex_none().child(self.option.name))
-    }
-}
-
-impl ListDelegate for LanguageListDelegate {
-    type Item = LanguageRow;
-
-    fn items_count(&self, _: usize, _: &App) -> usize {
-        self.filtered.len()
-    }
-
-    fn render_item(
-        &mut self,
-        ix: IndexPath,
-        _: &mut Window,
-        _: &mut Context<ListState<Self>>,
-    ) -> Option<Self::Item> {
-        self.filtered.get(ix.row).cloned().map(|option| LanguageRow {
-            checked: option.name == self.selected,
-            highlighted: false,
-            option,
-        })
-    }
-
-    fn perform_search(
-        &mut self,
-        query: &str,
-        _: &mut Window,
-        _: &mut Context<ListState<Self>>,
-    ) -> Task<()> {
-        self.filtered = self.items.iter().filter(|item| item.matches(query)).cloned().collect();
-        Task::ready(())
-    }
-
-    fn set_selected_index(
-        &mut self,
-        _: Option<IndexPath>,
-        _: &mut Window,
-        _: &mut Context<ListState<Self>>,
-    ) {
-    }
-
-    fn confirm(&mut self, _: bool, _: &mut Window, _: &mut Context<ListState<Self>>) {}
-
-    fn cancel(&mut self, _: &mut Window, _: &mut Context<ListState<Self>>) {}
 }
 
 fn standalone_markdown(code: &CodeSpec) -> String {
     let longest = code.source.split(|c| c != '`').map(str::len).max().unwrap_or(0);
     let fence = "`".repeat(3.max(longest + 1));
     format!("{fence}{}\n{}\n{fence}", code.language.as_deref().unwrap_or(""), code.source)
-}
-
-impl CodeLanguage {
-    fn toggle(&mut self, _: &ClickEvent, window: &mut Window, cx: &mut Context<Self>) {
-        cx.stop_propagation();
-        if self.open {
-            self.close(window, cx);
-        } else {
-            self.open = true;
-            self.list.update(cx, |list, cx| list.focus(window, cx));
-            cx.notify();
-        }
-    }
-
-    fn close(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if !self.open {
-            return;
-        }
-        self.open = false;
-        self.focus.focus(window, cx);
-        cx.notify();
-    }
-
-    fn close_from_outside(
-        &mut self,
-        _: &gpui::MouseDownEvent,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
-        self.close(window, cx);
-    }
-}
-
-fn render_language_picker(
-    state: Entity<CodeLanguage>,
-    list: Entity<ListState<LanguageListDelegate>>,
-    current: SharedString,
-    open: bool,
-    focus: FocusHandle,
-    search_placeholder: &'static str,
-    window: &mut Window,
-    cx: &mut App,
-) -> impl IntoElement {
-    let colors = code_ui_colors(cx);
-    let current_selector = current.clone();
-    let picker = div()
-        .id("markdown-language-picker")
-        .debug_selector(|| "markdown-language-picker".to_owned())
-        .relative()
-        .w_auto()
-        .min_w(px(48.0))
-        .h(px(32.0))
-        .child(
-            div()
-                .group("markdown-language-trigger")
-                .id("markdown-language-trigger")
-                .w_full()
-                .h_full()
-                .track_focus(&focus)
-                .tab_stop(true)
-                .px(px(crate::display::ui::tokens::space::S))
-                // 4 in from the code block's corner: control corner minus 4.
-                .rounded(px(crate::display::ui::tokens::radius::CHIP))
-                .text_size(px(11.0))
-                .text_color(colors.secondary)
-                .flex()
-                .items_center()
-                .gap(px(5.0))
-                // GPUI keeps mouse focus and keyboard focus separate. The
-                // former must not leave the black component outline behind;
-                // the latter remains discoverable through focus-visible.
-                .focus_visible(|trigger| trigger.border_1().border_color(colors.accent))
-                .hover(move |trigger| trigger.bg(colors.hover))
-                .child(
-                    div()
-                        .debug_selector(move || format!("markdown-language-current-{current_selector}"))
-                        .flex_none()
-                        .child(current),
-                )
-                .on_click(window.listener_for(&state, CodeLanguage::toggle)),
-        );
-    if !open {
-        return picker;
-    }
-    let viewport = window.viewport_size();
-    let popup_width = px(224.0).min((viewport.width - px(16.0)).max(px(1.0)));
-    let popup_height = px(280.0).min((viewport.height - px(16.0)).max(px(1.0)));
-    // List 的 max_h 只约束结果列表，搜索框和外层边距需要单独留出空间。
-    let rows_height = (popup_height - px(48.0)).max(px(0.0));
-    picker.child(
-        deferred(
-            anchored()
-                .offset(gpui::point(px(0.0), px(32.0)))
-                .snap_to_window_with_margin(px(8.0))
-                .child(
-                    div()
-                        .id("markdown-language-popup")
-                        .debug_selector(|| "markdown-language-popup".to_owned())
-                        .occlude()
-                        .w(popup_width)
-                        .max_h(popup_height)
-                        .overflow_hidden()
-                        .bg(colors.popup)
-                        .text_color(colors.ink)
-                        .border_1()
-                        .border_color(colors.line)
-                        .rounded(px(crate::gpui_shell::ceteris::look::MENU_RADIUS))
-                        .shadow_md()
-                        .p(px(crate::display::ui::tokens::space::INSET))
-                        .child(
-                            div().debug_selector(|| "markdown-language-search".to_owned()).child(
-                                List::new(&list)
-                                    // Small also shrinks the query field. The
-                                    // approved prototype gives the search
-                                    // field and every menu row independent
-                                    // 32px proportions.
-                                    .with_size(Size::Medium)
-                                    .search_placeholder(search_placeholder)
-                                    .scrollbar_visible(false)
-                                    .max_h(rows_height)
-                                    .text_color(colors.ink),
-                            ),
-                        )
-                        .on_mouse_down_out(
-                            window.listener_for(&state, CodeLanguage::close_from_outside),
-                        ),
-                ),
-        )
-        .with_priority(1),
-    )
 }
 
 /// Construct once per visible root block, not once per frame: extension revisions
@@ -400,75 +122,40 @@ pub(super) fn render_with_input(
         .clone()
         .filter(|value| !matches!(value.as_ref(), "" | "text" | "plaintext"))
         .unwrap_or_else(|| plain.clone());
-    let current_for_state = current.clone();
     let span = code.span;
     let state = window.use_keyed_state(
         ("code-language-picker", span.map_or(0, |span| span.0)),
         cx,
         |window, cx| {
-            let mut choices =
-                gpui_component::highlighter::LanguageRegistry::singleton().languages();
-            choices.sort();
-            choices.insert(0, plain.clone());
-            if !choices.contains(&current) {
-                choices.push(current.clone());
-            }
-            let choices = choices.into_iter().map(LanguageOption::new).collect::<Vec<_>>();
-            let selected = current_for_state.clone();
-            let list = cx.new(|cx| {
-                ListState::new(LanguageListDelegate::new(choices, selected.clone()), window, cx)
-                    .searchable(true)
+            let picker = cx.new(|cx| {
+                LanguagePicker::new(plain.clone(), current.clone(), px(32.0), window, cx)
             });
             let subscription = cx.subscribe_in(
-                &list,
+                &picker,
                 window,
-                move |state: &mut CodeLanguage, _, event, window, cx| match event {
-                    ListEvent::Confirm(ix) => {
-                        let choice = state
-                            .list
-                            .read(cx)
-                            .delegate()
-                            .filtered
-                            .get(ix.row)
-                            .map(|item| item.name.clone());
-                        if let Some(choice) = choice {
-                            if let Some((start, end)) = state.span {
-                                let choice = if choice == state.plain
-                                    || matches!(choice.as_ref(), "text" | "plaintext")
-                                {
-                                    ""
-                                } else {
-                                    choice.as_ref()
-                                };
-                                let _ = owner.update(cx, |view, cx| {
-                                    view.set_preview_language(block, start, end, choice, window, cx)
-                                });
-                            }
-                        }
-                        state.close(window, cx);
-                    },
-                    ListEvent::Cancel => state.close(window, cx),
-                    ListEvent::Select(_) => {},
+                move |state: &mut CodeLanguage, _, LanguageChosen(choice), window, cx| {
+                    let Some((start, end)) = state.span else { return };
+                    let plain = *choice == state.plain
+                        || matches!(choice.as_ref(), "text" | "plaintext");
+                    let choice = if plain { "" } else { choice.as_ref() };
+                    let _ = owner.update(cx, |view, cx| {
+                        view.set_preview_language(block, start, end, choice, window, cx)
+                    });
                 },
             );
+            let picker_subscription = cx.observe(&picker, |_, _, cx| cx.notify());
             let content = cx.new(|cx| TextViewState::markdown(&markdown, cx));
             let copy_feedback = cx.new(|_| CopyFeedback::new());
             let copy_feedback_subscription =
                 cx.observe_in(&copy_feedback, window, |_, _, _, cx| cx.notify());
             CodeLanguage {
-                list,
-                // This handle is explicitly tab-reachable because the
-                // trigger tracks it instead of letting the Div create an
-                // implicit, non-tab-stop handle.
-                focus: cx.focus_handle().tab_stop(true),
+                picker,
                 controls_focus: cx.focus_handle(),
-                open: false,
                 plain,
-                selected: current_for_state,
                 copy_feedback,
                 _copy_feedback_subscription: copy_feedback_subscription,
                 span,
-                _subscription: subscription,
+                _subscriptions: [subscription, picker_subscription],
                 content,
                 markdown: markdown.clone(),
             }
@@ -477,22 +164,15 @@ pub(super) fn render_with_input(
     // Spans can move after changing a fence; callbacks use the current frame's span.
     state.update(cx, |state, cx| {
         state.span = span;
-        if state.selected != current {
-            state.selected = current.clone();
-            state.list.update(cx, |list, cx| {
-                list.delegate_mut().set_selected(current.clone());
-                cx.notify();
-            });
-        }
+        state.picker.update(cx, |picker, cx| picker.set_current(current, cx));
         if state.markdown != markdown {
             state.content.update(cx, |content, cx| content.set_text(&markdown, cx));
             state.markdown = markdown;
         }
     });
     let content = state.read(cx).content.clone();
-    let list = state.read(cx).list.clone();
-    let picker_open = state.read(cx).open;
-    let picker_focus = state.read(cx).focus.clone();
+    let picker = state.read(cx).picker.clone();
+    let picker_open = picker.read(cx).is_open();
     let controls_focus = state.read(cx).controls_focus.clone();
     let keyboard_active =
         controls_focus.contains_focused(window, cx) && window.last_input_was_keyboard();
@@ -561,16 +241,7 @@ pub(super) fn render_with_input(
                 .justify_between()
                 .opacity(if picker_open || copied || keyboard_active { 1.0 } else { 0.0 })
                 .group_hover(hover_group, |bar| bar.opacity(1.0))
-                .child(render_language_picker(
-                    state.clone(),
-                    list,
-                    current,
-                    picker_open,
-                    picker_focus,
-                    language.text(Message::EditorSearchCodeLanguage),
-                    window,
-                    cx,
-                ))
+                .child(picker)
                 .child(div().debug_selector(|| "markdown-copy-code".to_owned()).child({
                     let feedback = copy_feedback.clone();
                     let button = Button::new("copy-code")

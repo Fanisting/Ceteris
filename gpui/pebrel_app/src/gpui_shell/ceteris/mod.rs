@@ -33,6 +33,7 @@ pub(crate) mod drop_rules;
 pub(crate) mod folder_sidebar;
 pub(crate) mod folder_store;
 pub(crate) mod grammars;
+pub(crate) mod language_picker;
 pub(crate) mod large_text;
 pub(crate) mod look;
 pub(crate) mod model_effort;

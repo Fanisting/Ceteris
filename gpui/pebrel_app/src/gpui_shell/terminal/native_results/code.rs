@@ -1,8 +1,9 @@
 //! 结果中的代码块复用文本选择和语法着色，行号与操作浮层不进入复制内容。
 use super::*;
-use gpui::{App, Focusable as _, SharedString, TextRun};
+use gpui::{App, SharedString, TextRun};
 use gpui_component::button::ButtonCustomVariant;
-use gpui_component::select::{SearchableVec, SelectEvent};
+
+use crate::gpui_shell::ceteris::language_picker::{LanguageChosen, LanguagePicker};
 
 #[derive(Clone)]
 pub(super) struct Spec {
@@ -16,7 +17,7 @@ pub(super) struct Spec {
 pub(super) struct Code {
     spec: Spec,
     text: Entity<TextViewState>,
-    language: Entity<SelectState<SearchableVec<SharedString>>>,
+    language: Entity<LanguagePicker>,
     plain: SharedString,
     feedback: Entity<CopyFeedback>,
     focus: FocusHandle,
@@ -65,18 +66,9 @@ impl Code {
     fn new(spec: Spec, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let plain: SharedString =
             crate::gpui_shell::config::ui_language(cx).text(Message::MarkdownPlainText).into();
-        let mut languages = gpui_component::highlighter::LanguageRegistry::singleton().languages();
-        languages.sort();
-        languages.insert(0, plain.clone());
         let current = if spec.language.is_empty() { plain.clone() } else { spec.language.clone() };
-        if !languages.contains(&current) {
-            languages.push(current.clone());
-        }
-        let index = languages.iter().position(|name| name == &current).unwrap_or(0);
-        let language = cx.new(|cx| {
-            SelectState::new(SearchableVec::new(languages), Some(IndexPath::new(index)), window, cx)
-                .searchable(true)
-        });
+        let language =
+            cx.new(|cx| LanguagePicker::new(plain.clone(), current, px(28.0), window, cx));
         let feedback = cx.new(|_| CopyFeedback::new());
         let focus = cx.focus_handle();
         let subscriptions = vec![
@@ -84,13 +76,11 @@ impl Code {
             cx.observe(&language, |_, _, cx| cx.notify()),
             cx.on_focus_in(&focus, window, |_, _, cx| cx.notify()),
             cx.on_focus_out(&focus, window, |_, _, _, cx| cx.notify()),
-            cx.subscribe(&language, |this, _, event, cx| {
-                if let SelectEvent::Confirm(Some(language)) = event {
-                    let lang = if *language == this.plain { "" } else { language.as_ref() };
-                    let source = fenced(&this.spec.source, lang);
-                    this.text.update(cx, |text, cx| text.set_text(&source, cx));
-                    cx.notify();
-                }
+            cx.subscribe(&language, |this, _, LanguageChosen(language), cx| {
+                let lang = if *language == this.plain { "" } else { language.as_ref() };
+                let source = fenced(&this.spec.source, lang);
+                this.text.update(cx, |text, cx| text.set_text(&source, cx));
+                cx.notify();
             }),
         ];
         let text = cx.new(|cx| TextViewState::markdown(&fenced(&spec.source, &spec.language), cx));
@@ -149,8 +139,7 @@ impl NativeResult {
                 } else {
                     spec.language.clone()
                 };
-                code.language
-                    .update(cx, |language, cx| language.set_selected_value(&current, window, cx));
+                code.language.update(cx, |language, cx| language.set_current(current, cx));
                 code.text.update(cx, |text, cx| {
                     text.set_text(&fenced(&spec.source, &spec.language), cx)
                 });
@@ -216,8 +205,7 @@ impl Render for Code {
         let language = crate::gpui_shell::config::ui_language(cx);
         let copied = self.feedback.read(cx).is_copied();
         let keyboard = self.focus.contains_focused(window, cx) && window.last_input_was_keyboard();
-        let picker_focused = self.language.read(cx).focus_handle(cx).contains_focused(window, cx);
-        let tools = self.hovered || copied || keyboard || picker_focused;
+        let tools = self.hovered || copied || keyboard || self.language.read(cx).is_open();
         // 终端原型使用轻微下沉的代码底色，不继承独立文档页的抬亮色面。
         let background =
             cx.theme().background.darken(if cx.theme().is_dark() { 0.18 } else { 0.035 });
@@ -363,22 +351,7 @@ impl Render for Code {
                         .bg(background)
                         .font_family(cx.theme().font_family.clone())
                         .opacity(if tools { 1.0 } else { 0.0 })
-                        .child(
-                            div()
-                                .debug_selector(|| "native-code-language".into())
-                                .w(px(120.0))
-                                .h(px(28.0))
-                                .child(
-                                    Select::new(&self.language)
-                                        .appearance(false)
-                                        .small()
-                                        .h(px(28.0))
-                                        .menu_width(px(210.0))
-                                        .search_placeholder(
-                                            language.text(Message::EditorSearchCodeLanguage),
-                                        ),
-                                ),
-                        )
+                        .child(self.language.clone())
                         .child(
                             Button::new("native-code-copy")
                                 .debug_selector(|| "native-code-copy".into())

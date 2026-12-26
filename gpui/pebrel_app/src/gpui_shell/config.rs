@@ -480,14 +480,13 @@ fn rgba8(color: pebrel_settings::Rgb8) -> gpui::Rgba {
     }
 }
 
-/// The terminal font group by default. Ceteris starts with Cascadia Mono, as
-/// the Electron build does; the bundled Maple Mono stays behind it for
-/// Chinese and the Nerd Font icons Cascadia Mono lacks.
+/// The terminal font by default: the bundled Maple Mono (user, 2026-12-26),
+/// which also covers Chinese and the Nerd Font icons.
 fn default_font_family() -> &'static str {
     DEFAULT_TERMINAL_FONT_FAMILY
 }
 
-pub(crate) const DEFAULT_TERMINAL_FONT_FAMILY: &str = "Cascadia Mono, Maple Mono Normal NF CN";
+pub(crate) const DEFAULT_TERMINAL_FONT_FAMILY: &str = "Maple Mono Normal NF CN";
 
 /// 显式窗口网格、物理坐标与首个普通窗口的冷启动恢复值。
 ///
@@ -894,12 +893,8 @@ mod tests {
     };
 
     #[test]
-    fn default_terminal_font_starts_with_cascadia_and_keeps_maple() {
-        assert_eq!(super::default_font_family(), super::DEFAULT_TERMINAL_FONT_FAMILY);
-        assert!(
-            super::DEFAULT_TERMINAL_FONT_FAMILY
-                .ends_with(crate::font_install::REQUIRED_FONT_FAMILY)
-        );
+    fn default_terminal_font_is_the_bundled_maple() {
+        assert_eq!(super::default_font_family(), crate::font_install::REQUIRED_FONT_FAMILY);
     }
 
     #[test]

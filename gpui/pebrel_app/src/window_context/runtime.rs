@@ -428,6 +428,7 @@ impl WindowContext {
                 pane.nebula_state.runtime_submit_barrier =
                     Some(crate::display::state::RuntimeSubmitBarrier {
                         baseline_screen: runtime_screen_snapshot(pane).unwrap_or_default(),
+                        at_shell: false,
                     });
             }
         }
@@ -507,6 +508,7 @@ impl WindowContext {
             pane.nebula_state.runtime_submit_barrier =
                 Some(crate::display::state::RuntimeSubmitBarrier {
                     baseline_screen: runtime_screen_snapshot(pane).unwrap_or_default(),
+                    at_shell: false,
                 });
         }
         pane.notifier.notify(bytes);
@@ -666,6 +668,7 @@ impl WindowContext {
         pane.nebula_state.runtime_submit_barrier =
             Some(crate::display::state::RuntimeSubmitBarrier {
                 baseline_screen: runtime_screen_snapshot(pane).unwrap_or_default(),
+                at_shell: false,
             });
         let run = crate::runtime_api::begin_runtime_run();
         let run_id = run.run_id;

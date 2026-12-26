@@ -51,6 +51,25 @@ fn runtime_submission_reencodes_enter_when_keyboard_mode_returns_to_legacy(
     });
 }
 
+/// Right before Enter would accept PowerShell's grey history suggestion and
+/// turn a new Claude tab into `claude --continue`.
+#[gpui::test]
+fn launching_claude_at_the_shell_prompt_sends_enter_alone(cx: &mut TestAppContext) {
+    let (view, window, receiver) = open(cx);
+    view.update(window, |view, cx| {
+        view.run_command("claude".into(), cx);
+        feed(view, b"\x1b]133;A\x07user@host:~$ ");
+        view.process_event(TermEvent::Wakeup, cx);
+        assert_eq!(view.running_program.as_deref(), Some("claude"));
+        assert!(matches!(receiver.try_recv().unwrap(), Msg::Input(bytes)
+            if bytes.as_ref() == b"claude"));
+        feed(view, b"claude");
+        view.flush_pending_runtime_submit(cx);
+        assert!(matches!(receiver.try_recv().unwrap(), Msg::Input(bytes)
+            if bytes.as_ref() == b"\r"));
+    });
+}
+
 #[gpui::test]
 fn runtime_submission_codex_prompt_does_not_depend_on_a_repaint(cx: &mut TestAppContext) {
     let (view, window, receiver) = open(cx);

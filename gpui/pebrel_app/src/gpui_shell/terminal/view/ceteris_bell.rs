@@ -1,4 +1,4 @@
-//! The bell beside the model and effort buttons of an agent pane (ADR-048,
+//! The bell right of the model and effort buttons of an agent pane (ADR-048,
 //! Electron `AgentModelControls.tsx`): it turns "notify when done" on or
 //! off for this tab. Lit (ringing) when on, crossed out when off. Hidden
 //! while the master switch in Settings is off, as Electron does.
@@ -9,7 +9,7 @@
 
 use gpui::{AnyElement, Context, IntoElement as _, SharedString, Styled as _, px};
 use gpui_component::button::{Button, ButtonVariants as _};
-use gpui_component::{Icon, Selectable as _, Sizable as _};
+use gpui_component::{ActiveTheme as _, Icon, Sizable as _};
 
 use super::TerminalView;
 use crate::gpui_shell::assets::nav;
@@ -41,12 +41,19 @@ impl TerminalView {
         } else {
             (nav::BELL_OFF, Message::CeterisNoticesBellOffTip)
         };
+        let theme = cx.theme();
         let id = SharedString::from(format!("ceteris-tab-bell-{}", self.pane_id));
         let button = Button::new(id)
-            .outline()
-            .size(px(look::CHIP))
-            .icon(Icon::default().path(icon).with_size(px(look::ROW_ICON)))
-            .selected(bell)
+            .ghost()
+            .size(px(look::BAR_BUTTON))
+            .rounded(look::block_radius())
+            // No fill at rest like the rest of the row: the colour marks it on.
+            .icon(
+                Icon::default()
+                    .path(icon)
+                    .with_size(px(look::BUTTON_ICON))
+                    .text_color(if bell { theme.primary } else { theme.muted_foreground }),
+            )
             .tooltip(language.text(tip))
             .on_click(cx.listener(move |view, _, window, cx| {
                 view.set_ceteris_bell(!bell, cx);

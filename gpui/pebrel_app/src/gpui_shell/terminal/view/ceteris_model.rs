@@ -404,9 +404,9 @@ impl TerminalView {
     }
 
     /// The bracket buttons (bottom left, across from the split layout
-    /// buttons, as in Electron's split view row), the done bell (top right)
-    /// and, during a switch, the veil. Agents without model buttons still get
-    /// the bell.
+    /// buttons, as in Electron's split view row) with the done bell right of
+    /// them and, during a switch, the veil. Agents without model buttons still
+    /// get the bell.
     pub(super) fn ceteris_model_overlay(&self, cx: &mut Context<Self>) -> Vec<AnyElement> {
         let state = &self.ceteris_prompting.model;
         // The veil comes before the agent check: between `/exit` and the
@@ -437,7 +437,7 @@ impl TerminalView {
             return vec![veil.into_any_element()];
         }
         let Some(agent) = self.ceteris_model_agent() else {
-            return self.ceteris_bell_button(cx).map(top_right).into_iter().collect();
+            return self.ceteris_bell_button(cx).map(bottom_left).into_iter().collect();
         };
         let options = model_effort::options(agent, cx);
         // Never disabled: a disabled button swallows the press and opens no
@@ -469,11 +469,13 @@ impl TerminalView {
                     event.button
                 );
             })
+            .flex()
+            .items_center()
+            .gap_2()
             .child(buttons)
+            .children(bell)
             .into_any_element();
-        let mut overlay = vec![bottom_left(buttons)];
-        overlay.extend(bell.map(top_right));
-        overlay
+        vec![bottom_left(buttons)]
     }
 }
 
@@ -488,10 +490,6 @@ fn bottom_left(element: AnyElement) -> AnyElement {
         .debug_selector(|| "ceteris-model-buttons".to_owned())
         .child(element)
         .into_any_element()
-}
-
-fn top_right(element: AnyElement) -> AnyElement {
-    div().absolute().top(px(6.0)).right(px(14.0)).child(element).into_any_element()
 }
 
 fn target_label(agent: ModelAgent, pick: &ModelEffort, cx: &gpui::App) -> String {

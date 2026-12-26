@@ -84,7 +84,7 @@ fn open(cx: &mut TestAppContext) -> (Entity<Probe>, VisualTestContext) {
         Root::new(view, window, cx)
     });
     let mut window = window.clone();
-    window.simulate_resize(gpui::size(px(700.0), px(500.0)));
+    window.simulate_resize(gpui::size(px(700.0), px(530.0)));
     // TestPlatform creates inactive windows; real pointer focus requires the
     // OS activation event as well as an element focus handle.
     window.update(|window, _| window.activate_window());

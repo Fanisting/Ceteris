@@ -49,13 +49,15 @@ pub(crate) const BUTTON_ICON: f32 = 18.0;
 pub(crate) const CHIP: f32 = 28.0;
 
 /// The bottom button row of a terminal tab: split layout buttons on the
-/// right (`workspace/ceteris_layout.rs`), the agent's model and effort on the
-/// left (`terminal/view/ceteris_model.rs`). Same height, same baseline.
+/// right (`workspace/ceteris_layout.rs`), the agent's model, effort and bell on
+/// the left (`terminal/view/ceteris_model.rs`). Same height, same baseline.
 pub(crate) const BAR_BUTTON: f32 = 30.0;
 /// Gap between the row and the pane's side edges.
 pub(crate) const BAR_INSET_X: f32 = 8.0;
 /// Gap between the row and the pane's bottom edge.
 pub(crate) const BAR_INSET_BOTTOM: f32 = 6.0;
+/// Space kept free under the terminal text, so the row covers no line of it.
+pub(crate) const BAR_STRIP: f32 = BAR_INSET_BOTTOM + BAR_BUTTON + 2.0;
 /// Bottom offset of anything that floats over the lower part of a pane
 /// (next prompt chip, Link pill, notice stack): the button row plus 8, so it
 /// never covers the row (shape-spacing.md, spacing rule 5).

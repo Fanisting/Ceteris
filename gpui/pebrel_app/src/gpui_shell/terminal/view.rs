@@ -1767,7 +1767,8 @@ impl Render for TerminalView {
             // 卡内呼吸边距，对齐旧壳网格 reserve 的换算值：上下 8（chrome
             // 64/底 16 各减 8px 卡缝），右 12（CONTENT_PAD_X 20 − 卡缝 8）；左边距放命令标记（margin_marks）。
             // 网格因此不贴圆角；padding 区点击由 grid_point 的钳制兜底。
-            .py(px(8.0))
+            .pt(px(8.0))
+            .pb(px(crate::gpui_shell::ceteris::look::BAR_STRIP))
             .pl(px(super::element::margin_marks::GRID_LEFT))
             .pr(px(12.0))
             .track_focus(&self.focus_handle)

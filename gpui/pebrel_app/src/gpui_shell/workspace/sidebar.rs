@@ -609,7 +609,8 @@ impl NebulaWorkspace {
             // 固定 12（方案 B 的侧栏内边距），不随界面字号缩放：文件夹标题、
             // pebble、状态行和底部按钮都从这一列开始和结束。
             .px(px(crate::display::ui::tokens::space::S))
-            .pb(px(crate::display::ui::tokens::space::S))
+            // The settings row shares its centre line with the tab's bottom row.
+            .pb(px(crate::gpui_shell::ceteris::sidebar_bottom::PAD_BOTTOM))
             .gap(px(tab_scroll::tab_row_gap(self.density)))
             // 待命阶段（未过阈值）的指针跟踪；激活后由根部罩层独占接管。
             .on_mouse_move(cx.listener(|this, event, window, cx| {

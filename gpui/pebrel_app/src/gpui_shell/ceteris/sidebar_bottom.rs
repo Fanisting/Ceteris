@@ -29,6 +29,10 @@ use crate::gpui_shell::workspace::NebulaWorkspace;
 use crate::i18n::Message;
 
 pub(crate) const BUTTON_SIZE: f32 = 32.0;
+/// Space under the button row: puts its centre on the centre of the tab's
+/// bottom row (model, effort, bell, split layout), user, 2026-12-25.
+pub(crate) const PAD_BOTTOM: f32 =
+    super::look::BAR_INSET_BOTTOM + (super::look::BAR_BUTTON - BUTTON_SIZE) / 2.0;
 /// Gap above the button row, and between its buttons (option B: buttons side
 /// by side 8 apart).
 const ROW_GAP: f32 = 8.0;

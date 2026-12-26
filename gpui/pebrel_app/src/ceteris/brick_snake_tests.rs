@@ -17,96 +17,46 @@ fn the_word_fits_the_field_with_a_margin() {
 #[test]
 fn eating_a_brick_grows_the_snake_by_one() {
     let mut game = Game::new();
-    game.play();
+    game.wake();
     game.snake = VecDeque::from([(3, 5), (2, 5), (1, 5)]);
-    let target = neighbour((3, 5), Direction::Right);
-    game.bricks[index(target)] = true;
+    game.bricks = vec![false; CELLS];
+    game.bricks[index((4, 5))] = true;
     game.step();
-    assert_eq!((game.snake.len(), game.score(), game.snake[0]), (4, 1, target));
-    assert!(!game.bricks[index(target)]);
+    assert_eq!((game.snake.len(), game.eaten.len(), game.snake[0]), (4, 1, (4, 5)));
+    assert!(!game.bricks[index((4, 5))]);
 }
 
 #[test]
-fn edges_wrap() {
+fn the_shortest_way_may_wrap_around_an_edge() {
     let mut game = Game::new();
-    game.play();
+    game.wake();
     game.snake = VecDeque::from([(FIELD_W - 1, 0), (FIELD_W - 2, 0)]);
+    game.bricks = vec![false; CELLS];
+    game.bricks[index((1, 0))] = true;
     game.step();
     assert_eq!(game.snake[0], (0, 0));
-    game.turn(Direction::Up);
-    game.step();
-    assert_eq!(game.snake[0], (0, FIELD_H - 1));
 }
 
 #[test]
-fn the_body_ends_the_game_but_the_leaving_tail_does_not() {
-    let square = [(1, 0), (0, 0), (0, 1), (1, 1)];
+fn every_meal_ends_with_the_word_whole_and_a_nap_then_the_next_begins() {
     let mut game = Game::new();
-    game.play();
-    game.snake = VecDeque::from(square);
-    game.direction = Direction::Down;
-    game.step();
-    assert_eq!(game.phase(), Phase::Playing);
-
-    game.play();
-    game.snake = square.into_iter().chain([(2, 1)]).collect();
-    game.direction = Direction::Down;
-    game.step();
-    assert_eq!((game.phase(), game.interval()), (Phase::Crashed, None));
-}
-
-#[test]
-fn turns_queue_and_never_reverse() {
-    let mut game = Game::new();
-    game.play();
-    game.turn(Direction::Left);
-    assert!(game.turns.is_empty());
-    game.turn(Direction::Up);
-    game.turn(Direction::Down);
-    game.turn(Direction::Left);
-    game.turn(Direction::Up);
-    assert_eq!(game.turns, [Direction::Up, Direction::Left]);
-}
-
-#[test]
-fn the_last_brick_wins() {
-    let mut game = Game::new();
-    game.play();
-    let last = neighbour(game.snake[0], Direction::Right);
-    game.eaten = game.word[1..].to_vec();
-    game.bricks = vec![false; CELLS];
-    game.bricks[index(last)] = true;
-    game.step();
-    assert_eq!((game.phase(), game.interval()), (Phase::Won, None));
-}
-
-#[test]
-fn pause_holds_only_a_users_game() {
-    let mut game = Game::new();
-    game.set_paused(true);
-    assert_eq!(game.phase(), Phase::Resting);
-    game.play();
-    game.set_paused(true);
-    let before = game.snake.clone();
-    game.step();
-    assert_eq!((game.interval(), &game.snake), (None, &before));
-    game.set_paused(false);
-    assert_eq!(game.phase(), Phase::Playing);
-}
-
-#[test]
-fn the_demo_eats_then_lays_the_word_back_and_sleeps() {
-    let mut game = Game::new();
-    game.demo();
-    let mut most = 0;
-    let mut time = Duration::ZERO;
-    while let Some(wait) = game.interval() {
-        time += wait;
-        assert!(time < Duration::from_secs(30), "the demo must end by itself");
+    for _ in 0..2 {
+        game.wake();
+        let (mut most, mut time) = (0, Duration::ZERO);
+        while game.phase() != Phase::Napping {
+            time += game.interval();
+            assert!(time < Duration::from_secs(120), "a meal must end by itself");
+            game.step();
+            most = most.max(game.eaten.len());
+            let mut body: Vec<Cell> = game.snake.iter().copied().collect();
+            body.sort_unstable();
+            body.dedup();
+            assert_eq!(body.len(), game.snake.len(), "the snake ran into itself");
+        }
+        println!("ate {most} of {} in {time:?}", game.word.len());
+        assert!(most > game.word.len() / 2, "only {most} bricks eaten");
+        assert_eq!((bricks_left(&game), game.snake.len()), (game.word.len(), START_LEN));
         game.step();
-        most = most.max(game.score());
+        assert_eq!(game.phase(), Phase::Eating);
     }
-    assert_eq!(most, DEMO_BRICKS);
-    assert_eq!(game.phase(), Phase::Resting);
-    assert_eq!((bricks_left(&game), game.snake.len()), (game.word.len(), START_LEN));
 }

@@ -47,6 +47,7 @@ impl SettingsPane {
             "ghost" => flag!(ghost),
             "ai_toasts" => flag!(ai_toasts),
             "ctrl_wheel_font_zoom" => flag!(ctrl_wheel_font_zoom),
+            "keep_desktop_size" => flag!(keep_desktop_size),
             "automatic_command_views" => flag!(automatic_command_views),
             "notification_duration" => pick!(notification_duration),
             "cursor_motion" => pick!(cursor_motion),

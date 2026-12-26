@@ -44,6 +44,7 @@ pub struct Settings {
     pub base_font_size_px: f32,
     /// Ctrl+滚轮缩放终端字号。默认开启；关闭时终端消费整个手势而不缩放。
     pub ctrl_wheel_font_zoom: bool,
+    pub keep_desktop_size: bool,
     pub automatic_command_views: bool,
     pub ui_font_size_px: f32,
     pub(crate) ui_font_family: Option<String>,
@@ -129,6 +130,16 @@ pub(crate) fn tab_reveal_instant(cx: &App) -> bool {
 
 pub(crate) fn ctrl_wheel_font_zoom(cx: &App) -> bool {
     cx.try_global::<Settings>().is_none_or(|settings| settings.ctrl_wheel_font_zoom)
+}
+
+/// On by default (user decision, 2026-12-26). Undocking a laptop from a wide monitor also
+/// shrinks its text; turning the setting off gives the normal size back.
+pub(crate) fn keep_desktop_size(cx: &App) -> bool {
+    cx.try_global::<Settings>().is_none_or(|settings| settings.keep_desktop_size)
+}
+
+pub(crate) fn terminal_font_size(cx: &App) -> Option<gpui::Pixels> {
+    cx.try_global::<Settings>().map(|settings| gpui::px(settings.font_size_px))
 }
 
 pub(crate) fn ai_toasts_enabled(cx: &App) -> bool {
@@ -289,6 +300,7 @@ impl Settings {
                 .enabled(resolved_theme.typography().map(|typography| typography.ligatures)),
             base_font_size_px,
             ctrl_wheel_font_zoom: runtime.ctrl_wheel_font_zoom,
+            keep_desktop_size: runtime.keep_desktop_size,
             automatic_command_views: runtime.automatic_command_views,
             ui_font_size_px: runtime.ui_font_size_px.unwrap_or(base_font_size_px),
             ui_font_family: runtime.ui_font_family.clone(),

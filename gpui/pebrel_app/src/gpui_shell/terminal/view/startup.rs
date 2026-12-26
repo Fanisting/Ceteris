@@ -494,6 +494,7 @@ impl TerminalView {
             grid_synced: false,
             spawn_at: std::time::Instant::now(),
             viewports: ViewportTracker::default(),
+            display_hold: Default::default(),
             pending_resize: None,
             structural_resize: false,
             resize_epoch: 0,

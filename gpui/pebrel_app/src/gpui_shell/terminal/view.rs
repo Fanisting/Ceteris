@@ -22,6 +22,9 @@ mod confirmation;
 mod conversation;
 pub(super) mod cursor;
 mod cwd_report;
+mod display_hold;
+#[cfg(test)]
+mod display_hold_tests;
 mod editor;
 mod image_paste;
 mod layout;
@@ -51,6 +54,7 @@ mod tab_identity;
 mod typography;
 
 pub use broadcast::TerminalInput;
+pub(super) use display_hold::layout_terminal;
 pub use runtime::InputOrigin;
 
 use gpui::{
@@ -472,6 +476,7 @@ pub struct TerminalView {
     grid_synced: bool,
     spawn_at: std::time::Instant,
     viewports: ViewportTracker,
+    display_hold: display_hold::DisplayHold,
     /// Final visual viewport waiting for the trailing-edge resize commit.
     /// 只等 PTY 那一半——网格已在观测当帧 reflow 过。
     pending_resize: Option<TerminalViewport>,

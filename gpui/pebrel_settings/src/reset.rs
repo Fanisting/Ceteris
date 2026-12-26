@@ -18,6 +18,7 @@ const RESET_KEYS: &[&str] = &[
     "ui_font_size",
     "font_size",
     "ctrl_wheel_font_zoom",
+    "keep_desktop_size",
     "automatic_command_views",
     "ligatures",
     "cursor_shape",

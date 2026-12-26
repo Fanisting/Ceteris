@@ -238,6 +238,8 @@
       "collapse": "フォント一覧を隠す",
       "ctrl_wheel_zoom": "Ctrl+ホイールでフォントサイズを変更",
       "ctrl_wheel_zoom_description": "Ctrl キーを押しながらターミナル上でスクロールすると、フォントサイズを変更できます。オフにすると Ctrl+ホイール操作は完全に無視され、フォントサイズの変更もターミナルのスクロールも行われません。Ctrl+=、Ctrl+-、Ctrl+0 は引き続き使用できます。",
+      "keep_desktop_size": "リモート接続時にデスクトップのサイズを維持",
+      "keep_desktop_size_description": "リモートデスクトップで接続して画面が小さくなっても、ターミナルの列数と行数を保ち、文字だけを小さくします。Claude Code の文字が二重に表示されるのを防ぎます。",
       "enter_a_font_family": "フォント名を入力",
       "primary": "メイン",
       "move_up": "上へ移動",

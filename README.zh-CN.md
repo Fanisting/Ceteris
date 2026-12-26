@@ -65,20 +65,29 @@ Ceteris 重新思考了"终端会话应该怎么管理"这个问题:
 
 Ceteris 支持两套窗口风格 — **Windows**(控制按钮在右,方形)与 **macOS**(三色 traffic light 在左,圆形) — 在"设置 → 外观"切换。
 
-## 为什么不用 [其它]?
+## 为什么不用 Orca 或 T3 Code?
 
-| 特性 | Windows Terminal | Tabby | Wave | Warp | **Ceteris** |
-|---------|:---:|:---:|:---:|:---:|:---:|
-| 关窗不杀 session | ❌ | ❌ | ✅ | ❌ | ✅ |
-| 路径中心组织 | ❌ | ❌ | ❌ | ❌ | ✅ |
-| CWD 跟踪(漂移 ⚠ 提示) | ❌ | ❌ | ✅ | ✅ | ✅ |
-| 多窗口共享 session 池 | ❌ | ❌ | ❌ | ❌ | ✅ |
-| 关闭窗口不影响 session | ❌ | ❌ | ✅ | ❌ | ✅ |
-| 远程路径书签 | ❌ | ❌ | ❌ | ❌ | ✅ |
-| 一键启动远程 tmux | ❌ | ❌ | ❌ | ❌ | ✅ |
-| 为 AI agent 工作流设计 | ❌ | ❌ | ❌ | ❌ | ✅ |
-| Windows 原生优先 | ✅ | ✅ | ❌ | ❌ | ✅ |
-| 鼠标优先(不强制快捷键) | ❌ | ❌ | ❌ | ❌ | ✅ |
+[Orca](https://github.com/stablyai/orca) 和 [T3 Code](https://github.com/pingdotgg/t3code) 也能同时跑多个编码 agent。它们从 git 和聊天出发,Ceteris 从文件夹和终端出发。
+
+| | Orca | T3 Code | **Ceteris** |
+|---|---|---|---|
+| 是什么 | 面向 agent 的开发环境 | agent 控制台,自带聊天界面 | **管理 agent 和 shell 的终端** |
+| 按什么组织 | git worktree | 项目和对话 | **任意文件夹,可加标签,不需要 git** |
+| 怎么和 agent 对话 | 聊天界面,或 agent 自己的 CLI | 聊天界面 | **agent 自己的 CLI,原样不变** |
+| 关掉最后一个窗口 | agent 继续跑 | agent 停止,除非打开托盘选项或后台服务 | **agent 在托盘里继续跑** |
+| 退出应用之后 | agent 继续跑 | 装了后台服务时继续跑 | **标签重新打开,接上 agent 对话** |
+| 在 agent 旁边看 PDF | 预览 | 预览 | **滚动,或带缩略图的幻灯片** |
+| 技术 | Electron | Electron | **Rust,GPU 绘制** |
+| 应用内处理 pull request | ✅ | ✅ | ❌ |
+| 手机应用 | ✅ | ✅ | ❌ |
+| 系统 | Windows、macOS、Linux | Windows、macOS、Linux | **Windows**(macOS 和 Linux 用 0.4.8) |
+| 许可 | MIT | MIT | AGPL-3.0 |
+
+- **选 Orca**:每个任务都用单独的 git worktree,并且想在同一个应用里审查和提交 pull request。
+- **选 T3 Code**:更喜欢聊天窗口而不是终端,或者想用手机指挥 agent。
+- **选 Ceteris**:习惯直接用 Claude Code 或 Codex 自己的终端界面,在很多文件夹里工作(不一定都是 git 仓库),还要在 agent 旁边看 PDF、数据和论文。
+
+<sub>2026-12-26 对照 Orca 1.4.323 和 T3 Code 0.1.18 的文档核对。内容过时请[提 issue](https://github.com/Fanisting/ceteris/issues)。</sub>
 
 ## 给 AI agent 用户
 

@@ -67,20 +67,29 @@ Ceteris rethinks how terminal sessions should be managed:
 
 Ceteris ships with two title-bar styles (**Windows** controls on the right, **macOS** traffic-light on the left) selectable from Settings.
 
-## Why Not Just Use [X]?
+## Why Not Just Use Orca or T3 Code?
 
-| Feature | Windows Terminal | Tabby | Wave | Warp | **Ceteris** |
-|---------|:---:|:---:|:---:|:---:|:---:|
-| Sessions survive window closure | ❌ | ❌ | ✅ | ❌ | ✅ |
-| Path-centric organization | ❌ | ❌ | ❌ | ❌ | ✅ |
-| Auto cwd tracking (⚠ on drift) | ❌ | ❌ | ✅ | ✅ | ✅ |
-| Multi-window with shared session pool | ❌ | ❌ | ❌ | ❌ | ✅ |
-| Close window without killing sessions | ❌ | ❌ | ✅ | ❌ | ✅ |
-| Remote path bookmarks | ❌ | ❌ | ❌ | ❌ | ✅ |
-| One-click remote tmux launch | ❌ | ❌ | ❌ | ❌ | ✅ |
-| Built specifically for AI agent workflows | ❌ | ❌ | ❌ | ❌ | ✅ |
-| Native Windows-first | ✅ | ✅ | ❌ | ❌ | ✅ |
-| Mouse-first UI (no required shortcuts) | ❌ | ❌ | ❌ | ❌ | ✅ |
+[Orca](https://github.com/stablyai/orca) and [T3 Code](https://github.com/pingdotgg/t3code) also run several coding agents side by side. They start from git and chat. Ceteris starts from your folders and the terminal.
+
+| | Orca | T3 Code | **Ceteris** |
+|---|---|---|---|
+| What it is | Development environment for agents | Control panel for agents, with its own chat | **Terminal manager for agents and shells** |
+| Organized by | Git worktree | Project and thread | **Any folder, with tags; git not needed** |
+| How you talk to an agent | Chat, or its own CLI | Chat | **Its own CLI, unchanged** |
+| Close the last window | Agents keep running | Agents stop, unless you turn on the tray option or background service | **Agents keep running in the tray** |
+| After you quit the app | Agents keep running | Agents keep running with the background service | **Tabs reopen and agent conversations resume** |
+| PDFs beside the agent | Preview | Preview | **Scroll or slides with thumbnails** |
+| Built with | Electron | Electron | **Rust, drawn on the GPU** |
+| Pull requests in the app | ✅ | ✅ | ❌ |
+| Phone app | ✅ | ✅ | ❌ |
+| Systems | Windows, macOS, Linux | Windows, macOS, Linux | **Windows** (macOS and Linux: 0.4.8) |
+| Licence | MIT | MIT | AGPL-3.0 |
+
+- **Choose Orca** if every task gets its own git worktree and you want to review and ship pull requests in the same app.
+- **Choose T3 Code** if you prefer a chat window to a terminal, or want to steer agents from your phone.
+- **Choose Ceteris** if you live in Claude Code's or Codex's own terminal, work in many folders (not all of them git repos), and read PDFs, data and papers next to the agent.
+
+<sub>Checked on 2026-12-26 against the Orca 1.4.323 and T3 Code 0.1.18 docs. Something out of date? Please [open an issue](https://github.com/Fanisting/ceteris/issues).</sub>
 
 ## For AI Agent Users
 

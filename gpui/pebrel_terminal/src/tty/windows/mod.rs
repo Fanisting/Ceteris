@@ -325,6 +325,11 @@ $global:NebPromptArrow = [char]0x276F
 $global:NebGitBranchIcon = [char]0xF418
 $global:NebulaPromptCount = 0
 $global:CeterisCommandRan = $false
+# A tab whose first command starts an agent shows only the agent: the prompt
+# and the typed line go away (user, 2026-12-26). The commands of the built-in
+# launch templates (`ceteris/templates.rs`).
+$global:CeterisFirstCommand = $true
+$global:CeterisAgentCommand = '^\s*(claude|codex|opencode|gemini|copilot|agent|aider|pi|omp|qwen|amp|crush|kimi|goose|droid|kiro-cli|cline|auggie|kilo|codebuddy|qodercli|letta|agy)(\s|;|$)'
 $global:PebrelSettingsFile = if ($env:CETERIS_CONFIG_DIR) {
     Join-Path $env:CETERIS_CONFIG_DIR 'pebrel_settings.txt'
 } elseif ($env:APPDATA) {
@@ -826,6 +831,10 @@ if (Get-Command Set-PSReadLineOption -ErrorAction SilentlyContinue) {
             $scopeLine64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($owner + "`n" + $scopeLine))
             [Console]::Write("$([char]27)]1337;SetUserVar=pebrel_command=$scopeLine64$([char]7)")
             $global:CeterisCommandRan = $true
+            if ($global:CeterisFirstCommand -and $line -match $global:CeterisAgentCommand) {
+                [Console]::Write("$([char]27)[H$([char]27)[2J$([char]27)[3J")
+            }
+            $global:CeterisFirstCommand = $false
             [Console]::Write("$([char]27)]133;C$([char]7)")
         }
         $line
@@ -1551,6 +1560,31 @@ $command = [regex]::Match($capture.ToString(), 'SetUserVar=pebrel_command=([^\x0
 $decoded = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($command.Groups[1].Value))
 $parts = $decoded -split "`n", 2
 if ($parts[0] -ne $identity -or $parts[1] -notmatch '^ssh\s+user@box$') { exit 84 }
+exit 0
+"#,
+        );
+    }
+
+    #[test]
+    fn powershell_hides_the_line_that_starts_an_agent_in_a_new_tab() {
+        run_powershell_integration_case(
+            PS_PRELUDE,
+            r#"
+$originalOutput = [Console]::Out
+function global:Test-Cleared($line) {
+    $capture = New-Object System.IO.StringWriter
+    $global:NebulaPreviousPSConsoleHostReadLine = { $line }.GetNewClosure()
+    try {
+        [Console]::SetOut($capture)
+        $null = PSConsoleHostReadLine
+    } finally { [Console]::SetOut($originalOutput) }
+    $capture.ToString().Contains("$([char]27)[2J")
+}
+if (Test-Cleared '') { exit 90 }
+if (-not (Test-Cleared 'claude --model opus')) { exit 91 }
+if (Test-Cleared 'claude') { exit 92 }
+$global:CeterisFirstCommand = $true
+if (Test-Cleared 'claudia') { exit 93 }
 exit 0
 "#,
         );

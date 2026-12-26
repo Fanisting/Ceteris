@@ -25,6 +25,7 @@ use super::NebulaWorkspace;
 
 mod card;
 mod ceteris;
+mod motion;
 mod path_bar;
 mod sticky;
 pub(super) use ceteris::TreeState as CeterisTreeState;
@@ -214,6 +215,62 @@ impl NebulaWorkspace {
         let Some(row) = self.side_panel.file_rows().get(visible_ix).cloned() else {
             return div().h(px(ROW_PITCH)).into_any_element();
         };
+        self.render_file_tree_file_row(row, visible_ix, sticky, cx)
+    }
+
+    /// Item `index` of the list: a row at rest, or part of a folding folder
+    /// (`file_tree/motion.rs`).
+    fn render_file_tree_item(&self, index: usize, cx: &Context<Self>) -> gpui::AnyElement {
+        let now = cx.background_executor().now();
+        let Some(folding) = self.ceteris_tree.motion.folding(self.side_panel.file_rows(), now)
+        else {
+            return self.render_file_tree_row(index, cx);
+        };
+        let draw = |item: motion::Item| match item {
+            motion::Item::Row { row, lower } => {
+                div().relative().top(px(lower)).child(self.render_file_tree_row(row, cx))
+            },
+            motion::Item::Gone { row } => div()
+                .relative()
+                .children(self.ceteris_tree.motion.gone(row).cloned().map(|gone| {
+                    div()
+                        .id(("file-tree-gone", row))
+                        .child(self.render_file_tree_file_row(gone, row, false, cx))
+                }))
+                // Its folder is closed already: no clicks.
+                .child(div().absolute().inset_0().occlude()),
+        };
+        div()
+            .relative()
+            .h(px(ROW_PITCH))
+            .w_full()
+            .child(
+                draw(folding.item(index))
+                    .when(folding.in_group(index), |row| row.opacity(folding.share)),
+            )
+            .when_some(folding.part_below(index), |item, part| {
+                item.child(
+                    div()
+                        .absolute()
+                        .left_0()
+                        .top(px(ROW_PITCH))
+                        .w_full()
+                        .h(px(folding.part))
+                        .overflow_hidden()
+                        .opacity(folding.share)
+                        .child(draw(part)),
+                )
+            })
+            .into_any_element()
+    }
+
+    fn render_file_tree_file_row(
+        &self,
+        row: crate::display::side_panel::FileRow,
+        visible_ix: usize,
+        sticky: bool,
+        cx: &Context<Self>,
+    ) -> gpui::AnyElement {
         let theme = cx.theme();
         let muted = theme.muted_foreground;
         let hover = theme.list_hover;
@@ -226,6 +283,9 @@ impl NebulaWorkspace {
         // 改变折叠箭头和文件图标的 advance。
         let symbol_family: SharedString = crate::font_install::SYMBOL_FONT_FAMILY.into();
         let selected = self.side_panel.selected.as_ref() == Some(&row.path);
+        // While the highlight slides here, the list draws it below the rows.
+        let now = cx.background_executor().now();
+        let washed = selected && (sticky || self.ceteris_tree.motion.chosen_row(now).is_none());
         let searching = !self.side_panel.search.trim().is_empty();
         let path_hint = searching.then(|| {
             if let Some(guest) = row.guest_path.as_deref() {
@@ -263,19 +323,15 @@ impl NebulaWorkspace {
         let is_dir = row.is_dir;
         let is_parent = row.is_parent;
         let fg = if row.ignored { muted } else { theme.foreground };
-        let _chevron = if row.is_dir && !row.is_parent {
-            if row.expanded { "⌄" } else { "›" }
-        } else {
-            ""
-        };
         let file_glyph =
             (!row.is_dir).then(|| crate::display::side_panel::file_type_icon(&row.name));
-        let legacy_chevron = row
-            .is_dir
-            .then(|| {
-                (!row.is_parent).then(|| crate::display::side_panel::chevron_icon(row.expanded))
-            })
-            .flatten();
+        let arrow = (row.is_dir && !row.is_parent).then(|| {
+            crate::gpui_shell::ceteris::switch_motion::fold_arrow(
+                SharedString::from(format!("file-tree-arrow-{}", row.path.display())),
+                row.expanded,
+                |icon| icon.size(px(12.0)).text_color(muted),
+            )
+        });
 
         // 外层只占行距（34px），内层那张 30px 的水洗由它垂直居中——旧壳
         // 就是这么分的：行距决定密度，水洗决定"被点中的那块"有多大。
@@ -301,8 +357,10 @@ impl NebulaWorkspace {
                 .border_1()
                 .border_color(gpui::transparent_black())
                 .text_color(fg)
-                .when(selected, |item| selected_glass(item.bg(selected_bg).border_color(selected_ring), cx))
-                .when(!selected || !cx.theme().is_dark(), |item| item.hover(|item| item.bg(hover)))
+                .when(washed, |item| selected_glass(item.bg(selected_bg).border_color(selected_ring), cx))
+                // Not on the chosen row: the pointer is on it after a click, and
+                // the highlight would slide in only to turn into the hover fill.
+                .when(!selected, |item| item.hover(|item| item.bg(hover)))
                 .when(!is_dir && crate::platform::file_preview::supports(&preview_path), |item| {
                     item.tooltip(move |_, cx| {
                         cx.new(|cx| crate::gpui_shell::file_preview::FilePreview::new(preview_path.clone(), cx)).into()
@@ -312,10 +370,7 @@ impl NebulaWorkspace {
                     div()
                         .w(px(12.0))
                         .flex_shrink_0()
-                        .font_family(symbol_family.clone())
-                        .text_sm()
-                        .text_color(muted)
-                        .child(legacy_chevron.unwrap_or("")),
+                        .children(arrow),
                 )
                 .when(is_dir, |item| {
                     item.child(
@@ -372,7 +427,20 @@ impl NebulaWorkspace {
                         return;
                     }
                     if is_dir {
+                        let before = motion::TreeMotion::before_toggle(
+                            this.side_panel.file_rows(),
+                            visible_ix,
+                        );
                         if this.side_panel.click_row(visible_ix) {
+                            // The pinned header's own rows are scrolled away.
+                            if !is_parent && !sticky {
+                                this.ceteris_tree.motion.toggled(
+                                    &path,
+                                    before,
+                                    &this.file_tree_scroll,
+                                    cx,
+                                );
+                            }
                             cx.notify();
                         } else {
                             this.side_panel.selected = Some(path.clone());
@@ -620,7 +688,33 @@ impl NebulaWorkspace {
                 )
             });
         let root_dir = self.side_panel.root().map(std::path::Path::to_path_buf);
-        let row_count = self.side_panel.file_rows().len();
+        let now = cx.background_executor().now();
+        self.ceteris_tree.motion.choose(
+            self.side_panel.selected.as_ref(),
+            self.side_panel.file_rows(),
+            &self.file_tree_scroll,
+            cx,
+        );
+        let tree_moving = self.ceteris_tree.motion.moving(now);
+        let sliding_wash = self.ceteris_tree.motion.chosen_row(now).map(|row| {
+            let wash = div()
+                .absolute()
+                .top(motion::wash_top(row, &self.file_tree_scroll))
+                .left(px(ROW_WASH_INSET))
+                .right(px(ROW_WASH_INSET))
+                .h(px(ROW_WASH_H))
+                .rounded(crate::gpui_shell::ceteris::look::block_radius())
+                .border_1()
+                .border_color(theme.ring.opacity(0.16))
+                .bg(theme.tab_active);
+            selected_glass(wash, cx)
+        });
+        let rows = self.side_panel.file_rows();
+        let row_count = self
+            .ceteris_tree
+            .motion
+            .folding(rows, now)
+            .map_or(rows.len(), |folding| folding.count(rows.len()));
         let empty = self.file_tree_empty_state(cx);
         // Ceteris shape-loader (ADR-054): the folder list is still being read.
         // The loader shows nothing for 300 ms, so fast local folders never flash it.
@@ -716,12 +810,16 @@ impl NebulaWorkspace {
                     // 角的圆角都盖掉（用户报的"圆角没了"）。右键菜单走 deferred 顶层
                     // 绘制，不受这里的裁剪影响。
                     .overflow_hidden()
+                    .children(sliding_wash)
+                    .when(tree_moving, |list| {
+                        list.child(crate::gpui_shell::motion::next_frame())
+                    })
                     .child(
                         uniform_list(
                             "file-tree-rows",
                             row_count,
                             cx.processor(|this, range: Range<usize>, _window, cx| {
-                                range.map(|ix| this.render_file_tree_row(ix, cx)).collect()
+                                range.map(|ix| this.render_file_tree_item(ix, cx)).collect()
                             }),
                         )
                         .w_full()

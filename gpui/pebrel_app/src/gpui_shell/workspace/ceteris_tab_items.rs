@@ -141,7 +141,7 @@ pub(super) fn other_window_tabs(workspace: &NebulaWorkspace, cx: &mut Context<Ne
     let tabs = strip_other_tabs(workspace, cx);
     let muted = cx.theme().muted_foreground;
     let border = cx.theme().border;
-    let title_font = crate::gpui_shell::typography::terminal_font(cx);
+    let title_font = crate::gpui_shell::typography::ui_font(cx);
     // The height and corners of the tabs and the quick launch box beside them.
     let pill_h = super::top_tabs::TOP_PILL_H;
     tabs.into_iter()

@@ -138,10 +138,11 @@ pub(super) fn current_layout(tree: &SplitTree<u64>) -> Option<PaneLayout> {
         .find(|&layout| same_shape(tree, &layout_tree(layout, &leaves)))
 }
 
-/// A 20 px button drawing of `layout`: a rounded frame and its divider lines.
+/// The button drawing of `layout`: a rounded frame and its divider lines, as
+/// tall as the model and effort outlines at the other end of the row.
 fn layout_icon(layout: PaneLayout, color: gpui::Hsla) -> gpui::Div {
-    const W: f32 = 17.5;
-    const H: f32 = 15.0;
+    const W: f32 = 23.0;
+    const H: f32 = look::BAR_MARK;
     const STROKE: f32 = 1.5;
     // Children sit inside the border, so lines are placed in the inner box.
     let (iw, ih) = (W - 2.0 * STROKE, H - 2.0 * STROKE);

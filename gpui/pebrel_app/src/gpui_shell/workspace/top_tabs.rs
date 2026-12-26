@@ -276,10 +276,11 @@ impl NebulaWorkspace {
         let dark = theme.is_dark();
         let settings = cx.try_global::<crate::gpui_shell::config::Settings>();
         let tab_close_visible = settings.map(|settings| settings.tab_close_visible).unwrap_or(true);
-        // Titles read in the terminal's font (user, 2026-12-26).
-        let title_font = crate::gpui_shell::typography::terminal_font(cx);
+        // Titles as in the Electron build: the interface font at 13 px
+        // (user, 2026-12-26).
+        let title_font = crate::gpui_shell::typography::ui_font(cx);
         let symbol_family: SharedString = crate::font_install::SYMBOL_FONT_FAMILY.into();
-        let label_px = settings.map(|settings| settings.ui_font_size_px).unwrap_or(15.0);
+        let label_px = crate::gpui_shell::ceteris::look::BLOCK_TEXT;
         // Moving tabs count as their share here too, so the visible strip and
         // the buttons after it glide with them instead of jumping.
         let strip_w = tab_strip_width_for_share(tab_w, tab_share);

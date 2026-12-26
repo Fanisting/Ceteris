@@ -19,7 +19,7 @@ use gpui::{
     AnyElement, App, Global, InteractiveElement as _, IntoElement as _, ParentElement as _,
     Styled as _, div, px,
 };
-use gpui_component::notification::Notification;
+use super::notice::Notice;
 
 use crate::ceteris::update_check::{self, Release, Status};
 use crate::gpui_shell::prelude::*;
@@ -132,9 +132,8 @@ fn notify_windows(release: &Release, cx: &mut App) {
         let (text, download) = (text.clone(), download.clone());
         let weak = workspace.downgrade();
         let shown = handle.update(cx, |_, window, cx| {
-            let note = Notification::new()
+            let note = Notice::new()
                 .id1::<State>("ceteris-update")
-                .autohide(false)
                 .content(move |_, _, cx| {
                     let download = download.clone();
                     let text = text.clone();

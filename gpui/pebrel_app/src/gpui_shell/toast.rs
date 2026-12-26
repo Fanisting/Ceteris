@@ -1,7 +1,7 @@
 //! GPUI 壳的提示三层（裁定见 `display/toast.rs` 模块文档）：
 //!
 //! - **toast**：已经结束的事实，没有待办动作（恢复成功、复制完成）。
-//!   走组件库 `NotificationList`（`Root` 自带渲染层），默认 5s 自动消失。
+//!   卡片与每窗口的列表在 `ceteris/notice.rs`，默认 5s 自动消失。
 //! - **消息栏**：值得驻留、要用户看见的事（配置错误、断路器、AI 回合完成）。
 //!   同一渲染层，默认停留 [`BANNER_TTL`] 后自动退场，带关闭按钮。
 //! - **模态**：阻断性决策。调用点自建 `Dialog`，不经此模块。
@@ -24,9 +24,10 @@ use gpui::{
     AnyElement, App, InteractiveElement as _, IntoElement as _, ParentElement as _, Styled as _,
     Window, WindowId, div, px,
 };
-use gpui_component::notification::{Notification, NotificationType};
-use gpui_component::{Root, WindowExt as _};
+use gpui_component::Root;
+use gpui_component::notification::NotificationType;
 
+use crate::gpui_shell::ceteris::notice::{self, Notice};
 use crate::gpui_shell::prelude::*;
 
 pub use crate::display::ToastKind;
@@ -95,9 +96,7 @@ pub(crate) fn init(cx: &mut App) {
         }
         for handle in cx.windows() {
             let _ = handle.update(cx, |_, window, cx| {
-                if window.root::<Root>().flatten().is_some() {
-                    window.remove_notification::<AiToast>(cx);
-                }
+                notice::dismiss_kind::<AiToast>(window, cx);
             });
         }
     })
@@ -140,7 +139,7 @@ fn is_duplicate(window: &Window, cx: &mut App, text: &str) -> bool {
     )
 }
 
-fn note(kind: ToastKind, text: String) -> Notification {
+fn note(kind: ToastKind, text: String) -> Notice {
     // 通知栏是「一眼带过」的层。正文先收短：模型回合完成的正文可能是整段
     // 回答（OSC 9 更是无界），不设上限时按固定宽度排出来比窗口还高，锚在
     // 右下就会整条溢出屏幕、把关闭按钮顶到看不见的地方。完整原文仍在日志
@@ -151,10 +150,8 @@ fn note(kind: ToastKind, text: String) -> Notification {
         ToastKind::Success => NotificationType::Success,
         ToastKind::Warning => NotificationType::Warning,
     };
-    // Not `Notification::info(text)`: the component's own icon and message
-    // do not line up with the card padding (see `look::notice_shape`).
     let text: gpui::SharedString = text.into();
-    let note = Notification::new().content(move |_, _, cx| {
+    let note = Notice::new().content(move |_, _, cx| {
         super::ceteris::look::notice_body(kind, text.clone(), cx).into_any_element()
     });
     // `refine_style` 在组件自身的 `w_112` 之后应用，所以这里能可靠覆盖
@@ -173,20 +170,16 @@ fn note(kind: ToastKind, text: String) -> Notification {
 pub(crate) fn push_notification(
     window: &mut Window,
     cx: &mut App,
-    notification: Notification,
+    notification: Notice,
     default_timeout: Option<Duration>,
 ) {
     push_with_duration(window, cx, notification, default_timeout, false);
 }
 
 /// Nebula 的通知层定位：右下角固定 20px 安全边距，最新一条在最下，旧的
-/// 向上堆叠。组件库默认 `NotificationList` 写死在右上角且拉满视口高度；
-/// 这里继续复用它的 Notification 实体、生命周期、关闭和动画，只替换宿主
-/// 的排列层，不复制组件内部状态机。
+/// 向上堆叠。卡片实体、关闭和动画在 `ceteris/notice.rs`，这里只管排列。
 pub fn render_layer(window: &mut Window, cx: &mut App) -> Option<AnyElement> {
-    let root = window.root::<Root>()??;
-    let list = root.read(cx).notification.clone();
-    let mut items = list.read(cx).notifications();
+    let mut items = notice::all(window, cx);
     // 与旧壳同屏上限一致。保留队尾三条，顺序仍是旧→新，因此 v_flex
     // 底部锚定后最新项自然落在最下面。
     if items.len() > MAX_NOTIFICATIONS {
@@ -210,7 +203,7 @@ pub fn render_layer(window: &mut Window, cx: &mut App) -> Option<AnyElement> {
             // 关闭按钮是否可达仍须由窗口尺寸与真实布局回归验证。
             .overflow_hidden()
             // 用全视口透明宿主明确右下锚点；宿主不注册命中，只有实际
-            // Notification 卡片会 occlude/接收鼠标，周围终端仍可正常点击。
+            // Notice 卡片会 occlude/接收鼠标，周围终端仍可正常点击。
             .child(v_flex().items_end().gap(px(12.0)).children(items))
             .into_any_element(),
     )
@@ -414,9 +407,7 @@ pub(crate) fn remove_pane_confirmation(
     pane_id: u64,
     request_id: u64,
 ) {
-    if window.root::<Root>().flatten().is_some() {
-        window.remove_notification1::<AiToast>(format!("pane-{pane_id}-request-{request_id}"), cx);
-    }
+    notice::dismiss_one::<AiToast>(format!("pane-{pane_id}-request-{request_id}"), window, cx);
 }
 
 fn reply_to_confirmation(
@@ -455,23 +446,23 @@ pub(crate) fn reply_to_choice(
     }
 }
 
-fn push_banner(window: &mut Window, cx: &mut App, notification: Notification, ai_toast: bool) {
+fn push_banner(window: &mut Window, cx: &mut App, notification: Notice, ai_toast: bool) {
     push_with_duration(window, cx, notification, Some(BANNER_TTL), ai_toast);
 }
 
 fn push_with_duration(
     window: &mut Window,
     cx: &mut App,
-    notification: Notification,
+    notification: Notice,
     default_timeout: Option<Duration>,
     ai_toast: bool,
 ) {
     if ai_toast && !super::config::ai_toasts_enabled(cx) {
         return;
     }
-    let note = super::ceteris::look::notice_shape(notification.autohide(false));
+    let note = super::ceteris::look::notice_shape(notification);
     if window.root::<Root>().flatten().is_some() {
-        window.push_notification(note, cx);
+        notice::push(note, window, cx);
         finish_notification_insertion(window, cx, default_timeout);
     } else {
         window.defer(cx, move |window, cx| {
@@ -480,7 +471,7 @@ fn push_with_duration(
                 return;
             }
             if window.root::<Root>().flatten().is_some() {
-                window.push_notification(note, cx);
+                notice::push(note, window, cx);
                 finish_notification_insertion(window, cx, default_timeout);
             } else {
                 log::warn!("notification dropped because the window Root is unavailable");
@@ -490,25 +481,18 @@ fn push_with_duration(
 }
 
 /// Release cards outside the visible stack, then schedule the inserted card's expiry.
-/// Persistent cards have no timer. Retiring a hidden card emits the component's
-/// removal event without invoking click, action or close callbacks. As with identity
-/// replacement, retirement discards presentation only; domain state stays with its owner.
+/// Persistent cards have no timer. Retiring a hidden card runs no click action. As with
+/// identity replacement, it discards presentation only; domain state stays with its owner.
 ///
-/// 组件库把 autohide 做成 bool、5s 写死在 `NotificationList::push` 里，没有
-/// 自定义时长的入口；为这个改 fork 要动 rev pin，不值得。换个办法：push 之后
-/// 队尾那条就是我们刚推的，抓住它的**弱**引用，到点自己调 `dismiss`。用户
+/// push 之后队尾那条就是我们刚推的，抓住它的**弱**引用，到点自己调 `dismiss`。用户
 /// 提前点掉时弱引用已经失效，定时器什么也不做，不会去误关后来的消息。
 fn finish_notification_insertion(
     window: &mut Window,
     cx: &mut App,
     default_timeout: Option<Duration>,
 ) {
-    let Some(Some(root)) = window.root::<Root>() else { return };
-    let list = root.read(cx).notification.clone();
-    let notes = list.read(cx).notifications();
-    for note in notes.iter().take(notes.len().saturating_sub(MAX_NOTIFICATIONS)) {
-        note.update(cx, |_, cx| cx.emit(gpui::DismissEvent));
-    }
+    notice::keep_newest(MAX_NOTIFICATIONS, window, cx);
+    let notes = notice::all(window, cx);
     let timeout = cx
         .try_global::<super::config::Settings>()
         .map(|settings| settings.notification_duration)
@@ -581,7 +565,7 @@ mod tests {
 
         fn ids(cx: &mut VisualTestContext) -> Vec<EntityId> {
             cx.update(|window, cx| {
-                window.notifications(cx).iter().map(|note| note.entity_id()).collect()
+                notice::all(window, cx).iter().map(|note| note.entity_id()).collect()
             })
         }
 

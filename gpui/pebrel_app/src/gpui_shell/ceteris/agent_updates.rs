@@ -22,7 +22,7 @@ use gpui::{
     WeakEntity,
 };
 use gpui_component::button::{Button, ButtonVariants as _};
-use gpui_component::notification::Notification;
+use super::notice::Notice;
 use gpui_component::{Disableable as _, Sizable as _};
 
 use crate::ceteris::agent_versions::{self, AgentVersion, Spec, Status};
@@ -201,9 +201,8 @@ fn notify(version: &AgentVersion, cx: &mut App) {
     for handle in cx.windows() {
         let (text, latest) = (text.clone(), latest.clone());
         let _ = handle.update(cx, |_, window, cx| {
-            let note = Notification::new()
+            let note = Notice::new()
                 .id1::<State>(format!("agent-update-{id}"))
-                .autohide(false)
                 .content(move |_, _, cx| {
                     let latest = latest.clone();
                     let text = text.clone();

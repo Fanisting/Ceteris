@@ -247,13 +247,10 @@ const PAGE_IN: std::time::Duration = std::time::Duration::from_millis(240);
 /// `toast.rs::push_with_duration`, the single path every notice takes, so
 /// update, decision and agent notices all match.
 ///
-/// Notices must not use the component's own title, message or type icon: it
-/// pins the icon at 18 px from the top and indents the text 24 px, which only
-/// lines up with its own 14 px padding. Build the inside with
-/// [`notice_body`] and [`notice_actions`] instead.
+/// Build the inside with [`notice_body`] and [`notice_actions`].
 pub(crate) fn notice_shape(
-    note: gpui_component::notification::Notification,
-) -> gpui_component::notification::Notification {
+    note: super::notice::Notice,
+) -> super::notice::Notice {
     use gpui::Styled as _;
     note.rounded(card_radius()).p(px(CARD_PAD)).text_size(px(BLOCK_TEXT))
 }

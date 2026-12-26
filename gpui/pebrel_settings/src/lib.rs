@@ -1029,6 +1029,9 @@ pub struct RuntimeSettings {
     /// Ctrl+滚轮缩放终端字号。默认开启以保留既有行为；关闭时该手势被整体
     /// 消费：既不缩放，也不回落成普通滚动。不影响普通滚轮与键盘字号快捷键。
     pub ctrl_wheel_font_zoom: bool,
+    /// Keep the terminal's columns and rows when a remote desktop app shrinks the display.
+    /// On by default.
+    pub keep_desktop_size: bool,
     /// Automatically present supported ordinary commands in a native result view.
     pub automatic_command_views: bool,
     /// Enabled by default; explicit theme mode follows the selected theme.
@@ -1232,6 +1235,7 @@ impl RuntimeSettings {
                 .and_then(ScrollbarVisibility::from_settings)
                 .unwrap_or_default(),
             ctrl_wheel_font_zoom: raw.bool_on("ctrl_wheel_font_zoom").unwrap_or(true),
+            keep_desktop_size: raw.bool_on("keep_desktop_size").unwrap_or(true),
             automatic_command_views: raw.bool_on("automatic_command_views").unwrap_or(true),
             ligatures: raw
                 .value("ligatures")

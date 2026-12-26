@@ -423,6 +423,8 @@
       "collapse": "Hide font list",
       "ctrl_wheel_zoom": "Ctrl+wheel font zoom",
       "ctrl_wheel_zoom_description": "Hold Ctrl and scroll over the terminal to change its font size. Turned off, the Ctrl+wheel gesture is ignored completely: it neither resizes text nor scrolls the terminal. Ctrl+=, Ctrl+- and Ctrl+0 still work.",
+      "keep_desktop_size": "Keep desktop size on remote",
+      "keep_desktop_size_description": "When you connect with a remote desktop app and the display gets smaller, terminals keep their columns and rows and use smaller text. This stops Claude Code from printing text twice.",
       "enter_a_font_family": "Enter a font family",
       "primary": "Primary",
       "move_up": "Move up",

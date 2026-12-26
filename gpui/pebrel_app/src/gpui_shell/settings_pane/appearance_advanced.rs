@@ -150,6 +150,13 @@ impl SettingsPane {
                 self.runtime.ctrl_wheel_font_zoom,
                 cx,
             ))
+            .child(self.switch_row(
+                "keep_desktop_size",
+                language.text(crate::i18n::Message::SettingsFontKeepDesktopSize),
+                language.text(crate::i18n::Message::SettingsFontKeepDesktopSizeDescription),
+                self.runtime.keep_desktop_size,
+                cx,
+            ))
             .child(self.select_row(
                 "ligatures",
                 language.text(crate::i18n::Message::SettingsFontLigatures),

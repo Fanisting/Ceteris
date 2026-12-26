@@ -423,6 +423,8 @@
       "collapse": "收起字体列表",
       "ctrl_wheel_zoom": "Ctrl+滚轮调整字号",
       "ctrl_wheel_zoom_description": "按住 Ctrl 在终端上滚动即可调整字号。关闭后该手势被完全忽略：既不改变字号，也不滚动终端；Ctrl+=、Ctrl+-、Ctrl+0 快捷键不受影响。",
+      "keep_desktop_size": "远程连接时保持桌面尺寸",
+      "keep_desktop_size_description": "用远程桌面软件连接、显示器变小时，终端保持原来的列数和行数，只缩小文字。这样 Claude Code 不会把文字重复打印。",
       "enter_a_font_family": "输入字体名称",
       "primary": "主",
       "move_up": "上移",

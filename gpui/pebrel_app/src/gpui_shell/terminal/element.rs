@@ -26,6 +26,7 @@ use super::colors::Palette;
 use super::cursor_painter::{CursorPaint, paint_box_glyph};
 use super::view::TerminalView;
 use super::view::cursor::CursorGeometry;
+use super::view::layout_terminal;
 
 mod cell_fit;
 #[cfg(test)]
@@ -185,34 +186,10 @@ impl Element for TerminalElement {
         window: &mut Window,
         cx: &mut App,
     ) -> Self::PrepaintState {
-        let (font, font_size) = {
-            let view = self.view.read(cx);
-            (view.font.clone(), view.font_size)
-        };
-        let sample = window.text_system().shape_line(
-            SharedString::new_static("M"),
-            font_size,
-            &[TextRun {
-                len: 1,
-                font,
-                color: Hsla::default(),
-                background_color: None,
-                underline: None,
-                strikethrough: None,
-            }],
-            None,
-        );
-        let scale = window.scale_factor();
-        let view = self.view.read(cx);
-        let cell_width = view.cell_width_for_advance(sample.width.as_f32(), scale);
-        let line_height =
-            view.line_height_for_metrics(sample.ascent.as_f32() + sample.descent.as_f32(), scale);
-
         // 网格裁定（floor、最小网格、resize 合流）全部由渲染合同的
-        // ViewportTracker 在 view 内完成；元素只上报内容矩形与度量。
-        self.view.update(cx, |view, cx| {
-            view.set_layout(bounds.origin, cell_width, line_height, bounds.size, scale, cx);
-        });
+        // ViewportTracker 在 view 内完成；元素只上报内容矩形。
+        let scale = window.scale_factor();
+        let (cell_width, line_height) = layout_terminal(&self.view, bounds, window, cx);
 
         let hitbox = window.insert_hitbox(bounds, HitboxBehavior::Normal);
 

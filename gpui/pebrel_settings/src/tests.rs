@@ -561,3 +561,10 @@ fn apply_updates_on_empty_file_appends_all() {
     let updated = apply_updates("", &[("theme", "Nebula".into()), ("font_size", "12.5".into())]);
     assert_eq!(updated, "theme=Nebula\nfont_size=12.5\n");
 }
+
+#[test]
+fn keep_desktop_size_is_on_until_the_user_turns_it_off() {
+    assert!(RuntimeSettings::from_raw(&RawSettings::default()).keep_desktop_size);
+    let raw = RawSettings::from_text("keep_desktop_size=0\n");
+    assert!(!RuntimeSettings::from_raw(&raw).keep_desktop_size);
+}

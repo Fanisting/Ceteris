@@ -4,6 +4,7 @@
 //!
 //! Do not add behaviour here; see `terminal/view/ceteris_auto_compact.rs`.
 
+use gpui::InteractiveElement as _;
 use gpui::{
     AnyElement, ClickEvent, Context, IntoElement as _, ParentElement as _, Styled as _, Window,
     div, px,

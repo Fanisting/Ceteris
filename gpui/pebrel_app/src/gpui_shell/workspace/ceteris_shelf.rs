@@ -216,6 +216,7 @@ impl NebulaWorkspace {
             report(&error, window, cx);
         }
         self.active = self.tabs.len() - 1;
+        self.reveal_active_tab();
         self.focus_active(window, cx);
         cx.notify();
     }
@@ -415,6 +416,73 @@ mod tests {
         assert_eq!(age_text(0, 30_000, language), language.text(Message::VcsTimeNow));
         assert!(age_text(0, 3 * hour, language).contains('3'));
         assert!(age_text(0, 50 * hour, language).contains('2'));
+    }
+
+    #[cfg(feature = "gpui-test-support")]
+    #[gpui::test]
+    fn both_shelf_boxes_open_the_shelf(cx: &mut gpui::TestAppContext) {
+        use crate::gpui_shell::ceteris::shelf_box::{SIDEBAR_ID, TABS_ID};
+
+        let folder = tempfile::tempdir().unwrap();
+        let file = folder.path().join("note.md");
+        std::fs::write(&file, "# Note").unwrap();
+        let cwd = folder.path().to_string_lossy().into_owned();
+        let entry = ShelfEntry {
+            id: "one".into(),
+            name: "one".into(),
+            tab: crate::session::TabSession::single(cwd, None, None),
+            agent: None,
+            shelved_at_ms: 0,
+            reason: ShelfReason::Manual,
+        };
+        cx.update(|cx| {
+            gpui_component::init(cx);
+            crate::gpui_shell::math_view::register(cx);
+            crate::gpui_shell::file_editor::init(cx);
+            super::super::init(cx);
+            cx.set_reduce_motion(true);
+            windowing::initialize(cx, crate::runtime_api::RuntimeHub::new());
+            let mut shelf = shelf::Shelf::default();
+            shelf.push(entry);
+            cx.set_global(ShelfStore { shelf, error: None });
+        });
+        let mut workspace = None;
+        let (_, cx) = cx.add_window_view(|window, cx| {
+            let view = cx.new(|cx| {
+                NebulaWorkspace::new(
+                    window,
+                    None,
+                    None,
+                    1,
+                    crate::runtime_api::RuntimeHub::new(),
+                    windowing::WorkspaceStartup::Empty,
+                    windowing::WindowRole::Regular,
+                    cx,
+                )
+            });
+            view.update(cx, |view, cx| {
+                view.tabs_position = pebrel_settings::TabsPositionName::Top;
+                view.open_document_path(file, window, cx);
+            });
+            workspace = Some(view.clone());
+            Root::new(view, window, cx)
+        });
+        let workspace = workspace.unwrap();
+        cx.update(|window, _| window.activate_window());
+        cx.run_until_parked();
+        for id in [TABS_ID, SIDEBAR_ID] {
+            workspace.update(cx, |view, _| view.side_panel.open = false);
+            let button = cx.debug_bounds(id).unwrap_or_else(|| panic!("{id} is not drawn"));
+            cx.simulate_click(button.center(), gpui::Modifiers::default());
+            cx.run_until_parked();
+            workspace.read_with(cx, |view, _| {
+                assert!(view.side_panel.open, "{id} did not open the shelf");
+                assert!(
+                    view.side_panel.view
+                        == crate::display::side_panel::PanelView::Ceteris(PANEL_ID)
+                );
+            });
+        }
     }
 }
 

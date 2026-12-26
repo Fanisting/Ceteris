@@ -23,8 +23,20 @@ use crate::gpui_shell::workspace::NebulaWorkspace;
 use crate::gpui_shell::workspace::ceteris_shelf;
 use crate::i18n::Message;
 
+/// Id of the box in the folder sidebar's chip row.
+pub(crate) const SIDEBAR_ID: &str = "ceteris-shelf-box-sidebar";
+/// Id of the box at the left end of the top tab strip.
+pub(crate) const TABS_ID: &str = "ceteris-shelf-box-tabs";
+
 /// The grey box, or `None` while the shelf is empty.
-pub(crate) fn render(cx: &mut Context<NebulaWorkspace>) -> Option<AnyElement> {
+///
+/// `id` must differ for boxes on screen at the same time. GPUI keys the
+/// pressed state by id, so with a shared id the box painted first cleared the
+/// press of the other one on mouse up and only the first could be clicked.
+pub(crate) fn render(
+    id: &'static str,
+    cx: &mut Context<NebulaWorkspace>,
+) -> Option<AnyElement> {
     let count = ceteris_shelf::shelf_len(cx);
     if count == 0 {
         return None;
@@ -36,8 +48,8 @@ pub(crate) fn render(cx: &mut Context<NebulaWorkspace>) -> Option<AnyElement> {
     let (muted, hover, fg) = (theme.muted_foreground, theme.list_hover, theme.foreground);
     Some(
         h_flex()
-            .id("ceteris-shelf-box")
-            .debug_selector(|| "ceteris-shelf-box".into())
+            .id(id)
+            .debug_selector(move || id.into())
             .h(px(super::look::CHIP))
             .px_1p5()
             .gap_1()

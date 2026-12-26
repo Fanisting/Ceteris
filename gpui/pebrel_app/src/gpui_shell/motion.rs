@@ -10,8 +10,8 @@
 //! toasts and dialogs drawn by gpui-component.
 
 use gpui::{
-    Animation, AnimationExt as _, App, ElementId, Hsla, IntoElement as _, Styled as _, Window,
-    div, px, relative,
+    Animation, AnimationExt as _, App, ElementId, Hsla, IntoElement as _, Styled as _, Task,
+    Window, div, px, relative,
 };
 use std::{
     cell::Cell,
@@ -123,6 +123,37 @@ pub(crate) fn glide(
         window.request_animation_frame();
     }
     value
+}
+
+/// Time between two frames of a decoration that keeps moving on its own.
+pub(crate) const DECOR_FRAME: Duration = Duration::from_millis(16);
+/// The same for a decoration that runs as long as an agent works.
+pub(crate) const AMBIENT_FRAME: Duration = Duration::from_millis(33);
+
+/// Redraws the current view once, `after` from now, for a decoration that
+/// moves on its own (the tab wave, the launch buttons, the loader).
+///
+/// `Window::request_animation_frame` follows the display, and every frame
+/// draws the whole window: on a 240 Hz screen one small endless animation
+/// then costs a large part of a core. Short answers to a click keep that call.
+///
+/// Each draw starts the wait again, so output that redraws the window faster
+/// than this adds no frames of its own. The wait ends with the element.
+pub(crate) fn frame_after(
+    window: &mut Window,
+    cx: &mut App,
+    key: impl Into<ElementId>,
+    after: Duration,
+) {
+    let view = window.current_view();
+    let slot = window.use_keyed_state(key, cx, |_, _| None::<Task<()>>);
+    slot.update(cx, |slot, cx| {
+        let timer = cx.background_executor().timer(after);
+        *slot = Some(cx.spawn(async move |_, cx| {
+            timer.await;
+            cx.update(|cx| cx.notify(view));
+        }));
+    });
 }
 
 #[derive(Default)]

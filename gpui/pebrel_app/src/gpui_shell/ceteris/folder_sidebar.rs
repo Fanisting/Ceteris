@@ -282,6 +282,12 @@ pub(crate) fn sync(
 /// Other windows draw this window's tabs as faded rows, but a change here does
 /// not invalidate them. When the rows they draw changed, notify them.
 fn notify_other_windows(workspace: &mut NebulaWorkspace, cx: &mut Context<NebulaWorkspace>) {
+    let me = cx.entity().entity_id();
+    // Runs on every draw: with one window there is nobody to tell.
+    if crate::gpui_shell::workspace::windowing::ceteris_windows::other_workspaces(cx, me).is_empty()
+    {
+        return;
+    }
     let signature: Vec<TabSignature> = workspace
         .ceteris_tabs(cx)
         .into_iter()
@@ -300,7 +306,6 @@ fn notify_other_windows(workspace: &mut NebulaWorkspace, cx: &mut Context<Nebula
         return;
     }
     state.published = signature;
-    let me = cx.entity().entity_id();
     // Deferred: this runs inside the workspace render.
     cx.defer(move |cx| {
         for other in

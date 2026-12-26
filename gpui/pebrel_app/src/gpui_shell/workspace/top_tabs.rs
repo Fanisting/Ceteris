@@ -175,6 +175,8 @@ impl NebulaWorkspace {
         // Ceteris layout: no line under the tabs, so the panel is one plain
         // block (Electron's `.tab-bar` has no bottom border).
         let strip_underline = !self.ceteris_top_sidebar(cx);
+        // Ceteris: only the selected folder's tabs, then the settings tab.
+        let shown = self.top_strip_shown();
         // Ceteris wave and burst need `cx` mutably, so they are built before the theme borrows.
         let mut ceteris_decor: Vec<_> = (0..self.top_tab_count())
             .map(|ix| {
@@ -183,7 +185,10 @@ impl NebulaWorkspace {
             })
             .collect();
         // Ceteris: the shelf's grey box at the start of the strip (ADR-036).
-        let ceteris_shelf_box = crate::gpui_shell::ceteris::shelf_box::render(cx);
+        let ceteris_shelf_box = crate::gpui_shell::ceteris::shelf_box::render(
+            crate::gpui_shell::ceteris::shelf_box::TABS_ID,
+            cx,
+        );
         // Ceteris: the ghost tab (quick launch) at the end of the strip.
         // Ceteris: tabs, the quick launch box and other windows' tabs share
         // one block height.
@@ -210,16 +215,27 @@ impl NebulaWorkspace {
             .leaving_tab
             .as_ref()
             .filter(|leaving| !motion_still && !leaving.gone(motion_now))
-            .map(|leaving| (leaving.ix, leaving.share(motion_now), leaving.title.clone()));
-        if arrivals.iter().any(|arrival| *arrival < 1.0) || leaving.is_some() {
+            .filter(|leaving| {
+                let folder = crate::gpui_shell::ceteris::folder_sidebar::strip_folder(self);
+                leaving.folder.is_none() || leaving.folder == folder
+            })
+            .map(|leaving| (shown.iter().filter(|&&ix| ix < leaving.ix).count(), leaving.share(motion_now), leaving.title.clone()));
+        if shown.iter().any(|&ix| arrivals[ix] < 1.0) || leaving.is_some() {
             window.request_animation_frame();
         }
-        let tab_share = arrivals.iter().sum::<f32>() + leaving.as_ref().map_or(0.0, |l| l.1);
+        let tab_share = shown.iter().map(|&ix| arrivals[ix]).sum::<f32>() + leaving.as_ref().map_or(0.0, |l| l.1);
         let tab_w = tab_width_for_share(tab_capacity_w, tab_share);
         let pitch = tab_w + TOP_TAB_GAP;
         // The ▼ slides from the tab chosen before to the active one.
-        let slide = super::top_tab_motion::marker_slide(self.active, self.tabs.len(), window, cx);
+        let active_place = shown.iter().position(|&ix| ix == self.active);
+        let slide = super::top_tab_motion::marker_slide(
+            active_place.unwrap_or(0),
+            &shown,
+            window,
+            cx,
+        );
         if !self.settings_open
+            && active_place.is_some()
             && let Some(decor) = ceteris_decor.get_mut(self.active)
         {
             decor.push(super::ceteris_tab_items::active_tab_triangle(slide * pitch, cx));
@@ -228,7 +244,7 @@ impl NebulaWorkspace {
             .tab_drag
             .as_ref()
             .filter(|drag| drag.active && drag.axis == TabDragAxis::Horizontal)
-            .map(|drag| (drag.source, Self::drag_slot(drag, self.tabs.len()), drag.offset));
+            .map(|drag| (drag.source, Self::drag_slot(drag, &self.drag_order(drag.axis)), drag.offset));
         // Tabs making way for a dragged tab glide there and back.
         let make_way: Vec<f32> = match drag {
             Some((source, target, _)) => (0..self.top_tab_count())
@@ -277,8 +293,9 @@ impl NebulaWorkspace {
             strip_w.min(tab_capacity_w)
         };
         let scroll_x = f32::from(self.top_tabs_scroll.offset().x);
-        let mut items = (0..self.top_tab_count())
-            .map(|ix| {
+        let mut items = shown
+            .iter()
+            .map(|&ix| {
                 let settings_navigation = self.settings_tab_open && ix == self.tabs.len();
                 let active = if settings_navigation {
                     self.settings_open
@@ -631,7 +648,8 @@ impl NebulaWorkspace {
                     // is first), so its right edge never passes the visible
                     // strip and scroll-to-active does not nudge the row.
                     let pull = px(-TOP_TAB_GAP * (1.0 - arrival));
-                    let row = if ix > 0 { row.ml(pull) } else { row.mr(pull) };
+                    let row =
+                        if shown.first() != Some(&ix) { row.ml(pull) } else { row.mr(pull) };
                     row.w(px(tab_w * arrival))
                         .overflow_hidden()
                         .opacity(arrival)
@@ -817,8 +835,9 @@ impl NebulaWorkspace {
         let ceteris_extras_w = self.ceteris_strip_extras_w(cx);
         let (viewport_left, capacity_w) =
             self.ceteris_top_strip_capacity(window, ceteris_extras_w, cx);
-        let tab_w = tab_width(capacity_w, self.top_tab_count());
-        let strip_w = tab_strip_width(tab_w, self.top_tab_count());
+        let count = self.top_strip_shown().len();
+        let tab_w = tab_width(capacity_w, count);
+        let strip_w = tab_strip_width(tab_w, count);
         if !strip_overflows(strip_w, capacity_w) {
             return;
         }

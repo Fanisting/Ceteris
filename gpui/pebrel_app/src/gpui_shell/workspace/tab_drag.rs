@@ -203,10 +203,25 @@ impl NebulaWorkspace {
         true
     }
 
-    /// 源下标加单轴位移换算出的整槽数；越过半格即换位。
-    pub(super) fn drag_slot(drag: &TabDrag, len: usize) -> usize {
+    /// Tabs a drag along `axis` moves among, in order. The top strip only
+    /// shows one folder's tabs, so its slots count those.
+    pub(super) fn drag_order(&self, axis: TabDragAxis) -> Vec<usize> {
+        match axis {
+            TabDragAxis::Horizontal => {
+                crate::gpui_shell::ceteris::folder_sidebar::strip_tabs(self)
+            },
+            TabDragAxis::Vertical => (0..self.tabs.len()).collect(),
+        }
+    }
+
+    /// 源标签在 `order` 中的位置加单轴位移换算出的整槽数；越过半格即换位。
+    /// 返回目标槽位上那个标签的下标。
+    pub(super) fn drag_slot(drag: &TabDrag, order: &[usize]) -> usize {
+        let Some(place) = order.iter().position(|&ix| ix == drag.source) else {
+            return drag.source;
+        };
         let slots = (drag.offset / drag.pitch.max(1.0)).round() as isize;
-        (drag.source as isize + slots).clamp(0, len.saturating_sub(1) as isize) as usize
+        order[(place as isize + slots).clamp(0, order.len() as isize - 1) as usize]
     }
 
     pub(super) fn update_tab_drag(
@@ -296,16 +311,16 @@ impl NebulaWorkspace {
         force_tear_out: bool,
         cx: &mut Context<Self>,
     ) {
-        let len = self.tabs.len();
+        let Some((axis, source)) = self.tab_drag.as_ref().map(|drag| (drag.axis, drag.source))
+        else {
+            return;
+        };
+        let order = self.drag_order(axis);
+        let place = order.iter().position(|&ix| ix == source).unwrap_or(0);
         // dock 必须在可变借用 drag 前计算；只有两个 Terminal tab 之间允许。
         // Alt 强制撕出时跳过 dock 求解，避免显示会被撕出覆盖的并入预览。
-        let source = self.tab_drag.as_ref().map(|drag| drag.source);
-        let dock = (!force_tear_out)
-            .then(|| {
-                source
-                    .filter(|&source| self.dock_allowed(source))
-                    .and_then(|_| self.dock_nav_at(x, y))
-            })
+        let dock = (!force_tear_out && self.dock_allowed(source))
+            .then(|| self.dock_nav_at(x, y))
             .flatten();
         let drag = self.tab_drag.as_mut().expect("checked above");
         let dx = x - drag.press_x;
@@ -318,8 +333,8 @@ impl NebulaWorkspace {
                 TabDragAxis::Vertical => dy,
                 TabDragAxis::Horizontal => dx,
             };
-            let before = -(drag.source as f32) * drag.pitch;
-            let after = (len.saturating_sub(1) as f32 - drag.source as f32) * drag.pitch;
+            let before = -(place as f32) * drag.pitch;
+            let after = (order.len().saturating_sub(1) as f32 - place as f32) * drag.pitch;
             drag.offset = delta.clamp(before, after.max(before));
             drag.dock = dock;
             cx.notify();
@@ -333,7 +348,7 @@ impl NebulaWorkspace {
             if let Some(nav) = drag.dock {
                 self.dock_tab_into_active(drag.source, nav, window, cx);
             } else {
-                let target = Self::drag_slot(&drag, self.tabs.len());
+                let target = Self::drag_slot(&drag, &self.drag_order(drag.axis));
                 self.move_tab(drag.source, target, window, cx);
             }
         }

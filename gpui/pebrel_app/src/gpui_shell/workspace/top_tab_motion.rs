@@ -23,12 +23,14 @@ use crate::gpui_shell::motion::{ENTER, EXIT, Glide, silk, silk_exit};
 pub(super) struct LeavingTab {
     pub(super) ix: usize,
     pub(super) title: SharedString,
+    /// Its folder, so it only shrinks away in that folder's strip.
+    pub(super) folder: Option<String>,
     since: Instant,
 }
 
 impl LeavingTab {
-    pub(super) fn new(ix: usize, title: String) -> Self {
-        Self { ix, title: title.into(), since: Instant::now() }
+    pub(super) fn new(ix: usize, title: String, folder: Option<String>) -> Self {
+        Self { ix, title: title.into(), folder, since: Instant::now() }
     }
 
     /// How much of the tab is still there: 1 as it closes, 0 once gone.
@@ -47,12 +49,13 @@ pub(super) fn arrival(born: Option<Instant>, now: Instant) -> f32 {
     born.map_or(1.0, |born| silk(progress(born, now, ENTER)))
 }
 
-/// How far the active tab's marker still is from tab `active`, in tabs, as it
-/// slides there from the tab chosen before. When a tab opens or closes
-/// (`count` changes) the tabs themselves move, so the marker goes along at once.
+/// How far the active tab's marker still is from place `active` in the strip,
+/// in tabs, as it slides there from the tab chosen before. When a tab opens or
+/// closes or another folder's tabs come in (`shown` changes) the tabs
+/// themselves move, so the marker goes along at once.
 pub(super) fn marker_slide(
     active: usize,
-    count: usize,
+    shown: &[usize],
     window: &mut Window,
     cx: &mut App,
 ) -> f32 {
@@ -60,11 +63,11 @@ pub(super) fn marker_slide(
     let instant = cx.reduce_motion() || crate::gpui_shell::config::tab_reveal_instant(cx);
     let target = active as f32;
     let state =
-        window.use_keyed_state("top-tab-marker", cx, |_, _| (Glide::at(target, now), count));
+        window.use_keyed_state("top-tab-marker", cx, |_, _| (Glide::at(target, now), shown.to_vec()));
     let (value, moving) = state.update(cx, |(glide, tabs), _| {
-        if instant || *tabs != count {
+        if instant || tabs != shown {
             glide.snap(target);
-            *tabs = count;
+            *tabs = shown.to_vec();
         } else {
             glide.aim(target, ENTER, now);
         }
@@ -96,7 +99,7 @@ mod tests {
 
     #[test]
     fn a_closed_tab_shrinks_away_over_the_exit_time() {
-        let leaving = LeavingTab::new(2, "pwsh".into());
+        let leaving = LeavingTab::new(2, "pwsh".into(), None);
         let start = leaving.since;
         assert_eq!(leaving.share(start), 1.0);
         let mid = leaving.share(start + EXIT / 2);

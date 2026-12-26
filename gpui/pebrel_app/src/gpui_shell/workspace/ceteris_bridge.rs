@@ -162,10 +162,11 @@ impl NebulaWorkspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        self.activate_tab(ix, window, cx);
         // Clicking the tab that is already active must still leave the new
-        // tab page, which `activate_tab` does not know about.
+        // tab page, which `activate_tab` does not know about. First, so the
+        // strip already shows this tab's folder when it scrolls to the tab.
         self.ceteris_sidebar.close_launch_page();
+        self.activate_tab(ix, window, cx);
         self.focus_active(window, cx);
         cx.notify();
     }

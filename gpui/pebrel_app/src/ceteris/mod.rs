@@ -61,6 +61,7 @@ pub(crate) mod agent_reload;
 pub(crate) mod agent_skills;
 pub(crate) mod agent_titles;
 pub(crate) mod agent_usage;
+pub(crate) mod auto_compact;
 pub(crate) mod agent_versions;
 pub(crate) mod extensions;
 pub(crate) mod folder_models;

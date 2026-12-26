@@ -91,9 +91,19 @@ fn tail_lines(path: &Path) -> std::io::Result<Vec<String>> {
 }
 
 fn feed_claude(usage: &mut Usage, entry: &serde_json::Value) {
-    if entry.get("isSidechain").and_then(serde_json::Value::as_bool) == Some(true)
-        || entry.get("type").and_then(serde_json::Value::as_str) != Some("assistant")
-    {
+    if entry.get("isSidechain").and_then(serde_json::Value::as_bool) == Some(true) {
+        return;
+    }
+    // After a compaction the last answer's count is out of date; the boundary
+    // entry carries the new size.
+    if entry.get("subtype").and_then(serde_json::Value::as_str) == Some("compact_boundary") {
+        usage.context_tokens = entry
+            .get("compactMetadata")
+            .and_then(|meta| meta.get("postTokens"))
+            .and_then(serde_json::Value::as_u64);
+        return;
+    }
+    if entry.get("type").and_then(serde_json::Value::as_str) != Some("assistant") {
         return;
     }
     let Some(message) = entry.get("message") else { return };
@@ -222,6 +232,20 @@ mod tests {
         );
         assert_eq!(usage.model.as_deref(), Some("claude-opus-5-5"));
         assert_eq!(usage.context_tokens, Some(100));
+    }
+
+    #[test]
+    fn a_compaction_replaces_the_context_of_the_last_answer() {
+        let usage = from_lines(
+            ModelAgent::Claude,
+            &lines(concat!(
+                r#"{"type":"assistant","message":{"model":"m","usage":{"input_tokens":700000}}}"#,
+                "\n",
+                r#"{"type":"system","subtype":"compact_boundary","compactMetadata":{"trigger":"manual","preTokens":700000,"postTokens":20337}}"#,
+                "\n",
+            )),
+        );
+        assert_eq!(usage.context_tokens, Some(20_337));
     }
 
     #[test]

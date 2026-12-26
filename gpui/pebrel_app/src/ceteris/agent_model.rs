@@ -127,7 +127,7 @@ pub(crate) fn shell_command_line(command: &str, args: &[String]) -> Result<Strin
 }
 
 /// Claude Code draws `❯` and a no-break space, Codex `›` and a space.
-fn is_input_row(row: &str) -> bool {
+pub(crate) fn is_input_row(row: &str) -> bool {
     let mut chars = row.chars();
     matches!(chars.next(), Some('❯' | '›')) && matches!(chars.next(), Some(' ' | '\u{a0}'))
 }

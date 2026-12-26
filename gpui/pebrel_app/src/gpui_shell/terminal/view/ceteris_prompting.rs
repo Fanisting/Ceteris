@@ -3,7 +3,8 @@
 //! prompt (`preset-prompts`). Domain rules live in `crate::ceteris`.
 //!
 //! Every helper types text and never presses Enter: the user reads it and
-//! sends it (Ceteris red line).
+//! sends it (Ceteris red line). The one exception is `/compact` at a
+//! threshold the user set (`ceteris_auto_compact.rs`).
 //!
 //! Hooks into `TerminalView` (each one line in a Pebrel file):
 //! - field `ceteris_prompting` and its default in `startup.rs`;
@@ -44,6 +45,8 @@ pub(crate) struct State {
     pub(super) title_task: Option<Task<()>>,
     /// Model and effort of the pane (`ceteris_model.rs`).
     pub(super) model: super::ceteris_model::PaneModel,
+    /// Automatic `/compact` (`ceteris_auto_compact.rs`).
+    pub(super) compact: crate::ceteris::auto_compact::Tracker,
     /// A decision panel answer is typing into this pane (`ceteris_choice.rs`).
     pub(super) choice_busy: bool,
     /// The pane printed something (`ceteris_first_output.rs`); sticky.
@@ -135,8 +138,11 @@ impl TerminalView {
         bytes: Vec<u8>,
         cx: &mut Context<Self>,
     ) -> Vec<u8> {
-        if !next_prompt::is_focus_report(&bytes) && self.ceteris_prompting.suggestion.is_some() {
-            self.ceteris_clear_suggestion(cx);
+        if !next_prompt::is_focus_report(&bytes) {
+            self.ceteris_prompting.compact.typed(std::time::Instant::now());
+            if self.ceteris_prompting.suggestion.is_some() {
+                self.ceteris_clear_suggestion(cx);
+            }
         }
         if self.ceteris_link_pane() {
             return self.ceteris_link_filter(bytes, cx);

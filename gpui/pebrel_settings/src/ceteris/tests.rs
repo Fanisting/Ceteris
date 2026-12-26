@@ -34,6 +34,7 @@ fn every_reset_key_has_a_value_kind_and_profile_answers_survive_reset() {
             behavior::NEW_TERMINAL_SHELL_KEY,
             logs::LOG_LEVEL_KEY,
         ],
+        auto_compact::AutoCompactSettings::KEYS,
     ]
     .concat();
     assert_eq!(all, RESET_KEYS);

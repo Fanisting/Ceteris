@@ -2386,6 +2386,11 @@
         "debug": "调试"
       }
     },
+    "auto_compact": {
+      "label": "上下文到多大时自动压缩",
+      "description": "Claude Code 或 Codex 标签完成一轮后，上下文达到这么多 token 就自动发送 /compact。输入框里有草稿时不发送，草稿保持原样。",
+      "off": "关闭"
+    },
     "sessions": {
       "app_shortcuts_label": "应用内快捷键",
       "app_shortcuts_description": "关闭时，除复制、粘贴、Ctrl+F 和 Esc 外的按键都交给终端。打开后恢复 Ctrl+Shift+T、Ctrl+Tab、分屏、命令面板等应用快捷键。",
@@ -2549,6 +2554,7 @@
       "extensions": "扩展 插件 ceteris-tabs claude code codex mcp",
       "templates": "启动模板 模板 命令 参数 环境变量 env 管理员 admin shell 默认 隐藏 先启动 shell 命令退出后",
       "sessions": "恢复标签 重新打开 收纳盒 闲置标签 收起 应用内快捷键 键盘",
+      "auto_compact": "自动压缩 压缩 上下文 阈值 token compact",
       "behavior": "右键 粘贴 菜单 括号粘贴 新终端 shell 上次使用 退出确认 日志级别 日志",
       "electron_import": "从 ceteris electron 导入 旧数据 迁移",
       "archive": "导出 导入 设置存档 备份",

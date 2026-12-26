@@ -37,6 +37,7 @@ static ROWS: &[(RowsFn, Message)] = &[
     (super::next_prompt::rows, Message::CeterisSearchNextPrompt),
     (super::agent_titles::rows, Message::CeterisSearchAgentTitles),
     (super::name_commands::rows, Message::CeterisSearchNameCommands),
+    (super::auto_compact::rows, Message::CeterisSearchAutoCompact),
     (super::update_notice::rows, Message::CeterisSearchUpdateNotice),
     (super::agent_updates::rows, Message::CeterisSearchAgentUpdates),
     (super::profile::rows, Message::CeterisSearchProfile),

@@ -9,6 +9,7 @@
 //! aliases: every key is new, so there is nothing to migrate.
 
 pub mod agent_notices;
+pub mod auto_compact;
 pub mod behavior;
 pub mod logs;
 pub mod sidebar;
@@ -29,6 +30,7 @@ pub mod sessions;
 pub mod updates;
 
 use agent_titles::AgentTitleSettings;
+use auto_compact::AutoCompactSettings;
 use extensions::ExtensionSettings;
 use name_commands::NameCommandSettings;
 use next_prompt::NextPromptSettings;
@@ -55,6 +57,7 @@ pub struct CeterisSettings {
     pub behavior: behavior::BehaviorSettings,
     pub log_level: logs::LogLevel,
     pub link: link::LinkSettings,
+    pub auto_compact: AutoCompactSettings,
 }
 
 impl CeterisSettings {
@@ -78,6 +81,7 @@ impl CeterisSettings {
             behavior: behavior::BehaviorSettings::from_raw(raw),
             log_level: logs::LogLevel::from_raw(raw),
             link: link::LinkSettings::from_raw(raw),
+            auto_compact: AutoCompactSettings::from_raw(raw),
         }
     }
 }
@@ -117,6 +121,7 @@ pub(crate) const RESET_KEYS: &[&str] = &[
     behavior::BRACKETED_PASTE_KEY,
     behavior::NEW_TERMINAL_SHELL_KEY,
     logs::LOG_LEVEL_KEY,
+    AutoCompactSettings::TOKENS_KEY,
     link::LinkSettings::RESET_KEYS[0],
     link::LinkSettings::RESET_KEYS[1],
     link::LinkSettings::RESET_KEYS[2],
@@ -140,6 +145,7 @@ pub(crate) fn ui_value_kind(key: &str) -> Option<UiValueKind> {
         .or_else(|| remote::RemoteSettings::kind(key))
         .or_else(|| behavior_value_kind(key))
         .or_else(|| link::LinkSettings::kind(key))
+        .or_else(|| AutoCompactSettings::kind(key))
 }
 
 /// Terminal behaviour and log level keys (`behavior.rs`, `logs.rs`).

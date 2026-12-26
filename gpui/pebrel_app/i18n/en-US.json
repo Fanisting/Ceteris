@@ -2386,6 +2386,11 @@
         "debug": "Debug"
       }
     },
+    "auto_compact": {
+      "label": "Compact at a context size",
+      "description": "When a Claude Code or Codex tab finishes a turn with at least this many tokens of context, Ceteris sends /compact. A draft in the input box is left alone and nothing is sent.",
+      "off": "Off"
+    },
     "sessions": {
       "app_shortcuts_label": "In-app shortcuts",
       "app_shortcuts_description": "Off sends every key except copy, paste, Ctrl+F and Esc to the terminal. On brings back Ctrl+Shift+T, Ctrl+Tab, split, palette and other app keys.",
@@ -2549,6 +2554,7 @@
       "extensions": "extensions plugin ceteris-tabs claude code codex mcp marketplace",
       "templates": "launch templates template command arguments args environment variables env admin shell default hide shell first after exit",
       "sessions": "session restore reopen tabs shelf idle tabs put away in-app shortcuts keyboard",
+      "auto_compact": "auto compact automatic /compact context tokens threshold limit",
       "behavior": "right click paste menu bracketed paste new terminal shell last used confirm quit log level logs",
       "electron_import": "import from ceteris electron old data migrate",
       "archive": "export import settings archive backup",

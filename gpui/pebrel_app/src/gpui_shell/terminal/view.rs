@@ -9,6 +9,7 @@ mod ceteris_answer;
 mod ceteris_bell;
 mod ceteris_choice;
 mod ceteris_first_output;
+mod ceteris_auto_compact;
 mod ceteris_idle;
 mod ceteris_link;
 mod ceteris_model;

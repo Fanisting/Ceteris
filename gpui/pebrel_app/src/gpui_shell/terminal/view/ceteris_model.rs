@@ -23,7 +23,7 @@ use std::time::Duration;
 
 use crate::gpui_shell::ceteris::shape_loader::ShapeLoader;
 use gpui::{
-    AnyElement, AsyncWindowContext, Context, InteractiveElement as _, IntoElement as _,
+    AnyElement, AsyncApp, Context, InteractiveElement as _, IntoElement as _,
     ParentElement as _, Styled as _, Task, WeakEntity, Window, div, px,
 };
 use gpui_component::ActiveTheme as _;
@@ -44,7 +44,8 @@ pub(crate) struct PaneModel {
     pick: ModelEffort,
     /// Veil text while a switch runs.
     pub(super) switching: Option<String>,
-    task: Option<Task<()>>,
+    /// The running switch, or an automatic `/compact`: one typist at a time.
+    pub(super) task: Option<Task<()>>,
     /// What the agent last reported it runs (`agent-usage-snapshot`), shown
     /// where `pick` is empty. Read every [`USAGE_EVERY`].
     reported: ModelEffort,
@@ -55,9 +56,9 @@ pub(crate) struct PaneModel {
 /// How often the transcript is read for the reported model (Electron: 15 s).
 const USAGE_EVERY: Duration = Duration::from_secs(15);
 
-struct LivePane<'a> {
-    view: WeakEntity<TerminalView>,
-    cx: &'a mut AsyncWindowContext,
+pub(super) struct LivePane<'a> {
+    pub(super) view: WeakEntity<TerminalView>,
+    pub(super) cx: &'a mut AsyncApp,
 }
 
 impl LivePane<'_> {
@@ -138,10 +139,13 @@ impl TerminalView {
     /// every [`USAGE_EVERY`], on the background executor. Only the file of
     /// the session id the agent's hooks gave this pane is read.
     pub(super) fn ceteris_model_tick(&mut self, cx: &mut Context<Self>) {
+        let wanted_after = self.ceteris_auto_compact_tick(cx);
         let Some(agent) = self.ceteris_model_agent() else { return };
         let state = &self.ceteris_prompting.model;
         if state.usage_task.is_some()
-            || state.usage_read_at.is_some_and(|at| at.elapsed() < USAGE_EVERY)
+            || state.usage_read_at.is_some_and(|at| {
+                at.elapsed() < USAGE_EVERY && wanted_after.is_none_or(|after| at >= after)
+            })
         {
             return;
         }
@@ -159,7 +163,8 @@ impl TerminalView {
             let dirs = crate::ceteris::agent_skills::Dirs::from_env();
             crate::ceteris::agent_usage::read(agent, &cwd, &id, &dirs)
         });
-        self.ceteris_prompting.model.usage_read_at = Some(std::time::Instant::now());
+        let read_at = std::time::Instant::now();
+        self.ceteris_prompting.model.usage_read_at = Some(read_at);
         self.ceteris_prompting.model.usage_task = Some(cx.spawn(async move |this, cx| {
             let result = read.await;
             let _ = this.update(cx, |view, cx| {
@@ -167,6 +172,7 @@ impl TerminalView {
                 state.usage_task = None;
                 match result {
                     Ok(Some(usage)) => {
+                        let context = usage.context_tokens;
                         let reported = ModelEffort {
                             model: usage.model.unwrap_or_default(),
                             effort: usage.effort.unwrap_or_default(),
@@ -174,6 +180,9 @@ impl TerminalView {
                         if reported != state.reported {
                             state.reported = reported;
                             cx.notify();
+                        }
+                        if let Some(tokens) = context {
+                            view.ceteris_auto_compact_reading(tokens, read_at, cx);
                         }
                     },
                     Ok(None) => {},

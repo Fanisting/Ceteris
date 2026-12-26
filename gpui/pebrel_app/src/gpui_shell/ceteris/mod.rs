@@ -12,6 +12,7 @@
 
 pub(crate) mod about;
 pub(crate) mod agent_notices_settings;
+pub(crate) mod auto_compact;
 pub(crate) mod link_badge;
 pub(crate) mod link_banner;
 pub(crate) mod link_notify;

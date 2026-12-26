@@ -85,6 +85,7 @@ The Version column shows the first release that contains the feature. "Next" mea
 | [Custom themes](custom-themes.md)                 | A theme is one CSS file in the themes folder                              | 0.4.1   |
 | [Material Design 3 look](material-design-look.md) | Material shapes and motion across the app                                 | 0.3.0   |
 | [Shape loader](shape-loader.md)                   | A morphing Material shape shows while files, tabs and remote folders load | 0.4.6   |
+| [Snake](snake.md)                                 | A snake eats the word "ceteris" on the new tab page; click to play        | Next    |
 
 ## Setup
 

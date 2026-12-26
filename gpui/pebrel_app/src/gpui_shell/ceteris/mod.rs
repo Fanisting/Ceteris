@@ -24,6 +24,7 @@ pub(crate) mod agent_updates;
 pub(crate) mod agent_wave;
 mod archive;
 pub(crate) mod behavior;
+mod brick_snake;
 pub(crate) mod celebration;
 pub(crate) mod choice_notice;
 pub(crate) mod cost_chart;

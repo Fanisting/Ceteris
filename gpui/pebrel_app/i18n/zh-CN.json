@@ -2577,7 +2577,12 @@
       "greeting_morning": "{name}，上午好",
       "greeting_afternoon": "{name}，下午好",
       "greeting_evening": "{name}，晚上好",
-      "main_agent_note": "你的主 agent"
+      "main_agent_note": "你的主 agent",
+      "snake_start": "点一下，玩贪吃蛇",
+      "snake_playing": "吃了 {count} 块 · 方向键或 WASD 转向，空格暂停，Esc 结束",
+      "snake_paused": "吃了 {count} 块 · 已暂停，点一下继续",
+      "snake_crashed": "吃了 {count} 块 · 点一下再来一局",
+      "snake_won": "整个单词都吃完了！点一下再来一局"
     },
     "pdf": {
       "find_placeholder": "在 PDF 中查找",

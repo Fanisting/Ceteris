@@ -2577,7 +2577,12 @@
       "greeting_morning": "Hi {name} · good morning",
       "greeting_afternoon": "Hi {name} · good afternoon",
       "greeting_evening": "Hi {name} · good evening",
-      "main_agent_note": "your main agent"
+      "main_agent_note": "your main agent",
+      "snake_start": "Click the snake to play",
+      "snake_playing": "{count} bricks · arrow keys or WASD, Space pauses, Esc stops",
+      "snake_paused": "{count} bricks · paused, click to go on",
+      "snake_crashed": "{count} bricks · click to play again",
+      "snake_won": "You ate the whole word! Click to play again"
     },
     "pdf": {
       "find_placeholder": "Find in PDF",

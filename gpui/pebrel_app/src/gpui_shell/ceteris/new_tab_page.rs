@@ -8,6 +8,8 @@
 //! the profile settings those features save. The main agent's Change button
 //! and the version dots come from `new_tab_extras.rs`.
 //!
+//! The snake above the buttons is `brick_snake.rs`.
+//!
 //! Do not launch anything without a click, and never install an agent (red
 //! line); a missing agent is simply not listed.
 
@@ -88,11 +90,15 @@ const BUTTON_H: f32 = 48.0;
 /// Path bar height, a row on the 4 px grid.
 const PATH_BAR_H: f32 = 32.0;
 
+/// Width of the page column inside its padding.
+fn column_width(panel_w: f32) -> f32 {
+    panel_w.min(PAGE_MAX_W) - 2.0 * PAGE_PAD_X
+}
+
 /// Columns of the launch grid in a panel `panel_w` wide (CSS auto-fill:
 /// as many 160 px cells as fit, at least one).
 fn grid_columns(panel_w: f32) -> u16 {
-    let inner = panel_w.min(PAGE_MAX_W) - 2.0 * PAGE_PAD_X;
-    (((inner + GRID_GAP) / (GRID_MIN_CELL + GRID_GAP)).floor() as u16).max(1)
+    (((column_width(panel_w) + GRID_GAP) / (GRID_MIN_CELL + GRID_GAP)).floor() as u16).max(1)
 }
 
 /// The main agent the page leads with (Electron `resolveMainAgent`): the
@@ -262,13 +268,16 @@ fn render(
         .child(language.text(Message::CeterisNewTabPageTitle))
         .child(div().min_w_0().truncate().child(folder.to_owned()));
 
-    let columns = grid_columns(workspace.ceteris_top_strip_span(window, cx).1);
+    let panel_w = workspace.ceteris_top_strip_span(window, cx).1;
+    let columns = grid_columns(panel_w);
+    let snake = super::brick_snake::snake(column_width(panel_w), window, cx);
     let mut column = v_flex()
         .w_full()
         .max_w(px(PAGE_MAX_W))
         .gap(px(SECTION_GAP))
         .px(px(PAGE_PAD_X))
-        .py(px(PAGE_PAD_Y));
+        .py(px(PAGE_PAD_Y))
+        .children(snake);
     if let Some(line) = greeting(language, cx) {
         column = column.child(div().text_size(px(20.0)).text_color(muted).child(line));
     }

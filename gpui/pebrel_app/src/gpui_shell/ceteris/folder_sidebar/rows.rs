@@ -212,8 +212,10 @@ fn tag_dots(tags: &[String], colors: &folder_tags::TagColors) -> Option<AnyEleme
     Some(dots.into_any_element())
 }
 
-/// Click on a folder: show its last used tab here, or its new tab page.
-pub(super) fn select_folder(
+/// Click on a folder: its tab when it has exactly one, else its new tab page,
+/// where the strip above lists the tabs (user, 2026-12-26). A click on the
+/// folder already shown changes nothing.
+pub(crate) fn select_folder(
     workspace: &mut NebulaWorkspace,
     folder: &str,
     window: &mut Window,
@@ -224,19 +226,12 @@ pub(super) fn select_folder(
     let in_folder: Vec<&CeterisTab> =
         tabs.iter().filter(|t| t.folder.as_deref() == Some(folder)).collect();
     let current = workspace.ceteris_active_key();
-    let recent = workspace.ceteris_sidebar().recent.clone();
-    let target = recent
-        .back_target(None, |key| in_folder.iter().any(|t| t.key == key))
-        .or_else(|| in_folder.first().map(|t| t.key));
-    match target.and_then(|key| in_folder.iter().find(|t| t.key == key)) {
-        Some(tab)
-            if Some(tab.key) != current || workspace.ceteris_sidebar().launch_page.is_some() =>
-        {
-            let ix = tab.ix;
-            workspace.ceteris_activate_tab(ix, window, cx);
-        },
-        Some(_) => {},
-        None => open_new_tab_page(workspace, folder.to_owned(), cx),
+    let page_open = workspace.ceteris_sidebar().launch_page.is_some();
+    if page_open || !in_folder.iter().any(|t| Some(t.key) == current) {
+        match in_folder[..] {
+            [only] => workspace.ceteris_activate_tab(only.ix, window, cx),
+            _ => open_new_tab_page(workspace, folder.to_owned(), cx),
+        }
     }
     cx.notify();
 }

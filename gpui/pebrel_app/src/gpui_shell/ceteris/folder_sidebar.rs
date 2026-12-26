@@ -37,6 +37,8 @@ mod render;
 pub(crate) mod rows;
 
 pub(crate) use render::render_section;
+#[cfg(all(test, feature = "gpui-test-support"))]
+pub(crate) use rows::select_folder;
 
 /// The new tab page of a folder, shown in the main area of this window.
 #[derive(Clone, Debug, PartialEq)]

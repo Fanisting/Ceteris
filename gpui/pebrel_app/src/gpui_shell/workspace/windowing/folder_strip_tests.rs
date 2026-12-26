@@ -4,7 +4,9 @@
 use super::transfer_tests::{initialize_test, open_test_window};
 use super::*;
 use crate::gpui_shell::workspace::{TabDrag, TabDragAxis};
-use crate::gpui_shell::ceteris::folder_sidebar::{open_new_tab_page, strip_folder, strip_tabs};
+use crate::gpui_shell::ceteris::folder_sidebar::{
+    open_new_tab_page, select_folder, strip_folder, strip_tabs,
+};
 use gpui::TestAppContext;
 
 /// A window with one tab per entry of `folders`, the first one active.
@@ -43,6 +45,30 @@ fn the_strip_follows_the_folder(cx: &mut TestAppContext) {
             open_new_tab_page(workspace, "c".into(), cx);
             assert!(strip_tabs(workspace).is_empty());
         });
+    });
+}
+
+#[gpui::test]
+fn entering_a_folder_shows_its_only_tab_or_the_new_tab_page(cx: &mut TestAppContext) {
+    initialize_test(cx);
+    cx.update(|cx| {
+        let (id, workspace) = window_with(&["a", "b", "a"], cx);
+        let handle = entry_by_id(id, cx).unwrap().handle;
+        // (folder, active tab after the click, on the new tab page)
+        for (folder, active, page) in
+            [("a", 0, false), ("b", 1, false), ("a", 1, true), ("c", 1, true), ("b", 1, false)]
+        {
+            handle
+                .update(cx, |_, window, cx| {
+                    workspace.update(cx, |workspace, cx| {
+                        select_folder(workspace, folder, window, cx);
+                        assert_eq!(workspace.active, active, "{folder}");
+                        assert_eq!(workspace.ceteris_sidebar().launch_page.is_some(), page);
+                        assert_eq!(strip_folder(workspace).as_deref(), Some(folder));
+                    });
+                })
+                .unwrap();
+        }
     });
 }
 

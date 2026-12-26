@@ -171,7 +171,8 @@ async fn wait_for_input(pane: &mut impl SwitchPane) -> bool {
     let mut waited = 0;
     while waited <= INPUT_CHECK_MS {
         let Some(screen) = pane.screen() else { return false };
-        let rows: Vec<&str> = screen.lines().collect();
+        // In a short chat the box follows the text, with blank rows below it.
+        let rows: Vec<&str> = screen.trim_end().lines().collect();
         let tail = rows[rows.len().saturating_sub(INPUT_LINE_ROWS)..].join("\n");
         if input_line_reads(&tail, EXIT_COMMAND) {
             return true;

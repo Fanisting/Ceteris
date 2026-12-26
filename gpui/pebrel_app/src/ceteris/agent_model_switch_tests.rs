@@ -25,6 +25,8 @@ struct Fake {
     exit_print: Option<String>,
     /// The input box keeps a draft the clear keys do not reach.
     stuck_draft: bool,
+    /// Empty rows under the input box, as in a chat that just started.
+    blank_below: usize,
     gone: bool,
 }
 
@@ -45,7 +47,8 @@ impl SwitchPane for Fake {
         }
         if text == "/exit" {
             let draft = if self.stuck_draft { "draft " } else { "" };
-            self.screen = format!("PS C:\\a> claude\n\n❯ {draft}/exit\n");
+            let blank = "\n".repeat(self.blank_below);
+            self.screen = format!("PS C:\\a> claude\n\n❯ {draft}/exit\n{blank}");
         }
         self.log.push(text.escape_default().to_string());
         true
@@ -134,6 +137,14 @@ fn without_a_printed_id_the_hook_id_or_a_new_session_is_used() {
         Outcome::Relaunched { ref line, .. }
             if line == &format!("codex resume {ID} -m sonnet -c model_reasoning_effort=high")
     ));
+}
+
+#[test]
+fn a_box_high_up_in_a_short_chat_is_found() {
+    let mut pane = Fake::agent(Some("bye"));
+    pane.blank_below = 2 * INPUT_LINE_ROWS;
+    let outcome = run_now(relaunch(&mut pane, &plan(ModelAgent::Claude, Some(ID))));
+    assert!(matches!(outcome, Outcome::Relaunched { .. }), "{outcome:?}");
 }
 
 #[test]

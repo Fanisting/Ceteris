@@ -587,23 +587,26 @@ impl NebulaWorkspace {
                                 h_flex()
                                     .absolute()
                                     .inset_0()
+                                    // Over the tab's padding, flush with its end.
+                                    .right(px(-8.0))
                                     .justify_end()
                                     .items_center()
                                     .invisible()
                                     .group_hover(hover_group, |slot| slot.visible())
                                     .when(tab_close_visible || settings_navigation, |slot| {
-                                            slot.child(Self::tab_status_icon(
+                                            slot.child(
                                                 Button::new(("top-close-tab", ix))
                                                     .icon(IconName::Close)
                                                     .ghost()
-                                                    .xsmall()
+                                                    // Same box and icon as the + button.
+                                                    .size(px(TOP_PILL_H))
                                                     .on_click(cx.listener(
                                                         move |this, _, window, cx| {
                                                             cx.stop_propagation();
                                                             this.close_top_tab(ix, window, cx);
                                                         },
                                                     )),
-                                            ))
+                                            )
                                         }),
                             ),
                     )

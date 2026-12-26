@@ -7,7 +7,7 @@
 //! Call sites take their numbers from here instead of inventing their own.
 //! Not covered on purpose: the agent wave and the finish burst (the user kept
 //! today's), the terminal itself (its output never waits for motion), and the
-//! toasts and dialogs drawn by gpui-component.
+//! dialogs drawn by gpui-component.
 
 use gpui::{
     Animation, AnimationExt as _, App, ElementId, Hsla, IntoElement as _, Styled as _, Window,
@@ -93,6 +93,19 @@ impl Glide {
     }
 }
 
+/// Whether nothing may move: reduced motion or the "instant" tab motion setting.
+pub(crate) fn still(cx: &App) -> bool {
+    cx.reduce_motion() || crate::gpui_shell::config::tab_reveal_instant(cx)
+}
+
+/// Asks for one more frame of the view it is drawn in. Add it as a child while
+/// something moves on a [`Glide`] and no `Window` is at hand.
+pub(crate) fn next_frame() -> impl gpui::IntoElement {
+    gpui::canvas(|_, window, _| window.request_animation_frame(), |_, _, _, _| {})
+        .absolute()
+        .size_0()
+}
+
 /// The current value of the glide stored under `key`, heading for `target`.
 /// A new key starts at rest on `start`. Asks for the next frame while it
 /// moves. Reduced motion and the "instant" tab motion setting snap.
@@ -109,7 +122,7 @@ pub(crate) fn glide(
     duration: Duration,
 ) -> f32 {
     let now = cx.background_executor().now();
-    let instant = cx.reduce_motion() || crate::gpui_shell::config::tab_reveal_instant(cx);
+    let instant = still(cx);
     let state = window.use_keyed_state(key, cx, |_, _| Glide::at(start, now));
     let (value, moving) = state.update(cx, |glide, _| {
         if instant {

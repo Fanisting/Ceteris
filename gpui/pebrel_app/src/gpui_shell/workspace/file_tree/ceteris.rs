@@ -39,6 +39,8 @@ pub(in crate::gpui_shell::workspace) struct TreeState {
     new_file: Option<NewFile>,
     /// Last single click on a row, for the slow double click rename.
     last_click: Option<(PathBuf, std::time::Instant)>,
+    /// Folding rows and the sliding highlight.
+    pub(super) motion: super::motion::TreeMotion,
 }
 
 /// A second click on the selected row within this window renames it (like

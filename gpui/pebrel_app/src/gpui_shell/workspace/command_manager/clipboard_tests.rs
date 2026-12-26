@@ -30,7 +30,7 @@ fn key(action: &str) -> &'static str {
 }
 
 fn notification_count(cx: &mut VisualTestContext) -> usize {
-    cx.update(|window, cx| window.notifications(cx).len())
+    cx.update(|window, cx| crate::gpui_shell::ceteris::notice::all(window, cx).len())
 }
 
 fn clipboard(cx: &mut VisualTestContext) -> Option<String> {
@@ -48,8 +48,7 @@ fn reset_notices(cx: &mut VisualTestContext) {
             crate::gpui_shell::toast::ToastKind::Info,
             "synthetic clipboard feedback fixture",
         );
-        let root = window.root::<Root>().flatten().unwrap();
-        root.update(cx, |root, cx| root.clear_notifications(window, cx));
+        crate::gpui_shell::ceteris::notice::keep_newest(0, window, cx);
     });
     draw(cx);
     assert_eq!(notification_count(cx), 0);

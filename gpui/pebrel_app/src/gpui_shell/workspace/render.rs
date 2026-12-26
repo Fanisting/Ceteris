@@ -49,7 +49,8 @@ impl Render for NebulaWorkspace {
         } else {
             match self.tabs.get(self.active) {
                 Some(WorkspaceTab::Terminal { .. }) => {
-                    Some(self.render_terminal_tab(self.active, cx))
+                    let content = self.render_terminal_tab(self.active, cx);
+                    Some(self.ceteris_with_leaving_panes(content, cx))
                 },
                 Some(WorkspaceTab::Settings { view, .. }) => {
                     Some(gpui::IntoElement::into_any_element(view.clone()))

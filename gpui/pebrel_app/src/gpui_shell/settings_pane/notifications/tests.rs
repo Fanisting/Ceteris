@@ -163,9 +163,8 @@ fn choosing_a_duration_persists_it_and_a_failed_save_restores_the_visible_select
         );
     });
     window.update(|window, cx| {
-        let root = window.root::<gpui_component::Root>().flatten().unwrap();
         assert!(
-            !root.read(cx).notification.read(cx).notifications().is_empty(),
+            !crate::gpui_shell::ceteris::notice::all(window, cx).is_empty(),
             "save failure needs visible feedback"
         );
     });

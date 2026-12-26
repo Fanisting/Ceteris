@@ -10,7 +10,8 @@
 
 use gpui::{AnyWindowHandle, App, Entity, IntoElement as _, ParentElement as _};
 use gpui_component::button::{Button, ButtonVariants as _};
-use gpui_component::notification::{Notification, NotificationType};
+use super::notice::Notice;
+use gpui_component::notification::NotificationType;
 
 use super::look;
 
@@ -43,9 +44,8 @@ pub(crate) fn ask(id: &'static str, cx: &mut App) {
     }
     let Some((handle, _)) = super::agent_updates::active_workspace(cx) else { return };
     let _ = handle.update(cx, |_, window, cx| {
-        let note = Notification::new()
+        let note = Notice::new()
             .id1::<Marker>(format!("agent-reload-{id}"))
-            .autohide(false)
             .content(move |_, _, cx| {
                 let reload = Button::new("ceteris-agent-reload-go")
                     .primary()
@@ -228,7 +228,7 @@ fn go_to_tab_notice(
     window: &mut gpui::Window,
     cx: &mut App,
 ) {
-    let note = Notification::new().autohide(false).content(move |_, _, cx| {
+    let note = Notice::new().content(move |_, _, cx| {
         let go = Button::new("ceteris-agent-reload-go-to-tab")
             .primary()
             .label(language.text(Message::CeterisAgentReloadGoToTab))

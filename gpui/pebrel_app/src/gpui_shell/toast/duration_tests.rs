@@ -31,7 +31,7 @@ fn open(duration: NotificationDuration, cx: &mut TestAppContext) -> VisualTestCo
 }
 
 fn ids(cx: &mut VisualTestContext) -> Vec<EntityId> {
-    cx.update(|window, cx| window.notifications(cx).iter().map(|note| note.entity_id()).collect())
+    cx.update(|window, cx| notice::all(window, cx).iter().map(|note| note.entity_id()).collect())
 }
 
 fn advance(cx: &mut VisualTestContext, duration: Duration) {
@@ -99,7 +99,7 @@ fn pane_result_replacement_preserves_other_panes_and_uses_the_selected_duration(
             outcome: crate::ai_hook::AiTurnOutcome::Failed,
         };
         banner_for_pane(window, cx, ToastKind::Warning, "Overloaded", 83001, &failure);
-        let old = window.notifications(cx)[0].clone();
+        let old = notice::all(window, cx)[0].clone();
         banner_for_pane(window, cx, ToastKind::Info, "Other pane", 83002, &pi_completion());
         old
     });
@@ -149,7 +149,7 @@ fn every_timed_mode_expires_at_its_selected_duration_without_activating_actions(
                         window,
                         cx,
                         note(ToastKind::Info, "Timed fixture".into())
-                            .id::<AiToast>()
+                            .id1::<AiToast>("timed-fixture")
                             .on_click(move |_, _, _| invoked.set(invoked.get() + 1)),
                         true,
                     );
@@ -195,7 +195,7 @@ fn persistent_mode_has_no_expiry_and_retains_manual_dismissal(cx: &mut TestAppCo
         advance(&mut window, Duration::from_secs(3600));
         assert_eq!(ids(&mut window).len(), 2);
         window.update(|window, cx| {
-            for notification in window.notifications(cx).iter() {
+            for notification in notice::all(window, cx).iter() {
                 notification.update(cx, |notification, cx| notification.dismiss(window, cx));
             }
         });
@@ -220,7 +220,7 @@ fn refreshed_confirmation_gets_a_new_deadline_even_if_the_old_entity_is_retained
     };
     let old = window.update(|window, cx| {
         push(window, cx);
-        window.notifications(cx)[0].clone()
+        notice::all(window, cx)[0].clone()
     });
     advance(&mut window, Duration::from_secs(3));
     window.update(push);
@@ -273,7 +273,7 @@ fn default_mode_preserves_short_toasts_banners_and_persistent_update_notices(
                 note(ToastKind::Info, "Default update fixture".into()),
                 None,
             );
-            let persistent = window.notifications(cx)[0].entity_id();
+            let persistent = notice::all(window, cx)[0].entity_id();
             if ai_banner {
                 confirmation_for_pane(
                     window,
@@ -342,7 +342,7 @@ fn a_duration_change_does_not_reschedule_already_visible_cards(cx: &mut TestAppC
             settings.notification_duration = NotificationDuration::Persistent
         });
         banner(window, cx, ToastKind::Info, "New persistent fixture");
-        window.notifications(cx).last().unwrap().entity_id()
+        notice::all(window, cx).last().unwrap().entity_id()
     });
     advance(&mut window, Duration::from_secs(3));
     settle_dismissal(&mut window);
@@ -386,7 +386,7 @@ fn persistent_notification_bursts_release_hidden_cards_without_running_actions(
                         .on_click(move |_, _, _| invoked.set(invoked.get() + 1)),
                     None,
                 );
-                window.notifications(cx).last().unwrap().downgrade()
+                notice::all(window, cx).last().unwrap().downgrade()
             })
             .collect::<Vec<_>>()
     });
@@ -412,13 +412,13 @@ fn overflow_removal_cannot_dismiss_a_refreshed_confirmation(cx: &mut TestAppCont
             );
         };
         push(window, cx);
-        let old = window.notifications(cx)[0].clone();
+        let old = notice::all(window, cx)[0].clone();
         for index in 0..3 {
             banner(window, cx, ToastKind::Info, format!("Newer card {index}"));
         }
         // The old entity's removal event has not been delivered yet.
         push(window, cx);
-        let notes = window.notifications(cx);
+        let notes = notice::all(window, cx);
         let expected =
             notes.iter().rev().take(3).rev().map(|note| note.entity_id()).collect::<Vec<_>>();
         assert_ne!(old.entity_id(), *expected.last().unwrap());

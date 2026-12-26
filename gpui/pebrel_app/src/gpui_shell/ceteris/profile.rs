@@ -18,7 +18,7 @@
 use gpui::{App, AppContext as _, IntoElement as _, ParentElement as _, Styled as _, div};
 use gpui_component::button::{Button, ButtonVariants as _};
 use gpui_component::input::{Input, InputState};
-use gpui_component::notification::Notification;
+use super::notice::Notice;
 use gpui_component::{Sizable as _, h_flex};
 use pebrel_settings::ceteris::profile::{ProfileSettings, clean_user_name};
 
@@ -126,9 +126,8 @@ fn user_name_card(cx: &mut App) {
     log::info!("profile: user name card");
     let _ = handle.update(cx, |_, window, cx| {
         let input = cx.new(|cx| InputState::new(window, cx).default_value(os_user_name()));
-        let note = Notification::new()
+        let note = Notice::new()
             .id1::<Marker>("user-name")
-            .autohide(false)
             .content(move |_, _, cx| {
                 let save_input = input.clone();
                 let save = Button::new("ceteris-user-name-save")
@@ -163,7 +162,7 @@ fn user_name_card(cx: &mut App) {
         crate::gpui_shell::toast::push_notification(window, cx, note, None);
         log::info!(
             "profile: card pushed; window now holds {} notices",
-            gpui_component::WindowExt::notifications(window, cx).len()
+            super::notice::all(window, cx).len()
         );
     });
 }

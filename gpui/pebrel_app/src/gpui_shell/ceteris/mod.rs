@@ -42,6 +42,7 @@ pub(crate) mod look;
 pub(crate) mod model_effort;
 pub(crate) mod name_commands;
 pub(crate) mod new_tab_extras;
+pub(crate) mod notice;
 pub(crate) mod new_tab_page;
 pub(crate) mod next_prompt;
 pub(crate) mod onepage;

@@ -13,6 +13,8 @@
 //! - Placement (`ceteris::file_viewer::Placement`): beside a lone terminal the
 //!   viewer takes the left half; in split panes it covers its own pane. The
 //!   workspace side of that lives in `workspace/ceteris_viewer.rs`.
+//! - Opening and closing slide on the Silk curve ([`Slides`]). The terminal
+//!   takes its final width at once and only moves, so it resizes once.
 //! - Live refresh polls size and mtime every 1.5 s and reloads after two
 //!   equal stamps (`RefreshWatch`). A file with unsaved edits is never
 //!   reloaded under the user.
@@ -24,7 +26,6 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-use gpui::AnimationExt as _;
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, AnyView, App, AppContext as _, ClipboardItem, Context, Entity, Global,
@@ -39,6 +40,7 @@ use crate::gpui_shell::ceteris::shape_loader::{ShapeLoader, centered_overlay};
 use crate::gpui_shell::code_tab::{CodeTabView, CodeTabViewEvent};
 use crate::gpui_shell::copy_feedback::CopyFeedback;
 use crate::gpui_shell::doc_tabs::{DocTabView, DocTabViewEvent, ImageTabView};
+use crate::gpui_shell::motion::{FOLD, Glide, next_frame, still};
 use crate::gpui_shell::prelude::*;
 use crate::i18n::Message;
 
@@ -85,6 +87,52 @@ struct Viewers(HashMap<u64, Entity<FileViewer>>);
 
 impl Global for Viewers {}
 
+/// How far each pane's viewer is open, while and after it slides. A closed
+/// viewer stays here until it is out of sight; for everyone else it is gone
+/// (`viewer_for` is `None`).
+#[derive(Default)]
+struct Slides(HashMap<u64, Slide>);
+
+struct Slide {
+    glide: Glide,
+    leaving: Option<Entity<FileViewer>>,
+}
+
+impl Global for Slides {}
+
+/// Slide the viewer of `pane_id` open, or closed when it is `leaving`. A
+/// change of mind on the way turns back from where it is.
+fn slide(pane_id: u64, leaving: Option<Entity<FileViewer>>, cx: &mut App) {
+    if still(cx) {
+        cx.default_global::<Slides>().0.remove(&pane_id);
+        return;
+    }
+    let now = cx.background_executor().now();
+    let share = if leaving.is_some() { 0.0 } else { 1.0 };
+    let closing = leaving.is_some();
+    let slides = &mut cx.default_global::<Slides>().0;
+    let slide =
+        slides.entry(pane_id).or_insert(Slide { glide: Glide::at(1.0 - share, now), leaving: None });
+    slide.glide.aim(share, FOLD, now);
+    slide.leaving = leaving;
+    if closing {
+        cx.spawn(async move |cx| {
+            // A little longer, so the last frame is out of sight for sure.
+            cx.background_executor().timer(FOLD + Duration::from_millis(20)).await;
+            cx.update(|cx| {
+                let now = cx.background_executor().now();
+                let slides = &mut cx.global_mut::<Slides>().0;
+                // Reopened meanwhile, or closed again: not this timer's.
+                if slides.get(&pane_id).is_some_and(|x| x.leaving.is_some() && x.glide.settled(now)) {
+                    slides.remove(&pane_id);
+                    cx.refresh_windows();
+                }
+            })
+        })
+        .detach();
+    }
+}
+
 /// The viewer of `pane_id`, if a file is open beside it.
 pub(crate) fn viewer_for(pane_id: u64, cx: &App) -> Option<Entity<FileViewer>> {
     cx.try_global::<Viewers>().and_then(|viewers| viewers.0.get(&pane_id).cloned())
@@ -109,6 +157,7 @@ pub(crate) fn open_beside(pane_id: u64, paths: Vec<PathBuf>, window: &mut Window
     }
     let viewer = cx.new(|cx| FileViewer::new(pane_id, paths, window, cx));
     cx.default_global::<Viewers>().0.insert(pane_id, viewer);
+    slide(pane_id, None, cx);
 }
 
 /// Follow a rename made in the file tree in every viewer. A renamed file on
@@ -146,8 +195,20 @@ pub(crate) use remote::{open_remote_beside, set_remote_state};
 /// Close the viewer of `pane_id`. Drafts of unsaved edits stay with the
 /// editor views' own guards; closing never asks.
 pub(crate) fn close(pane_id: u64, cx: &mut App) {
-    if cx.has_global::<Viewers>() && cx.global_mut::<Viewers>().0.remove(&pane_id).is_some() {
+    let closed =
+        cx.has_global::<Viewers>().then(|| cx.global_mut::<Viewers>().0.remove(&pane_id)).flatten();
+    if let Some(viewer) = closed {
         log::info!("ceteris viewer close pane_id={pane_id}");
+        // The view lives on until it is out of sight, so its unsaved edits are
+        // kept as a draft now: the file may be opened again before that.
+        // Deferred: the viewer itself calls this when its last pill goes.
+        let view = viewer.clone();
+        cx.defer(move |cx| {
+            if let Some(editor) = view.read(cx).body.file_editor(cx) {
+                editor.update(cx, |editor, cx| editor.ceteris_flush_draft(cx));
+            }
+        });
+        slide(pane_id, Some(viewer), cx);
     }
     // Every pane close passes here, so the pane's last answer page goes too.
     crate::ceteris::last_answer::forget(&std::env::temp_dir(), pane_id);
@@ -167,6 +228,10 @@ pub(crate) fn rekey(from: u64, to: u64, cx: &mut App) {
         cx.notify();
     });
     let replaced = cx.global_mut::<Viewers>().0.insert(to, viewer);
+    let slides = &mut cx.default_global::<Slides>().0;
+    if let Some(slide) = slides.remove(&from) {
+        slides.insert(to, slide);
+    }
     assert!(replaced.is_none(), "ceteris viewer rekey: pane {to} already had a viewer");
 }
 
@@ -177,39 +242,57 @@ pub(crate) fn place(
     terminal: AnyElement,
     cx: &App,
 ) -> AnyElement {
-    let Some(viewer) = viewer_for(pane_id, cx) else { return terminal };
-    let border = cx.theme().border;
-    // Enter motion of the Electron viewer (slide in from the start edge and
-    // fade). Keyed by the viewer entity, so it plays once per opened viewer.
-    let enter = crate::motion::MotionRole::Enter.spec();
-    let viewer = div().size_full().child(viewer.clone()).with_animation(
-        SharedString::from(format!("ceteris-viewer-enter-{}", viewer.entity_id())),
-        gpui::Animation::new(enter.duration).with_easing(move |t| enter.easing.sample(t)),
-        |element, t| element.opacity(t).ml(gpui::px(-10.0 * (1.0 - t))),
-    );
-    match placement {
-        Placement::Half => h_flex()
-            .size_full()
-            .min_w_0()
+    let now = cx.background_executor().now();
+    let slide = cx.try_global::<Slides>().and_then(|slides| slides.0.get(&pane_id));
+    let open = viewer_for(pane_id, cx);
+    let leaving = open.is_none();
+    let moving = slide.is_some_and(|slide| !slide.glide.settled(now));
+    let Some(viewer) = open
+        .or_else(|| slide.filter(|_| moving).and_then(|slide| slide.leaving.clone()))
+    else {
+        return terminal;
+    };
+    let share = slide.map_or(1.0, |slide| slide.glide.value(now));
+    let viewer = div()
+        .size_full()
+        .relative()
+        .child(viewer)
+        // Closed already: no clicks on the way out.
+        .when(leaving, |viewer| viewer.child(div().absolute().inset_0().occlude()));
+    let area = div().size_full().relative().overflow_hidden();
+    let area = match placement {
+        // The viewer pushes the terminal aside. Both keep their final width.
+        Placement::Half => area
             .child(
                 div()
+                    .absolute()
+                    .top_0()
+                    .h_full()
+                    .w(relative(if leaving { 1.0 } else { 0.5 }))
+                    .left(relative(0.5 * share))
+                    .child(terminal),
+            )
+            .child(
+                div()
+                    .absolute()
+                    .top_0()
                     .h_full()
                     .w(relative(0.5))
-                    .min_w_0()
-                    .flex_shrink_0()
+                    .left(relative(0.5 * (share - 1.0)))
                     .border_r_1()
-                    .border_color(border)
+                    .border_color(cx.theme().border)
                     .child(viewer),
-            )
-            .child(div().h_full().flex_1().min_w_0().child(terminal))
-            .into_any_element(),
-        Placement::Card | Placement::Full => div()
-            .size_full()
-            .relative()
-            .child(terminal)
-            .child(div().absolute().inset_0().child(viewer))
-            .into_any_element(),
-    }
+            ),
+        Placement::Card | Placement::Full => area.child(terminal).child(
+            div()
+                .absolute()
+                .inset_0()
+                .opacity(share)
+                .left(gpui::px(-10.0 * (1.0 - share)))
+                .child(viewer),
+        ),
+    };
+    area.when(moving, |area| area.child(next_frame())).into_any_element()
 }
 
 /// The view that shows the current file.

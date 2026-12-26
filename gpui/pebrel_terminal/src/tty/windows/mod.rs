@@ -320,13 +320,9 @@ const CETERIS_PROMPT_PS1: &str = concat!(
     r#"
 $global:NebE = [char]27
 $global:PSDefaultParameterValues['Get-Content:Encoding'] = 'utf8'
-$global:NebArrow = [char]0xE0B0
-$global:NebLeftRound = [char]0xE0B6
 $global:NebRightRound = [char]0xE0B4
 $global:NebPromptArrow = [char]0x276F
-$global:NebFolderIcon = [char]0xE70F
 $global:NebGitBranchIcon = [char]0xF418
-$global:NebClockIcon = [char]0xF017
 $global:NebulaPromptCount = 0
 $global:PebrelSettingsFile = if ($env:CETERIS_CONFIG_DIR) {
     Join-Path $env:CETERIS_CONFIG_DIR 'pebrel_settings.txt'
@@ -513,7 +509,6 @@ $global:NebulaPromptTemplate = {
         $branch = ''
         $b = git rev-parse --abbrev-ref HEAD 2>$null
         if ($LASTEXITCODE -eq 0 -and $b) { $branch = $b }
-        $time = Get-Date -Format 'HH:mm:ss'
 
         $boundary = if ($outermost) { "$e]133;A$([char]7)$e]2;NEBULA|$cwd|$branch$([char]7)" } else { '' }
         $leadingNewline = ''
@@ -527,7 +522,7 @@ $global:NebulaPromptTemplate = {
         }
 
         # 使用主题的 ANSI-16 索引，历史提示符仍随主题换色；不占用应用所需的
-        # xterm 扩展色槽。路径和时间用默认前景/背景，避免浅色主题的 ANSI 灰阶低对比。
+        # xterm 扩展色槽。路径用默认前景/背景，避免浅色主题的 ANSI 灰阶低对比。
 
         if ($userPrompt) {
             # 视觉全部来自用户提示符；Nebula 只补协议：133;A 标出提示符起点，标题
@@ -537,28 +532,9 @@ $global:NebulaPromptTemplate = {
             $branchText = if ($branch) { " ($branch)" } else { "" }
             $output = "$leadingNewline$boundary$e[38;5;6m$loc$branchText $e[35m$NebPromptArrow $reset"
         } else {
-            $segs = New-Object System.Collections.ArrayList
-            # 图标底色用固定的浅蓝：浅色主题的 ANSI 4 是给文字用的深蓝，铺成色块太暗。
-            # 深色图标在它上面对深浅主题都清楚；真彩色同样不占扩展色槽。
-            [void]$segs.Add(@{ rgb='126;166;245'; fg='38;2;30;28;19'; t=" $NebFolderIcon " })
-            [void]$segs.Add(@{ fg='39'; t="  $loc  " })
-            if ($branch) { [void]$segs.Add(@{ fg='38;5;6'; t=" $NebGitBranchIcon $branch  " }) }
-            [void]$segs.Add(@{ fg='39'; t=" $NebClockIcon $time  " })
-
-            # 49 = default background on both caps: the cap cell's square corners
-            # always match the real terminal bg (any theme / wallpaper).
-            $out = "$reset$e[38;2;$($segs[0].rgb)m$e[49m$NebLeftRound$reset"
-            for ($i = 0; $i -lt $segs.Count; $i++) {
-                $s = $segs[$i]
-                $bg = if ($null -eq $s.rgb) { '49' } else { "48;2;$($s.rgb)" }
-                $out += "$e[${bg}m$e[$($s.fg)m$($s.t)"
-                if ($null -ne $s.rgb) {
-                    $out += "$reset$e[38;2;$($s.rgb)m$e[49m$NebArrow$reset"
-                } else {
-                    $out += $reset
-                }
-            }
-            # 路径、时间和输入箭头在同一行。
+            # 路径、分支和输入箭头在同一行；不画系统图标和时间。
+            $out = "$reset$e[49m$e[39m$loc $reset"
+            if ($branch) { $out += "$e[49m$e[38;5;6m $NebGitBranchIcon $branch $reset" }
             $output = "$leadingNewline$boundary$out$e[35m$NebPromptArrow $reset"
         }
 
@@ -1494,7 +1470,7 @@ foreach ($powerline in @($true, $false)) {
     $rendered = prompt
     $colors = [regex]::Matches($rendered, '\x1b\[(?:38|48);5;(\d+)m')
     if ($colors.Count -eq 0) { throw 'No indexed prompt colors' }
-    if ($rendered.Contains("`n")) { throw 'Path, time and input arrow must share one line' }
+    if ($rendered.Contains("`n")) { throw 'Path and input arrow must share one line' }
     foreach ($color in $colors) {
         if ([int]$color.Groups[1].Value -gt 15) {
             throw "Prompt occupied extended color $($color.Groups[1].Value)"
@@ -1502,11 +1478,11 @@ foreach ($powerline in @($true, $false)) {
     }
     if ($powerline) {
         $e = [char]27
-        if (-not $rendered.Contains("$e[49m$e[39m  $((Get-Location).Path)  ")) {
+        if (-not $rendered.Contains("$e[49m$e[39m$((Get-Location).Path) ")) {
             throw 'Path must use theme default foreground and background'
         }
-        if (-not $rendered.Contains("$e[49m$e[39m $([char]0xf017)")) {
-            throw 'Clock must use theme default foreground and background'
+        if ($rendered -match "[$([char]0xe70f)$([char]0xf017)]" -or $rendered -match '\d\d:\d\d:\d\d') {
+            throw 'The prompt shows no system icon and no time'
         }
     }
     if ($rendered -notlike '*test-branch*') { throw 'Missing branch' }

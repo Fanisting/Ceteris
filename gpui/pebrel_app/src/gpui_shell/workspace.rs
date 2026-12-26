@@ -105,6 +105,7 @@ mod ceteris_access;
 mod ceteris_bridge;
 pub(crate) mod ceteris_shelf;
 mod ceteris_layout;
+mod ceteris_pane_motion;
 mod ceteris_top_sidebar;
 mod ceteris_tab_items;
 mod tab_scroll;
@@ -668,6 +669,7 @@ pub struct NebulaWorkspace {
     /// Ceteris Silk motion: the tab just closed, still shrinking out of the
     /// top strip (`top_tab_motion.rs`).
     leaving_tab: Option<top_tab_motion::LeavingTab>,
+    pane_motion: ceteris_pane_motion::PaneMotion,
     /// 同理，tab 列表的折叠动画也只在首次手动切换后启用。
     tabs_fold_armed: bool,
     /// 折叠/展开动画期间冻结视口高度：旧壳 `tabs_avail` 来自面板剩余高度，
@@ -963,6 +965,7 @@ impl NebulaWorkspace {
             sidebar_width,
             sidebar_fold_armed: false,
             leaving_tab: None,
+            pane_motion: Default::default(),
             tabs_fold_armed: false,
             tabs_fold_frozen: false,
             tabs_fold_seq: 0,
@@ -1346,6 +1349,7 @@ impl NebulaWorkspace {
         panes.push(pane);
         *focused = new_id;
         *zoomed = false;
+        self.pane_motion.arrive(new_id, cx);
         self.mark_structural_resize(active, cx);
         self.focus_active(window, cx);
         self.sync_side_panel_to_active(true, cx);
@@ -1393,6 +1397,7 @@ impl NebulaWorkspace {
                 self.commit_pane_rename(false, window, cx);
             }
         }
+        let spot = self.ceteris_pane_leaving(tab_ix, pane_id, cx);
         let outcome = match self.tabs.get_mut(tab_ix) {
             Some(WorkspaceTab::Terminal { tree, .. }) => tree.remove_leaf(pane_id),
             _ => return,
@@ -1405,12 +1410,14 @@ impl NebulaWorkspace {
             RemoveOutcome::NotFound => {},
             RemoveOutcome::WasRoot => self.close_tab(tab_ix, window, cx),
             RemoveOutcome::Collapsed(next_focus) => {
+                let mut closed = None;
                 if let Some(WorkspaceTab::Terminal { panes, focused, zoomed, broadcast, .. }) =
                     self.tabs.get_mut(tab_ix)
                 {
                     if let Some(pos) = panes.iter().position(|pane| pane.id == pane_id) {
                         let pane = panes.remove(pos);
                         pane.view.read(cx).shutdown();
+                        closed = Some(pane);
                     }
                     if *focused == pane_id {
                         *focused = next_focus;
@@ -1424,6 +1431,9 @@ impl NebulaWorkspace {
                 }
                 self.remote_browser.forget(pane_id);
                 self.pane_bounds.borrow_mut().remove(&pane_id);
+                if let (Some(pane), Some(spot)) = (closed, spot) {
+                    self.ceteris_pane_left(pane, spot, next_focus, cx);
+                }
                 self.mark_structural_resize(tab_ix, cx);
                 if tab_ix == self.active {
                     if self.pane_rename.is_none() {
@@ -2188,12 +2198,13 @@ impl NebulaWorkspace {
                     corners,
                     cx,
                 );
-                ceteris_viewer::place(
+                let placed = ceteris_viewer::place(
                     *id,
                     crate::ceteris::file_viewer::Placement::Card,
                     terminal,
                     cx,
-                )
+                );
+                self.ceteris_pane_arriving(tab_ix, *id, placed, cx)
             },
             SplitTree::Split { direction, ratio, dragging, first, second, .. } => {
                 let direction = *direction;

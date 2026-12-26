@@ -20,7 +20,7 @@ pub use gpui_component::{
     },
     h_flex,
     input::{Input, InputEvent, InputState},
-    menu::{ContextMenuExt as _, DropdownMenu as _, PopupMenu},
+    menu::{ContextMenuExt as _, PopupMenu},
     resizable::{ResizableState, h_resizable, resizable_panel, v_resizable},
     scroll::ScrollableElement as _,
     select::{Select, SelectState},
@@ -33,6 +33,7 @@ pub use gpui_component::{
     v_flex,
 };
 
+pub(crate) use super::ceteris::silk_menu::DropdownMenu as _;
 pub use gpui_component::IndexPath;
 pub use gpui_component::WindowExt as _;
 

@@ -116,13 +116,14 @@ impl SessionItems {
     }
 }
 
-/// Solid down triangle centred on the active top tab's upper edge.
-pub(super) fn active_tab_triangle(cx: &App) -> gpui::AnyElement {
+/// Solid down triangle centred on the active top tab's upper edge, `slide`
+/// pixels off while it moves there from the tab chosen before.
+pub(super) fn active_tab_triangle(slide: f32, cx: &App) -> gpui::AnyElement {
     h_flex()
         .absolute()
         .top(px(-3.0))
-        .left_0()
-        .right_0()
+        .left(px(slide))
+        .right(px(-slide))
         .justify_center()
         .child(
             div()

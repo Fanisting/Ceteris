@@ -44,12 +44,11 @@ impl TextFileView {
                             .cursor_pointer()
                             .debug_selector(move || format!("outline-fold-{index}"))
                             .child(
-                                Icon::new(if collapsed {
-                                    IconName::ChevronRight
-                                } else {
-                                    IconName::ChevronDown
-                                })
-                                .size(px(12.0)),
+                                crate::gpui_shell::ceteris::switch_motion::fold_arrow(
+                                    "outline-arrow",
+                                    !collapsed,
+                                    |icon| icon.size(px(12.0)),
+                                ),
                             )
                             .on_mouse_down(MouseButton::Left, |_, _, cx| {
                                 gpui_component::GlobalState::suppress_text_selection(cx);

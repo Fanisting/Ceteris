@@ -34,6 +34,8 @@ pub(crate) mod folder_sidebar;
 pub(crate) mod folder_store;
 pub(crate) mod grammars;
 mod effort_bar;
+pub(crate) mod silk_menu;
+pub(crate) mod switch_motion;
 pub(crate) mod language_picker;
 pub(crate) mod large_text;
 pub(crate) mod look;

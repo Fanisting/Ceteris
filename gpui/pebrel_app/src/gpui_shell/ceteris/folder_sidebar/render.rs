@@ -5,6 +5,7 @@
 //! Do not change folder data here; every action calls `folder_store` or the
 //! workspace bridge.
 
+use crate::gpui_shell::ceteris::switch_motion::{Fold, fold_arrow, lit, ring};
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, Context, ExternalPaths, FontWeight, InteractiveElement as _, IntoElement,
@@ -82,14 +83,19 @@ pub(crate) fn render_section(
     let filter_bar =
         filter_bar(workspace, &frame, running, needs_you, &tag_counts, &tag_colors, cx);
     let header = header(workspace, &frame, listed.len(), layout, cx);
-    let body: AnyElement = if state.section_collapsed {
-        div().into_any_element()
-    } else {
-        match layout {
+    let fold =
+        Fold::new("ceteris-folders", !workspace.ceteris_sidebar().section_collapsed, window, cx)
+            .scrolls();
+    let body: AnyElement = if fold.visible() {
+        let body = match layout {
             FolderLayout::List => rows::list(workspace, &frame, &shown, window, cx),
             FolderLayout::Blocks => rows::blocks(workspace, &frame, &shown, window, cx),
-        }
+        };
+        fold.wrap(body).into_any_element()
+    } else {
+        div().into_any_element()
     };
+    let state = workspace.ceteris_sidebar();
     let drop_bg = cx.theme().drop_target;
 
     let (filter_bar, filters) =
@@ -145,6 +151,8 @@ fn chip(
     // a 6 px dot and its label, a mark rather than an icon.
     h_flex()
         .id(id.into())
+        .relative()
+        .child(lit("chip-on", selected, bg, look::block_radius()))
         .h(px(CHIP_H))
         .px_2()
         .gap_1()
@@ -153,7 +161,7 @@ fn chip(
         .rounded(crate::gpui_shell::ceteris::look::block_radius())
         .cursor_pointer()
         .text_size(px(look::BLOCK_TEXT))
-        .when(selected, |chip| chip.bg(bg).text_color(fg))
+        .when(selected, |chip| chip.text_color(fg))
         .when(!selected, |chip| chip.text_color(muted).hover(move |s| s.bg(hover)))
 }
 
@@ -200,7 +208,9 @@ fn quick_tabs(
             // Every row has the border, so the outline moves no text.
             .border_1()
             .border_color(gpui::transparent_black())
-            .when(tab.active, |row| row.bg(bg).text_color(fg).border_color(border))
+            .child(lit("quick-tab-on", tab.active, bg, look::block_radius()))
+            .child(ring("quick-tab-ring", tab.active, border, 1.0, look::block_radius()))
+            .when(tab.active, |row| row.text_color(fg))
             .tooltip(tooltip(hint))
             .on_click(cx.listener(move |this, _, window, cx| {
                 this.ceteris_activate_tab(ix, window, cx);
@@ -406,8 +416,9 @@ fn header(
         }))
         .child(
             h_flex().w(px(24.0)).h_full().items_center().child(
-                look::row_icon(if collapsed { IconName::ChevronRight } else { IconName::ChevronDown })
-                    .text_color(muted),
+                fold_arrow("ceteris-folders-arrow", !collapsed, |icon| {
+                    icon.size(px(look::ROW_ICON)).text_color(muted)
+                }),
             ),
         )
         .child(

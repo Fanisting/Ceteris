@@ -20,7 +20,8 @@ use gpui::{
     SharedString, StatefulInteractiveElement as _, Styled as _, div, px,
 };
 use gpui_component::button::{Button, ButtonVariants as _};
-use gpui_component::menu::{DropdownMenu as _, PopupMenuItem};
+use crate::gpui_shell::ceteris::silk_menu::DropdownMenu as _;
+use gpui_component::menu::PopupMenuItem;
 use gpui_component::{ActiveTheme as _, Sizable as _};
 use pebrel_settings::ceteris::profile::ProfileSettings;
 

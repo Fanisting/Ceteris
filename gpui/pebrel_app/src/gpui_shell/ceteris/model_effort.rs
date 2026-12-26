@@ -27,7 +27,8 @@ use gpui::{
     Window, div, px,
 };
 use gpui_component::button::Button;
-use gpui_component::menu::{DropdownMenu as _, PopupMenuItem};
+use crate::gpui_shell::ceteris::silk_menu::DropdownMenu as _;
+use gpui_component::menu::PopupMenuItem;
 use gpui_component::{ActiveTheme as _, h_flex};
 
 use crate::ceteris::agent_model::ModelAgent;

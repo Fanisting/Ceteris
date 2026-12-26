@@ -737,6 +737,8 @@ mod shell_row_geometry {
 #[gpui::test]
 fn appearance_parent_collapses_and_the_child_opens_its_settings(cx: &mut gpui::TestAppContext) {
     cx.update(|cx| {
+        // The rows fold up over time; this checks where they end.
+        cx.set_reduce_motion(true);
         gpui_component::init(cx);
         cx.set_global(crate::gpui_shell::config::Settings::load(ThemeName::Nord));
     });

@@ -186,7 +186,14 @@ impl FileViewer {
                     .border_1()
                     .border_color(outline)
                     .cursor_pointer()
-                    .when(current, |pill| pill.bg(filled).text_color(filled_text))
+                    .relative()
+                    .child(super::super::switch_motion::lit(
+                        "pill-on",
+                        current,
+                        filled,
+                        px(PILL_H / 2.0),
+                    ))
+                    .when(current, |pill| pill.text_color(filled_text))
                     .child(
                         div()
                             .max_w(px(NAME_MAX_PX))

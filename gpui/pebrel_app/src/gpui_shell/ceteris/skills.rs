@@ -21,7 +21,7 @@ use gpui::{
     AnyElement, Context, Global, InteractiveElement as _, IntoElement as _, ParentElement as _,
     SharedString, StatefulInteractiveElement as _, Styled as _, Window, div, px,
 };
-use gpui_component::{ActiveTheme as _, Icon, IconName, Sizable as _, h_flex, v_flex};
+use gpui_component::{ActiveTheme as _, IconName, Sizable as _, h_flex, v_flex};
 
 use crate::ceteris::PanelId;
 use crate::ceteris::agent_model::ModelAgent;
@@ -102,7 +102,7 @@ fn group_title(kind: GroupKind, label: &str, language: crate::i18n::UiLanguage) 
 /// The skills card for the active tab.
 pub(crate) fn render(
     workspace: &mut NebulaWorkspace,
-    _window: &mut Window,
+    window: &mut Window,
     cx: &mut Context<NebulaWorkspace>,
 ) -> AnyElement {
     let language = crate::gpui_shell::config::ui_language(cx);
@@ -167,20 +167,26 @@ pub(crate) fn render(
                 cx.notify();
             }))
             .child(
-                Icon::new(if is_folded { IconName::ChevronRight } else { IconName::ChevronDown })
-                    .xsmall(),
+                super::switch_motion::fold_arrow("skills-arrow", !is_folded, |icon| icon.xsmall()),
             )
             .child(div().truncate().child(group_title(group.kind, &group.label, language)))
             .child(div().child(format!("({})", group.skills.len())));
-        list = list.child(header);
-        if is_folded {
+        let motion = super::switch_motion::Fold::new(
+            format!("ceteris-skills-{index}"),
+            !is_folded,
+            window,
+            cx,
+        );
+        if !motion.visible() {
+            list = list.child(header);
             continue;
         }
+        let mut rows = v_flex().w_full().pt_1().gap_1();
         for (row, skill) in group.skills.into_iter().enumerate() {
             let first_line = skill.description.lines().next().unwrap_or("").to_owned();
             let tip: SharedString = skill.description.clone().into();
             let path = skill.path.clone();
-            list = list.child(
+            rows = rows.child(
                 v_flex()
                     .id(SharedString::from(format!("ceteris-skill-{index}-{row}")))
                     .debug_selector(move || format!("ceteris-skill-{index}-{row}"))
@@ -204,6 +210,7 @@ pub(crate) fn render(
                     .child(div().text_xs().text_color(muted).truncate().child(first_line)),
             );
         }
+        list = list.child(v_flex().w_full().child(header).child(motion.wrap(rows)));
     }
     v_flex().size_full().gap_2().p_2().child(list).into_any_element()
 }

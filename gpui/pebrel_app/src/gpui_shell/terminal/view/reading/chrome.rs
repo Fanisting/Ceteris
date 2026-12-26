@@ -1,11 +1,11 @@
 //! 默认只显示一条查找栏；范围、大小写和输出操作收进菜单，保持原有输入隔离。
+use crate::gpui_shell::ceteris::silk_menu::DropdownMenu as _;
 use super::*;
 use gpui::prelude::FluentBuilder as _;
 use gpui_component::{
     Disableable as _, IconName,
     button::{Button, ButtonVariants as _},
     input::Input,
-    menu::DropdownMenu as _,
 };
 
 impl TerminalView {

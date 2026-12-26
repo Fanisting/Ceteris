@@ -287,12 +287,11 @@ impl SettingsPane {
                             .w_full()
                             .gap_1()
                             .child(
-                                Icon::new(if self.provider_ui.advanced_open {
-                                    IconName::ChevronDown
-                                } else {
-                                    IconName::ChevronRight
-                                })
-                                .size(px(14.0)),
+                                crate::gpui_shell::ceteris::switch_motion::fold_arrow(
+                                    "provider-advanced-arrow",
+                                    self.provider_ui.advanced_open,
+                                    |icon| icon.size(px(14.0)),
+                                ),
                             )
                             .child(
                                 div()

@@ -272,9 +272,11 @@ impl SettingsPane {
             .cursor_pointer()
             .hover(move |row| row.bg(colors.subtle))
             .child(
-                Icon::new(if collapsed { IconName::ChevronRight } else { IconName::ChevronDown })
-                    .size(px(14.0))
-                    .text_color(colors.secondary),
+                crate::gpui_shell::ceteris::switch_motion::fold_arrow(
+                    "theme-group-arrow",
+                    !collapsed,
+                    |icon| icon.size(px(14.0)).text_color(colors.secondary),
+                ),
             )
             .child(div().text_size(px(12.0)).font_semibold().text_color(colors.ink).child(title))
             .child(div().text_size(px(10.5)).text_color(colors.muted).child(count.to_string()))

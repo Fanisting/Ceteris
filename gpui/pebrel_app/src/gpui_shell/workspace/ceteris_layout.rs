@@ -316,10 +316,16 @@ impl NebulaWorkspace {
                 // No fill at rest, the chosen one included: the accent icon marks it.
                 .hover(move |s| s.bg(hover))
                 .tooltip(move |window, cx| gpui_component::tooltip::Tooltip::new(tip).build(window, cx))
-                .child(layout_icon(
-                    layout,
-                    if selected { accent } else if current.is_none() { fg } else { muted },
-                ))
+                .child(
+                    div()
+                        .relative()
+                        .child(layout_icon(layout, if current.is_none() { fg } else { muted }))
+                        .child(crate::gpui_shell::ceteris::switch_motion::fade(
+                            "layout-on",
+                            selected,
+                            layout_icon(layout, accent),
+                        )),
+                )
                 .on_click(cx.listener(move |workspace, _, window, cx| {
                     workspace.apply_ceteris_layout(layout, window, cx);
                 }))

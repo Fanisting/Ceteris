@@ -43,7 +43,7 @@ impl gpui_component::Selectable for HostMoreTrigger {
     }
 }
 
-impl gpui_component::menu::DropdownMenu for HostMoreTrigger {}
+impl crate::gpui_shell::ceteris::silk_menu::DropdownMenu for HostMoreTrigger {}
 
 impl gpui::RenderOnce for HostMoreTrigger {
     fn render(self, _window: &mut Window, _cx: &mut gpui::App) -> impl IntoElement {

@@ -19,6 +19,7 @@ use gpui_component::popover::{Popover, PopoverState};
 use gpui_component::{ActiveTheme as _, Icon, IconName, Sizable as _, h_flex, v_flex};
 
 use super::look;
+use crate::gpui_shell::motion::{ENTER, glide};
 use crate::display::ui::tokens::space;
 
 /// Width of one stop with its label.
@@ -45,6 +46,8 @@ struct Drag {
     focus: FocusHandle,
     /// Stop under a held pointer or the arrow keys, not picked yet.
     at: Option<usize>,
+    /// A level is picked; the line closes once the knob has arrived.
+    picked: bool,
 }
 
 fn index(levels: &[String], name: &str) -> Option<usize> {
@@ -60,10 +63,17 @@ pub(super) fn popover(
 ) -> AnyElement {
     Popover::new(SharedString::from(format!("{id}-line")))
         .anchor(anchor)
-        .p(px(space::XS))
-        .rounded(px(look::MENU_RADIUS))
         .trigger(trigger)
-        .content(move |_, window, cx| line(&levels, &on_level, window, cx))
+        // The box is drawn inside, so it fades in with the line.
+        .appearance(false)
+        .content(move |_, window, cx| {
+            let body = gpui_component::StyledExt::popover_style(div(), cx)
+                .p(px(space::XS))
+                .rounded(px(look::MENU_RADIUS))
+                .child(line(&levels, &on_level, window, cx));
+            let from = super::silk_menu::drift(anchor);
+            super::switch_motion::arrive("effort-line-in", body, 0.0, from, cx)
+        })
         .into_any_element()
 }
 
@@ -76,44 +86,60 @@ fn line(
     let drag = window.use_keyed_state("effort-line-drag", cx, |window, cx| {
         let focus = cx.focus_handle();
         focus.focus(window, cx);
-        Drag { focus, at: None }
+        Drag { focus, at: None, picked: false }
     });
     let count = levels.all.len();
     let set = index(&levels.all, &levels.shown);
     let at = drag.read(cx).at.or(set);
     let commit = {
-        let (on_level, levels) = (on_level.clone(), levels.clone());
+        let (on_level, levels, drag) = (on_level.clone(), levels.clone(), drag.clone());
         Rc::new(
             move |level: String,
                   state: &mut PopoverState,
                   window: &mut Window,
                   cx: &mut Context<'_, PopoverState>| {
-                // Close first: it gives the focus back to the terminal.
-                state.dismiss(window, cx);
-                if level != levels.chosen {
-                    on_level(level, window, cx);
+                if drag.read(cx).picked {
+                    return;
                 }
+                let on_level = on_level.clone();
+                let change = level != levels.chosen;
+                // Close first: it gives the focus back to the terminal.
+                if cx.reduce_motion() || level.is_empty() {
+                    state.dismiss(window, cx);
+                    if change {
+                        on_level(level, window, cx);
+                    }
+                    return;
+                }
+                // Let the knob reach the stop before the line goes away.
+                drag.update(cx, |drag, _| drag.picked = true);
+                cx.notify();
+                cx.spawn_in(window, async move |state, cx| {
+                    cx.background_executor().timer(ENTER).await;
+                    let closed = state.update_in(cx, |state, window, cx| {
+                        state.dismiss(window, cx);
+                        if change {
+                            on_level(level, window, cx);
+                        }
+                    });
+                    if let Err(error) = closed {
+                        log::warn!("ceteris effort: level not applied, the window closed: {error}");
+                    }
+                })
+                .detach();
             },
         )
     };
+    // Where the knob is now, in stops, on its way to the one it stands for.
+    let target = at.unwrap_or(0) as f32;
+    let knob = glide(window, cx, "effort-knob", target, target, ENTER);
     let theme = cx.theme();
     let (primary, rest, fg, muted, hover) =
         (theme.primary, theme.border, theme.foreground, theme.muted_foreground, theme.list_hover);
     let popup = theme.popover;
     let stops = levels.all.iter().enumerate().map(|(ix, level)| {
         let here = at == Some(ix);
-        let reached = at.is_some_and(|at| ix <= at);
-        let half = |left: bool, on: bool| {
-            div()
-                .absolute()
-                .top(px((KNOB - TRACK) / 2.0))
-                .h(px(TRACK))
-                .w(px(STOP / 2.0))
-                .when(left, |half| half.left_0())
-                .when(!left, |half| half.right_0())
-                .bg(if on { primary } else { rest })
-        };
-        let size = if here { KNOB } else { DOT };
+        let reached = at.is_some() && ix as f32 <= knob + 0.01;
         let (press, moved, release) = (drag.clone(), drag.clone(), drag.clone());
         let (commit, level_name) = (commit.clone(), level.clone());
         v_flex()
@@ -159,24 +185,11 @@ fn line(
                     .flex()
                     .items_center()
                     .justify_center()
-                    .when(ix > 0, |stop| stop.child(half(true, reached)))
-                    .when(ix + 1 < count, |stop| {
-                        stop.child(half(false, at.is_some_and(|at| ix < at)))
-                    })
                     .child(
                         div()
-                            .relative()
-                            .size(px(size))
-                            .rounded(px(size / 2.0))
-                            .bg(if here && levels.chosen.is_empty() && drag.read(cx).at.is_none() {
-                                popup
-                            } else if reached {
-                                primary
-                            } else {
-                                rest
-                            })
-                            // A ring marks the agent's own level, a full knob a chosen one.
-                            .when(here, |knob| knob.border_2().border_color(primary)),
+                            .size(px(DOT))
+                            .rounded(px(DOT / 2.0))
+                            .bg(if reached { primary } else { rest }),
                     ),
             )
             .child(
@@ -212,12 +225,43 @@ fn line(
         })
     };
     let following = levels.chosen.is_empty();
+    let follows = following && drag.read(cx).at.is_none();
+    // The line from the first stop over the next `stops` ones.
+    let track = |color, stops: f32| {
+        div()
+            .absolute()
+            .top(px(space::XXS + (KNOB - TRACK) / 2.0))
+            .left(px(STOP / 2.0))
+            .h(px(TRACK))
+            .w(px(STOP * stops))
+            .bg(color)
+    };
     v_flex()
         .debug_selector(|| "effort-line".to_owned())
         .track_focus(&drag.read(cx).focus)
         .on_key_down(keys)
         .gap(px(space::XXS))
-        .child(h_flex().children(stops))
+        .child(
+            h_flex()
+                .relative()
+                .child(track(rest, (count.saturating_sub(1)) as f32))
+                .when(at.is_some(), |row| row.child(track(primary, knob)))
+                .children(stops)
+                .when(at.is_some(), |row| {
+                    row.child(
+                        div()
+                            .absolute()
+                            .top(px(space::XXS))
+                            .left(px(STOP * (knob + 0.5) - KNOB / 2.0))
+                            .size(px(KNOB))
+                            .rounded(px(KNOB / 2.0))
+                            // A ring marks the agent's own level, a full knob a chosen one.
+                            .bg(if follows { popup } else { primary })
+                            .border_2()
+                            .border_color(primary),
+                    )
+                }),
+        )
         .child(
             h_flex()
                 .id("effort-follow")

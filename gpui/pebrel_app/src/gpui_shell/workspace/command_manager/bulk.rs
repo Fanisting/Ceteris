@@ -2,7 +2,8 @@
 
 use super::*;
 use crate::i18n::Message;
-use gpui_component::menu::{DropdownMenu as _, PopupMenuItem};
+use crate::gpui_shell::ceteris::silk_menu::DropdownMenu as _;
+use gpui_component::menu::PopupMenuItem;
 
 #[derive(Default)]
 pub(in crate::gpui_shell::workspace) struct CommandSelection {

@@ -7,7 +7,9 @@
 //! tab); the tab menu item toggles the same flag. Do not decide here whether
 //! a finish notifies: `ceteris::done_notify` and the workspace do.
 
-use gpui::{AnyElement, Context, IntoElement as _, SharedString, Styled as _, px};
+use gpui::{
+    AnyElement, Context, IntoElement as _, ParentElement as _, SharedString, Styled as _, div, px,
+};
 use gpui_component::button::{Button, ButtonVariants as _};
 use gpui_component::{ActiveTheme as _, Icon, Sizable as _};
 
@@ -48,12 +50,18 @@ impl TerminalView {
             .size(px(look::BAR_BUTTON))
             .rounded(look::block_radius())
             // The same outline on or off, like its neighbours: the colour marks it on.
-            .icon(
-                Icon::default()
-                    .path(icon)
-                    .with_size(px(look::BUTTON_ICON))
-                    .text_color(if bell { theme.primary } else { theme.muted_foreground }),
-            )
+            .child(crate::gpui_shell::ceteris::switch_motion::arrive(
+                icon,
+                div().child(
+                    Icon::default()
+                        .path(icon)
+                        .with_size(px(look::BUTTON_ICON))
+                        .text_color(if bell { theme.primary } else { theme.muted_foreground }),
+                ),
+                0.0,
+                2.0,
+                cx,
+            ))
             .tooltip(language.text(tip))
             .on_click(cx.listener(move |view, _, window, cx| {
                 view.set_ceteris_bell(!bell, cx);

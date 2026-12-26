@@ -265,9 +265,11 @@ impl SettingsPane {
             )
             .child(
                 div().absolute().right(px(8.0)).top_0().bottom_0().flex().items_center().child(
-                    Icon::new(if open { IconName::ChevronUp } else { IconName::ChevronDown })
-                        .xsmall()
-                        .text_color(ink_dim),
+                    crate::gpui_shell::ceteris::switch_motion::turn(
+                        "color-field-arrow",
+                        open,
+                        |icon| icon.xsmall().text_color(ink_dim),
+                    ),
                 ),
             )
             .child(

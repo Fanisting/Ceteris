@@ -1469,7 +1469,7 @@ impl SettingsPane {
         .into_any_element()
     }
 
-    fn render_nav(&self, window: &Window, cx: &mut Context<Self>) -> gpui::AnyElement {
+    fn render_nav(&self, window: &mut Window, cx: &mut Context<Self>) -> gpui::AnyElement {
         use gpui::IntoElement as _;
         let language = crate::gpui_shell::config::ui_language(cx);
         let theme = cx.theme();
@@ -1527,7 +1527,7 @@ impl SettingsPane {
             }
             previous_group = group;
             if ix == 1 && !searching {
-                items = items.child(self.appearance_navigation(glass, cx));
+                items = items.child(self.appearance_navigation(glass, window, cx));
                 continue;
             }
             let active = ix == self.active_section;
@@ -1553,9 +1553,16 @@ impl SettingsPane {
                     .when_some(glass, |item, glass| {
                         if active { glass.apply(item) } else { glass.reserve(item) }
                     })
-                    .when(active, |item| {
-                        item.text_color(active_fg).when(glass.is_none(), |item| item.bg(active_bg))
+                    .relative()
+                    .when(glass.is_none(), |item| {
+                        item.child(crate::gpui_shell::ceteris::switch_motion::lit(
+                            "nav-on",
+                            active,
+                            active_bg,
+                            crate::gpui_shell::ceteris::look::block_radius(),
+                        ))
                     })
+                    .when(active, |item| item.text_color(active_fg))
                     .when(!active, |item| item.text_color(muted).hover(|s| s.bg(hover_bg)))
                     .on_click(cx.listener(move |this, _, _, cx| {
                         this.active_section = ix;

@@ -1,3 +1,4 @@
+use crate::gpui_shell::ceteris::switch_motion;
 use super::*;
 
 /// 主题下拉（展示名 = 持久化名，与旧壳一致）。
@@ -126,11 +127,13 @@ impl SettingsPane {
     pub(super) fn appearance_navigation(
         &self,
         glass: Option<crate::gpui_shell::theme::GlassSurface>,
-        cx: &Context<Self>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
     ) -> gpui::Div {
         let language = crate::gpui_shell::config::ui_language(cx);
         let open = self.appearance_expanded;
         let active = self.active_section == 1;
+        let fold = switch_motion::Fold::new("settings-appearance", open, window, cx);
         let theme = cx.theme();
         let parent_selected = active && (!open || self.appearance_section.is_none());
         // Ceteris: plain rows styled like the other list items. gpui-component
@@ -151,9 +154,12 @@ impl SettingsPane {
                 .when_some(glass, |item, glass| {
                     if selected { glass.apply(item) } else { glass.reserve(item) }
                 })
-                .when(selected, |item| {
-                    item.text_color(active_fg).when(glass.is_none(), |item| item.bg(active_bg))
+                .relative()
+                .when(glass.is_none(), |item| {
+                    let radius = crate::gpui_shell::ceteris::look::block_radius();
+                    item.child(switch_motion::lit("nav-on", selected, active_bg, radius))
                 })
+                .when(selected, |item| item.text_color(active_fg))
                 .when(!selected, |item| item.text_color(muted).hover(move |s| s.bg(hover_bg)))
         };
         let parent = row(
@@ -179,8 +185,7 @@ impl SettingsPane {
         )
         .child(div().flex_1().min_w_0().child(section_label(1, language)))
         .child(
-            Icon::new(if open { IconName::ChevronDown } else { IconName::ChevronRight })
-                .xsmall(),
+            switch_motion::fold_arrow("nav-arrow", open, |icon| icon.xsmall()),
         )
         .on_click(cx.listener(|pane, _, _, cx| {
             pane.appearance_expanded = pane.active_section != 1 || !pane.appearance_expanded;
@@ -188,8 +193,8 @@ impl SettingsPane {
             cx.notify();
         }));
 
-        v_flex().mx_1().gap(px(2.0)).child(parent).when(open, |group| {
-            group.child(
+        v_flex().mx_1().child(parent).when(fold.visible(), |group| {
+            group.child(fold.wrap(div().pt(px(2.0)).child(
                 v_flex()
                     .ml(px(16.0))
                     .pl(px(9.0))
@@ -221,7 +226,7 @@ impl SettingsPane {
                             }))
                         },
                     )),
-            )
+            )))
         })
     }
 }

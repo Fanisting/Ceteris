@@ -657,13 +657,11 @@ impl NebulaWorkspace {
                                     .flex_shrink_0()
                                     .items_center()
                                     .child(
-                                        Icon::new(if self.tabs_section_collapsed {
-                                            IconName::ChevronRight
-                                        } else {
-                                            IconName::ChevronDown
-                                        })
-                                        .xsmall()
-                                        .text_color(muted),
+                                        crate::gpui_shell::ceteris::switch_motion::fold_arrow(
+                                            "tabs-section-arrow",
+                                            !self.tabs_section_collapsed,
+                                            |icon| icon.xsmall().text_color(muted),
+                                        ),
                                     ),
                             )
                             .child(

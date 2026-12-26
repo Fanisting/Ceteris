@@ -32,12 +32,11 @@ impl gpui_component::Selectable for ProviderSelectTrigger {
         self.open
     }
 }
-impl gpui_component::menu::DropdownMenu for ProviderSelectTrigger {}
+impl crate::gpui_shell::ceteris::silk_menu::DropdownMenu for ProviderSelectTrigger {}
 impl gpui::RenderOnce for ProviderSelectTrigger {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         self.button.dropdown_caret(false).child(
-            Icon::new(if self.open { IconName::ChevronUp } else { IconName::ChevronDown })
-                .size(px(12.0)),
+            crate::gpui_shell::ceteris::switch_motion::turn("select-arrow", self.open, |icon| icon.size(px(12.0))),
         )
     }
 }

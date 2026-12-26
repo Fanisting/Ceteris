@@ -10,6 +10,8 @@
 
 use std::sync::Arc;
 
+use crate::gpui_shell::motion::DRIFT;
+use crate::gpui_shell::ceteris::switch_motion::{Fold, arrive, fold_arrow, lit, ring};
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, AppContext as _, Context, FontWeight, InteractiveElement as _, IntoElement,
@@ -112,19 +114,27 @@ pub(super) fn list(
     for (position, folder) in shown.iter().enumerate() {
         let expanded =
             folder.forced_open || workspace.ceteris_sidebar().expanded.contains(&folder.id);
-        rows.push(folder_row(workspace, frame, folder, position, expanded, cx));
-        if expanded {
+        let mut group =
+            v_flex().w_full().child(folder_row(workspace, frame, folder, position, expanded, cx));
+        let fold = Fold::new(&folder.id, expanded, window, cx);
+        if fold.visible() {
+            let mut inside: Vec<AnyElement> = Vec::new();
             for key in &folder.tabs {
                 if let Some(tab) = frame.tabs.iter().find(|t| t.key == *key) {
-                    rows.push(tab_row(workspace, frame, tab, TAB_INDENT, window, cx));
+                    inside.push(tab_row(workspace, frame, tab, TAB_INDENT, window, cx));
                 }
             }
             if !status_on && frame.selected.as_ref() == Some(&folder.id) {
                 for extra in FOLDER_EXTRAS {
-                    rows.extend(extra(workspace, &folder.id, cx));
+                    inside.extend(extra(workspace, &folder.id, cx));
                 }
             }
+            if !inside.is_empty() {
+                let gap = px(frame.metrics.row_gap);
+                group = group.child(fold.wrap(v_flex().w_full().pt(gap).gap(gap).children(inside)));
+            }
         }
+        rows.push(group.into_any_element());
     }
     if shown.is_empty() && status_on {
         rows.push(
@@ -323,7 +333,9 @@ fn folder_row(
         .font_weight(FontWeight::NORMAL)
         .cursor_pointer()
         .tooltip(tooltip(path_tip))
-        .when(selected, |row| row.bg(active_bg).text_color(active_fg))
+        .relative()
+        .child(lit("folder-on", selected, active_bg, look::block_radius()))
+        .when(selected, |row| row.text_color(active_fg))
         .when(!selected, move |row| row.text_color(muted).hover(move |s| s.bg(hover)))
         .when(unreachable || folder.temporary, |row| row.opacity(0.6))
         .on_click(cx.listener(move |this, event: &gpui::ClickEvent, window, cx| {
@@ -373,11 +385,7 @@ fn folder_row(
                     }
                     cx.notify();
                 }))
-                .child(look::row_icon(if expanded {
-                    IconName::ChevronDown
-                } else {
-                    IconName::ChevronRight
-                })),
+                .child(fold_arrow("folder-arrow", expanded, |icon| icon.size(px(look::ROW_ICON)))),
         )
         .child(
             look::row_icon(if selected { IconName::FolderOpen } else { IconName::Folder })
@@ -467,7 +475,9 @@ pub(super) fn tab_row(
         .rounded(crate::gpui_shell::ceteris::look::block_radius())
         .font_weight(FontWeight::NORMAL)
         .cursor_pointer()
-        .when(tab.active, |row| row.bg(active_bg).text_color(active_fg))
+        .relative()
+        .child(lit("tab-on", tab.active, active_bg, look::block_radius()))
+        .when(tab.active, |row| row.text_color(active_fg))
         .when(!tab.active, move |row| row.text_color(muted).hover(move |s| s.bg(hover)))
         .map(|row| {
             if tab.foreign {
@@ -729,7 +739,9 @@ pub(super) fn blocks(
                 // not resize pebbles and reflow the rows (Electron uses an
                 // inset shadow for the same reason).
                 .border(px(PEBBLE_RING))
-                .border_color(if selected { primary } else { gpui::transparent_black() })
+                .border_color(gpui::transparent_black())
+                .relative()
+                .child(ring("pebble-on", selected, primary, PEBBLE_RING, look::block_radius()))
                 .text_color(fg)
                 .text_size(px(12.0))
                 .font_weight(gpui::FontWeight::MEDIUM)
@@ -766,7 +778,11 @@ pub(super) fn blocks(
                 .children(dots),
         );
     }
-    wrap.into_any_element()
+    // Coming back from an opened folder, the pebbles fade in. No drift: they
+    // start at the sidebar's edge, which would cut the chosen one's ring. An
+    // opened folder comes from the right.
+    let page = v_flex().w_full().min_h_0().child(wrap);
+    arrive("ceteris-folder-page-all", page, 0.0, 0.0, cx)
 }
 
 fn open_block(
@@ -831,7 +847,7 @@ fn open_block(
             column = column.child(pebble_tab_row(frame, tab, cx));
         }
     }
-    column.into_any_element()
+    arrive(SharedString::from(format!("ceteris-folder-page-{open}")), column, DRIFT, 0.0, cx)
 }
 
 /// Width of the ring around the chosen pebble and the chosen tab of an
@@ -862,7 +878,7 @@ fn pebble_tab_row(
     cx: &mut Context<NebulaWorkspace>,
 ) -> AnyElement {
     let theme = cx.theme();
-    let (fg, muted, hover, ring) =
+    let (fg, muted, hover, primary) =
         (theme.foreground, theme.muted_foreground, theme.list_hover, theme.primary);
     let dot = status_color(status_of(tab.activity, tab.active), cx);
     let key = tab.key;
@@ -896,7 +912,9 @@ fn pebble_tab_row(
         .items_center()
         .rounded(crate::gpui_shell::ceteris::look::block_radius())
         .border(px(PEBBLE_RING))
-        .border_color(if tab.active { ring } else { gpui::transparent_black() })
+        .border_color(gpui::transparent_black())
+        .relative()
+        .child(ring("pebble-tab-on", tab.active, primary, PEBBLE_RING, look::block_radius()))
         .text_color(if tab.active { fg } else { muted })
         .cursor_pointer()
         .hover(move |s| s.bg(hover))

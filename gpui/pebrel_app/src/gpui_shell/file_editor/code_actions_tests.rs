@@ -146,6 +146,8 @@ fn language_picker_fits_a_resized_window_and_keeps_search_usable(cx: &mut TestAp
             cx.notify();
         })
     });
+    // Resting places only: the popup drifts in when it opens.
+    cx.update(|_, cx| cx.set_reduce_motion(true));
     cx.simulate_resize(gpui::size(px(420.0), px(320.0)));
     cx.update(|window, cx| {
         let _ = window.draw(cx);

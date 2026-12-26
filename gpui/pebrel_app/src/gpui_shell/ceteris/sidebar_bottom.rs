@@ -113,7 +113,14 @@ fn square(
         .cursor_pointer()
         .text_color(muted)
         .hover(move |s| s.bg(hover).text_color(fg))
-        .when(selected, move |b| b.bg(selected_bg).text_color(fg))
+        .relative()
+        .child(super::switch_motion::lit(
+            "bottom-on",
+            selected,
+            selected_bg,
+            super::look::block_radius(),
+        ))
+        .when(selected, move |b| b.text_color(fg))
 }
 
 /// Renders the open card, if any, for [`render`] to place this frame.
@@ -123,17 +130,36 @@ pub(crate) fn prepare(
     cx: &mut Context<NebulaWorkspace>,
 ) {
     workspace.ceteris_sync_files_card(cx);
-    if workspace.ceteris_files_panel_open() {
-        let card = workspace.ceteris_render_files_card(window, cx);
-        workspace.ceteris_sidebar().bottom_card.replace(Some(card));
-        return;
-    }
-    let Some(id) = workspace.ceteris_sidebar().bottom_panel else {
-        workspace.ceteris_sidebar().bottom_card.replace(None);
-        return;
+    let files = workspace.ceteris_files_panel_open();
+    let panel = workspace.ceteris_sidebar().bottom_panel;
+    let target = if files || panel.is_some() { 1.0 } else { 0.0 };
+    let shown = crate::gpui_shell::motion::glide(
+        window,
+        cx,
+        "ceteris-bottom-card-fold",
+        target,
+        target,
+        crate::gpui_shell::motion::FOLD,
+    );
+    let (id, body) = if files {
+        ("files", Some(workspace.ceteris_render_files_card(window, cx)))
+    } else if let Some(id) = panel {
+        (id.0, Some(super::panels::render(id, workspace, window, cx)))
+    } else {
+        // Closed: its room folds up empty. The panel itself stops drawing at
+        // once, since it may already show in the right drawer.
+        ("closing", None)
     };
-    let card = super::panels::render(id, workspace, window, cx);
-    workspace.ceteris_sidebar().bottom_card.replace(Some(card));
+    // Changing from one card to another fades the new one in.
+    let card = (shown > 0.0).then(|| {
+        super::look::page_enter(
+            gpui::SharedString::from(format!("ceteris-bottom-card-{id}")),
+            div().size_full().children(body),
+            cx,
+        )
+    });
+    workspace.ceteris_sidebar().card_shown.set(shown);
+    workspace.ceteris_sidebar().bottom_card.replace(card);
 }
 
 pub(crate) fn render(workspace: &NebulaWorkspace, cx: &mut Context<NebulaWorkspace>) -> AnyElement {
@@ -193,6 +219,7 @@ pub(crate) fn render(workspace: &NebulaWorkspace, cx: &mut Context<NebulaWorkspa
             .child(Icon::new(IconName::FolderClosed).with_size(px(super::look::BUTTON_ICON))),
     );
     let height = card_height(workspace, cx);
+    let shown = workspace.ceteris_sidebar().card_shown.get();
     let (border, ring) = (cx.theme().border, cx.theme().ring);
     let handle = div()
         .id("ceteris-bottom-card-handle")
@@ -242,9 +269,9 @@ pub(crate) fn render(workspace: &NebulaWorkspace, cx: &mut Context<NebulaWorkspa
                     .id("ceteris-bottom-card")
                     .debug_selector(|| "ceteris-bottom-card".into())
                     .w_full()
-                    .h(px(height))
+                    .h(px(height * shown))
                     .overflow_hidden()
-                    .child(card),
+                    .child(div().w_full().h(px(height)).child(card)),
             )
         })
         .child(row)

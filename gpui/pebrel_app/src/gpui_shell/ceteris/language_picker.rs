@@ -335,7 +335,9 @@ impl Render for LanguagePicker {
                     .flex_none()
                     .child(self.current.clone()),
             )
-            .child(gpui_component::Icon::new(IconName::ChevronDown).size(px(12.0)))
+            .child(super::switch_motion::turn("language-arrow", self.open, |icon| {
+                icon.size(px(12.0))
+            }))
             .capture_any_mouse_down(cx.listener(|this, _, _, _| this.pressed_open = this.open))
             .on_click(cx.listener(Self::toggle));
         div()
@@ -349,7 +351,13 @@ impl Render for LanguagePicker {
                         anchored()
                             .offset(gpui::point(px(0.0), self.height + px(space::XXS)))
                             .snap_to_window_with_margin(px(8.0))
-                            .child(self.popup(window, cx)),
+                            .child(super::switch_motion::arrive(
+                                "language-popup",
+                                div().child(self.popup(window, cx)),
+                                0.0,
+                                -crate::gpui_shell::motion::DRIFT,
+                                cx,
+                            )),
                     )
                     .with_priority(1),
                 )

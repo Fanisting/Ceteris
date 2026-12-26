@@ -83,6 +83,8 @@ pub(crate) struct SidebarState {
     pub(crate) bottom_panel: Option<crate::ceteris::PanelId>,
     /// The file tree is open as the bottom card (`workspace/file_tree/card.rs`).
     pub(crate) files_card: bool,
+    /// How much of the bottom card shows while it unfolds or folds up.
+    pub(crate) card_shown: std::cell::Cell<f32>,
     /// That card, rendered in [`sync`] and taken by the sidebar render.
     pub(crate) bottom_card: std::cell::RefCell<Option<AnyElement>>,
     /// Local or remote folders (`remote_folders.rs`).

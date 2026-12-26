@@ -14,9 +14,9 @@
 
 use std::time::{Duration, Instant};
 
-use gpui::SharedString;
+use gpui::{App, SharedString, Window};
 
-use crate::gpui_shell::motion::{ENTER, EXIT, silk, silk_exit};
+use crate::gpui_shell::motion::{ENTER, EXIT, Glide, silk, silk_exit};
 
 /// The tab that was just closed, kept only to draw it shrinking away.
 #[derive(Debug, Clone)]
@@ -45,6 +45,35 @@ impl LeavingTab {
 /// without a birth time are always in place.
 pub(super) fn arrival(born: Option<Instant>, now: Instant) -> f32 {
     born.map_or(1.0, |born| silk(progress(born, now, ENTER)))
+}
+
+/// How far the active tab's marker still is from tab `active`, in tabs, as it
+/// slides there from the tab chosen before. When a tab opens or closes
+/// (`count` changes) the tabs themselves move, so the marker goes along at once.
+pub(super) fn marker_slide(
+    active: usize,
+    count: usize,
+    window: &mut Window,
+    cx: &mut App,
+) -> f32 {
+    let now = cx.background_executor().now();
+    let instant = cx.reduce_motion() || crate::gpui_shell::config::tab_reveal_instant(cx);
+    let target = active as f32;
+    let state =
+        window.use_keyed_state("top-tab-marker", cx, |_, _| (Glide::at(target, now), count));
+    let (value, moving) = state.update(cx, |(glide, tabs), _| {
+        if instant || *tabs != count {
+            glide.snap(target);
+            *tabs = count;
+        } else {
+            glide.aim(target, ENTER, now);
+        }
+        (glide.value(now), !glide.settled(now))
+    });
+    if moving {
+        window.request_animation_frame();
+    }
+    value - target
 }
 
 fn progress(since: Instant, now: Instant, duration: Duration) -> f32 {

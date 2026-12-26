@@ -44,10 +44,10 @@ impl TerminalView {
         let theme = cx.theme();
         let id = SharedString::from(format!("ceteris-tab-bell-{}", self.pane_id));
         let button = Button::new(id)
-            .ghost()
+            .outline()
             .size(px(look::BAR_BUTTON))
             .rounded(look::block_radius())
-            // No fill at rest like the rest of the row: the colour marks it on.
+            // The same outline on or off, like its neighbours: the colour marks it on.
             .icon(
                 Icon::default()
                     .path(icon)

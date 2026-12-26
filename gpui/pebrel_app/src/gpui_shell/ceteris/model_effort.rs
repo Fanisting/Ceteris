@@ -7,8 +7,9 @@
 //!   tabs there. The sidebar owns where it goes.
 //! - [`folder_pick`]: the folder's pick, read when a new agent tab starts
 //!   (`terminal/view/ceteris_model.rs`).
-//! - [`pick_buttons`]: two bracket buttons with menus; the tab controls use
-//!   them with a callback that relaunches the agent.
+//! - [`pick_buttons`]: a model button with a menu and an effort button with a
+//!   line of levels (`effort_bar.rs`); the tab controls use them with a
+//!   callback that relaunches the agent.
 //!
 //! Grey values show the agent's own settings (Claude `settings.json`, Codex
 //! `config.toml`), read on the background executor and cached
@@ -21,12 +22,11 @@
 use std::rc::Rc;
 use std::time::{Duration, Instant};
 
-use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, App, Global, IntoElement as _, ParentElement as _, SharedString, Styled as _,
     Window, div, px,
 };
-use gpui_component::button::{Button, ButtonVariants as _};
+use gpui_component::button::Button;
 use gpui_component::menu::{DropdownMenu as _, PopupMenuItem};
 use gpui_component::{ActiveTheme as _, h_flex};
 
@@ -173,7 +173,7 @@ pub(crate) enum PickLook {
     /// Outlined buttons as tall as the sidebar's chips, for the folder row.
     Compact,
     /// The tab's bottom row: as tall as the split layout buttons beside them,
-    /// no frame and no fill at rest, hover tint only (user, 2026-12-07).
+    /// outlined with the block radius like the bell (user, 2026-12-25).
     Bar,
 }
 
@@ -273,7 +273,7 @@ pub(crate) fn pick_buttons(
                 .text_size(px(super::look::BLOCK_TEXT))
                 .rounded(super::look::block_radius()),
             PickLook::Bar => button
-                .ghost()
+                .outline()
                 .h(px(crate::gpui_shell::ceteris::look::BAR_BUTTON))
                 .px_2()
                 .text_size(px(crate::gpui_shell::ceteris::look::BLOCK_TEXT))
@@ -286,12 +286,20 @@ pub(crate) fn pick_buttons(
         pick.model.clone(),
         follow(&model_label(agent, &options.own.model)),
     );
-    let effort_menu = menu_for(
-        Field::Effort,
-        efforts.into_iter().map(|e| (e.clone(), e)).collect(),
-        pick.effort.clone(),
-        follow(&options.own.effort),
-    );
+    let levels = super::effort_bar::Levels {
+        all: efforts,
+        chosen: pick.effort.clone(),
+        shown: [&pick.effort, &reported.effort, &options.own.effort]
+            .into_iter()
+            .find(|effort| !effort.is_empty())
+            .cloned()
+            .unwrap_or_default(),
+        follow: follow(&options.own.effort),
+    };
+    let on_level: super::effort_bar::OnLevel = {
+        let on_pick = on_pick.clone();
+        Rc::new(move |level, window, cx| on_pick(Field::Effort, level, window, cx))
+    };
     // The menus open upwards: in the tab's bottom row a menu below the
     // button would start under the window's edge.
     let anchor = match look {
@@ -304,10 +312,13 @@ pub(crate) fn pick_buttons(
         .child(
             button("model", model_text, model_grey).dropdown_menu_with_anchor(anchor, model_menu),
         )
-        .child(
-            button("effort", effort_text, effort_grey)
-                .dropdown_menu_with_anchor(anchor, effort_menu),
-        )
+        .child(super::effort_bar::popover(
+            id.clone(),
+            button("effort", effort_text, effort_grey),
+            anchor,
+            levels,
+            on_level,
+        ))
         .into_any_element()
 }
 

@@ -28,10 +28,11 @@ use super::view::TerminalView;
 use super::view::cursor::CursorGeometry;
 
 mod cell_fit;
-mod grid_fonts;
 #[cfg(test)]
 #[path = "element/color_tests.rs"]
 mod color_tests;
+mod grid_fonts;
+pub(super) mod margin_marks;
 mod reading;
 mod snapshot;
 #[cfg(all(test, feature = "gpui-test-support"))]
@@ -282,6 +283,7 @@ impl Element for TerminalElement {
             viewport_top_abs,
             mode,
             reading_epoch,
+            blocks,
         }) = self.snapshot(layout.rows, layout.cols, cx)
         else {
             return;
@@ -556,6 +558,7 @@ impl Element for TerminalElement {
             }
         }
         self.paint_reading_highlight(bounds, layout, viewport_top_abs, window, cx);
+        self.paint_margin_marks(&blocks, bounds, layout.line_height, viewport_top_abs, window, cx);
         let selection_foreground = theme.selection_foreground;
         let selected_foreground = |row: u16, col: u16| -> Option<Rgba> {
             let foreground = selection_foreground?;

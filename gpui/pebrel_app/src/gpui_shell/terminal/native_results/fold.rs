@@ -31,7 +31,7 @@ pub(super) fn element(
         .id(("terminal-fold", id))
         .debug_selector(|| "terminal-output-fold".into())
         .absolute()
-        .left(px(12.0))
+        .left(px(super::super::element::margin_marks::GRID_LEFT))
         .top(px(8.0) + view.line_height * row)
         .w(view.native_result_width())
         .h(view.line_height)

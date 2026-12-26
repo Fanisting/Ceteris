@@ -116,7 +116,7 @@ impl TerminalView {
                 });
                 div()
                     .absolute()
-                    .left(px(12.0))
+                    .left(px(super::element::margin_marks::GRID_LEFT))
                     .w(self.native_result_width())
                     .top(px(8.0) + self.line_height * row)
                     .min_h(self.line_height * rows)

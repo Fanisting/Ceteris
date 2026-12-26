@@ -17,11 +17,11 @@ use gpui::{
 };
 use pebrel_terminal::index::{Column, Line};
 
+use super::margin_marks::GRID_LEFT;
 use super::*;
 
 /// Padding of the terminal grid inside its pane (`TerminalView::render`).
 const GRID_TOP: f32 = 8.0;
-const GRID_LEFT: f32 = 12.0;
 /// Shortest run of `─` that counts as an edge of the input box.
 const EDGE_MIN: usize = 8;
 
@@ -33,7 +33,8 @@ const EDGE_MIN: usize = 8;
 /// the history being read.
 fn type_rows(screen: &[String]) -> Option<std::ops::Range<usize>> {
     let end = screen.iter().rposition(|row| !row.trim().is_empty())? + 1;
-    let edge = |row: &String| row.trim_start().chars().take_while(|c| *c == '─').count() >= EDGE_MIN;
+    let edge =
+        |row: &String| row.trim_start().chars().take_while(|c| *c == '─').count() >= EDGE_MIN;
     let edges: Vec<usize> = (0..end).filter(|row| edge(&screen[*row])).collect();
     let top = edges.windows(2).rev().map(|pair| (pair[0], pair[1])).find(|(top, bottom)| {
         bottom - top > 1 && screen[top + 1].trim_start().starts_with(['❯', '>', '!', '#'])

@@ -324,6 +324,7 @@ $global:NebRightRound = [char]0xE0B4
 $global:NebPromptArrow = [char]0x276F
 $global:NebGitBranchIcon = [char]0xF418
 $global:NebulaPromptCount = 0
+$global:CeterisCommandRan = $false
 $global:PebrelSettingsFile = if ($env:CETERIS_CONFIG_DIR) {
     Join-Path $env:CETERIS_CONFIG_DIR 'pebrel_settings.txt'
 } elseif ($env:APPDATA) {
@@ -520,6 +521,17 @@ $global:NebulaPromptTemplate = {
         } catch {
             if ($global:NebulaPromptCount -gt 1) { $leadingNewline = "`n" }
         }
+        # 执行过命令后空一行，把各条命令分开；空回车和清屏后不空。直接写出而不放进
+        # 返回值：PSReadLine 重画提示符时按返回值的行数回退。
+        if ($outermost -and $global:CeterisCommandRan) {
+            $global:CeterisCommandRan = $false
+            try {
+                if ($Host.UI.RawUI.CursorPosition.Y -gt 0) {
+                    [Console]::Write("$leadingNewline`n")
+                    $leadingNewline = ''
+                }
+            } catch {}
+        }
 
         # 使用主题的 ANSI-16 索引，历史提示符仍随主题换色；不占用应用所需的
         # xterm 扩展色槽。路径用默认前景/背景，避免浅色主题的 ANSI 灰阶低对比。
@@ -532,10 +544,13 @@ $global:NebulaPromptTemplate = {
             $branchText = if ($branch) { " ($branch)" } else { "" }
             $output = "$leadingNewline$boundary$e[38;5;6m$loc$branchText $e[35m$NebPromptArrow $reset"
         } else {
-            # 路径、分支和输入箭头在同一行；不画系统图标和时间。
-            $out = "$reset$e[49m$e[39m$loc $reset"
-            if ($branch) { $out += "$e[49m$e[38;5;6m $NebGitBranchIcon $branch $reset" }
-            $output = "$leadingNewline$boundary$out$e[35m$NebPromptArrow $reset"
+            # 只写文件夹名和分支，用主题的灰色（ANSI 8，宿主保证对比度；SGR 2 在浅色主题上会变深）；完整路径在标签和标题里，命令的结果由宿主
+            # 画在左边距。输入起点靠 133;B 识别，不需要箭头。
+            $name = if ($loc -eq '~') { $loc } else { Split-Path -Leaf $loc }
+            if (-not $name) { $name = $loc }
+            $out = "$reset$e[49m$e[38;5;8m$name"
+            if ($branch) { $out += " $NebGitBranchIcon $branch" }
+            $output = "$leadingNewline$boundary$out$reset "
         }
 
         if ($outermost) {
@@ -810,6 +825,7 @@ if (Get-Command Set-PSReadLineOption -ErrorAction SilentlyContinue) {
             [Console]::Write("$([char]27)]1337;SetUserVar=pebrel_input=$input64$([char]7)")
             $scopeLine64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($owner + "`n" + $scopeLine))
             [Console]::Write("$([char]27)]1337;SetUserVar=pebrel_command=$scopeLine64$([char]7)")
+            $global:CeterisCommandRan = $true
             [Console]::Write("$([char]27)]133;C$([char]7)")
         }
         $line
@@ -1469,8 +1485,7 @@ foreach ($powerline in @($true, $false)) {
     function global:Get-NebulaBoolSetting { param($key, $default); $global:TestPowerline }
     $rendered = prompt
     $colors = [regex]::Matches($rendered, '\x1b\[(?:38|48);5;(\d+)m')
-    if ($colors.Count -eq 0) { throw 'No indexed prompt colors' }
-    if ($rendered.Contains("`n")) { throw 'Path and input arrow must share one line' }
+    if ($rendered.Contains("`n")) { throw 'The prompt must stay on one line' }
     foreach ($color in $colors) {
         if ([int]$color.Groups[1].Value -gt 15) {
             throw "Prompt occupied extended color $($color.Groups[1].Value)"
@@ -1478,8 +1493,8 @@ foreach ($powerline in @($true, $false)) {
     }
     if ($powerline) {
         $e = [char]27
-        if (-not $rendered.Contains("$e[49m$e[39m$((Get-Location).Path) ")) {
-            throw 'Path must use theme default foreground and background'
+        if (-not $rendered.Contains("$e[49m$e[38;5;8m$(Split-Path -Leaf (Get-Location).Path) ")) {
+            throw 'The folder name must use the theme grey'
         }
         if ($rendered -match "[$([char]0xe70f)$([char]0xf017)]" -or $rendered -match '\d\d:\d\d:\d\d') {
             throw 'The prompt shows no system icon and no time'
@@ -1636,7 +1651,7 @@ if (-not $activate) {
 }
 try {
     if (-not (Test-Path -LiteralPath $activate)) { throw 'Real venv activation script is required' }
-    $expected = if ($global:ExpectedOriginalUser) { 'ORIGINAL-USER-PROMPT> ' } else { '❯' }
+    $expected = if ($global:ExpectedOriginalUser) { 'ORIGINAL-USER-PROMPT> ' } else { "$([char]27)[38;5;8m" }
     $env:VIRTUAL_ENV_DISABLE_PROMPT = ''
     . $activate -Prompt issue278-venv
     $global:NebulaPreviousPSConsoleHostReadLine = { '' }
@@ -1728,7 +1743,7 @@ exit 0
             r#"
 if ($global:NebulaUserOwnsPrompt) { exit 40 }
 $rendered = prompt
-if ($rendered -notlike '*❯*') { exit 41 }
+if (-not $rendered.Contains("$([char]27)[38;5;8m")) { exit 41 }
 if ($rendered -notlike "*$([char]27)]133;A*") { exit 42 }
 if ($rendered -notlike '*NEBULA|*') { exit 43 }
 exit 0

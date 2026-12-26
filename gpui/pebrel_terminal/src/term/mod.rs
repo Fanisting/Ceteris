@@ -49,6 +49,7 @@ mod viewport;
 
 use damage::TermDamageState;
 pub use damage::{LineDamageBounds, TermDamage, TermDamageIterator};
+pub use prompt::{CommandBlock, PromptOutcome};
 pub use renderable::{RenderableContent, RenderableCursor};
 
 /// Minimum number of columns.
@@ -745,6 +746,7 @@ impl<T> Term<T> {
         delta = cmp::min(cmp::max(delta, min_delta), history_size as i32);
         self.vi_mode_cursor.point.line += delta;
 
+        let prompt_marks = self.detach_prompt_marks();
         let is_alt = self.mode.contains(TermMode::ALT_SCREEN);
         if self.config.conpty_resize {
             // The primary screen might currently be inactive. Preserve ConPTY
@@ -762,10 +764,10 @@ impl<T> Term<T> {
             self.inactive_grid.resize(is_alt, num_lines, num_cols);
         }
 
-        // Reflow rewraps history rows, so absolute prompt-mark lines no longer
-        // match; drop them rather than jump to shifted positions.
+        // Reflow rewraps history rows, so absolute prompt-mark lines are
+        // looked up again from the logical lines they belong to.
         self.reading.invalidate();
-        self.reading.prompt_marks.clear();
+        self.attach_prompt_marks(prompt_marks);
         self.reading.prompt_input = None;
 
         // Invalidate selection and tabs only when necessary.

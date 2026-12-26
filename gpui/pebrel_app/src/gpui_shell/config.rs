@@ -157,6 +157,10 @@ fn effective_font_sizes(
     (font_size_px, base_font_size_px)
 }
 
+/// Line height of the terminal in font sizes when neither the user nor the
+/// theme sets one (look C, 2026-12-25).
+const TERMINAL_LINE_HEIGHT: f32 = 1.45;
+
 fn effective_theme_line_height(
     resolved_theme: &crate::gpui_shell::theme::ResolvedTheme,
 ) -> Option<f32> {
@@ -249,7 +253,8 @@ impl Settings {
             .ceteris
             .look
             .terminal_line_height
-            .or_else(|| effective_theme_line_height(&resolved_theme));
+            .or_else(|| effective_theme_line_height(&resolved_theme))
+            .or(Some(TERMINAL_LINE_HEIGHT));
         let visual_opacity = resolved_theme.effective_opacity(&runtime);
         let visual_blur = resolved_theme.effective_blur(&runtime);
 
@@ -265,7 +270,8 @@ impl Settings {
 
         let cursor_shape = runtime
             .cursor_shape
-            .or_else(|| resolved_theme.effects().and_then(|effects| effects.cursor_shape));
+            .or_else(|| resolved_theme.effects().and_then(|effects| effects.cursor_shape))
+            .or(Some(CursorShapeName::Beam));
         let card = crate::gpui_shell::theme::PaneCardStyle::resolve_for_resolved_theme(
             &resolved_theme,
             &runtime,
@@ -890,7 +896,10 @@ mod tests {
     #[test]
     fn default_terminal_font_starts_with_cascadia_and_keeps_maple() {
         assert_eq!(super::default_font_family(), super::DEFAULT_TERMINAL_FONT_FAMILY);
-        assert!(super::DEFAULT_TERMINAL_FONT_FAMILY.ends_with(crate::font_install::REQUIRED_FONT_FAMILY));
+        assert!(
+            super::DEFAULT_TERMINAL_FONT_FAMILY
+                .ends_with(crate::font_install::REQUIRED_FONT_FAMILY)
+        );
     }
 
     #[test]

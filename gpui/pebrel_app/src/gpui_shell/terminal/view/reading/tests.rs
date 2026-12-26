@@ -592,7 +592,7 @@ fn ordinary_directory_folds_only_middle_and_keeps_original_links(cx: &mut TestAp
     use base64::Engine as _;
     use pebrel_terminal::grid::Dimensions as _;
     let (view, mut cx, receiver, proxy) = open_with_cache(cx, true);
-    cx.simulate_resize(gpui::size(px(900.0), px(480.0)));
+    cx.simulate_resize(gpui::size(px(900.0), px(640.0)));
     draw(&mut cx);
     view.update(&mut cx, |view, _| {
         let mut config = crate::config::UiConfig::default();

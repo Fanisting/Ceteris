@@ -314,6 +314,7 @@ impl StreamProcessor {
                     terminal.acknowledge_program_status_results();
                     self.command_capture.start(terminal, self.parser.sync_bytes_count() == 0);
                     terminal.reading_shell_marker(b'C', None, self.parser.sync_bytes_count() == 0);
+                    terminal.nebula_prompt_started();
                     terminal.nebula_end_prompt();
                     event_proxy.send_event(Event::CommandStart);
                 },
@@ -330,6 +331,7 @@ impl StreamProcessor {
                         exit_code,
                         self.parser.sync_bytes_count() == 0,
                     );
+                    terminal.nebula_prompt_finished(exit_code);
                     terminal.nebula_end_prompt();
                     // The minimum-length B, C, D;0 suffix has no intervening input or output.
                     // Absolute PTY offsets keep the evidence intact across read boundaries.

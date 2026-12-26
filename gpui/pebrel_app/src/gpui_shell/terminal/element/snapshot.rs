@@ -10,6 +10,7 @@ pub(super) struct FrameSnapshot {
     pub viewport_top_abs: i64,
     pub mode: TermMode,
     pub reading_epoch: u64,
+    pub blocks: Vec<pebrel_terminal::term::CommandBlock>,
 }
 
 impl TerminalElement {
@@ -101,6 +102,7 @@ impl TerminalElement {
             viewport_top_abs,
             mode,
             reading_epoch,
+            blocks: term.nebula_command_blocks(viewport_top_abs.max(0) as usize, source_rows),
         })
     }
 }

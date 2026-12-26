@@ -10,11 +10,11 @@ mod ceteris_bell;
 mod ceteris_choice;
 mod ceteris_first_output;
 mod ceteris_idle;
+mod ceteris_link;
 mod ceteris_model;
 mod ceteris_phase;
 mod ceteris_prompting;
 mod ceteris_titles;
-mod ceteris_link;
 mod completion;
 #[cfg(all(test, feature = "gpui-test-support"))]
 mod completion_native_tests;
@@ -263,8 +263,8 @@ pub enum TerminalViewEvent {
 /// `TerminalView::new` 里读取“此刻的默认 Shell”，否则恢复混合的 PowerShell /
 /// WSL 工作区时，每个 Tab 都会被重新解释成同一个当前默认值。
 mod launch;
-pub use launch::TerminalLaunch;
 pub(crate) use ceteris_choice::{ChoiceAction, ChoiceRefusal, ChoiceView, StyledRun};
+pub use launch::TerminalLaunch;
 
 pub(crate) fn last_path_component(path: &str) -> Option<String> {
     let name = path
@@ -1765,10 +1765,11 @@ impl Render for TerminalView {
             // 壁纸"两层，这里再铺一层不透明 bg 会把它们全部盖死。圆角也
             // 只属于整个终端卡外壳；分屏 pane 自己带圆角会露出四个独立卡片。
             // 卡内呼吸边距，对齐旧壳网格 reserve 的换算值：上下 8（chrome
-            // 64/底 16 各减 8px 卡缝），左右 12（CONTENT_PAD_X 20 − 卡缝 8）。
+            // 64/底 16 各减 8px 卡缝），右 12（CONTENT_PAD_X 20 − 卡缝 8）；左边距放命令标记（margin_marks）。
             // 网格因此不贴圆角；padding 区点击由 grid_point 的钳制兜底。
             .py(px(8.0))
-            .px(px(12.0))
+            .pl(px(super::element::margin_marks::GRID_LEFT))
+            .pr(px(12.0))
             .track_focus(&self.focus_handle)
             .on_action(cx.listener(Self::on_send_string))
             .on_action(cx.listener(Self::on_terminal_tab))

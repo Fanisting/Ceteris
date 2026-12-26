@@ -13,7 +13,6 @@
 pub(crate) mod agent_phase;
 pub(crate) mod agent_wave;
 pub(crate) mod archive;
-pub(crate) mod brick_snake;
 pub(crate) mod celebration;
 pub(crate) mod channel;
 pub(crate) mod data_bundle;

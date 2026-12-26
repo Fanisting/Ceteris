@@ -8,7 +8,7 @@
 //! the profile settings those features save. The main agent's Change button
 //! and the version dots come from `new_tab_extras.rs`.
 //!
-//! The snake above the buttons is `brick_snake.rs`.
+//! The word "ceteris" above the buttons is `brick_word.rs`.
 //!
 //! Do not launch anything without a click, and never install an agent (red
 //! line); a missing agent is simply not listed.
@@ -270,14 +270,14 @@ fn render(
 
     let panel_w = workspace.ceteris_top_strip_span(window, cx).1;
     let columns = grid_columns(panel_w);
-    let snake = super::brick_snake::snake(column_width(panel_w), window, cx);
+    let word = super::brick_word::word(column_width(panel_w), window, cx);
     let mut column = v_flex()
         .w_full()
         .max_w(px(PAGE_MAX_W))
         .gap(px(SECTION_GAP))
         .px(px(PAGE_PAD_X))
         .py(px(PAGE_PAD_Y))
-        .children(snake);
+        .children(word);
     if let Some(line) = greeting(language, cx) {
         column = column.child(div().text_size(px(20.0)).text_color(muted).child(line));
     }

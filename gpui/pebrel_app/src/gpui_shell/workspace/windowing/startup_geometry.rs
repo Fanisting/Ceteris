@@ -12,6 +12,9 @@ use gpui::{
 
 use crate::gpui_shell::terminal::view::TerminalView;
 
+/// The size of the user's Ceteris 0.4.8 window (2026-12-26).
+const DEFAULT_WINDOW: Size<Pixels> = Size { width: px(1631.0), height: px(1028.0) };
+
 fn chrome_size(sidebar_width: f32) -> Size<Pixels> {
     // Sidebar, gutters, terminal padding and the existing 2px rounding allowance.
     size(px(sidebar_width + 16.0 + 24.0 + 2.0), px(34.0 + 16.0 + 16.0 + 2.0))
@@ -26,6 +29,21 @@ fn default_size(
     let chrome = chrome_size(sidebar_width);
     let preferred = size(metrics.0 * grid.0 + chrome.width, metrics.1 * grid.1 + chrome.height);
     display_limit.map_or(preferred, |limit| preferred.min(&limit))
+}
+
+/// Size of a new window: the configured columns and lines when the user set
+/// them, else [`DEFAULT_WINDOW`], so the font no longer decides it.
+fn new_window_size(
+    metrics: (Pixels, Pixels),
+    sidebar_width: f32,
+    display_limit: Option<Size<Pixels>>,
+    cx: &App,
+) -> Size<Pixels> {
+    if cx.try_global::<StartupWindow>().is_some_and(|config| config.dimensions.is_some()) {
+        let grid = crate::gpui_shell::config::startup_grid(cx);
+        return default_size(metrics, grid, sidebar_width, display_limit);
+    }
+    display_limit.map_or(DEFAULT_WINDOW, |limit| DEFAULT_WINDOW.min(&limit))
 }
 
 fn default_display_limit(visible: Size<Pixels>) -> Size<Pixels> {
@@ -50,12 +68,12 @@ fn fit_preflight_size(preferred: Size<Pixels>, cx: &App) -> Size<Pixels> {
 pub(super) fn preferred_size(cx: &App, sidebar_width: f32) -> Option<Size<Pixels>> {
     let scale = crate::platform::startup::primary_display_scale()?;
     Some(fit_preflight_size(
-        default_size(
+        new_window_size(
             TerminalView::startup_cell_metrics_at_scale(scale, cx),
-            crate::gpui_shell::config::startup_grid(cx),
             sidebar_width,
             cx.primary_display()
                 .map(|display| default_display_limit(display.visible_bounds().size)),
+            cx,
         ),
         cx,
     ))
@@ -232,11 +250,11 @@ pub(super) fn regular_options(
     let preferred = if !configured_dimensions && let Some(restored) = restored {
         size(px(restored.width as f32), px(restored.height as f32))
     } else if let Some(scale) = scale {
-        default_size(
+        new_window_size(
             TerminalView::startup_cell_metrics_at_scale(scale, cx),
-            crate::gpui_shell::config::startup_grid(cx),
             sidebar_width,
             Some(default_display_limit(visible.size)),
+            cx,
         )
     } else {
         preferred_size(cx, sidebar_width).unwrap_or_else(|| size(px(1080.0), px(720.0)))
@@ -318,11 +336,11 @@ pub(in crate::gpui_shell::workspace) fn prepare_initial_grid(
     let (cell_w, line_h) = TerminalView::cell_metrics(window, cx);
     let actual = window.bounds().size;
     let target = if fit_window_to_default_grid {
-        let requested = default_size(
+        let requested = new_window_size(
             TerminalView::startup_cell_metrics(window, cx),
-            crate::gpui_shell::config::startup_grid(cx),
             sidebar_width,
             display_limit(window, cx),
+            cx,
         );
         let requested = if crate::platform::startup::primary_display_scale().is_some() {
             fit_native_size(
@@ -460,6 +478,24 @@ mod tests {
             size(px(1000.0), px(600.0)),
         );
         assert_eq!(default_size(metrics, grid, 300.0, None), size(px(1270.0), px(868.0)),);
+    }
+
+    #[cfg(feature = "gpui-test-support")]
+    #[gpui::test]
+    fn a_new_window_has_the_default_size_unless_a_grid_is_configured(
+        cx: &mut gpui::TestAppContext,
+    ) {
+        let metrics = (px(8.0), px(20.0));
+        cx.update(|cx| {
+            assert_eq!(new_window_size(metrics, 230.0, None, cx), DEFAULT_WINDOW);
+            let small = size(px(1459.0), px(775.0));
+            assert_eq!(new_window_size(metrics, 230.0, Some(small), cx), small);
+            cx.set_global(StartupWindow {
+                dimensions: Some(crate::config::window::Dimensions { columns: 116, lines: 40 }),
+                ..Default::default()
+            });
+            assert_eq!(new_window_size(metrics, 230.0, None, cx), size(px(1200.0), px(868.0)));
+        });
     }
 
     #[test]

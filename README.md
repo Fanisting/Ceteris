@@ -2,12 +2,14 @@
 
 > Your terminal sessions shouldn't die just because you closed the window.
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-blue)](https://github.com/Fanisting/ceteris/releases)
+[![License: AGPL-3.0](https://img.shields.io/badge/License-AGPL--3.0-blue.svg)](gpui/LICENSE-AGPL-3.0)
+[![Platform](https://img.shields.io/badge/platform-Windows-blue)](https://github.com/Fanisting/ceteris/releases)
 [![Status](https://img.shields.io/badge/status-alpha-orange)](#roadmap)
 [![中文文档](https://img.shields.io/badge/中文文档-README.zh--CN.md-red)](README.zh-CN.md)
 
 A path-centric, AI-agent-friendly terminal manager for Windows, macOS and Linux. Built for developers who run multiple long-running tasks (including Claude Code, Codex, OpenCode, and other AI coding agents) across many local or SSH working directories, and who refuse to lose them when the window closes.
+
+> **New in 0.5.0:** the Windows app is rebuilt from scratch in Rust and drawn on the GPU. See [what is new](features/ceteris-next.md). New releases are Windows only for now; macOS and Linux stay on 0.4.8.
 
 ---
 
@@ -109,21 +111,21 @@ Ceteris gives you:
 
 ### Install
 
-Download the file for your system from the [latest release](https://github.com/Fanisting/ceteris/releases/latest) (v0.4.8):
+Download the file for your system from the [latest release](https://github.com/Fanisting/ceteris/releases/latest) (v0.5.0). macOS and Linux have no 0.5.0 build, so their links go to 0.4.8:
 
 | System | Download |
 |---|---|
-| Windows 10/11 (x64) | [Ceteris-Setup-0.4.8-x64.exe](https://github.com/Fanisting/ceteris/releases/download/v0.4.8/Ceteris-Setup-0.4.8-x64.exe) |
+| Windows 10/11 (x64) | [Ceteris-v0.5.0-windows-x64-setup.exe](https://github.com/Fanisting/ceteris/releases/download/v0.5.0/Ceteris-v0.5.0-windows-x64-setup.exe) |
 | macOS, Apple Silicon | [Ceteris-0.4.8-arm64.dmg](https://github.com/Fanisting/ceteris/releases/download/v0.4.8/Ceteris-0.4.8-arm64.dmg) |
 | macOS, Intel | [Ceteris-0.4.8-x64.dmg](https://github.com/Fanisting/ceteris/releases/download/v0.4.8/Ceteris-0.4.8-x64.dmg) |
 | Linux (x64), any distribution | [Ceteris-0.4.8-x86_64.AppImage](https://github.com/Fanisting/ceteris/releases/download/v0.4.8/Ceteris-0.4.8-x86_64.AppImage) |
 | Ubuntu or Debian (x64) | [Ceteris-0.4.8-amd64.deb](https://github.com/Fanisting/ceteris/releases/download/v0.4.8/Ceteris-0.4.8-amd64.deb) |
 
-- **Windows**: run the installer, then launch Ceteris from the Start Menu or your desktop. The installer is not code signed yet, so SmartScreen may warn: choose **More info**, then **Run anyway**.
+- **Windows**: run the installer, then launch **Ceteris Next** from the Start Menu. It installs beside Ceteris 0.4.x and keeps its own data; [move your folders and settings over](features/ceteris-next.md#coming-from-04x) from its settings. The installer is not code signed yet, so SmartScreen may warn: choose **More info**, then **Run anyway**.
 - **macOS**: open the `.dmg` and drag Ceteris into Applications. The app is not signed yet, so the first time, right-click it and choose **Open**.
 - **Linux**: run `chmod +x Ceteris-0.4.8-x86_64.AppImage` and start it, or install the `.deb` with `sudo apt install ./Ceteris-0.4.8-amd64.deb`. See the [Linux install guide](docs/Linux安装指南-20260517.md).
 
-Windows gets the most testing. The macOS and Linux builds are newer, so please [open an issue](https://github.com/Fanisting/ceteris/issues) if something breaks.
+The macOS and Linux builds are the older 0.4.8 app. Please [open an issue](https://github.com/Fanisting/ceteris/issues) if something breaks.
 
 ### First-Run
 
@@ -164,7 +166,8 @@ Every feature has its own page with what it does and where to find it: see the [
 
 ### V1 (current alpha)
 
-- ✅ **Runs on Windows, macOS and Linux**: on macOS the app stays in the Dock when its windows close; on Linux it runs as a regular desktop app ([ADR-013](docs/软件定义书.md#adr-013))
+- ✅ **[New Windows app](features/ceteris-next.md)**: 0.5.0 is a native Rust app with a GPU terminal, a built-in PDF engine, and smooth motion when you switch tabs, folders and menus
+- ✅ **Runs on Windows; macOS and Linux with 0.4.8**: on macOS the app stays in the Dock when its windows close; on Linux it runs as a regular desktop app ([ADR-013](docs/软件定义书.md#adr-013))
 - ✅ **Path management**: one folder list with renaming; any folder you open stays listed
 - ✅ **Tags**: colour tags shown as dots on folders; filter the list by one or more tags
 - ✅ **Remote paths**: SSH profiles, remote bookmarks, and sidebar labels that show profile + remote path context
@@ -317,12 +320,15 @@ This is a personal project built in spare time. There's no business behind it, n
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+The Windows app from 0.5.0 on (the `gpui/` folder) is AGPL-3.0-or-later; see [gpui/NOTICE-CETERIS.md](gpui/NOTICE-CETERIS.md). The Electron app up to 0.4.8 is MIT.
 
 ## Acknowledgments
 
 Ceteris stands on the shoulders of:
 
+- [Pebrel](https://github.com/Kuddev/pebrel): the terminal and workspace code the 0.5.0 Windows app starts from (GPL-3.0-or-later)
+- [GPUI](https://github.com/zed-industries/zed) by Zed: the UI framework of the 0.5.0 app
+- [MuPDF](https://mupdf.com): the PDF engine of the 0.5.0 app (AGPL-3.0)
 - [Electron](https://www.electronjs.org/) — the application framework
 - [electron-vite + Vite](https://electron-vite.org/) — build tooling
 - [xterm.js](https://xtermjs.org/) — the terminal renderer

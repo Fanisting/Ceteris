@@ -2,12 +2,14 @@
 
 > 你的终端会话不应该因为关掉窗口就死掉。
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-blue)](https://github.com/Fanisting/ceteris/releases)
+[![License: AGPL-3.0](https://img.shields.io/badge/License-AGPL--3.0-blue.svg)](gpui/LICENSE-AGPL-3.0)
+[![Platform](https://img.shields.io/badge/platform-Windows-blue)](https://github.com/Fanisting/ceteris/releases)
 [![状态](https://img.shields.io/badge/状态-Alpha-orange)](#路线图)
 [![English](https://img.shields.io/badge/English-README.md-blue)](README.md)
 
 一个**以路径为中心、对 AI agent 友好**的终端管理器,支持 Windows、macOS 和 Linux。为同时运行多个长时间任务(包括 Claude Code、Codex、OpenCode 等 AI 编码助手)、需要在多个工作目录之间频繁切换、又不愿意因为关错窗口前功尽弃的开发者打造。
+
+> **0.5.0 更新:** Windows 版用 Rust 重写,由 GPU 绘制。见[新版说明](features/ceteris-next.md)。新版本目前只发布 Windows;macOS 和 Linux 停在 0.4.8。
 
 ---
 
@@ -107,21 +109,21 @@ Ceteris 给你:
 
 ### 安装
 
-从[最新版本](https://github.com/Fanisting/ceteris/releases/latest)(v0.4.8)下载适合你系统的文件:
+从[最新版本](https://github.com/Fanisting/ceteris/releases/latest)(v0.5.0)下载。macOS 和 Linux 没有 0.5.0,链接指向 0.4.8:
 
 | 系统 | 下载 |
 |---|---|
-| Windows 10/11(x64) | [Ceteris-Setup-0.4.8-x64.exe](https://github.com/Fanisting/ceteris/releases/download/v0.4.8/Ceteris-Setup-0.4.8-x64.exe) |
+| Windows 10/11(x64) | [Ceteris-v0.5.0-windows-x64-setup.exe](https://github.com/Fanisting/ceteris/releases/download/v0.5.0/Ceteris-v0.5.0-windows-x64-setup.exe) |
 | macOS,Apple 芯片 | [Ceteris-0.4.8-arm64.dmg](https://github.com/Fanisting/ceteris/releases/download/v0.4.8/Ceteris-0.4.8-arm64.dmg) |
 | macOS,Intel 芯片 | [Ceteris-0.4.8-x64.dmg](https://github.com/Fanisting/ceteris/releases/download/v0.4.8/Ceteris-0.4.8-x64.dmg) |
 | Linux(x64),任意发行版 | [Ceteris-0.4.8-x86_64.AppImage](https://github.com/Fanisting/ceteris/releases/download/v0.4.8/Ceteris-0.4.8-x86_64.AppImage) |
 | Ubuntu 或 Debian(x64) | [Ceteris-0.4.8-amd64.deb](https://github.com/Fanisting/ceteris/releases/download/v0.4.8/Ceteris-0.4.8-amd64.deb) |
 
-- **Windows**:运行安装程序,然后从开始菜单或桌面启动。安装程序还没有代码签名,SmartScreen 可能拦截:点**更多信息**,再点**仍要运行**。
+- **Windows**:运行安装程序,然后从开始菜单启动 **Ceteris Next**。它和 Ceteris 0.4.x 并存,数据分开;可以在它的设置里[把文件夹和设置搬过来](features/ceteris-next.md#coming-from-04x)。安装程序还没有代码签名,SmartScreen 可能拦截:点**更多信息**,再点**仍要运行**。
 - **macOS**:打开 `.dmg`,把 Ceteris 拖进"应用程序"。应用还没有签名,第一次打开时请右键点它,选**打开**。
 - **Linux**:运行 `chmod +x Ceteris-0.4.8-x86_64.AppImage` 后直接启动,或用 `sudo apt install ./Ceteris-0.4.8-amd64.deb` 安装 `.deb`。详见 [Linux 安装指南](docs/Linux安装指南-20260517.md)。
 
-Windows 测试得最多。macOS 和 Linux 版本比较新,遇到问题请[提 issue](https://github.com/Fanisting/ceteris/issues)。
+macOS 和 Linux 是旧的 0.4.8。遇到问题请[提 issue](https://github.com/Fanisting/ceteris/issues)。
 
 ### 第一次跑
 
@@ -162,7 +164,8 @@ Windows 测试得最多。macOS 和 Linux 版本比较新,遇到问题请[提 is
 
 ### V1(当前 alpha)
 
-- ✅ **支持 Windows、macOS 和 Linux**:macOS 上关闭窗口后应用留在 Dock;Linux 上作为普通桌面应用运行([ADR-013](docs/软件定义书.md#adr-013))
+- ✅ **[全新的 Windows 版](features/ceteris-next.md)**:0.5.0 是原生 Rust 应用,GPU 绘制终端,内置 PDF 引擎,切换标签、文件夹和菜单都有平滑动画
+- ✅ **支持 Windows;macOS 和 Linux 用 0.4.8**:macOS 上关闭窗口后应用留在 Dock;Linux 上作为普通桌面应用运行([ADR-013](docs/软件定义书.md#adr-013))
 - ✅ **路径管理**:一个文件夹列表,支持重命名;开过终端的文件夹自动加入并保留
 - ✅ **标签**:彩色标签以圆点显示在文件夹上,可按一个或多个标签筛选
 - ✅ **远程路径**:SSH 配置、远程书签,侧栏标签同时显示配置名和远程路径
@@ -315,12 +318,15 @@ Ceteris 由我一个人构建维护。**架构从设计上就是跨平台的**(�
 
 ## License
 
-MIT — 见 [LICENSE](LICENSE)。
+0.5.0 起的 Windows 版(`gpui/` 文件夹)使用 AGPL-3.0-or-later,见 [gpui/NOTICE-CETERIS.md](gpui/NOTICE-CETERIS.md)。0.4.8 及以前的 Electron 版使用 MIT。
 
 ## 致谢
 
 Ceteris 站在这些项目的肩膀上:
 
+- [Pebrel](https://github.com/Kuddev/pebrel):0.5.0 Windows 版的终端和工作区代码由它而来(GPL-3.0-or-later)
+- [GPUI](https://github.com/zed-industries/zed)(Zed):0.5.0 的 UI 框架
+- [MuPDF](https://mupdf.com):0.5.0 的 PDF 引擎(AGPL-3.0)
 - [Electron](https://www.electronjs.org/) — 应用框架
 - [electron-vite + Vite](https://electron-vite.org/) — 构建工具
 - [xterm.js](https://xtermjs.org/) — 终端渲染器

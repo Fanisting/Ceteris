@@ -27,7 +27,7 @@ Build and check (rules in `docs/gpui-port/AGENT-RULES.md`, read the Safety secti
   sandbox env vars from the Safety section for tests too). Golden or layout tests that pin an
   old number: update the expectation when the new value is the spec value, and say so.
 * Look at your screens before and after. Scripts (copy them, do not edit the originals):
-  `C:/Users/Xuhang/AppData/Local/Temp/claude/s/230776606952/scratchpad/launch.ps1 -Exe <exe>
+  `<scratchpad>/launch.ps1 -Exe <exe>
   -Data <your temp folder>` prints the pid of a sandboxed window; `shot.ps1 -ProcessId <pid>
   -Out <png>` captures it (150% scale: image px = 1.5 x logical px); `click.ps1 -ProcessId <pid>
   -X -Y [-Right]` posts a click at image coordinates. Never click agent launch buttons

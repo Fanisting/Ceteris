@@ -184,6 +184,8 @@ Source: "{#RepoRoot}\docs\runtime-api-v1.schema.json"; DestDir: "{app}\docs"; Fl
 Source: "{#RepoRoot}\docs\skills\ceteris-runtime\SKILL.md"; DestDir: "{app}\skills\ceteris-runtime"; Flags: ignoreversion
 Source: "{#RepoRoot}\docs\skills\ceteris-runtime\agents\openai.yaml"; DestDir: "{app}\skills\ceteris-runtime\agents"; Flags: ignoreversion
 Source: "{#RepoRoot}\LICENSE"; DestDir: "{app}\licenses"; Flags: ignoreversion
+Source: "{#RepoRoot}\LICENSE-AGPL-3.0"; DestDir: "{app}\licenses"; Flags: ignoreversion
+Source: "{#RepoRoot}\NOTICE-CETERIS.md"; DestDir: "{app}\licenses"; Flags: ignoreversion
 Source: "{#RepoRoot}\licenses\LICENSE-LUA"; DestDir: "{app}\licenses"; Flags: ignoreversion
 Source: "{#RepoRoot}\licenses\LICENSE-MLUA"; DestDir: "{app}\licenses"; Flags: ignoreversion
 Source: "{#RepoRoot}\THIRD-PARTY-NOTICES"; DestDir: "{app}\licenses"; Flags: ignoreversion

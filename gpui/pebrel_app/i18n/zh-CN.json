@@ -2574,9 +2574,6 @@
       "none_installed": "PATH 中没有找到 agent。装好一个后点刷新。",
       "remote": "这个版本还不能在远程文件夹打开终端。",
       "checking": "正在查找已安装的 agent…",
-      "greeting_morning": "{name}，上午好",
-      "greeting_afternoon": "{name}，下午好",
-      "greeting_evening": "{name}，晚上好",
       "main_agent_note": "你的主 agent"
     },
     "pdf": {

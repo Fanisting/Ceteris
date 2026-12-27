@@ -4,9 +4,9 @@
 //! buttons. Frequently used buttons hop in turn and the favourite wears a
 //! star; the order never changes, so muscle memory holds.
 //!
-//! The greeting (user name, ADR-052) and the main agent card (ADR-042) read
-//! the profile settings those features save. The main agent's Change button
-//! and the version dots come from `new_tab_extras.rs`.
+//! The main agent card (ADR-042) reads the profile settings that feature
+//! saves. The main agent's Change button and the version dots come from
+//! `new_tab_extras.rs`.
 //!
 //! The word "ceteris" above the buttons is `brick_word.rs`.
 //!
@@ -278,9 +278,6 @@ fn render(
         .px(px(PAGE_PAD_X))
         .py(px(PAGE_PAD_Y))
         .children(word);
-    if let Some(line) = greeting(language, cx) {
-        column = column.child(div().text_size(px(20.0)).text_color(muted).child(line));
-    }
     if remote {
         column = column
             .child(div().text_color(muted).child(language.text(Message::CeterisNewTabPageRemote)));
@@ -476,23 +473,6 @@ fn page(path_bar: gpui::Div, column: gpui::Div) -> AnyElement {
 /// so a plain default shell is always one click away.
 fn shell_grid_is_empty_hint() -> bool {
     crate::shell_detect::detect_shells().is_empty()
-}
-
-/// "Hi Ada · good morning" (ADR-052), only when the user gave a name.
-/// Morning 5 to 11, afternoon 12 to 17, evening otherwise.
-fn greeting(language: crate::display::UiLanguage, cx: &Context<NebulaWorkspace>) -> Option<String> {
-    use chrono::Timelike as _;
-    let name = crate::gpui_shell::config::ceteris(cx)?.profile.user_name.clone();
-    if name.is_empty() {
-        return None;
-    }
-    let hour = chrono::Local::now().hour();
-    let message = match hour {
-        5..=11 => Message::CeterisNewTabPageGreetingMorning,
-        12..=17 => Message::CeterisNewTabPageGreetingAfternoon,
-        _ => Message::CeterisNewTabPageGreetingEvening,
-    };
-    Some(language.format(message, &[("name", &name)]))
 }
 
 #[cfg(test)]

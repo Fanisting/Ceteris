@@ -2574,9 +2574,6 @@
       "none_installed": "No agent found on PATH. Install one, then press refresh.",
       "remote": "Opening tabs in a remote folder is not available in this build yet.",
       "checking": "Looking for installed agents…",
-      "greeting_morning": "Hi {name} · good morning",
-      "greeting_afternoon": "Hi {name} · good afternoon",
-      "greeting_evening": "Hi {name} · good evening",
       "main_agent_note": "your main agent"
     },
     "pdf": {

@@ -226,11 +226,23 @@ impl NebulaWorkspace {
         let tab_share = shown.iter().map(|&ix| arrivals[ix]).sum::<f32>() + leaving.as_ref().map_or(0.0, |l| l.1);
         let tab_w = tab_width_for_share(tab_capacity_w, tab_share);
         let pitch = tab_w + TOP_TAB_GAP;
+        // Tabs keep their key when they move, so a dropped tab glides into its
+        // slot. While a tab enters or leaves the strip itself moves smoothly.
+        let tab_flow = crate::gpui_shell::motion::flow(window, cx, "top-tab-flow");
+        let tab_keys: Vec<u64> = (0..self.top_tab_count())
+            .map(|ix| match self.tab_meta.get(ix) {
+                Some(meta) => crate::gpui_shell::motion::key(("tab", &meta.runtime_id.0)),
+                None => crate::gpui_shell::motion::key("settings-tab"),
+            })
+            .collect();
+        if tab_share.fract() != 0.0 {
+            tab_flow.follow();
+        }
         // The ▼ slides from the tab chosen before to the active one.
         let active_place = shown.iter().position(|&ix| ix == self.active);
         let slide = super::top_tab_motion::marker_slide(
             active_place.unwrap_or(0),
-            &shown,
+            &shown.iter().map(|&ix| tab_keys[ix]).collect::<Vec<_>>(),
             window,
             cx,
         );
@@ -245,25 +257,18 @@ impl NebulaWorkspace {
             .as_ref()
             .filter(|drag| drag.active && drag.axis == TabDragAxis::Horizontal)
             .map(|drag| (drag.source, Self::drag_slot(drag, &self.drag_order(drag.axis)), drag.offset));
-        // Tabs making way for a dragged tab glide there and back.
+        // Tabs making way for a dragged tab; the tab flow glides them there,
+        // back, and into place after the drop.
         let make_way: Vec<f32> = match drag {
             Some((source, target, _)) => (0..self.top_tab_count())
                 .map(|ix| {
-                    let shift = if source < target && ix > source && ix <= target {
+                    if source < target && ix > source && ix <= target {
                         -pitch
                     } else if source > target && ix >= target && ix < source {
                         pitch
                     } else {
                         0.0
-                    };
-                    crate::gpui_shell::motion::glide(
-                        window,
-                        cx,
-                        ("top-tab-make-way", ix),
-                        0.0,
-                        shift,
-                        crate::gpui_shell::motion::ENTER,
-                    )
+                    }
                 })
                 .collect(),
             None => Vec::new(),
@@ -635,13 +640,11 @@ impl NebulaWorkspace {
                         })
                     });
 
+                let tab_key = tab_keys[ix];
                 if dragged {
-                    gpui::deferred(
-                        row.left(px(drag.map(|(_, _, offset)| offset).unwrap_or(0.0))).shadow_md(),
-                    )
-                    .into_any_element()
-                } else if shift != 0.0 {
-                    row.left(px(shift)).into_any_element()
+                    let offset = drag.map(|(_, _, offset)| offset).unwrap_or(0.0);
+                    let slot = tab_flow.slot(tab_key, row.shadow_md()).nudge(offset, 0.0);
+                    gpui::deferred(slot.pinned(true)).into_any_element()
                 } else if arrival < 1.0 {
                     // A new tab grows into its slot, fades in and drifts up
                     // into place (Silk enter). Clipped only while it grows.
@@ -651,13 +654,14 @@ impl NebulaWorkspace {
                     let pull = px(-TOP_TAB_GAP * (1.0 - arrival));
                     let row =
                         if shown.first() != Some(&ix) { row.ml(pull) } else { row.mr(pull) };
-                    row.w(px(tab_w * arrival))
+                    let row = row
+                        .w(px(tab_w * arrival))
                         .overflow_hidden()
                         .opacity(arrival)
-                        .top(px(crate::gpui_shell::motion::DRIFT * (1.0 - arrival)))
-                        .into_any_element()
+                        .top(px(crate::gpui_shell::motion::DRIFT * (1.0 - arrival)));
+                    tab_flow.slot(tab_key, row).into_any_element()
                 } else {
-                    row.into_any_element()
+                    tab_flow.slot(tab_key, row).nudge(shift, 0.0).into_any_element()
                 }
             })
             .collect::<Vec<_>>();
@@ -744,14 +748,17 @@ impl NebulaWorkspace {
                             // 内层 GPUI scroller 是唯一偏移所有者；这里只消费事件。
                             .on_scroll_wheel(|_, _, cx| cx.stop_propagation())
                             .child(
-                                h_flex()
-                                    .id("top-tabs-scroll")
-                                    .size_full()
-                                    .items_center()
-                                    .gap(px(TOP_TAB_GAP))
-                                    .overflow_x_scroll()
-                                    .track_scroll(&self.top_tabs_scroll)
-                                    .children(items),
+                                tab_flow.anchor(
+                                    h_flex()
+                                        .id("top-tabs-scroll")
+                                        .size_full()
+                                        .items_center()
+                                        .gap(px(TOP_TAB_GAP))
+                                        .overflow_x_scroll()
+                                        .track_scroll(&self.top_tabs_scroll)
+                                        .children(items),
+                                    Some(self.top_tabs_scroll.clone()),
+                                ),
                             ),
                     )
                     .when(overflow, |bar| {

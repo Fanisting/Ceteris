@@ -1,13 +1,16 @@
 //! Shared motion of the GPUI shell: the Ceteris "Silk" curves and timings
 //! (option A, picked by the user on 2026-12-12 from four styles), the
-//! interruptible [`Glide`] for slots that fold and slide, and the input focus
-//! underline.
+//! interruptible [`Glide`] for slots that fold and slide, the [`flow()`] of rows
+//! that glide to new places and fade in and out, and the input focus underline.
 //!
 //! Silk: soft deceleration, about 280 ms in and 180 ms out, a small 6 px drift.
 //! Call sites take their numbers from here instead of inventing their own.
 //! Not covered on purpose: the agent wave and the finish burst (the user kept
 //! today's), the terminal itself (its output never waits for motion), and the
 //! dialogs drawn by gpui-component.
+
+mod flow;
+pub(crate) use flow::{Flow, flow, key};
 
 use gpui::{
     Animation, AnimationExt as _, App, ElementId, Hsla, IntoElement as _, Styled as _, Task,

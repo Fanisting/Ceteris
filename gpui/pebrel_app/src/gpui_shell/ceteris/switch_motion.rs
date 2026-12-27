@@ -145,6 +145,11 @@ impl Fold {
         self.shown > 0.0
     }
 
+    /// On its way open or shut, so what comes after it moves with it.
+    pub(crate) fn moving(&self) -> bool {
+        self.shown > 0.0 && self.shown < 1.0
+    }
+
     /// The group at its height of this moment, measured from the content as
     /// it was last drawn. A group never drawn before has no height in its
     /// first frame, which is where it starts anyway.

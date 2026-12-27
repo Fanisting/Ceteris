@@ -10,7 +10,7 @@
 
 use std::sync::Arc;
 
-use crate::gpui_shell::motion::DRIFT;
+use crate::gpui_shell::motion::{self, DRIFT};
 use crate::gpui_shell::ceteris::switch_motion::{Fold, arrive, fold_arrow, lit, ring};
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
@@ -109,7 +109,10 @@ pub(super) fn list(
     window: &mut Window,
     cx: &mut Context<NebulaWorkspace>,
 ) -> AnyElement {
-    let mut rows: Vec<AnyElement> = Vec::new();
+    // Folders glide to new places when they are reordered, fade in when added
+    // and fold shut when removed.
+    let flow = folder_flow("ceteris-folder-list-flow", frame, shown, window, cx);
+    let mut rows: Vec<AnyElement> = removed_rows(&flow, None, frame, cx);
     let status_on = workspace.ceteris_sidebar().status_filter.is_some();
     for (position, folder) in shown.iter().enumerate() {
         let expanded =
@@ -117,6 +120,9 @@ pub(super) fn list(
         let mut group =
             v_flex().w_full().child(folder_row(workspace, frame, folder, position, expanded, cx));
         let fold = Fold::new(&folder.id, expanded, window, cx);
+        if fold.moving() {
+            flow.follow();
+        }
         if fold.visible() {
             let mut inside: Vec<AnyElement> = Vec::new();
             for key in &folder.tabs {
@@ -134,7 +140,11 @@ pub(super) fn list(
                 group = group.child(fold.wrap(v_flex().w_full().pt(gap).gap(gap).children(inside)));
             }
         }
-        rows.push(group.into_any_element());
+        let key = motion::key(&folder.id);
+        let arrival = flow.arrival(key);
+        let slot = flow.slot(key, group.opacity(arrival)).lift(DRIFT * (1.0 - arrival));
+        rows.push(slot.into_any_element());
+        rows.extend(removed_rows(&flow, Some(key), frame, cx));
     }
     if shown.is_empty() && status_on {
         rows.push(
@@ -152,9 +162,60 @@ pub(super) fn list(
         .w_full()
         .min_h_0()
         .overflow_y_scroll()
-        .gap(px(frame.metrics.row_gap))
-        .children(rows)
+        .child(flow.anchor(
+            v_flex().w_full().flex_shrink_0().gap(px(frame.metrics.row_gap)).children(rows),
+            None,
+        ))
         .into_any_element()
+}
+
+/// The motion state of the folder rows or blocks, told which are shown now.
+fn folder_flow(
+    id: &'static str,
+    frame: &Frame,
+    shown: &[VisibleFolder],
+    window: &mut Window,
+    cx: &mut Context<NebulaWorkspace>,
+) -> motion::Flow {
+    let flow = motion::flow(window, cx, id);
+    let folders: Vec<(u64, SharedString)> = shown
+        .iter()
+        .map(|folder| {
+            let name = frame.names.get(&folder.id).unwrap_or(&folder.id);
+            (motion::key(&folder.id), name.clone().into())
+        })
+        .collect();
+    let revision = motion::key(folders.iter().map(|(key, _)| *key).collect::<Vec<_>>());
+    flow.sync(revision, true, || folders);
+    flow
+}
+
+/// Copies of the folder rows removed from behind row `after`, folding shut.
+fn removed_rows(
+    flow: &motion::Flow,
+    after: Option<u64>,
+    frame: &Frame,
+    cx: &Context<NebulaWorkspace>,
+) -> Vec<AnyElement> {
+    let m = frame.metrics;
+    flow.leaving::<SharedString>()
+        .into_iter()
+        .filter(|(key, ..)| flow.after(*key) == after)
+        .filter_map(|(key, name, share)| {
+            // Laid out like `folder_row`.
+            let copy = h_flex()
+                .w_full()
+                .h(px(m.row_height))
+                .px_2()
+                .gap_2()
+                .items_center()
+                .text_color(cx.theme().muted_foreground)
+                .child(div().w(px(16.0)).flex_shrink_0())
+                .child(Icon::new(IconName::Folder).small().flex_shrink_0())
+                .child(div().min_w_0().truncate().text_size(px(m.label_px)).child(name));
+            flow.collapse(key, share, m.row_gap, copy)
+        })
+        .collect()
 }
 
 fn status_color(status: Option<StatusFilter>, cx: &Context<NebulaWorkspace>) -> gpui::Hsla {
@@ -684,13 +745,15 @@ pub(super) fn blocks(
     workspace: &NebulaWorkspace,
     frame: &Frame,
     shown: &[VisibleFolder],
-    _window: &mut Window,
+    window: &mut Window,
     cx: &mut Context<NebulaWorkspace>,
 ) -> AnyElement {
     let open = workspace.ceteris_sidebar().block_open.clone();
     if let Some(open) = open.filter(|id| shown.iter().any(|f| &f.id == id)) {
         return open_block(workspace, frame, shown, &open, cx);
     }
+    // Pebbles glide to new places, also from line to line, and fade in and out.
+    let flow = folder_flow("ceteris-folder-block-flow", frame, shown, window, cx);
     let theme = cx.theme();
     let (fill, primary, fg, hover, drop_bg) =
         (theme.secondary, theme.primary, theme.foreground, theme.list_hover, theme.drop_target);
@@ -699,13 +762,12 @@ pub(super) fn blocks(
     // row (the section's 8 px gap plus 8), the same as from the status filters
     // to the bottom buttons.
     let mut wrap = h_flex()
-        .id("ceteris-folder-blocks")
+        .relative()
         .w_full()
+        .flex_shrink_0()
         .flex_wrap()
         .items_center()
-        .gap(px(PEBBLE_GAP))
-        .mt_2()
-        .overflow_y_scroll();
+        .gap(px(PEBBLE_GAP));
     for (position, folder) in shown.iter().enumerate() {
         let selected = frame.selected.as_ref() == Some(&folder.id);
         let name: SharedString =
@@ -718,65 +780,91 @@ pub(super) fn blocks(
         let (open_id, menu_id, drop_id) = (folder.id.clone(), folder.id.clone(), folder.id.clone());
         let drag = FolderDrag { id: folder.id.clone(), name: name.clone() };
         let dots = status_dots(frame, &folder.id, cx);
-        wrap = wrap.child(
-            h_flex()
-                .id(("ceteris-pebble", position))
-                .debug_selector(move || format!("ceteris-pebble-{position}"))
-                .h(px(PEBBLE_H))
-                .max_w_full()
-                .min_w_0()
-                .px(px(PEBBLE_PAD_X))
-                .gap(px(PEBBLE_GAP))
-                .items_center()
-                .rounded(crate::gpui_shell::ceteris::look::block_radius())
-                .bg(fill)
-                // Every pebble has the ring's width so the choice moving does
-                // not resize pebbles and reflow the rows (Electron uses an
-                // inset shadow for the same reason).
-                .border(px(PEBBLE_RING))
-                .border_color(gpui::transparent_black())
-                .relative()
-                .child(ring("pebble-on", selected, primary, PEBBLE_RING, look::block_radius()))
-                .text_color(fg)
-                .text_size(px(12.0))
-                .font_weight(gpui::FontWeight::MEDIUM)
-                .cursor_pointer()
-                .hover(move |s| s.bg(fill.blend(hover)))
-                .when(folder.temporary, |p| p.opacity(0.6))
-                .when(!folder.temporary, |pebble| {
-                    pebble
-                        .on_drag(drag, |drag, _, _, cx| {
-                            cx.new(|_| FolderDragPreview(drag.name.clone()))
-                        })
-                        .drag_over::<FolderDrag>(move |style, _, _, _| style.bg(drop_bg))
-                        .on_drop(cx.listener(move |_, drag: &FolderDrag, window, cx| {
-                            let (moving, target) = (drag.id.clone(), drop_id.clone());
-                            log::info!("ceteris pebble dropped folder={moving} onto={target}");
-                            folder_store::mutate(window, cx, move |folders| {
-                                folders.move_onto(&moving, &target)
-                            });
-                        }))
-                })
-                .on_click(cx.listener(move |this, _, window, cx| {
-                    this.ceteris_sidebar_mut().block_open = Some(open_id.clone());
-                    select_folder(this, &open_id, window, cx);
-                }))
-                .on_mouse_down(
-                    MouseButton::Right,
-                    cx.listener(move |this, event: &MouseDownEvent, window, cx| {
-                        cx.stop_propagation();
-                        menus::open_folder_menu(this, menu_id.clone(), event.position, window, cx);
-                    }),
-                )
-                .children(tag_dots(&tags, &colors))
-                .child(div().min_w_0().truncate().child(name))
-                .children(dots),
-        );
+        let pebble = h_flex()
+            .id(("ceteris-pebble", position))
+            .debug_selector(move || format!("ceteris-pebble-{position}"))
+            .h(px(PEBBLE_H))
+            .max_w_full()
+            .min_w_0()
+            .px(px(PEBBLE_PAD_X))
+            .gap(px(PEBBLE_GAP))
+            .items_center()
+            .rounded(crate::gpui_shell::ceteris::look::block_radius())
+            .bg(fill)
+            // Every pebble has the ring's width so the choice moving does
+            // not resize pebbles and reflow the rows (Electron uses an
+            // inset shadow for the same reason).
+            .border(px(PEBBLE_RING))
+            .border_color(gpui::transparent_black())
+            .relative()
+            .child(ring("pebble-on", selected, primary, PEBBLE_RING, look::block_radius()))
+            .text_color(fg)
+            .text_size(px(12.0))
+            .font_weight(gpui::FontWeight::MEDIUM)
+            .cursor_pointer()
+            .hover(move |s| s.bg(fill.blend(hover)))
+            .when(folder.temporary, |p| p.opacity(0.6))
+            .when(!folder.temporary, |pebble| {
+                pebble
+                    .on_drag(drag, |drag, _, _, cx| {
+                        cx.new(|_| FolderDragPreview(drag.name.clone()))
+                    })
+                    .drag_over::<FolderDrag>(move |style, _, _, _| style.bg(drop_bg))
+                    .on_drop(cx.listener(move |_, drag: &FolderDrag, window, cx| {
+                        let (moving, target) = (drag.id.clone(), drop_id.clone());
+                        log::info!("ceteris pebble dropped folder={moving} onto={target}");
+                        folder_store::mutate(window, cx, move |folders| {
+                            folders.move_onto(&moving, &target)
+                        });
+                    }))
+            })
+            .on_click(cx.listener(move |this, _, window, cx| {
+                this.ceteris_sidebar_mut().block_open = Some(open_id.clone());
+                select_folder(this, &open_id, window, cx);
+            }))
+            .on_mouse_down(
+                MouseButton::Right,
+                cx.listener(move |this, event: &MouseDownEvent, window, cx| {
+                    cx.stop_propagation();
+                    menus::open_folder_menu(this, menu_id.clone(), event.position, window, cx);
+                }),
+            )
+            .children(tag_dots(&tags, &colors))
+            .child(div().min_w_0().truncate().child(name))
+            .children(dots);
+        let key = motion::key(&folder.id);
+        let arrival = flow.arrival(key);
+        let pebble = div().max_w_full().min_w_0().opacity(arrival).child(pebble);
+        wrap = wrap.child(flow.slot(key, pebble).lift(DRIFT * (1.0 - arrival)));
     }
     // Coming back from an opened folder, the pebbles fade in. No drift: they
     // start at the sidebar's edge, which would cut the chosen one's ring. An
     // opened folder comes from the right.
-    let page = v_flex().w_full().min_h_0().child(wrap);
+    let ghosts: Vec<AnyElement> = flow
+        .leaving::<SharedString>()
+        .into_iter()
+        .filter_map(|(key, name, opacity)| {
+            let copy = h_flex()
+                .size_full()
+                .px(px(PEBBLE_PAD_X + PEBBLE_RING))
+                .items_center()
+                .rounded(look::block_radius())
+                .bg(fill)
+                .text_color(fg)
+                .text_size(px(12.0))
+                .font_weight(gpui::FontWeight::MEDIUM)
+                .child(div().min_w_0().truncate().child(name));
+            flow.ghost(key, opacity, copy)
+        })
+        .collect();
+    let list = div()
+        .id("ceteris-folder-blocks")
+        .w_full()
+        .min_h_0()
+        .mt_2()
+        .overflow_y_scroll()
+        .child(flow.anchor(wrap.children(ghosts), None));
+    let page = v_flex().w_full().min_h_0().child(list);
     arrive("ceteris-folder-page-all", page, 0.0, 0.0, cx)
 }
 

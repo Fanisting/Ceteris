@@ -51,11 +51,11 @@ pub(super) fn arrival(born: Option<Instant>, now: Instant) -> f32 {
 
 /// How far the active tab's marker still is from place `active` in the strip,
 /// in tabs, as it slides there from the tab chosen before. When a tab opens or
-/// closes or another folder's tabs come in (`shown` changes) the tabs
+/// closes, moves or another folder's tabs come in (`keys` changes) the tabs
 /// themselves move, so the marker goes along at once.
 pub(super) fn marker_slide(
     active: usize,
-    shown: &[usize],
+    keys: &[u64],
     window: &mut Window,
     cx: &mut App,
 ) -> f32 {
@@ -63,11 +63,11 @@ pub(super) fn marker_slide(
     let instant = cx.reduce_motion() || crate::gpui_shell::config::tab_reveal_instant(cx);
     let target = active as f32;
     let state =
-        window.use_keyed_state("top-tab-marker", cx, |_, _| (Glide::at(target, now), shown.to_vec()));
+        window.use_keyed_state("top-tab-marker", cx, |_, _| (Glide::at(target, now), keys.to_vec()));
     let (value, moving) = state.update(cx, |(glide, tabs), _| {
-        if instant || tabs != shown {
+        if instant || tabs != keys {
             glide.snap(target);
-            *tabs = shown.to_vec();
+            *tabs = keys.to_vec();
         } else {
             glide.aim(target, ENTER, now);
         }

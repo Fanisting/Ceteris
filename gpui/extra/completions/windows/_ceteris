@@ -41,10 +41,10 @@ _ceteris() {
 '--version[Print version]' \
 '::directory -- Open a directory supplied by the desktop file manager:_files -/' \
 ":: :_ceteris_commands" \
-"*::: :->Ceteris" \
+"*::: :->Ceteris Next" \
 && ret=0
     case $state in
-    (Ceteris)
+    (Ceteris Next)
         words=($line[2] "${words[@]}")
         (( CURRENT += 1 ))
         curcontext="${curcontext%:*:*}:ceteris-command-$line[2]:"

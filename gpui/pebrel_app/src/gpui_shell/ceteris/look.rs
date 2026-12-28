@@ -1,6 +1,6 @@
-//! Ceteris shape language on Pebrel's widgets: option B "concentric soft"
-//! (user pick 2026-12-13). Cards 16, menus 12, controls 10, menu rows 8; card
-//! padding 20 on every side. Numbers live in `display::ui::tokens`; this file
+//! Ceteris shape language on Pebrel's widgets: Material 3 as GPUI Material
+//! draws it (user request 2026-12-28). Sheets and cards 24, menus 16, controls
+//! full pills (20), menu rows 12, chips 8; card padding 20 on every side. Numbers live in `display::ui::tokens`; this file
 //! names them for Ceteris widgets. Spec: `docs/gpui-port/shape-spacing.md`.
 //!
 //! Hook: `theme.rs` calls [`apply_shape`] once after it sets Pebrel's own
@@ -57,9 +57,9 @@ pub(crate) const BAR_BUTTON: f32 = 30.0;
 /// (user, 2026-12-26: the outlines must not be taller than the drawings).
 pub(crate) const BAR_MARK: f32 = 20.0;
 /// Gap between the row and the pane's side edges.
-pub(crate) const BAR_INSET_X: f32 = 8.0;
+pub(crate) const BAR_INSET_X: f32 = 16.0;
 /// Gap between the row and the pane's bottom edge.
-pub(crate) const BAR_INSET_BOTTOM: f32 = 6.0;
+pub(crate) const BAR_INSET_BOTTOM: f32 = 8.0;
 /// Space kept free under the terminal text, so the row covers no line of it.
 pub(crate) const BAR_STRIP: f32 = BAR_INSET_BOTTOM + BAR_BUTTON + 2.0;
 /// Bottom offset of anything that floats over the lower part of a pane
@@ -477,7 +477,7 @@ mod tests {
     fn component_theme_takes_the_block_and_menu_radius() {
         let mut theme = gpui_component::Theme::default();
         super::apply_shape(&mut theme);
-        assert_eq!(theme.radius, gpui::px(10.0));
-        assert_eq!(theme.radius_lg, gpui::px(12.0));
+        assert_eq!(theme.radius, gpui::px(20.0));
+        assert_eq!(theme.radius_lg, gpui::px(16.0));
     }
 }

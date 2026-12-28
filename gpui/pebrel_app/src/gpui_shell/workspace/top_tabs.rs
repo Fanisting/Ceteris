@@ -22,7 +22,7 @@ use super::{
 };
 
 /// 与顶部模式正文卡片的 `px_2` 左边距同源，让首个 tab 和终端左缘对齐。
-pub(crate) const TOP_TAB_LEFT_INSET: f32 = 8.0;
+pub(crate) const TOP_TAB_LEFT_INSET: f32 = 16.0;
 /// 单个 tab 的最小宽。WT 的 TabView 同一条取舍：标签**不压到读不出来**，
 /// 宁可溢出让用户翻页。120 曾经是下限，但分屏 tab 的行首 2×2 图标 + 尾部
 /// 数量胶囊各要 20 多像素，120 里标题只剩两三个字符（实测挤成 `te`）。
@@ -44,7 +44,10 @@ pub(super) const TOP_STRIP_RESERVED_W: f32 = TOP_TAB_LEFT_INSET * 2.0 + TOP_PILL
 /// Height of the tab row in the main panel: the tabs plus a 3 px margin above
 /// and below, 40 px at standard density like Electron's `.tab-bar`.
 pub(super) fn top_strip_height(density: pebrel_settings::DensityName) -> f32 {
-    super::tab_scroll::tab_row_height(density) + 6.0
+    match density {
+        pebrel_settings::DensityName::Standard => 44.0,
+        pebrel_settings::DensityName::Compact => 38.0,
+    }
 }
 /// 溢出翻页按钮（WT 的 TabView 在 tab 溢出时于两端给 `‹ ›`）单枚占的宽。
 const TOP_TAB_NUDGE_W: f32 = 22.0;
@@ -169,12 +172,12 @@ impl NebulaWorkspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> gpui::AnyElement {
-        let row_height: Length = px(super::tab_scroll::tab_row_height(self.density)).into();
+        let tab_h = top_strip_height(self.density);
+        let row_height: Length = px(tab_h).into();
         let language = crate::gpui_shell::config::ui_language(cx);
         let strip_line = crate::gpui_shell::theme::card_divider_color(cx);
         // Ceteris layout: no line under the tabs, so the panel is one plain
         // block (Electron's `.tab-bar` has no bottom border).
-        let strip_underline = !self.ceteris_top_sidebar(cx);
         // Ceteris: only the selected folder's tabs, then the settings tab.
         let shown = self.top_strip_shown();
         // Ceteris wave and burst need `cx` mutably, so they are built before the theme borrows.
@@ -250,7 +253,7 @@ impl NebulaWorkspace {
             && active_place.is_some()
             && let Some(decor) = ceteris_decor.get_mut(self.active)
         {
-            decor.push(super::ceteris_tab_items::active_tab_triangle(slide * pitch, cx));
+            decor.push(super::ceteris_tab_items::active_tab_indicator(slide * pitch, cx));
         }
         let drag = self
             .tab_drag
@@ -276,7 +279,7 @@ impl NebulaWorkspace {
         let theme = cx.theme();
         let muted = theme.muted_foreground;
         // No fill behind the active tab, so its text is the plain foreground.
-        let active_fg = theme.foreground;
+        let active_fg = theme.primary;
         let hover_bg = theme.list_hover;
         let dark = theme.is_dark();
         let settings = cx.try_global::<crate::gpui_shell::config::Settings>();
@@ -388,20 +391,17 @@ impl NebulaWorkspace {
                     .group(hover_group.clone())
                     .relative()
                     .w(px(tab_w))
-                    .h(px(pill_h))
+                    .h(px(tab_h))
                     .flex_shrink_0()
                     .min_w_0()
-                    // Not clipped: the wave and the ▼ sit just outside the
-                    // tab's box (Electron `.tab-wave`, active tab triangle).
                     // The title truncates itself and the other items are fixed.
                     .items_center()
                     .gap_2()
-                    .px_2()
+                    .px_4()
                     .font(title_font.clone())
-                    // Ceteris: a block like the sidebar rows and the quick launch
-                    // box beside it (same height, all corners rounded), not a
-                    // Pebrel tab attached to the content below.
-                    .rounded(crate::gpui_shell::ceteris::look::block_radius())
+                    // Material primary tab: as high as the row, marked by the
+                    // indicator under it.
+                    .rounded_t(px(crate::gpui_shell::ceteris::look::ITEM_RADIUS))
                     .font_weight(FontWeight::NORMAL)
                     .cursor_pointer()
                     // TitleBar 的父层是 WindowControlArea::Drag；tab 必须自己
@@ -674,7 +674,7 @@ impl NebulaWorkspace {
                 .flex_shrink_0()
                 .w(px(tab_w * share))
                 .mr(px(-TOP_TAB_GAP * (1.0 - share)))
-                .h(px(pill_h))
+                .h(px(tab_h))
                 .overflow_hidden()
                 .opacity(share)
                 .px_2()
@@ -697,7 +697,8 @@ impl NebulaWorkspace {
             .min_w_0()
             .px(px(TOP_TAB_LEFT_INSET))
             .items_center()
-            .when(strip_underline, |strip| strip.border_b_1().border_color(strip_line))
+            .relative()
+            .child(div().absolute().bottom_0().left_0().right_0().h(px(1.0)).bg(strip_line))
             .child(
                 h_flex()
                     .h_full()

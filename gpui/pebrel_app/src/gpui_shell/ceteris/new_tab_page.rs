@@ -174,7 +174,7 @@ fn launch_button(
         .gap(px(10.0))
         .items_center()
         .relative()
-        .rounded(super::look::card_radius())
+        .rounded_full()
         .bg(fill)
         .text_size(px(13.0))
         .text_color(fg)
@@ -428,7 +428,7 @@ fn render(
             .when(dot.is_some(), |button| button.pr(px(34.0)))
             .when(change.is_some(), |button| button.pr(px(110.0)))
             .when(is_main, |button| {
-                button.border(px(1.5)).border_color(cx.theme().primary).child(
+                button.bg(cx.theme().sidebar_accent).child(
                     div()
                         .text_size(px(12.0))
                         .text_color(muted)

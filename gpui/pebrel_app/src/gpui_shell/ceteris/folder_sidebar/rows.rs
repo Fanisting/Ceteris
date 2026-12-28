@@ -358,6 +358,11 @@ fn folder_row(
     );
     let m = frame.metrics;
     let selected = frame.selected.as_ref() == Some(&folder.id);
+    // One filled row at a time: an open folder leaves the fill to its chosen
+    // tab, which shows right below it.
+    let filled = selected
+        && !(expanded
+            && frame.tabs.iter().any(|tab| tab.active && folder.tabs.contains(&tab.key)));
     let name: SharedString =
         frame.names.get(&folder.id).cloned().unwrap_or_else(|| folder.id.clone()).into();
     let id = folder.id.clone();
@@ -390,9 +395,10 @@ fn folder_row(
         .cursor_pointer()
         .tooltip(tooltip(path_tip))
         .relative()
-        .child(lit("folder-on", selected, active_bg, look::block_radius()))
+        .child(lit("folder-on", filled, active_bg, look::block_radius()))
         .when(selected, |row| row.text_color(active_fg))
-        .when(!selected, move |row| row.text_color(muted).hover(move |s| s.bg(hover)))
+        .when(!selected, |row| row.text_color(muted))
+        .when(!filled, move |row| row.hover(move |s| s.bg(hover)))
         .when(unreachable || folder.temporary, |row| row.opacity(0.6))
         .on_click(cx.listener(move |this, event: &gpui::ClickEvent, window, cx| {
             if event.click_count() >= 2 {

@@ -439,6 +439,29 @@ for (const id of Object.keys(xterm)) {
 
 // ── GPUI choices ─────────────────────────────────────────────────────────
 
+const M3_LIGHT = {
+  bg: '#f3edf7', surface: '#fef7ff', overlay: '#f3edf7', hover: '#ece6f0', active: '#e6e0e9',
+  border: '#cac4d0', strong: '#79747e', fg: '#1d1b20', muted: '#49454f', subtle: '#625b71',
+  primary: '#6750a4', onPrimary: '#ffffff', tertiary: '#7d5260', selected: '#e8def8',
+  onSelected: '#4a4458', link: '#0061a4', selection: '#e8def8', success: '#006c4e',
+  warning: '#974800', danger: '#b3261e', info: '#0061a4',
+};
+const M3_LIGHT_ANSI = [
+  '#1d1b20', '#b3261e', '#006c4e', '#974800', '#0061a4', '#6750a4', '#00677d', '#cac4d0',
+  '#79747e', '#dc362e', '#1f8a67', '#b5651d', '#2979c9', '#7f67be', '#1c829a', '#e6e0e9',
+];
+const M3_DARK = {
+  bg: '#211f26', surface: '#141218', overlay: '#2b2930', hover: '#2b2930', active: '#36343b',
+  border: '#49454f', strong: '#938f99', fg: '#e6e0e9', muted: '#cac4d0', subtle: '#b0a7c0',
+  primary: '#d0bcff', onPrimary: '#381e72', tertiary: '#efb8c8', selected: '#4a4458',
+  onSelected: '#e8def8', link: '#9ecaff', selection: '#4a4458', success: '#6ddbac',
+  warning: '#ffb781', danger: '#f2b8b5', info: '#9ecaff',
+};
+const M3_DARK_ANSI = [
+  '#36343b', '#f2b8b5', '#6ddbac', '#ffb781', '#9ecaff', '#d0bcff', '#7fd6ea', '#cac4d0',
+  '#938f99', '#ffdad6', '#89f8c7', '#ffdcc5', '#d1e4ff', '#eaddff', '#b5ecf8', '#f5eff7',
+];
+
 const GPUI_DROPPED = new Set([
   'light-pink',
   'fairyfloss',
@@ -472,11 +495,73 @@ hiddenSea.ui['--md-on-secondary-container'] = '#524700';
 // The roles these two tokens come from, so the theme stays consistent with its own scheme.
 hiddenSea.md3.secondaryContainer = '#f0e3a8';
 hiddenSea.md3.onSecondaryContainer = '#524700';
+/**
+ * Material Light and Material Dark: the Material 3 baseline scheme as GPUI Material ships it
+ * (Apache-2.0, https://github.com/wangdiandao/gpui-material, `theme/src/generated.rs`), user
+ * request 2026-12-28. Frame = surface container, page = surface, chosen = secondary container.
+ */
+function materialThemes() {
+  const look = (id, label, dark, c, ansi) => ({
+    id,
+    group: 'ceteris',
+    label,
+    name: label,
+    dark,
+    ui: {
+      '--color-bg-primary': c.surface,
+      '--color-bg-secondary': c.bg,
+      '--color-bg-elevated': c.overlay,
+      '--color-bg-hover': c.hover,
+      '--color-bg-active': c.active,
+      '--color-bg-strong': c.strong,
+      '--color-text-primary': c.fg,
+      '--color-text-secondary': c.muted,
+      '--color-text-muted': c.subtle,
+      '--color-danger': c.danger,
+      '--color-warning': c.warning,
+      '--color-success': c.success,
+      '--color-info': c.info,
+      '--color-accent-secondary': c.link,
+      '--color-accent-special': c.tertiary,
+      '--md-primary': c.primary,
+      '--md-on-primary': c.onPrimary,
+      '--md-primary-text': c.primary,
+      '--md-secondary-container': c.selected,
+      '--md-on-secondary-container': c.onSelected,
+      '--md-surface': c.surface,
+      '--md-surface-container': c.bg,
+      '--md-surface-container-high': c.overlay,
+      '--md-surface-container-highest': c.active,
+      '--md-on-surface': c.fg,
+      '--md-on-surface-variant': c.muted,
+      '--md-outline': c.strong,
+      '--md-outline-variant': c.border,
+      '--md-error': c.danger,
+      '--md-error-text': c.danger,
+      '--md-on-error': c.bg,
+      '--md-inverse-surface': c.fg,
+      '--md-inverse-on-surface': c.bg,
+    },
+    terminal: {
+      background: c.surface,
+      foreground: c.fg,
+      cursor: c.primary,
+      cursor_text: c.surface,
+      selection: c.selection,
+      ansi,
+      light_ramp: !dark,
+    },
+  });
+  return [
+    look('material-light', 'Material Light', false, M3_LIGHT, M3_LIGHT_ANSI),
+    look('material-dark', 'Material Dark', true, M3_DARK, M3_DARK_ANSI),
+  ];
+}
 const kept = themes.filter(
   (t) => !GPUI_DROPPED.has(t.id) && !GPUI_DROPPED_GROUPS.has(t.group) && t.id !== CETERIS_LIGHT_FROM,
 );
 themes.length = 0;
-themes.push(...kept);
+themes.push(...materialThemes(), ...kept);
 
 const catalog = {
   format: 'ceteris-themes',

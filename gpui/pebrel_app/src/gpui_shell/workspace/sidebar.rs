@@ -597,8 +597,10 @@ impl NebulaWorkspace {
         // Ceteris: the tabs the list shows (selected folder, role tabs in their row).
         let count: SharedString = self.ceteris_tabs_list_count().to_string().into();
 
+        // Material look: the sidebar is a round sheet of its own on the frame.
+        let sheet_margin = crate::gpui_shell::theme::PaneCardStyle::current(cx).margin;
         let sidebar = v_flex()
-            .w(px(self.sidebar_width))
+            .w(px(self.sidebar_width - sheet_margin.left))
             .h_full()
             .flex_shrink_0()
             // workspace 根保持透明，侧栏自己只铺一层壳色；否则终端卡会
@@ -754,7 +756,14 @@ impl NebulaWorkspace {
             .children(ceteris_filters)
             // Ceteris: bottom buttons (file tree and feature panels).
             .child(ceteris_bottom);
-        sidebar
+        div()
+            .w(px(self.sidebar_width))
+            .h_full()
+            .flex_shrink_0()
+            .pl(px(sheet_margin.left))
+            .pb(px(sheet_margin.bottom))
+            .bg(crate::gpui_shell::theme::tab_bar_background(cx))
+            .child(crate::gpui_shell::theme::sheet(sidebar, cx))
     }
 
     /// 与旧壳 `nebula_tabs_section_open` 同义：点标题整行折叠/展开。

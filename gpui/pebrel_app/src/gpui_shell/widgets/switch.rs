@@ -82,33 +82,35 @@ impl RenderOnce for NebulaSwitch {
             (motion.from, motion.position.clone(), motion.epoch)
         });
         let primary = cx.theme().primary;
-        let border = cx.theme().border;
+        let border = cx.theme().muted_foreground.opacity(0.7);
         let muted = cx.theme().muted_foreground;
-        let white = gpui::hsla(0.0, 0.0, 1.0, 1.0);
+        let track_off = cx.theme().foreground.opacity(0.08);
+        // White on a dark accent, dark on a light one.
+        let knob_on = cx.theme().switch_thumb;
         let checked = self.checked;
         let small = self.small;
         let group = SharedString::from(format!("switch-hit-{}", self.key));
         let track = div()
-            .w(px(if small { 28.0 } else { 40.0 }))
-            .h(px(if small { 16.0 } else { 22.0 }))
+            .w(px(if small { 32.0 } else { 46.0 }))
+            .h(px(if small { 20.0 } else { 28.0 }))
             .relative()
             .flex_shrink_0()
             .rounded_full()
-            .border_1()
+            .border_2()
             .when(!self.disabled, |track| {
                 track.group_hover(group.clone(), move |style| {
                     style.border_color(if checked { primary } else { muted })
                 })
             });
         let paint = move |track: gpui::Div, t: f32| {
-            track.bg(primary.opacity(t)).border_color(border.blend(primary.opacity(t))).child(
+            track.bg(track_off.blend(primary.opacity(t))).border_color(border.blend(primary.opacity(t))).child(
                 div()
                     .absolute()
-                    .left(px(if small { 3.0 + 12.0 * t } else { 4.0 + 16.0 * t }))
-                    .top(px(if small { 3.0 } else { 4.0 - 2.0 * t }))
-                    .size(px(if small { 10.0 } else { 12.0 + 4.0 * t }))
+                    .left(px(if small { 3.0 + 11.0 * t } else { 5.0 + 15.0 * t }))
+                    .top(px(if small { 3.0 - 1.0 * t } else { 5.0 - 3.0 * t }))
+                    .size(px(if small { 10.0 + 2.0 * t } else { 14.0 + 6.0 * t }))
                     .rounded_full()
-                    .bg(muted.blend(white.opacity(t))),
+                    .bg(muted.blend(knob_on.opacity(t))),
             )
         };
         let track = if from == target {

@@ -112,9 +112,9 @@ mod title_bar_panel_control_tests {
         cx.update(gpui_component::init);
         let (probe, cx) = cx.add_window_view(|_, _| TopTabGeometryProbe::default());
         for (density, height) in [
-            (pebrel_settings::DensityName::Standard, 34.0),
+            (pebrel_settings::DensityName::Standard, 36.0),
             (pebrel_settings::DensityName::Compact, 32.0),
-            (pebrel_settings::DensityName::Standard, 34.0),
+            (pebrel_settings::DensityName::Standard, 36.0),
         ] {
             probe.update(cx, |probe, cx| {
                 probe.0 = density;

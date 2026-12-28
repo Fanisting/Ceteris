@@ -242,9 +242,9 @@ fn density_changes_real_tab_bounds_and_sidebar_drag_pitch(cx: &mut TestAppContex
     assert!(!workspace.read_with(&cx, |workspace, _| workspace.settings_open));
     for position in [TabsPositionName::Sidebar, TabsPositionName::Top] {
         for (density, height, gap, title_height) in [
-            (DensityName::Standard, 34.0, 8.0, 48.0),
+            (DensityName::Standard, 36.0, 4.0, 48.0),
             (DensityName::Compact, 32.0, 4.0, 48.0),
-            (DensityName::Standard, 34.0, 8.0, 48.0),
+            (DensityName::Standard, 36.0, 4.0, 48.0),
         ] {
             workspace.update(&mut cx, |workspace, cx| {
                 workspace.tabs_position = position;
@@ -260,16 +260,11 @@ fn density_changes_real_tab_bounds_and_sidebar_drag_pitch(cx: &mut TestAppContex
             let native = cx.update(|window, _| crate::platform::window_chrome::layout(window));
             let title = tab_bounds("workspace-titlebar", &mut cx);
             if !sidebar {
-                // Ceteris: top tabs are blocks like the quick launch box beside
-                // them, one fixed pill height (option B), in their own row under
-                // the title bar (Electron's `.tab-bar` in the main panel).
+                // Material look: top tabs fill their own row under the title bar.
                 let strip = tab_bounds("top-tab-strip", &mut cx);
                 assert!(strip.top() >= title.bottom(), "{strip:?} under {title:?}");
                 for tab in [first, second] {
-                    assert_eq!(
-                        f32::from(tab.size.height),
-                        crate::gpui_shell::workspace::top_tabs::TOP_PILL_H
-                    );
+                    assert_eq!(tab.size.height, strip.size.height);
                     assert!(tab.top() >= strip.top() && tab.bottom() <= strip.bottom());
                 }
             } else {

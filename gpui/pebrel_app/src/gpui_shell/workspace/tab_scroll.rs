@@ -20,7 +20,7 @@ use super::NebulaWorkspace;
 
 pub(super) fn tab_row_height(density: DensityName) -> f32 {
     match density {
-        DensityName::Standard => 34.0,
+        DensityName::Standard => 36.0,
         DensityName::Compact => crate::display::ui::tokens::control::MIN_HIT_TARGET,
     }
 }
@@ -28,7 +28,7 @@ pub(super) fn tab_row_height(density: DensityName) -> f32 {
 pub(super) fn tab_row_gap(density: DensityName) -> f32 {
     use crate::display::ui::tokens::space;
     match density {
-        DensityName::Standard => space::XS,
+        DensityName::Standard => space::XXS,
         DensityName::Compact => space::XXS,
     }
 }
@@ -380,7 +380,7 @@ mod tests {
     fn compact_rows_fit_more_tabs_without_shrinking_hit_targets() {
         use super::{DensityName, tab_row_gap, tab_row_height};
         for (density, expected_height, expected_show) in
-            [(DensityName::Standard, 34.0, 2), (DensityName::Compact, 32.0, 3)]
+            [(DensityName::Standard, 36.0, 2), (DensityName::Compact, 32.0, 3)]
         {
             let height = tab_row_height(density);
             let gap = tab_row_gap(density);

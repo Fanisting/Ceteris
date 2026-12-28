@@ -406,21 +406,23 @@ impl NebulaWorkspace {
             }
         };
         let tab_changed = self.details_panel.previous_tab != Some(active);
+        // Material look: the side panel is a round sheet of its own.
+        let sheet_margin = crate::gpui_shell::theme::PaneCardStyle::current(cx).margin;
         let band = v_flex()
-            .w(px(width))
-            .h_full()
-            .pb(px(if remote && matches!(self.side_panel.view, PanelView::Files) {
-                0.0
-            } else {
-                crate::gpui_shell::theme::PaneCardStyle::current(cx).margin.bottom
-            }))
-            .child(self.render_details_header(width, window, cx))
+            .size_full()
+            .child(self.render_details_header(width - sheet_margin.right, window, cx))
             .child(div().flex_1().min_h_0().w_full().child(panel).with_animation(
                 ("details-content", self.details_panel.transition),
                 Animation::new(crate::gpui_shell::motion::ENTER)
                     .with_easing(crate::gpui_shell::motion::silk),
                 move |content, t| content.opacity(if tab_changed { t } else { 1.0 }),
             ));
+        let band = div()
+            .w(px(width))
+            .h_full()
+            .pr(px(sheet_margin.right))
+            .pb(px(sheet_margin.bottom))
+            .child(crate::gpui_shell::theme::sheet(band, cx));
         // One Silk glide of the open share drives the slot width, so a second
         // click mid way turns back smoothly; the share glides, not the width,
         // so resizing the panel stays immediate. The band stays at the slot's
@@ -484,7 +486,8 @@ impl NebulaWorkspace {
                         .bottom_0()
                         .left(px(RESIZE_HIT_WIDTH * 0.5 - 1.0))
                         .w(px(1.0))
-                        .bg(cx.theme().border)
+                        // Material look: the gap between the sheets marks the
+                        // edge; the line shows on hover.
                         .group_hover("details-divider", |line| line.bg(cx.theme().ring))
                         .when(self.details_panel.resize.is_some(), |line| line.bg(cx.theme().ring)),
                 )

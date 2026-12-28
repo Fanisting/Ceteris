@@ -116,22 +116,18 @@ impl SessionItems {
     }
 }
 
-/// Solid down triangle centred on the active top tab's upper edge, `slide`
-/// pixels off while it moves there from the tab chosen before.
-pub(super) fn active_tab_triangle(slide: f32, cx: &App) -> gpui::AnyElement {
-    h_flex()
+/// The open tab's mark: Material's 3 px indicator, round on top, on the row's
+/// bottom line. `slide` is how far it still is from its tab, in pixels, while
+/// it glides there.
+pub(super) fn active_tab_indicator(slide: f32, cx: &App) -> gpui::AnyElement {
+    div()
         .absolute()
-        .top(px(-3.0))
-        .left(px(slide))
-        .right(px(-slide))
-        .justify_center()
-        .child(
-            div()
-                .text_size(px(8.0))
-                .line_height(px(8.0))
-                .text_color(cx.theme().primary)
-                .child("\u{25BC}"),
-        )
+        .bottom_0()
+        .left(px(slide + 16.0))
+        .right(px(16.0 - slide))
+        .h(px(3.0))
+        .rounded_t(px(3.0))
+        .bg(cx.theme().primary)
         .into_any_element()
 }
 

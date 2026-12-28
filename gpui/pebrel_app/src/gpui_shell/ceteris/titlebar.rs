@@ -106,11 +106,9 @@ impl RenderOnce for AppName {
         let name = div()
             .relative()
             .top(px(hop))
-            .text_size(px(16.0))
-            .font_family("Segoe Script")
-            .italic()
-            .font_weight(FontWeight::NORMAL)
-            .text_color(theme.primary)
+            .text_size(px(15.0))
+            .font_weight(FontWeight::SEMIBOLD)
+            .text_color(theme.foreground)
             .child(crate::brand::NAME);
         let channel = super::windows::channel_label(language).map(|label| {
             div()

@@ -6,7 +6,8 @@ use crate::runtime_api::{RuntimeKey, RuntimeKeyModifiers, RuntimeSplitDirection}
 fn notification_target_routes_by_live_pane_not_original_window() {
     let windows = vec![(10, WindowRole::Regular, vec![1, 2]), (20, WindowRole::Regular, vec![3])];
     assert_eq!(notification_target(Some(3), windows.clone()), Some(20));
-    assert_eq!(notification_target(Some(99), windows.clone()), None);
+    // The pane is gone: the click still brings the most recent window forward.
+    assert_eq!(notification_target(Some(99), windows.clone()), Some(10));
     assert_eq!(notification_target(None, windows), Some(10));
     let moved =
         vec![(10, WindowRole::Regular, vec![1, 2, 3]), (20, WindowRole::Regular, Vec::new())];

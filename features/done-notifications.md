@@ -10,7 +10,7 @@ Every tab starts with its bell off. The bell stays on when Ceteris reopens the t
 
 ## What the notification says
 
-The title is the tab's name. The text names the agent and the folder, for example "Claude Code finished in app". Click it and Ceteris comes to the front with that tab open, in the window where you last looked at it, even if that window sits behind a remote view.
+The title is the tab's name. The text names the agent and the folder, for example "Claude Code finished in app". Click it and Ceteris comes to the front with that tab open, in the window where you last looked at it, even if that window sits behind a remote view. If the tab has been closed since, the click still brings Ceteris to the front. Notifications from before a restart are removed when Ceteris starts, because a click could no longer reach them.
 
 No notification appears while you are in the Ceteris window where you last looked at that tab: the done dot in the sidebar already shows there. A turn counts once the agent has stayed done for a moment and you had sent it a message, so a starting or restored agent does not notify.
 

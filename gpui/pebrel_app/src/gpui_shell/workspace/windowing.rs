@@ -1052,17 +1052,24 @@ pub(crate) fn is_quick_terminal_window(handle: AnyWindowHandle, cx: &App) -> boo
         .is_some_and(|quick| quick.handle == handle)
 }
 
+/// The window a notification click brings forward: the one that holds the
+/// pane now, else the first regular window. The pane can be gone (its tab was
+/// closed, or a Link tab was never opened here); the click must still show
+/// Ceteris instead of doing nothing.
 fn notification_target<Entry>(
     pane_id: Option<u64>,
     candidates: impl IntoIterator<Item = (Entry, WindowRole, Vec<u64>)>,
 ) -> Option<Entry> {
-    candidates.into_iter().find_map(|(entry, role, panes)| {
-        let matches = match pane_id {
-            Some(pane_id) => panes.contains(&pane_id),
-            None => role == WindowRole::Regular,
-        };
-        matches.then_some(entry)
-    })
+    let mut fallback = None;
+    for (entry, role, panes) in candidates {
+        if pane_id.is_some_and(|pane_id| panes.contains(&pane_id)) {
+            return Some(entry);
+        }
+        if fallback.is_none() && role == WindowRole::Regular {
+            fallback = Some(entry);
+        }
+    }
+    fallback
 }
 
 pub(crate) fn notification_view(
@@ -1111,7 +1118,11 @@ pub(crate) fn focus_notification(pane_id: Option<u64>, cx: &mut App) {
             Some((entry, role, panes))
         }),
     );
-    let Some(entry) = target else { return };
+    let Some(entry) = target else {
+        log::warn!("notification click: no window to show for pane={pane_id:?}");
+        return;
+    };
+    log::info!("notification click: pane={pane_id:?} window={}", entry.runtime_window_id);
     #[cfg(windows)]
     if entry.role == WindowRole::QuickTerminal {
         let geometry = cx
@@ -1137,13 +1148,11 @@ pub(crate) fn focus_notification(pane_id: Option<u64>, cx: &mut App) {
     let workspace = entry.workspace.clone();
     let _ = entry.handle.update(cx, move |_, window, cx| {
         let _ = workspace.update(cx, |workspace, cx| {
-            let tab_ix = match pane_id {
-                Some(pane_id) => match workspace.tab_of_pane(pane_id) {
-                    Some(tab_ix) => tab_ix,
-                    None => return,
-                },
-                None => workspace.active,
-            };
+            // A pane that is gone leaves the selected tab as it is.
+            let pane_id = pane_id.filter(|pane_id| workspace.tab_of_pane(*pane_id).is_some());
+            let tab_ix = pane_id
+                .and_then(|pane_id| workspace.tab_of_pane(pane_id))
+                .unwrap_or(workspace.active);
             #[cfg(windows)]
             if let Some(hwnd) = native_hwnd(window) {
                 use windows_sys::Win32::UI::WindowsAndMessaging::{

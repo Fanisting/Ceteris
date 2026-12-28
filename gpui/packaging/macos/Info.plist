@@ -19,17 +19,17 @@
     <string>ko</string>
   </array>
   <key>CFBundleDisplayName</key>
-  <string>Pebrel Preview</string>
+  <string>Ceteris Next Preview</string>
   <key>CFBundleExecutable</key>
-  <string>pebrel</string>
+  <string>ceteris</string>
   <key>CFBundleIconFile</key>
-  <string>pebrel.icns</string>
+  <string>ceteris.icns</string>
   <key>CFBundleIdentifier</key>
-  <string>io.github.kuddev.pebrel.preview</string>
+  <string>com.fanisting.ceteris.next.preview</string>
   <key>CFBundleInfoDictionaryVersion</key>
   <string>6.0</string>
   <key>CFBundleName</key>
-  <string>Pebrel Preview</string>
+  <string>Ceteris Next Preview</string>
   <key>CFBundlePackageType</key>
   <string>APPL</string>
   <key>CFBundleShortVersionString</key>
@@ -37,7 +37,7 @@
   <key>CFBundleVersion</key>
   <string>1</string>
   <key>CFBundleGetInfoString</key>
-  <string>Pebrel Preview</string>
+  <string>Ceteris Next Preview</string>
   <key>LSApplicationCategoryType</key>
   <string>public.app-category.utilities</string>
   <key>LSMinimumSystemVersion</key>

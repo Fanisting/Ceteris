@@ -29,7 +29,7 @@ pub(crate) const CODEX_SERVER: &str = "ceteris-next-tabs";
 /// Variables Codex must hand the server; it forwards only the names listed here.
 pub(crate) const CODEX_FORWARDED_ENV: [&str; 3] =
     ["CETERIS_PANE_ID", "CETERIS_RUNTIME_ENDPOINT", "CETERIS_RUNTIME_PORT_FILE"];
-const MCP_EXE: &str = "ceteris-mcp.exe";
+const MCP_NAME: &str = "ceteris-mcp";
 const MARKETPLACE_MANIFEST: &str = ".claude-plugin/marketplace.json";
 
 /// One tick of the setup card.
@@ -71,17 +71,25 @@ pub(crate) fn preselected(claude_home: Option<&Path>, codex_home: Option<&Path>)
     items
 }
 
-/// The bundled marketplace folder: `extensions` next to the executable in an install, or
-/// the source tree's `gpui/extensions` in a development build run from the cargo target.
+/// The bundled marketplace folder: `extensions` next to the executable in an install (in
+/// `Contents/Resources` of a Mac app, where codesign wants data files), or the source tree's `gpui/extensions` in a development build run from the cargo target.
 ///
 /// # Errors
 /// Neither folder holds the marketplace manifest: the install is incomplete.
 pub(crate) fn marketplace_dir() -> Result<PathBuf, String> {
     let exe = std::env::current_exe()
         .map_err(|error| format!("Cannot find the Ceteris executable ({error})"))?;
-    let installed = exe.parent().map(|dir| dir.join("extensions"));
+    let installed = exe.parent().map(installed_extensions);
     let source = Path::new(env!("CARGO_MANIFEST_DIR")).join("..").join("extensions");
     marketplace_dir_from(installed.as_deref(), &source)
+}
+
+fn installed_extensions(exe_dir: &Path) -> PathBuf {
+    if exe_dir.ends_with("Contents/MacOS") {
+        exe_dir.with_file_name("Resources").join("extensions")
+    } else {
+        exe_dir.join("extensions")
+    }
 }
 
 fn marketplace_dir_from(installed: Option<&Path>, source: &Path) -> Result<PathBuf, String> {
@@ -98,7 +106,7 @@ fn marketplace_dir_from(installed: Option<&Path>, source: &Path) -> Result<PathB
     ))
 }
 
-/// The `ceteris-mcp.exe` next to the running executable.
+/// The `ceteris-mcp` program (`.exe` on Windows) next to the running executable.
 ///
 /// # Errors
 /// It is not there: the install is incomplete, or a development build did not build the
@@ -106,7 +114,7 @@ fn marketplace_dir_from(installed: Option<&Path>, source: &Path) -> Result<PathB
 pub(crate) fn mcp_exe() -> Result<PathBuf, String> {
     let exe = std::env::current_exe()
         .map_err(|error| format!("Cannot find the Ceteris executable ({error})"))?;
-    let path = exe.with_file_name(MCP_EXE);
+    let path = exe.with_file_name(format!("{MCP_NAME}{}", std::env::consts::EXE_SUFFIX));
     if path.is_file() {
         Ok(path)
     } else {
@@ -282,6 +290,18 @@ mod tests {
 
     fn exe() -> PathBuf {
         PathBuf::from(r"C:\Program Files\Ceteris\ceteris-mcp.exe")
+    }
+
+    #[test]
+    fn installed_extensions_sit_in_resources_of_a_mac_app() {
+        assert_eq!(
+            installed_extensions(Path::new("/Applications/Ceteris Next.app/Contents/MacOS")),
+            Path::new("/Applications/Ceteris Next.app/Contents/Resources/extensions")
+        );
+        assert_eq!(
+            installed_extensions(Path::new("/opt/ceteris")),
+            Path::new("/opt/ceteris/extensions")
+        );
     }
 
     #[test]

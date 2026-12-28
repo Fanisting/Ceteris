@@ -58,14 +58,9 @@ jobs:
             Supplemental/AppleMyungjo.ttf AppleSDGothicNeo.ttc
 
   package:
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { runner: macos-26, architecture: aarch64, name: Apple silicon }
-          - { runner: macos-26-intel, architecture: x86_64, name: Intel }
-    name: package (${{ matrix.name }})
-    runs-on: ${{ matrix.runner }}
+    # Apple silicon only (user, 2026-12-28). For Intel, add macos-26-intel and x86_64.
+    name: package (Apple silicon)
+    runs-on: macos-26
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
@@ -83,10 +78,10 @@ jobs:
           version="$(python3 scripts/preview_release.py --print-package-version pebrel_app/Cargo.toml)"
           bash scripts/package-macos.sh --binary target/release/ceteris --version "$version" \
             --channel preview --preview-id "$GITHUB_RUN_NUMBER" \
-            --architecture "${{ matrix.architecture }}" --build-number "$GITHUB_RUN_NUMBER"
+            --architecture aarch64 --build-number "$GITHUB_RUN_NUMBER"
       - uses: actions/upload-artifact@v4
         with:
-          name: ceteris-next-macos-${{ matrix.architecture }}
+          name: ceteris-next-macos-aarch64
           path: gpui/dist/*.dmg
           retention-days: 30
       - name: Start the packaged app and read its window
@@ -98,6 +93,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: launch-report-${{ matrix.architecture }}
+          name: launch-report-aarch64
           path: gpui/dist/launch
           if-no-files-found: ignore

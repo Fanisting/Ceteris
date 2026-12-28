@@ -243,15 +243,19 @@ pub(super) fn regular_options(
         .or_else(|| cx.primary_display());
     let display_id = selected.as_ref().map(|display| display.id());
     let scale = display_id.and_then(|id| crate::platform::startup::display_scale(u64::from(id)));
+    let display_known = selected.is_some();
     let visible = selected
         .map(|display| display.visible_bounds())
         .unwrap_or_else(|| Bounds::centered(None, size(px(1080.0), px(720.0)), cx));
     let configured_dimensions = config.is_some_and(|config| config.dimensions.is_some());
     let preferred = if !configured_dimensions && let Some(restored) = restored {
         size(px(restored.width as f32), px(restored.height as f32))
-    } else if let Some(scale) = scale {
+    } else if scale.is_some() || display_known {
+        // macOS reports no scale before a window exists. Opening smaller and growing later
+        // keeps the top left corner, which pushed the window off the screen, so size it now;
+        // the scale only rounds the cell size of a configured grid.
         new_window_size(
-            TerminalView::startup_cell_metrics_at_scale(scale, cx),
+            TerminalView::startup_cell_metrics_at_scale(scale.unwrap_or(1.0), cx),
             sidebar_width,
             Some(default_display_limit(visible.size)),
             cx,
@@ -495,6 +499,22 @@ mod tests {
                 ..Default::default()
             });
             assert_eq!(new_window_size(metrics, 230.0, None, cx), size(px(1200.0), px(868.0)));
+        });
+    }
+
+    #[cfg(feature = "gpui-test-support")]
+    #[gpui::test]
+    fn without_a_known_scale_a_new_window_opens_centred_at_its_final_size(
+        cx: &mut gpui::TestAppContext,
+    ) {
+        cx.update(|cx| {
+            let visible = cx.primary_display().unwrap().visible_bounds();
+            let options = regular_options(1, false, 230.0, cx);
+            let Some(WindowBounds::Windowed(bounds)) = options.window_bounds else {
+                panic!("a first window is not maximized");
+            };
+            assert_eq!(bounds.size, DEFAULT_WINDOW.min(&default_display_limit(visible.size)));
+            assert_eq!(bounds.center(), visible.center());
         });
     }
 

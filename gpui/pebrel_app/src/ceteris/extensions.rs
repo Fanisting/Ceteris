@@ -144,17 +144,18 @@ pub(crate) fn plugin_installed(claude_home: &Path) -> bool {
         .is_ok_and(|registry| plugin_listed(&registry))
 }
 
-/// A PowerShell single-quoted string.
-fn powershell_quote(text: &str) -> String {
-    format!("'{}'", text.replace('\'', "''"))
+/// A single-quoted string for the shell the line is typed into: PowerShell on Windows, the
+/// user's own shell (zsh, bash or fish) elsewhere.
+fn shell_quote(text: &str, powershell: bool) -> String {
+    format!("'{}'", text.replace('\'', if powershell { "''" } else { r"'\''" }))
 }
 
-/// The one PowerShell line that adds the marketplace and installs the plugin. Typed into a
+/// The one line that adds the marketplace and installs the plugin. Typed into a
 /// new terminal, never run by Ceteris.
 pub(crate) fn claude_install_line(marketplace_dir: &Path) -> String {
     format!(
         "claude plugin marketplace add {}; claude plugin install {PLUGIN_ID}",
-        powershell_quote(&marketplace_dir.display().to_string())
+        shell_quote(&marketplace_dir.display().to_string(), cfg!(windows))
     )
 }
 
@@ -363,6 +364,13 @@ mod tests {
         assert!(!plugin_listed("not json"));
     }
 
+    #[test]
+    fn quotes_in_a_folder_follow_the_shell() {
+        assert_eq!(shell_quote("/Bob's apps", true), "'/Bob''s apps'");
+        assert_eq!(shell_quote("/Bob's apps", false), r"'/Bob'\''s apps'");
+    }
+
+    #[cfg(windows)]
     #[test]
     fn install_line_quotes_the_folder_for_powershell() {
         let line = claude_install_line(Path::new(r"C:\Bob's apps\Ceteris\extensions"));

@@ -164,7 +164,8 @@ mkdir -p "$output_directory"
 output_directory="$(cd "$output_directory" && pwd -P)"
 
 plist_source="$repo/packaging/macos/Info.plist"
-icon_source="$repo/extra/logo/nebula.png"
+# build/icon-source.png on Apple's icon grid: 824 px art, 185 px corners, 100 px margin.
+icon_source="$repo/extra/logo/ceteris-macos-1024.png"
 for required in "$plist_source" "$icon_source" "$repo/README.md" \
   "$repo/README.zh-CN.md" \
   "$repo/CHANGELOG.md" "$repo/INSTALL.md" "$repo/LICENSE" \

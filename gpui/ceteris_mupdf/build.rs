@@ -81,6 +81,11 @@ fn main() {
     println!("cargo:rerun-if-changed={}", version_h.display());
     println!("cargo:rerun-if-env-changed=CETERIS_MUPDF_CACHE_DIR");
 
+    // Same choice as src/lib.rs: these builds use hayro and need nothing from here.
+    if env_var("CARGO_CFG_TARGET_OS") != "windows" || env::var_os("CARGO_FEATURE_HAYRO").is_some() {
+        return;
+    }
+
     let target = env_var("TARGET");
     if target != "x86_64-pc-windows-msvc" {
         panic!(

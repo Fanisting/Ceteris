@@ -13,8 +13,9 @@
 use std::collections::{HashMap, VecDeque};
 use std::ops::Range;
 
-use crate::document::{Document, PageGeometry, Size};
+use crate::document::Document;
 use crate::error::Error;
+use crate::geometry::{PageGeometry, Size};
 use crate::text::{PageText, layout};
 
 /// Pages whose text is kept at once.

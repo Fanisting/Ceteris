@@ -11,6 +11,15 @@ pub const SYSTEM_MONO_FONT_FAMILY: &str = if cfg!(windows) {
     "monospace"
 };
 
+/// The terminal font group by default. Cascadia Mono comes with Windows 11; a Mac lacks it
+/// and would draw a font of uneven widths instead, so it gets its own Menlo. The bundled
+/// Maple Mono behind them covers Chinese and the Nerd Font icons.
+pub const DEFAULT_TERMINAL_FONT_FAMILY: &str = if cfg!(target_os = "macos") {
+    "Menlo, Maple Mono Normal NF CN"
+} else {
+    "Cascadia Mono, Maple Mono Normal NF CN"
+};
+
 pub fn system_families(text: Arc<gpui::TextSystem>) -> Vec<SystemFontFamily> {
     #[cfg(windows)]
     {

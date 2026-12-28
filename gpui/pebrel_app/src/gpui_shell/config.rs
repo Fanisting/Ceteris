@@ -505,7 +505,8 @@ fn default_font_family() -> &'static str {
     DEFAULT_TERMINAL_FONT_FAMILY
 }
 
-pub(crate) const DEFAULT_TERMINAL_FONT_FAMILY: &str = "Cascadia Mono, Maple Mono Normal NF CN";
+pub(crate) const DEFAULT_TERMINAL_FONT_FAMILY: &str =
+    crate::platform::fonts::DEFAULT_TERMINAL_FONT_FAMILY;
 
 /// Default terminal text size, 14 px as in the user's Electron build.
 const DEFAULT_TERMINAL_FONT_PT: f32 = 10.5;
@@ -917,6 +918,7 @@ mod tests {
         BlurModeName, LanguagePref, RawSettings, RuntimeSettings, ThemeDefinition, ThemeName,
     };
 
+    #[cfg(windows)]
     #[test]
     fn default_terminal_font_is_cascadia_with_maple_behind_it() {
         let families = crate::font_install::font_family_chain(super::default_font_family());

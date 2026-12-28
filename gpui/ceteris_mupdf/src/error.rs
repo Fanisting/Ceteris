@@ -1,7 +1,13 @@
-//! Errors of ceteris_mupdf. Each one names the operation, the values involved, MuPDF's own
+//! Errors of ceteris_mupdf. Each one names the operation, the values involved, the engine's own
 //! message when there is one, likely causes and a next step, so a viewer can show it as is.
 
 use std::fmt;
+
+/// The engine this build uses, for messages.
+#[cfg(all(windows, not(feature = "hayro")))]
+const ENGINE: &str = "MuPDF";
+#[cfg(any(not(windows), feature = "hayro"))]
+const ENGINE: &str = "hayro";
 
 /// What went wrong, for callers that branch on it (for example a password prompt later).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -12,7 +18,7 @@ pub enum ErrorKind {
     Encrypted,
     /// One page could not be loaded or read.
     Page,
-    /// MuPDF failed while drawing or ran out of memory.
+    /// The engine failed while drawing or ran out of memory.
     Engine,
     /// The caller passed a page index or size outside what the document allows.
     InvalidArgument,
@@ -49,24 +55,24 @@ impl fmt::Display for Error {
         match self.kind {
             ErrorKind::Damaged => write!(
                 f,
-                "{op}: MuPDF could not read the file as a PDF ({detail}). Possible causes: the file is \
+                "{op}: {ENGINE} could not read the file as a PDF ({detail}). Possible causes: the file is \
                  damaged or truncated, or it is not a PDF. Next step: open it in another viewer to check, \
                  or get a fresh copy."
             ),
             ErrorKind::Encrypted => write!(
                 f,
                 "{op}: the PDF is password protected ({detail}). Possible causes: the author set an open \
-                 password, or the file uses encryption MuPDF cannot open without one. Next step: remove the \
+                 password, or the file uses encryption {ENGINE} cannot open without one. Next step: remove the \
                  password in another tool; password entry is not supported yet."
             ),
             ErrorKind::Page => write!(
                 f,
-                "{op}: {detail}. Possible causes: a damaged page, or a PDF feature MuPDF does not support. \
+                "{op}: {detail}. Possible causes: a damaged page, or a PDF feature {ENGINE} does not support. \
                  Next step: try the next page; if every page fails, the file is damaged."
             ),
             ErrorKind::Engine => write!(
                 f,
-                "{op}: MuPDF failed ({detail}). Possible causes: out of memory, or a damaged image or font \
+                "{op}: {ENGINE} failed ({detail}). Possible causes: out of memory, or a damaged image or font \
                  on the page. Next step: render at a smaller size, or reopen the file."
             ),
             ErrorKind::InvalidArgument => write!(

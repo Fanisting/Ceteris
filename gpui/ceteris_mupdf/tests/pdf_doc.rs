@@ -221,22 +221,31 @@ fn documents_render_in_parallel_on_their_own_threads() {
     }
 }
 
-/// Two pages; page 1 has a URI link and a link to page 2.
+/// Two pages; page 1 has a URI link and two links to page 2, one direct and one by name.
 fn pdf_with_links() -> Vec<u8> {
     let content = "BT /F1 18 Tf 72 704 Td (Website) Tj 0 -100 Td (Next page) Tj ET";
     let objects = [
-        "<< /Type /Catalog /Pages 2 0 R >>".to_string(),
+        "<< /Type /Catalog /Pages 2 0 R /Names << /Dests 10 0 R >> >>".to_string(),
         "<< /Type /Pages /Kids [5 0 R 6 0 R] /Count 2 >>".to_string(),
         "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>".to_string(),
         format!("<< /Length {} >>\nstream\n{content}\nendstream", content.len()),
         "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R >> >> \
-         /Contents 4 0 R /Annots [7 0 R 8 0 R] >>"
+         /Contents 4 0 R /Annots [7 0 R 8 0 R 9 0 R] >>"
             .to_string(),
         "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>".to_string(),
         "<< /Type /Annot /Subtype /Link /Rect [72 700 200 720] /Border [0 0 0] \
          /A << /S /URI /URI (https://example.com/paper) >> >>"
             .to_string(),
         "<< /Type /Annot /Subtype /Link /Rect [72 600 200 620] /Border [0 0 0] /Dest [6 0 R /Fit] >>"
+            .to_string(),
+        // What LaTeX's hyperref writes for a citation: a named destination in a name tree.
+        "<< /Type /Annot /Subtype /Link /Rect [72 500 200 520] /Border [0 0 0] \
+         /A << /S /GoTo /D (cite.b) >> >>"
+            .to_string(),
+        "<< /Kids [11 0 R 12 0 R] >>".to_string(),
+        "<< /Limits [(a) (b)] /Names [(a) [5 0 R /Fit]] >>".to_string(),
+        "<< /Limits [(cite.a) (cite.b)] /Names [(cite.a) [5 0 R /Fit] \
+         (cite.b) << /D [6 0 R /XYZ 72 700 null] >>] >>"
             .to_string(),
     ];
     let mut out = String::from("%PDF-1.4\n");
@@ -262,11 +271,13 @@ fn links_give_uri_or_page_and_hit_in_display_points() {
     use ceteris_mupdf::LinkTarget;
     let mut doc = PdfDoc::open(&pdf_with_links()).unwrap();
     let text = doc.text(0).unwrap();
-    assert_eq!(text.links().len(), 2);
+    assert_eq!(text.links().len(), 3);
     let web = text.link_at(100.0, 80.0).expect("URI link at display y 72..92");
     assert_eq!(web.target, LinkTarget::Uri("https://example.com/paper".into()));
     let next = text.link_at(100.0, 180.0).expect("page link at display y 172..192");
     assert_eq!(next.target, LinkTarget::Page(1));
+    let cite = text.link_at(100.0, 280.0).expect("named link at display y 272..292");
+    assert_eq!(cite.target, LinkTarget::Page(1));
     assert!(text.link_at(400.0, 400.0).is_none());
     assert!(doc.text(1).unwrap().links().is_empty());
 }

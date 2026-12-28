@@ -1,5 +1,10 @@
 # ceteris_mupdf
 
+Two engines sit behind one `Document` API, chosen when the crate is built: MuPDF on Windows,
+and hayro (`src/document_hayro.rs`, pure Rust, no C toolchain) on every other system. The
+`hayro` feature (`hayro-pdf` on the app) picks hayro on Windows too, to compare them. The
+rest of this page is about MuPDF.
+
 The PDF engine of the Ceteris GPUI build: MuPDF 1.28.6 built from source and linked
 statically, a safe Rust API over it, and the viewer's text logic (selection, hit testing,
 word and line ranges, search). No UI lives here.

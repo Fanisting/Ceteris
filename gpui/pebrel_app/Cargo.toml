@@ -95,7 +95,7 @@ optional = true
 version = "0.3"
 optional = true
 
-# PDF engine of the Ceteris PDF viewer (MuPDF built from source, AGPL); GPUI shell only.
+# PDF engine of the Ceteris PDF viewer (MuPDF built from source, AGPL, on Windows; hayro elsewhere); GPUI shell only.
 [dependencies.ceteris_mupdf]
 path = "../ceteris_mupdf"
 optional = true
@@ -387,6 +387,8 @@ wayland = [
     "winit/wayland-csd-adwaita",
 ]
 nightly = []
+# hayro instead of MuPDF for PDFs on Windows; other systems always use hayro.
+hayro-pdf = ["ceteris_mupdf/hayro"]
 # GPUI UI 层（产品代码在 src/gpui_shell/），也是默认与正式发布 UI。
 # `--gpui` 作为兼容参数保留；旧壳只存在于显式 `legacy-shell` 构建。
 gpui-shell = [

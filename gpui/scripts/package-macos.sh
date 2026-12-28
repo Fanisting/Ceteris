@@ -11,7 +11,7 @@ Usage: scripts/package-macos.sh --binary PATH --version VERSION
        [--output-directory DIR] [--force]
        [--sign-identity ID --notary-profile PROFILE [--signing-keychain PATH]]
 
-Builds an ad-hoc-signed Pebrel .app and packages it in a DMG. Preview
+Builds an ad-hoc-signed Ceteris Next .app and packages it in a DMG. Preview
 packages require --preview-id; stable packages use formal bundle metadata and
 arm64/x64 asset names.
 Developer ID mode requires both signing and notarization; failures never
@@ -140,7 +140,7 @@ for command in codesign hdiutil iconutil lipo otool plutil shasum sips; do
   fi
 done
 if [[ ! -f "$binary" || ! -x "$binary" ]]; then
-  echo "Pebrel binary is missing or not executable: $binary" >&2
+  echo "Ceteris binary is missing or not executable: $binary" >&2
   exit 1
 fi
 
@@ -151,6 +151,12 @@ hook_binary="$(dirname "$binary")/ceteris-hook"
 if [[ ! -f "$hook_binary" || ! -x "$hook_binary" ]] || \
   [[ "$(lipo -archs "$hook_binary")" != "$(lipo -archs "$binary")" ]]; then
   echo "missing or incompatible native hook helper: $hook_binary" >&2
+  exit 1
+fi
+mcp_binary="$(dirname "$binary")/ceteris-mcp"
+if [[ ! -f "$mcp_binary" || ! -x "$mcp_binary" ]] || \
+  [[ "$(lipo -archs "$mcp_binary")" != "$(lipo -archs "$binary")" ]]; then
+  echo "missing or incompatible agent tools server: $mcp_binary (cargo build -p ceteris_mcp)" >&2
   exit 1
 fi
 python3 "$script_directory/preview_release.py" --check-binary "$binary"
@@ -172,7 +178,7 @@ done
 
 help_text="$("$binary" --help 2>&1)"
 if [[ "$help_text" != *"--gpui"* ]]; then
-  echo "refusing to package a non-GPUI Pebrel binary" >&2
+  echo "refusing to package a non-GPUI Ceteris binary" >&2
   exit 1
 fi
 version_text="$("$binary" --version 2>&1)"
@@ -194,22 +200,22 @@ done < <(otool -L "$binary" | tail -n +2 | awk '{print $1}')
 
 if [[ "$channel" == "stable" ]]; then
   release="$version"
-  bundle_name="Pebrel"
-  bundle_id="io.github.kuddev.pebrel"
+  bundle_name="Ceteris Next"
+  bundle_id="com.fanisting.ceteris.next"
   if [[ "$architecture" == "aarch64" ]]; then
     asset_architecture="arm64"
   else
     asset_architecture="x64"
   fi
-  volume_name="Pebrel"
+  volume_name="Ceteris Next"
 else
   release="$version-preview.$preview_id"
-  bundle_name="Pebrel Preview"
-  bundle_id="io.github.kuddev.pebrel.preview"
+  bundle_name="Ceteris Next Preview"
+  bundle_id="com.fanisting.ceteris.next.preview"
   asset_architecture="$architecture"
-  volume_name="Pebrel Preview"
+  volume_name="Ceteris Next Preview"
 fi
-dmg_path="$output_directory/Pebrel-v$release-macos-$asset_architecture.dmg"
+dmg_path="$output_directory/Ceteris-Next-v$release-macos-$asset_architecture.dmg"
 if [[ -e "$dmg_path" && $force -ne 1 ]]; then
   echo "package already exists: $dmg_path (pass --force to replace it)" >&2
   exit 1
@@ -231,8 +237,12 @@ app="$stage/$bundle_name.app"
 contents="$app/Contents"
 resources="$contents/Resources"
 mkdir -p "$contents/MacOS" "$resources/docs" "$resources/licenses"
-install -m 0755 "$binary" "$contents/MacOS/pebrel"
+install -m 0755 "$binary" "$contents/MacOS/ceteris"
 install -m 0755 "$hook_binary" "$contents/MacOS/ceteris-hook"
+install -m 0755 "$mcp_binary" "$contents/MacOS/ceteris-mcp"
+# The Claude Code plugin. Data files cannot sit in Contents/MacOS: codesign treats
+# everything there as code. src/ceteris/extensions.rs looks here.
+cp -R "$repo/extensions" "$resources/extensions"
 install -m 0644 "$plist_source" "$contents/Info.plist"
 plutil -replace CFBundleShortVersionString -string "$version" "$contents/Info.plist"
 plutil -replace CFBundleVersion -string "$build_number" "$contents/Info.plist"
@@ -243,7 +253,7 @@ plutil -replace CFBundleName -string "$bundle_name" "$contents/Info.plist"
 plutil -replace CFBundleIdentifier -string "$bundle_id" "$contents/Info.plist"
 plutil -lint "$contents/Info.plist"
 
-iconset="$work/pebrel.iconset"
+iconset="$work/ceteris.iconset"
 mkdir -p "$iconset"
 while read -r pixels filename; do
   sips -z "$pixels" "$pixels" "$icon_source" --out "$iconset/$filename" >/dev/null
@@ -259,7 +269,7 @@ done <<'EOF'
 512 icon_512x512.png
 1024 icon_512x512@2x.png
 EOF
-iconutil -c icns "$iconset" -o "$resources/pebrel.icns"
+iconutil -c icns "$iconset" -o "$resources/ceteris.icns"
 
 install -m 0644 "$repo/README.md" "$resources/docs/README.md"
 install -m 0644 "$repo/README.zh-CN.md" "$resources/docs/README.zh-CN.md"
@@ -280,9 +290,12 @@ if [[ -n "$sign_identity" ]]; then
   codesign --force --sign "$sign_identity" --options runtime --timestamp \
     ${keychain_args[@]+"${keychain_args[@]}"} "$contents/MacOS/ceteris-hook"
   codesign --force --sign "$sign_identity" --options runtime --timestamp \
+    ${keychain_args[@]+"${keychain_args[@]}"} "$contents/MacOS/ceteris-mcp"
+  codesign --force --sign "$sign_identity" --options runtime --timestamp \
     ${keychain_args[@]+"${keychain_args[@]}"} "$app"
 else
   codesign --force --sign - --timestamp=none "$contents/MacOS/ceteris-hook"
+  codesign --force --sign - --timestamp=none "$contents/MacOS/ceteris-mcp"
   codesign --force --sign - --timestamp=none "$app"
 fi
 codesign --verify --deep --strict --verbose=2 "$app"
@@ -291,7 +304,7 @@ if [[ "$(plutil -extract CFBundleIdentifier raw -o - "$contents/Info.plist")" !=
   echo "application bundle identifier verification failed" >&2
   exit 1
 fi
-if [[ "$(lipo -archs "$contents/MacOS/pebrel")" != "$expected_uname" ]]; then
+if [[ "$(lipo -archs "$contents/MacOS/ceteris")" != "$expected_uname" ]]; then
   echo "packaged Mach-O architecture verification failed" >&2
   exit 1
 fi

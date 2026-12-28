@@ -159,7 +159,7 @@ class ResolvedApp:
         if source.is_dir() and source.suffix.lower() == ".app":
             with (source / "Contents" / "Info.plist").open("rb") as stream:
                 name = plistlib.load(stream).get("CFBundleExecutable")
-            require(name in {"pebrel", "nebula"}, f"unexpected app executable: {name}")
+            require(name in {"ceteris", "pebrel", "nebula"}, f"unexpected app executable: {name}")
             executable = source / "Contents" / "MacOS" / name
             require(executable.is_file(), f"app bundle has no executable: {executable}")
             return executable

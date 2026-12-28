@@ -428,7 +428,9 @@ pub fn paint_shell_around_card(
     for row in 0..rows {
         let row_top = row as f32 * step;
         let row_h = step.min(reach - row_top).max(0.0);
-        let sample_y = (row_top + row_h * 0.5).min(reach);
+        // Taken one row up: near the flat end the edge is antialiased
+        // downwards, and that row needs the shell colour under it as well.
+        let sample_y = (row_top - step * 0.5).clamp(0.0, reach);
         let dy = (reach - sample_y) / reach;
         let inside = (1.0 - dy.powf(exponent)).max(0.0).powf(1.0 / exponent);
         let outside = (reach * (1.0 - inside) + step).clamp(0.0, reach);

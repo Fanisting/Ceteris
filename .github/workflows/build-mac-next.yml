@@ -1,0 +1,103 @@
+# Builds Ceteris Next (gpui/) for macOS, which cannot be built on Windows, and proves the
+# packaged app starts and draws text before keeping it. Nothing is released.
+# Runs on pushes to gpui/mac* branches, or: gh workflow run build-mac-next.yml
+name: Build macOS (Next)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["gpui/mac*"]
+
+concurrency:
+  group: build-mac-next-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: never
+  MACOSX_DEPLOYMENT_TARGET: "14.0"
+
+defaults:
+  run:
+    working-directory: gpui
+
+jobs:
+  # Reports every compile error in a few minutes, long before the release build would.
+  check:
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup show active-toolchain || rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: gpui
+      - name: PDF engine tests
+        run: cargo test --locked -p ceteris_mupdf
+      - name: Check the app
+        run: cargo check --locked --keep-going -p pebrel -p pebrel_hook -p ceteris_mcp
+      - name: List the faces of the system fonts the PDF engine falls back to
+        run: |
+          cat > "$RUNNER_TEMP/faces.swift" <<'SWIFT'
+          import CoreText
+          import Foundation
+          for path in CommandLine.arguments.dropFirst() {
+              let url = URL(fileURLWithPath: path) as CFURL
+              let faces = CTFontManagerCreateFontDescriptorsFromURL(url) as? [CTFontDescriptor] ?? []
+              print(path, faces.isEmpty ? "MISSING" : "")
+              for (i, face) in faces.enumerated() {
+                  print("  ", i, CTFontDescriptorCopyAttribute(face, kCTFontNameAttribute) as? String ?? "?")
+              }
+          }
+          SWIFT
+          cd /System/Library/Fonts
+          swift "$RUNNER_TEMP/faces.swift" Supplemental/Songti.ttc "Hiragino Sans GB.ttc" \
+            "STHeiti Light.ttc" "ヒラギノ明朝 ProN.ttc" "ヒラギノ角ゴシック W3.ttc" \
+            Supplemental/AppleMyungjo.ttf AppleSDGothicNeo.ttc
+
+  package:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { runner: macos-26, architecture: aarch64, name: Apple silicon }
+          - { runner: macos-26-intel, architecture: x86_64, name: Intel }
+    name: package (${{ matrix.name }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup show active-toolchain || rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: gpui
+          cache-on-failure: true
+      - name: Build
+        run: >-
+          cargo build --locked --release
+          -p pebrel --bin ceteris -p pebrel_hook --bin ceteris-hook -p ceteris_mcp --bin ceteris-mcp
+      - name: Package
+        run: |
+          version="$(python3 scripts/preview_release.py --print-package-version pebrel_app/Cargo.toml)"
+          bash scripts/package-macos.sh --binary target/release/ceteris --version "$version" \
+            --channel preview --preview-id "$GITHUB_RUN_NUMBER" \
+            --architecture "${{ matrix.architecture }}" --build-number "$GITHUB_RUN_NUMBER"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ceteris-next-macos-${{ matrix.architecture }}
+          path: gpui/dist/*.dmg
+          retention-days: 30
+      - name: Start the packaged app and read its window
+        run: |
+          mount="$RUNNER_TEMP/dmg"
+          hdiutil attach -nobrowse -readonly -mountpoint "$mount" dist/*.dmg
+          python3 scripts/conformance/macos_launch.py --app "$mount/Ceteris Next Preview.app" \
+            --output dist/launch/report.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: launch-report-${{ matrix.architecture }}
+          path: gpui/dist/launch
+          if-no-files-found: ignore

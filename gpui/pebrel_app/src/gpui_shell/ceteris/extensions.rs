@@ -73,11 +73,11 @@ fn write_codex_entry() -> Result<rules::CodexStatus, String> {
     rules::install_codex_block(&home, &rules::mcp_exe()?)
 }
 
-/// Opens a PowerShell tab in this window's workspace with `line` typed, not run.
+/// Opens a terminal tab in this window's workspace with `line` typed, not run.
 fn type_line(line: String, window: &mut Window, cx: &mut App) -> Result<(), String> {
     let workspace = workspace_in(window, cx)
         .ok_or("This window has no terminal workspace; open Ceteris's main window and retry")?;
-    workspace.update(cx, |workspace, cx| workspace.type_into_new_powershell(line, window, cx))?;
+    workspace.update(cx, |workspace, cx| workspace.type_into_new_shell(line, window, cx))?;
     Ok(())
 }
 

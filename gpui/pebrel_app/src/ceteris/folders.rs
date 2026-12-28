@@ -115,9 +115,9 @@ pub(crate) enum LoadSource {
     },
 }
 
-/// Normalizes a local folder path the way the Electron `normalizePath` does on
-/// Windows: absolute, upper case drive letter, backslashes, no trailing
-/// separator except at a drive root.
+/// Normalizes a local folder path. On Windows as the Electron `normalizePath`
+/// does: absolute, upper case drive letter, backslashes, no trailing separator
+/// except at a drive root. Elsewhere: absolute, no trailing slash except at `/`.
 ///
 /// # Errors
 /// When the path is empty or cannot be made absolute.
@@ -131,8 +131,12 @@ pub(crate) fn normalize_local(input: &str) -> Result<FolderId, FolderError> {
             "cannot resolve folder path {trimmed:?}: {error}; pick the folder again"
         ))
     })?;
-    // This build is Windows only: folder ids are Windows paths, as in the
-    // Electron bookmarks.json written on Windows.
+    // A folder id is also the path its tabs open in, so it keeps the system's own
+    // separator: `\Users\me` is not a folder on a Mac.
+    if std::path::MAIN_SEPARATOR == '/' {
+        return Ok(trim_posix(&absolute.to_string_lossy()));
+    }
+    // Windows paths, as in the Electron bookmarks.json written on Windows.
     let mut text = absolute.to_string_lossy().replace('/', "\\");
     if let Some(stripped) = text.strip_prefix(r"\\?\")
         && !stripped.starts_with("UNC\\")
@@ -147,6 +151,11 @@ pub(crate) fn normalize_local(input: &str) -> Result<FolderId, FolderError> {
         text.pop();
     }
     Ok(text)
+}
+
+fn trim_posix(path: &str) -> FolderId {
+    let trimmed = path.trim_end_matches('/');
+    if trimmed.is_empty() { "/".into() } else { trimmed.to_owned() }
 }
 
 /// A drive root such as `C:\`, which keeps its separator.

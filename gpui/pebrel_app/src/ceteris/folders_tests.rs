@@ -9,6 +9,13 @@ fn local(path: &str) -> PathBuf {
 }
 
 #[test]
+fn posix_folders_keep_their_slashes() {
+    assert_eq!(trim_posix("/Users/me/proj/"), "/Users/me/proj");
+    assert_eq!(trim_posix(r"/Users/me/a\b"), r"/Users/me/a\b");
+    assert_eq!(trim_posix("/"), "/");
+}
+
+#[test]
 fn normalize_matches_the_electron_rules() {
     assert_eq!(normalize_local(r"c:\Work\proj\").unwrap(), r"C:\Work\proj");
     assert_eq!(normalize_local("c:/Work/proj").unwrap(), r"C:\Work\proj");

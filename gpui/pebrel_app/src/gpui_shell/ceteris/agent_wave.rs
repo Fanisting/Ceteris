@@ -21,10 +21,9 @@ use crate::ceteris::agent_wave::{HEIGHT, WaveLive, target_shape};
 
 /// Space kept free at each end of the tab, so the line sits under the label.
 const INSET: f32 = 10.0;
-/// How far the line hangs below the tab's box: its middle sits on the tab's
-/// bottom edge, in the gap above the row's divider (the tab is about 7 px
-/// shorter than the row on each side, and does not clip).
-const DROP: f32 = HEIGHT / 2.0;
+/// How far the line hangs below the tab's box. Negative: it runs inside the
+/// tab, just above the 3 px indicator of the open tab.
+const DROP: f32 = -4.0;
 /// One breath of the blocked line, in seconds.
 const BREATH_PERIOD: f32 = 1.6;
 

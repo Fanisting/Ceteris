@@ -114,7 +114,7 @@ fn text_selection_and_search_matches_stay_distinct_from_the_document(cx: &mut Te
             assert_eq!(theme.tokens.selection.background, selection.into(), "{name:?}");
             if theme.is_dark() {
                 assert_eq!(theme.list_active.a, 0.17, "{name:?}");
-                assert_eq!(theme.list_active_border.a, 0.40, "{name:?}");
+                assert_eq!(theme.list_active_border.a, 0.0, "{name:?}");
             } else {
                 assert_eq!(theme.list_active, expected_list_selection, "{name:?}");
             }
@@ -123,7 +123,7 @@ fn text_selection_and_search_matches_stay_distinct_from_the_document(cx: &mut Te
 }
 
 #[gpui::test]
-fn primary_buttons_keep_nord_solid_and_other_themes_soft_and_readable(cx: &mut TestAppContext) {
+fn primary_buttons_are_solid_accent_and_readable(cx: &mut TestAppContext) {
     cx.update(|cx| {
         gpui_component::init(cx);
         for name in [ThemeName::Nord, ThemeName::NordLight, ThemeName::Paper, ThemeName::GlassLight]
@@ -131,13 +131,7 @@ fn primary_buttons_keep_nord_solid_and_other_themes_soft_and_readable(cx: &mut T
             apply_reader_theme(name, cx);
             let theme = cx.theme();
             assert_eq!(theme.button.a, 0.0, "default action must not gain a solid surface");
-            if name == ThemeName::Nord {
-                assert_eq!(theme.button_primary, theme.primary);
-            } else {
-                assert!((theme.button_primary.a - 0.10).abs() < 0.001);
-                assert!((theme.button_primary_hover.a - 0.15).abs() < 0.001);
-                assert!((theme.button_primary_active.a - 0.20).abs() < 0.001);
-            }
+            assert_eq!(theme.button_primary, theme.primary);
             let panel = super::wash(ResolvedTheme::builtin(name, None).skin().panel);
             for fill in
                 [theme.button_primary, theme.button_primary_hover, theme.button_primary_active]

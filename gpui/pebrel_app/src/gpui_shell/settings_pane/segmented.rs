@@ -8,11 +8,10 @@ use gpui::{FontWeight, Pixels, RenderOnce, relative};
 use gpui_component::button::ButtonCustomVariant;
 
 const TRACK_INSET: f32 = 2.0;
-/// Option B: a segmented control is a control (10); the thumb and the
-/// segments sit `TRACK_INSET` inside it, so they take 10 minus 2, the item
-/// radius, and the corners stay concentric.
+/// The thumb and the segments sit `TRACK_INSET` inside the track, so their
+/// corners stay concentric with it.
 const TRACK_RADIUS: f32 = crate::display::ui::tokens::radius::CONTROL;
-const SEGMENT_RADIUS: f32 = crate::display::ui::tokens::radius::ITEM;
+const SEGMENT_RADIUS: f32 = TRACK_RADIUS - TRACK_INSET;
 
 #[derive(IntoElement)]
 struct SettingsSegments {

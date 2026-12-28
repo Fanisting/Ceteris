@@ -511,7 +511,7 @@ pub(crate) const DEFAULT_TERMINAL_FONT_FAMILY: &str = "Cascadia Mono, Maple Mono
 const DEFAULT_TERMINAL_FONT_PT: f32 = 10.5;
 /// Default interface text size. Its own number, so the terminal's default can
 /// change without resizing the whole interface.
-const DEFAULT_UI_FONT_PX: f32 = 15.0;
+const DEFAULT_UI_FONT_PX: f32 = 14.0;
 
 /// 显式窗口网格、物理坐标与首个普通窗口的冷启动恢复值。
 ///

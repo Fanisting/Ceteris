@@ -60,19 +60,19 @@ pub mod radius {
     use super::Density;
 
     /// 卡片：通知、名字卡、对话框、模态、设置分组、命令面板、新标签页卡片。
-    pub const SURFACE: f32 = 16.0;
+    pub const SURFACE: f32 = 24.0;
     /// 浮层：右键菜单、下拉 popup、popover。
-    pub const OVERLAY: f32 = 12.0;
+    pub const OVERLAY: f32 = 16.0;
     /// 统一启动器 / 命令面板：大浮层，和卡片同一档。
     pub const LAUNCHER: f32 = SURFACE;
     /// 控件：按钮、输入框、下拉框、小块（pebble）、标签、侧栏导航行。
-    pub const CONTROL: f32 = 10.0;
+    pub const CONTROL: f32 = 20.0;
     /// 浮层里的行（菜单项、列表项）和 tooltip：浮层内缩 4，所以 12 − 4。
-    pub const ITEM: f32 = 8.0;
+    pub const ITEM: f32 = 12.0;
     /// 品牌/终端图标的中性 tile。
-    pub const ICON_TILE: f32 = 8.0;
+    pub const ICON_TILE: f32 = 12.0;
     /// 键帽、控件里的小标记：控件 − 4。
-    pub const CHIP: f32 = 6.0;
+    pub const CHIP: f32 = 8.0;
 
     /// 浮层圆角。紧凑整档下移：`OVERLAY` → `CONTROL`。
     #[inline]

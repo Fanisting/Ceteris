@@ -249,6 +249,19 @@ impl Default for PaneCardStyle {
     }
 }
 
+/// Gap between the sheets (sidebar, page, side panel) and around them.
+pub(crate) const SHEET_GAP: f32 = 10.0;
+
+/// Material look: one round sheet of the page colour, for a column beside the
+/// terminal. With a square terminal card (user setting) the column stays flat.
+pub(super) fn sheet(column: gpui::Div, cx: &App) -> gpui::Div {
+    let radius = PaneCardStyle::current(cx).radius;
+    if radius <= 0.0 {
+        return column;
+    }
+    column.rounded(px(radius)).bg(card_content_bg(cx)).overflow_hidden()
+}
+
 impl PaneCardStyle {
     /// 合并主题默认与用户覆盖。唯一的调用点是
     /// [`crate::gpui_shell::config::Settings::load`]——那里同时握着**生效**主题
@@ -266,7 +279,14 @@ impl PaneCardStyle {
         theme: &ResolvedTheme,
         runtime: &pebrel_settings::RuntimeSettings,
     ) -> Self {
-        let geometry = theme.card_geometry();
+        let mut geometry = theme.card_geometry();
+        // Material look: the page is a round sheet on the tinted frame. A
+        // theme that sets its own card shape keeps it.
+        if theme.is_custom() && geometry.radius <= 0.0 {
+            geometry.radius = crate::gpui_shell::ceteris::look::CARD_RADIUS;
+            geometry.gutter = SHEET_GAP;
+            geometry.shadow = false;
+        }
         let radius = runtime.pane_card_radius.unwrap_or(geometry.radius);
         let rounded = radius > 0.0;
         let gutter =
@@ -388,16 +408,30 @@ pub fn paint_shell_around_card(
     if radius <= 0.0 {
         return;
     }
+    // The card's corner is the renderer's smooth corner (`SMOOTH_REACH` in
+    // `gpui_windows/src/shaders.hlsl`), so the cut out here follows the same
+    // superellipse; a plain circle left dark slivers at a 24 px radius. One
+    // device pixel more goes under the card's antialiased edge.
     let step = 1.0 / window.scale_factor().max(1.0);
-    let rows = (radius / step).ceil() as usize;
+    let reach = (radius * crate::gpui_shell::ceteris::look::CORNER_REACH)
+        .min(card_w * 0.5)
+        .min(card_h * 0.5)
+        .max(radius);
+    let exponent = if reach <= radius * 1.001 {
+        2.0
+    } else {
+        -1.0 / (1.0 - 0.292_893_22 * radius / reach).log2()
+    };
+    let rows = (reach / step).ceil() as usize;
     let card_right = card_x + card_w;
     let card_bottom = card_y + card_h;
     for row in 0..rows {
         let row_top = row as f32 * step;
-        let row_h = step.min(radius - row_top).max(0.0);
-        let sample_y = (row_top + row_h * 0.5).min(radius);
-        let dy = radius - sample_y;
-        let outside = (radius - (radius * radius - dy * dy).max(0.0).sqrt()).clamp(0.0, radius);
+        let row_h = step.min(reach - row_top).max(0.0);
+        let sample_y = (row_top + row_h * 0.5).min(reach);
+        let dy = (reach - sample_y) / reach;
+        let inside = (1.0 - dy.powf(exponent)).max(0.0).powf(1.0 / exponent);
+        let outside = (reach * (1.0 - inside) + step).clamp(0.0, reach);
         paint(window, card_x, card_y + row_top, outside, row_h);
         paint(window, card_right - outside, card_y + row_top, outside, row_h);
         paint(window, card_x, card_bottom - row_top - row_h, outside, row_h);
@@ -414,7 +448,10 @@ pub(crate) fn settings_content_bg(cx: &App) -> Hsla {
 
 /// 弹窗和控件的实色底，独立于正文不透明度以保持可读性。
 pub fn settings_panel_bg(cx: &App) -> Hsla {
-    solid(resolved_skin(cx).panel)
+    // Material look: settings share the page colour of the terminal.
+    cx.try_global::<crate::gpui_shell::config::Settings>()
+        .map(|settings| Hsla { a: 1.0, ..settings.palette.background.into() })
+        .unwrap_or_else(|| solid(resolved_skin(cx).panel))
 }
 
 /// Terminal completion colors are derived from the active Nebula skin. The
@@ -684,8 +721,9 @@ pub(super) struct GlassSurface {
 
 impl GlassSurface {
     fn selection(accent: Hsla) -> Self {
-        let sheen = accent.blend(gpui::white().opacity(0.76)).opacity(0.18);
-        Self { fill: accent.opacity(0.17), border: accent.opacity(0.40), sheen }
+        // Material: a chosen item is one flat tonal fill, no edge, no sheen.
+        let none = gpui::transparent_black();
+        Self { fill: accent.opacity(0.17), border: none, sheen: none }
     }
 
     pub(super) fn apply<E: Styled>(self, element: E) -> E {
@@ -776,13 +814,21 @@ fn apply_skin_tokens(chrome: &ResolvedTheme, cx: &mut App) {
     theme.group_box = wash(sk.card);
     theme.group_box_foreground = ink(sk.ink);
     theme.popover = solid(sk.panel);
+    if chrome.is_custom() {
+        // Material: a menu is a container a step off the page, so its edge
+        // shows without leaning on the shadow.
+        let step = ink(sk.ink).opacity(if sk.is_light { 0.04 } else { 0.10 });
+        theme.popover = solid(sk.panel).blend(step);
+    }
     theme.popover_foreground = ink(sk.ink);
     theme.overlay = wash(sk.veil);
 
     // 悬停 / 选中水洗。
     let hover = wash(sk.hover);
     let glass = GlassSurface::selection(ink(sk.accent));
-    let selected = if sk.is_light { wash(sk.accent_soft) } else { glass.fill };
+    // Material themes carry their own tonal fill for a chosen row.
+    let selected =
+        if sk.is_light || chrome.is_custom() { wash(sk.accent_soft) } else { glass.fill };
     theme.accent = hover;
     theme.accent_foreground = ink(sk.ink_strong);
     theme.list_hover = ink(sk.ink).opacity(if sk.is_light { 0.06 } else { 0.08 });
@@ -846,28 +892,38 @@ fn apply_skin_tokens(chrome: &ResolvedTheme, cx: &mut App) {
         theme.button_primary_hover = theme.primary.blend(theme.foreground.opacity(0.08));
         theme.button_primary_active = theme.primary.blend(theme.foreground.opacity(0.14));
     }
-    // Nord's solid frost blue is intentional. Other themes use a soft wash;
-    // keep the accent itself unchanged for switches, links and custom themes.
     if chrome.is_custom() || chrome.base_name() != ThemeName::Nord {
-        theme.button_primary = theme.primary.opacity(0.10);
-        theme.button_primary_hover = theme.primary.opacity(0.15);
-        theme.button_primary_active = theme.primary.opacity(0.20);
-        let pressed = crate::display::ui::surface::over(
-            Rgba::new(sk.accent.r, sk.accent.g, sk.accent.b, 51),
-            sk.panel,
-        );
-        theme.button_primary_foreground = ink(crate::display::terminal_color::ensure_contrast(
-            sk.accent,
-            Rgb::new(pressed.r, pressed.g, pressed.b),
-            sk.ink,
-            Rgb::new(sk.panel.r, sk.panel.g, sk.panel.b),
-            4.5,
-        ));
+        // Material: the main action is a filled primary button.
+        // Hover and press move toward the label colour like Ely's, or away
+        // from it when a mid-tone accent has no contrast to spare.
+        let (black, white) = (Rgb::new(0, 0, 0), Rgb::new(255, 255, 255));
+        let given = sk.ink_on_accent;
+        let label = if given.contrast(*sk.accent) >= 4.5 {
+            given
+        } else if black.contrast(*sk.accent) >= white.contrast(*sk.accent) {
+            black
+        } else {
+            white
+        };
+        let toward = |to: Rgb, alpha: u8| {
+            let mixed = crate::display::ui::surface::over(
+                Rgba::new(to.r, to.g, to.b, alpha),
+                Rgba::new(sk.accent.r, sk.accent.g, sk.accent.b, 255),
+            );
+            Rgb::new(mixed.r, mixed.g, mixed.b)
+        };
+        let light_label = label.contrast(*black) >= label.contrast(*white);
+        let away = if light_label { black } else { white };
+        let to = if label.contrast(*toward(label, 41)) >= 4.5 { label } else { away };
+        theme.button_primary_hover = ink(toward(to, 23));
+        theme.button_primary_active = ink(toward(to, 41));
+        theme.button_primary_foreground = ink(label);
     }
-    theme.button_secondary = theme.secondary;
+    // Material: a secondary button is tonal, in the chosen row's colour.
+    theme.button_secondary = theme.sidebar_accent;
+    theme.button_secondary_foreground = theme.sidebar_accent_foreground;
     theme.button_secondary_hover = theme.secondary_hover;
     theme.button_secondary_active = theme.secondary_active;
-    theme.button_secondary_foreground = theme.secondary_foreground;
     theme.button_danger = theme.danger;
     theme.button_danger_hover = theme.danger_hover;
     theme.button_danger_active = theme.danger_active;

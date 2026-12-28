@@ -18,14 +18,16 @@ fn hex3(value: &str) -> [u8; 3] {
 #[test]
 fn catalog_has_every_electron_theme_in_menu_order() {
     let catalog = catalog();
-    // 95 Electron themes less the 14 the GPUI build leaves out (generate.mjs GPUI choices).
-    assert_eq!(catalog.themes.len(), 81);
+    // 95 Electron themes less the 14 the GPUI build leaves out (generate.mjs GPUI choices),
+    // plus Material Light and Material Dark.
+    assert_eq!(catalog.themes.len(), 83);
     assert_eq!(catalog.default_theme, "ceteris-dark");
-    assert_eq!(catalog.themes[0].id, "ceteris-dark");
+    assert_eq!(catalog.themes[0].id, "material-light");
+    assert_eq!(catalog.themes[2].id, "ceteris-dark");
     let count = |group: &str| catalog.themes.iter().filter(|t| t.group == group).count();
     assert_eq!(
         [count("ceteris"), count("pearl"), count("beamer"), count("legado"), count("pili")],
-        [12, 0, 6, 26, 37]
+        [14, 0, 6, 26, 37]
     );
     assert_eq!(catalog.themes.iter().filter(|t| t.live.is_some()).count(), 4);
     let light = catalog.theme("ceteris-light").unwrap();
@@ -59,9 +61,9 @@ fn every_builtin_theme_maps_with_exact_colours() {
 }
 
 #[test]
-fn default_is_hidden_sea() {
+fn default_is_material_light() {
     let definition = resolve(DEFAULT_REFERENCE).unwrap();
-    assert_eq!(definition.name, "Legado MD3 Hidden Sea");
+    assert_eq!(definition.name, "Material Light");
     assert!(definition.appearance.is_light());
 }
 

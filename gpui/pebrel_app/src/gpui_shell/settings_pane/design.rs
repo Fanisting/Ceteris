@@ -319,16 +319,17 @@ impl SettingsPane {
     }
 }
 
+/// Material look: an outlined card one tone off the page, no shadow.
 pub(super) fn settings_card(cx: &App) -> gpui::Div {
-    let card = v_flex().w_full().min_w_0();
-    if cx.theme().is_dark() {
-        // theme.rs gives the dark glass card the card radius itself.
-        crate::gpui_shell::theme::settings_card(card, cx)
-    } else {
-        card.bg(crate::gpui_shell::theme::settings_card_fill(cx))
-            .rounded(look::card_radius())
-            .shadow(crate::gpui_shell::theme::settings_card_shadow(cx))
-    }
+    let theme = cx.theme();
+    let page = crate::gpui_shell::theme::settings_panel_bg(cx);
+    v_flex()
+        .w_full()
+        .min_w_0()
+        .bg(page.blend(theme.foreground.opacity(0.025)))
+        .border_1()
+        .border_color(theme.border.opacity(0.7))
+        .rounded(look::card_radius())
 }
 
 /// 设置分组卡。`ParentElement` 把子元素收进卡内，调用点保持
@@ -367,7 +368,7 @@ impl gpui::RenderOnce for SettingsGroup {
                     .pb(px(GROUP_TITLE_GAP))
                     .text_size(px(self.base_px * CARD_TITLE_SCALE))
                     .font_weight(FontWeight::SEMIBOLD)
-                    .text_color(theme.muted_foreground.blend(theme.foreground.opacity(0.55)))
+                    .text_color(theme.primary)
                     .child(title),
             )
             .child(card)

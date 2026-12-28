@@ -336,7 +336,7 @@ impl Render for NebulaWorkspace {
                         // left unpainted it showed the black window behind. The
                         // divider starts under the title bar, not across it.
                         let nav_w = crate::gpui_shell::settings_pane::SETTINGS_NAV_WIDTH;
-                        let divider = cx.theme().is_dark().then(|| {
+                        let divider = (cx.theme().is_dark() && card_style.radius <= 0.0).then(|| {
                             div()
                                 .debug_selector(|| "settings-sidebar-divider".to_owned())
                                 .absolute()
@@ -350,17 +350,27 @@ impl Render for NebulaWorkspace {
                             .flex_1()
                             .min_w_0()
                             .relative()
-                            .bg(content_background)
+                            // Material look: the list lies on the frame, the
+                            // page is a round sheet beside it.
+                            .bg(crate::gpui_shell::theme::tab_bar_background(cx))
                             .child(
                                 div()
                                     .absolute()
                                     .top_0()
-                                    .bottom_0()
-                                    .left_0()
-                                    .w(px(nav_w))
-                                    .bg(crate::gpui_shell::theme::tab_bar_background(cx)),
+                                    .bottom(px(card_style.margin.bottom))
+                                    .left(px(nav_w))
+                                    .right(px(card_style.margin.right))
+                                    .rounded(px(card_style.radius))
+                                    .bg(content_background),
                             )
-                            .child(div().size_full().relative().children(content))
+                            .child(
+                                div()
+                                    .size_full()
+                                    .relative()
+                                    .pr(px(card_style.margin.right))
+                                    .pb(px(card_style.margin.bottom))
+                                    .children(content),
+                            )
                             .children(divider)
                     } else {
                         // 终端卡（一体化外壳）：唯一的结构分界。圆角、卡缝、投影、

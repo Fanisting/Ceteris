@@ -1481,7 +1481,6 @@ impl SettingsPane {
         let active_icon = theme.primary;
         let foreground = theme.foreground;
         let hover_bg = crate::gpui_shell::theme::settings_hover_bg(cx, false);
-        let hairline = crate::gpui_shell::theme::settings_hairline(cx);
         let glass = crate::gpui_shell::theme::selection_glass(cx);
         // 返回入口和分类共用紧凑菜单尺寸；字号与搜索框一致，不继承终端配置字号。
         let nav = v_flex()
@@ -1497,7 +1496,6 @@ impl SettingsPane {
             .text_sm()
             .line_height(px(20.0))
             .opacity(if self.wallpaper_peeking() { 0.16 } else { 1.0 })
-            .when(!theme.is_dark(), |nav| nav.border_r_1().border_color(hairline))
             .child(
                 div()
                     .id("settings-back")
@@ -1639,7 +1637,6 @@ impl Render for SettingsPane {
         let application_page = self.active_section == 0;
         let mobile_page = self.active_section == MOBILE_SECTION;
         let form_page = matches!(self.active_section, 1 | 2 | 5 | 6 | 8);
-        let has_cards = form_page || mobile_page || self.active_section == 9;
         let peeking = self.wallpaper_peeking();
 
         div()
@@ -1701,7 +1698,6 @@ impl Render for SettingsPane {
                     .min_w_0()
                     .h_full()
                     .debug_selector(|| "settings-content".to_owned())
-                    .when(has_cards, |pane| pane.bg(crate::gpui_shell::theme::settings_canvas_tint(cx)))
                     .opacity(if peeking { 0.16 } else { 1.0 })
                     .child(
                         v_flex()

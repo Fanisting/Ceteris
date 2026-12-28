@@ -161,6 +161,7 @@ impl NebulaWorkspace {
         let top_tabs = self.tabs_position == pebrel_settings::TabsPositionName::Top;
         let native_layout = crate::platform::window_chrome::layout(window);
         let title_bar_height = effective_title_bar_height(self.density, native_layout);
+        let square = crate::gpui_shell::theme::PaneCardStyle::current(cx).radius <= 0.0;
         let bar = WindowBar::new()
             .on_close_window(cx.listener(|workspace, _, window, cx| {
                 // Linux 的客户端标题栏默认直接销毁窗口；必须复用系统关窗的会话与文档守卫。
@@ -181,7 +182,8 @@ impl NebulaWorkspace {
                 };
                 bar.bg(fill).border_b_0()
             })
-            .when(settings_active, |bar| {
+            // Material look: with round sheets no line crosses the frame.
+            .when(settings_active && square, |bar| {
                 bar.border_b_1().border_color(crate::gpui_shell::theme::settings_hairline(cx))
             })
             .when(top_tabs && native_layout.is_none(), |bar| {

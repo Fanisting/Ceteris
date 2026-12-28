@@ -5,7 +5,7 @@ use crate::{ExactTermColors, Rgb8, TermTheme, ThemeName};
 /// (user, 2026-12-25; the Electron build starts in Ceteris Dark). The app resolves `ceteris:`
 /// references (pebrel_app `ceteris_themes`); an explicitly empty value still selects the
 /// built-in `theme`, so restore defaults returns here and choosing a Pebrel theme keeps working.
-pub const CETERIS_DEFAULT_THEME: &str = "ceteris:legado-md3-phoebe";
+pub const CETERIS_DEFAULT_THEME: &str = "ceteris:material-light";
 
 /// The `custom_theme` value: absent means [`CETERIS_DEFAULT_THEME`], while a present but
 /// empty value (written when a built-in theme is chosen) stays empty. `RawSettings::value`

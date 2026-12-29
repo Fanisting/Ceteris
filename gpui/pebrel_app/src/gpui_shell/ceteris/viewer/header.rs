@@ -1,5 +1,5 @@
 //! Header of the Ceteris file viewer: the file name (or one pill per listed
-//! file), copy buttons, zoom buttons for pictures and the close button
+//! file), copy buttons, download for server files, zoom buttons for pictures and the close button
 //! (Electron `PdfOverlay` header and `FilePills`, ADR-059).
 //!
 //! Key design:
@@ -58,7 +58,7 @@ fn pill_width(name: &str) -> f32 {
     (name.chars().count() as f32 * CHAR_PX).min(NAME_MAX_PX) + PILL_EXTRA_PX
 }
 
-fn icon_button(id: impl Into<SharedString>, icon: IconName) -> Button {
+pub(super) fn icon_button(id: impl Into<SharedString>, icon: IconName) -> Button {
     Button::new(id.into())
         .icon(Icon::new(icon).size(px(14.0)))
         .ghost()
@@ -79,6 +79,7 @@ impl FileViewer {
         let is_image = self.image().is_some();
         let fixed_buttons = 1
             + usize::from(!matches!(copy_contents, CopyContents::None))
+            + usize::from(self.shown_remote().is_some())
             + if is_image { 3 } else { 0 };
         let budget = self.header_width.get()
             - HEADER_PAD_L
@@ -116,6 +117,13 @@ impl FileViewer {
                 // Placed from the pills' own box, so only with pills.
                 if pills {
                     header.child(flow.slot(motion::key("copy-contents"), button))
+                } else {
+                    header.child(button)
+                }
+            })
+            .when_some(self.render_download(cx), |header, button| {
+                if pills {
+                    header.child(flow.slot(motion::key("download"), button))
                 } else {
                     header.child(button)
                 }

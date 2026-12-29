@@ -436,6 +436,8 @@ pub(crate) struct FileViewer {
     pdf_modes: pdf_mode::PdfModes,
     /// Local copies of remote files, by copy path (read only, see `remote.rs`).
     remote: HashMap<PathBuf, crate::ceteris::remote_entry::RemoteEntry>,
+    /// A server file is being saved to this computer.
+    downloading: bool,
     /// The shown file changed on disk while it has unsaved edits.
     changed_on_disk: bool,
     /// When the shown file was opened; the loader shows after 300 ms.
@@ -468,6 +470,7 @@ impl FileViewer {
             stata: Default::default(),
             pdf_modes: Default::default(),
             remote: HashMap::new(),
+            downloading: false,
             changed_on_disk: false,
             opened_at: std::time::Instant::now(),
             _loader: Self::spawn_loader(cx),

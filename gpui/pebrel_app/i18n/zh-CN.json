@@ -2206,6 +2206,9 @@
       "rename_entry": "重命名 {name}",
       "draft_restored": "上次未保存的修改已恢复。保存即可保留，撤销可回到文件内容。",
       "changed_on_disk": "编辑期间此文件在磁盘上已被修改。保存不会覆盖它；请先复制你的修改，再重新打开文件。",
+      "download": "下载到本机",
+      "downloaded": "已保存到 {path}",
+      "download_failed": "下载失败：{error}",
       "remote_read_only": "远程文件，只读",
       "remote_cannot_refresh": "无法刷新：{error}。点击重试。",
       "remote_sign_in": "需要登录才能继续更新此文件。点击登录。"

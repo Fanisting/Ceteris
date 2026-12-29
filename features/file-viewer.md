@@ -8,7 +8,7 @@ Images open fitted to the pane. Use the zoom buttons in the header, or hold Ctrl
 
 PDFs, images and Markdown refresh by themselves when the file changes. This suits a LaTeX workflow where you change a line and compile again. See [Live PDF preview](live-pdf-preview.md).
 
-Click the file name at the top of the viewer to copy the name. For text, code and Markdown files, the copy button right after the name copies the whole contents, including edits you have not saved yet. Files too large to edit are not copied.
+Click the file name at the top of the viewer to copy the name. For text, code and Markdown files, the copy button right after the name copies the whole contents, including edits you have not saved yet. Files too large to edit are not copied. For a file on an SSH server, the arrow next to it downloads the file to your computer.
 
 Open a second file beside the same tab and the name turns into a row of small pills, one per file, the shown one filled. Click a pill to switch to that file; click the filled one to copy its name. The × on a pill, or a middle click, takes it off the row. Files that do not fit the header fold into a "+N" pill that opens a list. Closing the viewer clears the row.
 

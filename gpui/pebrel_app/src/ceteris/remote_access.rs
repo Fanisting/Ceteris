@@ -274,6 +274,18 @@ pub(crate) async fn mirror(
     Ok((target, stamp))
 }
 
+/// Saves a fetched copy where the user chose, replacing a file there whole.
+pub(crate) async fn save_copy(copy: PathBuf, target: PathBuf) -> Result<PathBuf, String> {
+    let shown = target.display().to_string();
+    tokio::task::spawn_blocking(move || {
+        let bytes = std::fs::read(&copy)?;
+        crate::atomic_file::write(&target, &bytes).map(|()| target)
+    })
+    .await
+    .map_err(|error| format!("saving {shown} failed: {error}"))?
+    .map_err(|error| format!("cannot save {shown}: {error}"))
+}
+
 fn write_atomic(target: &Path, bytes: &[u8]) -> std::io::Result<()> {
     let dir = target.parent().expect("mirror paths have a parent");
     std::fs::create_dir_all(dir)?;
@@ -310,6 +322,20 @@ mod tests {
             let path = mirror_path("me@box", &format!("/srv/app/{name}"));
             assert_eq!(path.file_name().unwrap(), copy);
         }
+    }
+
+    #[tokio::test]
+    async fn a_download_replaces_the_chosen_file_or_says_why_not() {
+        let dir = tempfile::tempdir().unwrap();
+        let (copy, target) = (dir.path().join("job.out.txt"), dir.path().join("job.out"));
+        std::fs::write(&copy, b"new").unwrap();
+        std::fs::write(&target, b"older and longer").unwrap();
+        assert_eq!(save_copy(copy.clone(), target.clone()).await.unwrap(), target);
+        assert_eq!(std::fs::read(&target).unwrap(), b"new");
+        let missing = dir.path().join("gone").join("a");
+        assert!(
+            save_copy(dir.path().join("none"), missing).await.unwrap_err().contains("cannot save")
+        );
     }
 
     #[test]

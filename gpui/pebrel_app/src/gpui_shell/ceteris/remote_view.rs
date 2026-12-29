@@ -145,6 +145,22 @@ pub(crate) fn retry(pane: u64, origin: RemoteOrigin, window: &mut Window, cx: &m
     .detach();
 }
 
+/// Fetches `origin` as it is on the server now and saves it as `target`.
+/// The user clicked, so a login question may be asked in this window.
+pub(crate) fn download(
+    origin: &RemoteOrigin,
+    target: PathBuf,
+    window: &Window,
+) -> impl std::future::Future<Output = Result<PathBuf, String>> + use<> {
+    let prompt_origin = window_origin(window);
+    let (server, path) = (origin.server.clone(), origin.path.clone());
+    let work = on_ssh_runtime(async move {
+        let (copy, _) = remote_access::mirror(&server, &path, Asker::User, prompt_origin).await?;
+        remote_access::save_copy(copy, target).await
+    });
+    async move { work.await.unwrap_or_else(|| Err("the SSH runtime is not available".to_owned())) }
+}
+
 fn shown(pane: u64, local: &Path, cx: &App) -> bool {
     crate::gpui_shell::ceteris::viewer::viewer_for(pane, cx)
         .is_some_and(|viewer| viewer.read(cx).files().iter().any(|file| file == local))

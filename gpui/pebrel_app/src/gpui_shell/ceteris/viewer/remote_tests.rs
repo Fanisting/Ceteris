@@ -47,6 +47,10 @@ fn remote_copies_open_read_only_and_local_files_stay_editable(cx: &mut TestAppCo
         let editor = viewer.body.file_editor(cx).unwrap();
         assert!(editor.read(cx).is_ceteris_read_only());
     });
+    let offers_download = |window: &mut VisualTestContext| {
+        window.update(|_, cx| viewer.update(cx, |viewer, cx| viewer.render_download(cx).is_some()))
+    };
+    assert!(offers_download(&mut window));
 
     window.update(|window, cx| super::super::open_beside(21, vec![local.clone()], window, cx));
     window.run_until_parked();
@@ -55,6 +59,7 @@ fn remote_copies_open_read_only_and_local_files_stay_editable(cx: &mut TestAppCo
         assert!(viewer.shown_remote().is_none());
         assert!(!viewer.body.file_editor(cx).unwrap().read(cx).is_ceteris_read_only());
     });
+    assert!(!offers_download(&mut window), "a local file is already here");
 }
 
 #[gpui::test]

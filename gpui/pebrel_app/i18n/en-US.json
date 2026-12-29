@@ -2206,6 +2206,9 @@
       "rename_entry": "Rename {name}",
       "draft_restored": "Unsaved edits from last time are back. Save to keep them, or undo to return to the file.",
       "changed_on_disk": "This file changed on disk while you were editing. Saving will not overwrite it; copy your edits, then reopen the file.",
+      "download": "Download to this computer",
+      "downloaded": "Saved to {path}",
+      "download_failed": "Download failed: {error}",
       "remote_read_only": "Remote, read only",
       "remote_cannot_refresh": "Cannot refresh: {error}. Click to retry.",
       "remote_sign_in": "Sign-in needed to keep this file up to date. Click to sign in."

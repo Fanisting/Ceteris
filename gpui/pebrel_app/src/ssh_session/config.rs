@@ -1,6 +1,7 @@
 //! Conservative fallback for simple ssh_config files when OpenSSH cannot expand them.
 //! OpenSSH remains authoritative for Include, Match, tokens and other advanced options.
 
+use super::gssapi::GssapiConfig;
 use super::{SshDestination, default_identity_files, expand_home, parse_host_port_optional};
 use std::io;
 
@@ -30,6 +31,8 @@ pub(super) fn resolve_from_ssh_config_text(
     let (mut user, mut hostname, mut port, mut proxy_jump) = (None, None, None, None);
     let mut identities = Vec::new();
     let mut identities_specified = false;
+    let mut gssapi = GssapiConfig::default();
+    let (mut gssapi_enabled, mut gssapi_delegate) = (None, None);
     let mut active = true;
     let mut matched = false;
     for line in text.lines() {
@@ -84,6 +87,13 @@ pub(super) fn resolve_from_ssh_config_text(
             "proxyjump" => {
                 proxy_jump.get_or_insert_with(|| value.clone());
             },
+            // The first value wins, as in OpenSSH.
+            "gssapiauthentication" => {
+                gssapi_enabled.get_or_insert_with(|| value.clone());
+            },
+            "gssapidelegatecredentials" => {
+                gssapi_delegate.get_or_insert_with(|| value.clone());
+            },
             "proxycommand" if value.eq_ignore_ascii_case("none") => {},
             _ => return Err(invalid(format!("{keyword} requires the system SSH client"))),
         }
@@ -91,6 +101,8 @@ pub(super) fn resolve_from_ssh_config_text(
     if !matched {
         return Ok(None);
     }
+    gssapi.read("gssapiauthentication", gssapi_enabled.as_deref().unwrap_or("no"));
+    gssapi.read("gssapidelegatecredentials", gssapi_delegate.as_deref().unwrap_or("no"));
     let user = explicit_user
         .map(str::to_owned)
         .or(user)
@@ -110,6 +122,7 @@ pub(super) fn resolve_from_ssh_config_text(
         host,
         port: explicit_port.or(port).unwrap_or(22),
         identity_files: if identities_specified { identities } else { default_identity_files() },
+        gssapi,
         proxy_jump: proxy_jump.filter(|jump| !jump.eq_ignore_ascii_case("none")),
     }))
 }

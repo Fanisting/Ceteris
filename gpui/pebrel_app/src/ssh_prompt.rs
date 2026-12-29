@@ -52,6 +52,8 @@ pub fn is_login_required(error: &str) -> bool {
 pub enum PromptKind {
     HostKey { host: String, port: u16, fingerprint: String },
     Secret { label: String, allow_save: bool },
+    /// A question whose answer may be shown while typing, such as a Duo choice.
+    Answer { label: String },
 }
 
 pub enum PromptResponse {
@@ -84,6 +86,9 @@ impl Prompt {
             (PromptKind::Secret { allow_save, .. }, PromptResponse::Secret { value, save }) => {
                 PromptResponse::Secret { value, save: save && *allow_save }
             },
+            (PromptKind::Answer { .. }, PromptResponse::Secret { value, .. }) => {
+                PromptResponse::Secret { value, save: false }
+            },
             _ => PromptResponse::Cancel,
         };
         self.reply
@@ -110,13 +115,35 @@ pub fn install(dispatch: impl Fn(Arc<Prompt>) -> bool + Send + Sync + 'static) {
     let _ = DISPATCHER.set(Box::new(dispatch));
 }
 
+#[cfg(test)]
+type TestAnswer = Box<dyn Fn(&PromptKind) -> PromptResponse + Send + Sync>;
+#[cfg(test)]
+tokio::task_local! { static TEST_ANSWER: TestAnswer; }
+
+/// Answers every prompt raised by `work`, so login tests never open a real dialog.
+#[cfg(test)]
+pub(crate) async fn with_answers<T>(
+    answer: impl Fn(&PromptKind) -> PromptResponse + Send + Sync + 'static,
+    work: impl std::future::Future<Output = T>,
+) -> T {
+    TEST_ANSWER.scope(Box::new(answer), work).await
+}
+
 pub fn available() -> bool {
+    #[cfg(test)]
+    if TEST_ANSWER.try_with(|_| ()).is_ok() {
+        return true;
+    }
     DISPATCHER.get().is_some()
 }
 
 async fn request(kind: PromptKind) -> io::Result<PromptResponse> {
     if current_origin().background {
         return Err(io::Error::new(io::ErrorKind::PermissionDenied, LOGIN_REQUIRED));
+    }
+    #[cfg(test)]
+    if let Ok(answer) = TEST_ANSWER.try_with(|answer| answer(&kind)) {
+        return Ok(answer);
     }
     let dispatch = DISPATCHER.get().ok_or_else(|| {
         io::Error::new(io::ErrorKind::NotConnected, "SSH user interface unavailable")
@@ -153,6 +180,14 @@ pub async fn secret(
 ) -> io::Result<Option<(Zeroizing<Vec<u8>>, bool)>> {
     match request(PromptKind::Secret { label, allow_save }).await? {
         PromptResponse::Secret { value, save } => Ok(Some((value, save && allow_save))),
+        _ => Ok(None),
+    }
+}
+
+/// Like [`secret`] for an answer that need not be hidden; never saved.
+pub async fn visible(label: String) -> io::Result<Option<(Zeroizing<Vec<u8>>, bool)>> {
+    match request(PromptKind::Answer { label }).await? {
+        PromptResponse::Secret { value, .. } => Ok(Some((value, false))),
         _ => Ok(None),
     }
 }

@@ -523,22 +523,18 @@ pub(super) fn overlay(
             )
         });
 
-    // ── 失败详情（两行，超出收省略号）──
-    let per_line = 44usize;
+    // ── 失败详情（完整显示：处理办法往往写在末尾；过长时滚动）──
     let detail = state.failure().map(|reason| {
-        v_flex().mt(px(8.0)).gap(px(ui_px * 0.28)).children(
-            ssh_connect::wrap(reason, per_line)
-                .into_iter()
-                .take(2)
-                .map(|line| {
-                    div()
-                        .font_family(chrome_family.clone())
-                        .text_size(px(ui_px * 0.80))
-                        .text_color(ink_dim)
-                        .child(ssh_connect::truncate_cols(&line, per_line))
-                })
-                .collect::<Vec<_>>(),
-        )
+        div()
+            .id("ssh-connect-failure")
+            .mt(px(8.0))
+            .w_full()
+            .max_h(px(ui_px * 12.0))
+            .overflow_y_scroll()
+            .font_family(chrome_family.clone())
+            .text_size(px(ui_px * 0.80))
+            .text_color(ink_dim)
+            .child(SharedString::from(reason.to_owned()))
     });
 
     // ── Logs 区（末尾 6 行，最新在最下）──
@@ -563,7 +559,7 @@ pub(super) fn overlay(
                             .font_family(log_family.clone())
                             .text_size(px(line_h))
                             .text_color(color)
-                            .truncate()
+                            .w_full()
                             .child(line.clone())
                     })
                     .collect::<Vec<_>>(),

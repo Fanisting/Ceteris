@@ -149,7 +149,7 @@ fn resolved_alias_cycles_are_rejected_before_opening_any_transport() {
     jump(&mut profile, "target-alias");
     let hosts = HashMap::from([("target-alias".to_owned(), host("another-user@TARGET"))]);
     let error = resolve(destination, profile, &global_proxy(), &hosts).err().unwrap();
-    assert!(error.contains("循环"));
+    assert!(error.contains("循环") || error.contains("loop"));
 }
 
 #[test]
@@ -166,7 +166,7 @@ fn nested_jump_profiles_are_followed_up_to_the_depth_limit() {
         hosts.insert(name, (hop_destination, hop_profile));
     }
     let error = resolve(destination.clone(), profile.clone(), &global_proxy(), &hosts).err();
-    assert!(error.unwrap().contains("8 级"));
+    assert!(error.unwrap().ends_with(": 8"));
     hosts.get_mut("jump@hop7").unwrap().1.connection.jump_mode = SshHostJumpMode::None;
     assert!(resolve(destination, profile, &global_proxy(), &hosts).is_ok());
 }

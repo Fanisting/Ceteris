@@ -30,6 +30,7 @@ pub(crate) mod completion;
 mod config;
 mod exec;
 mod forward;
+mod gssapi;
 mod integration;
 mod lifecycle;
 mod pane_connection;
@@ -146,11 +147,118 @@ fn report_stage<H: SshEventHost>(progress: Option<&H>, stage: SshStage) {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 enum AuthMethod {
+    /// `gssapi-with-mic`; only for hosts whose SSH config asks for it.
+    Kerberos,
     PrivateKey(PathBuf),
     Agent,
     StoredPassword,
     KeyboardInteractive,
     PromptPassword,
+}
+
+/// The language of login messages, which are shown in the connection window.
+fn language() -> crate::i18n::UiLanguage {
+    crate::i18n::LanguagePreference::from(pebrel_settings::RuntimeSettings::load().language)
+        .resolved()
+}
+
+fn tr(zh_cn: &'static str, en_us: &'static str) -> &'static str {
+    language().pick(zh_cn, en_us)
+}
+
+/// What the server has said so far during one login.
+struct AuthProgress<'a> {
+    /// Keys the user chose for this host, as opposed to paths from the SSH config.
+    explicit_keys: &'a [PathBuf],
+    /// Methods the server named last; `None` when it named none.
+    offered: Option<russh::MethodSet>,
+    /// The server accepted one step and wants another.
+    partial: bool,
+    /// Skip methods the server did not name. Set after a partial success, and for hosts that
+    /// use Kerberos: there a password prompt the server never asked for hides the real problem.
+    strict: bool,
+    /// Private keys that really went to the server.
+    keys_sent: usize,
+    kerberos_accepted: bool,
+    kerberos_problem: Option<gssapi::Problem>,
+}
+
+impl<'a> AuthProgress<'a> {
+    fn new(explicit_keys: &'a [PathBuf]) -> Self {
+        Self {
+            explicit_keys,
+            offered: None,
+            partial: false,
+            strict: false,
+            keys_sent: 0,
+            kerberos_accepted: false,
+            kerberos_problem: None,
+        }
+    }
+
+    /// Notes the server's answer and returns whether the login is complete.
+    fn record(&mut self, answer: &client::AuthResult) -> bool {
+        match answer {
+            client::AuthResult::Success => true,
+            client::AuthResult::Failure { remaining_methods, partial_success } => {
+                self.refused(remaining_methods, *partial_success);
+                false
+            },
+        }
+    }
+
+    fn refused(&mut self, remaining: &russh::MethodSet, partial: bool) {
+        self.offered = (!remaining.is_empty()).then(|| remaining.clone());
+        self.partial |= partial;
+        self.strict |= partial;
+    }
+
+    fn offers(&self, method: russh::MethodKind) -> bool {
+        self.offered.as_ref().is_some_and(|offered| offered.contains(&method))
+    }
+
+    fn allows(&self, method: russh::MethodKind) -> bool {
+        !self.strict || self.offered.is_none() || self.offers(method)
+    }
+}
+
+/// The plan for one login, with Kerberos first where the SSH config asks for it, as OpenSSH does.
+fn login_plan(
+    profile_mode: crate::ssh_profiles::SshAuthMode,
+    explicit_keys: &[PathBuf],
+    destination: &SshDestination,
+    progress: &mut AuthProgress<'_>,
+) -> Vec<AuthMethod> {
+    let mut plan = authentication_plan(profile_mode, explicit_keys, &destination.identity_files);
+    if profile_mode == crate::ssh_profiles::SshAuthMode::Auto
+        && destination.gssapi.enabled
+        && progress.offers(russh::MethodKind::GssapiWithMic)
+    {
+        progress.strict = true;
+        plan.insert(0, AuthMethod::Kerberos);
+    }
+    plan
+}
+
+async fn try_kerberos(
+    session: &mut ClientSession,
+    destination: &SshDestination,
+    progress: &mut AuthProgress<'_>,
+) -> Result<bool, SessionError> {
+    match gssapi::authenticate(session, destination).await? {
+        gssapi::Attempt::Answered(answer) => {
+            if progress.record(&answer) {
+                return Ok(true);
+            }
+            if progress.partial {
+                progress.kerberos_accepted = true;
+            } else {
+                progress.kerberos_problem = Some(gssapi::Problem::Rejected);
+            }
+        },
+        gssapi::Attempt::Failed(problem) => progress.kerberos_problem = Some(problem),
+    }
+    Ok(false)
 }
 
 #[derive(Debug, Default)]
@@ -218,6 +326,7 @@ pub struct SshDestination {
     pub host: String,
     pub port: u16,
     identity_files: Vec<PathBuf>,
+    gssapi: gssapi::GssapiConfig,
     proxy_jump: Option<String>,
 }
 
@@ -231,10 +340,10 @@ impl SshDestination {
         let original = value.trim().to_owned();
         let address = original.strip_prefix("ssh://").unwrap_or(&original).to_owned();
         let (user, host_port) = address.rsplit_once('@').ok_or_else(|| {
-            io::Error::new(io::ErrorKind::InvalidInput, "SSH 地址需要包含 user@host")
+            io::Error::new(io::ErrorKind::InvalidInput, tr("SSH 地址需要包含 user@host", "The SSH address needs the form user@host"))
         })?;
         if user.is_empty() || host_port.is_empty() {
-            return Err(io::Error::new(io::ErrorKind::InvalidInput, "SSH 地址不完整"));
+            return Err(io::Error::new(io::ErrorKind::InvalidInput, tr("SSH 地址不完整", "The SSH address is incomplete")));
         }
 
         let (host, port) = parse_host_port(host_port)?;
@@ -244,6 +353,7 @@ impl SshDestination {
             host,
             port,
             identity_files: Vec::new(),
+            gssapi: Default::default(),
             proxy_jump: None,
         })
     }
@@ -272,7 +382,7 @@ impl SshDestination {
         crate::ssh_profiles::validate_ssh_destination(&original)
             .map_err(|message| io::Error::new(io::ErrorKind::InvalidInput, message))?;
         if original.is_empty() {
-            return Err(io::Error::new(io::ErrorKind::InvalidInput, "SSH 地址为空"));
+            return Err(io::Error::new(io::ErrorKind::InvalidInput, tr("SSH 地址为空", "The SSH address is empty")));
         }
 
         // OpenSSH 不把裸 `user@host:port` 识别为端口语法，而会原样输出成
@@ -305,13 +415,14 @@ impl SshDestination {
         let (host, port) = parse_host_port(address)?;
         let user = std::env::var("USERNAME")
             .or_else(|_| std::env::var("USER"))
-            .map_err(|_| io::Error::new(io::ErrorKind::InvalidInput, "无法确定 SSH 用户名"))?;
+            .map_err(|_| io::Error::new(io::ErrorKind::InvalidInput, tr("无法确定 SSH 用户名", "Cannot tell the SSH user name")))?;
         Ok(Self {
             original,
             user,
             host,
             port,
             identity_files: default_identity_files(),
+            gssapi: Default::default(),
             proxy_jump: None,
         })
     }
@@ -415,12 +526,12 @@ fn parse_host_port_optional(host_port: &str) -> io::Result<(String, Option<u16>)
     let (host, port) = if let Some(rest) = host_port.strip_prefix('[') {
         let (host, suffix) = rest
             .split_once(']')
-            .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "无效的 IPv6 SSH 地址"))?;
+            .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, tr("无效的 IPv6 SSH 地址", "Invalid IPv6 SSH address")))?;
         let port = suffix
             .strip_prefix(':')
             .map(str::parse)
             .transpose()
-            .map_err(|_| io::Error::new(io::ErrorKind::InvalidInput, "无效的 SSH 端口"))?;
+            .map_err(|_| io::Error::new(io::ErrorKind::InvalidInput, tr("无效的 SSH 端口", "Invalid SSH port")))?;
         (host.to_owned(), port)
     } else if let Some((host, port)) = host_port.rsplit_once(':') {
         if host.contains(':') {
@@ -428,14 +539,14 @@ fn parse_host_port_optional(host_port: &str) -> io::Result<(String, Option<u16>)
         } else {
             let port = port
                 .parse()
-                .map_err(|_| io::Error::new(io::ErrorKind::InvalidInput, "无效的 SSH 端口"))?;
+                .map_err(|_| io::Error::new(io::ErrorKind::InvalidInput, tr("无效的 SSH 端口", "Invalid SSH port")))?;
             (host.to_owned(), Some(port))
         }
     } else {
         (host_port.to_owned(), None)
     };
     if host.is_empty() {
-        return Err(io::Error::new(io::ErrorKind::InvalidInput, "SSH 主机为空"));
+        return Err(io::Error::new(io::ErrorKind::InvalidInput, tr("SSH 主机为空", "The SSH host is empty")));
     }
     Ok((host, port))
 }
@@ -445,6 +556,7 @@ pub(crate) fn parse_resolved_config(original: &str, text: &str) -> Option<SshDes
     let mut host = None;
     let mut port = None;
     let mut identity_files = Vec::new();
+    let mut gssapi = gssapi::GssapiConfig::default();
     let mut proxy_jump = None;
     for line in text.lines() {
         let tokens = crate::ssh::ssh_config_tokens(line);
@@ -465,7 +577,7 @@ pub(crate) fn parse_resolved_config(original: &str, text: &str) -> Option<SshDes
             "proxyjump" if !value.eq_ignore_ascii_case("none") => {
                 proxy_jump = Some(value);
             },
-            _ => {},
+            keyword => gssapi.read(keyword, &value),
         }
     }
     Some(SshDestination {
@@ -474,6 +586,7 @@ pub(crate) fn parse_resolved_config(original: &str, text: &str) -> Option<SshDes
         host: host?,
         port: port.unwrap_or(22),
         identity_files,
+        gssapi,
         proxy_jump,
     })
 }
@@ -656,7 +769,7 @@ pub(crate) fn runtime() -> io::Result<&'static tokio::runtime::Runtime> {
             .map_err(|err| err.to_string())
     }) {
         Ok(runtime) => Ok(runtime),
-        Err(err) => Err(io::Error::other(format!("SSH Runtime 初始化失败: {err}"))),
+        Err(err) => Err(io::Error::other(format!("{}: {err}", tr("SSH Runtime 初始化失败", "The SSH runtime did not start")))),
     }
 }
 
@@ -729,7 +842,7 @@ async fn resolve_connection_route(
         let global = crate::ssh_proxy::SshProxyConfig::load_global();
         let path = crate::display::nebula_data_dir().join("ssh_profiles.json");
         let profiles = crate::ssh_profiles::SshProfiles::load(&path)
-            .map_err(|err| format!("读取 SSH 主机配置失败: {err}"))?;
+            .map_err(|err| format!("{}: {err}", tr("读取 SSH 主机配置失败", "Could not read the SSH host settings")))?;
         route::resolve_route_with(
             destination,
             profile,
@@ -738,17 +851,17 @@ async fn resolve_connection_route(
             proxy_password.as_deref(),
             &mut |spec| {
                 let destination = SshDestination::resolve(spec)
-                    .map_err(|err| format!("解析跳板地址失败: {err}"))?;
+                    .map_err(|err| format!("{}: {err}", tr("解析跳板地址失败", "Could not resolve the jump host")))?;
                 Ok((destination, profiles.for_destination(spec)))
             },
             &mut |target| {
                 crate::ssh_credentials::load_generic_secret(target)
-                    .map_err(|err| format!("读取代理凭据失败，请重新保存代理密码: {err}"))
+                    .map_err(|err| format!("{}: {err}", tr("读取代理凭据失败，请重新保存代理密码", "Could not read the proxy password; save it again")))
             },
         )
     })
     .await
-    .map_err(|err| format!("解析 SSH 连接路径任务失败: {err}"))?
+    .map_err(|err| format!("{}: {err}", tr("解析 SSH 连接路径任务失败", "Could not resolve the SSH route")))?
     .map_err(Into::into)
 }
 
@@ -864,7 +977,7 @@ async fn open_transport(
                 crate::ssh_proxy::connect(server, &destination.host, destination.port),
             )
             .await
-            .map_err(|err| format!("经代理 {} 连接失败: {err}", server.display()))?;
+            .map_err(|err| format!("{} {}: {err}", tr("连接失败，代理", "Could not connect through proxy"), server.display()))?;
             handshake.connect(client::connect_stream(config, stream, handler)).await?
         },
         RouteTransport::Jump(jump) => {
@@ -877,7 +990,7 @@ async fn open_transport(
                 allow_host_key_prompt,
             ))
             .await
-            .map_err(|err| format!("连接跳板 {spec} 失败: {err}"))?;
+            .map_err(|err| format!("{} {spec}: {err}", tr("无法连接跳板", "Could not connect to jump host")))?;
             let channel = lifecycle::network(
                 "jump channel",
                 acquired.session.channel_open_direct_tcpip(
@@ -890,8 +1003,10 @@ async fn open_transport(
             .await
             .map_err(|err| {
                 format!(
-                    "经跳板 {spec} 转发到 {}:{} 失败: {err}",
-                    destination.host, destination.port
+                    "{} {spec} -> {}:{}: {err}",
+                    tr("跳板转发失败", "The jump host could not forward the connection"),
+                    destination.host,
+                    destination.port
                 )
             })?;
             jump_sessions = acquired.jump_sessions;
@@ -907,7 +1022,7 @@ async fn open_transport(
                 crate::ssh_proxy::connect_command(command, &destination.host, destination.port),
             )
             .await
-            .map_err(|err| format!("自定义代理命令启动失败: {err}"))?;
+            .map_err(|err| format!("{}: {err}", tr("自定义代理命令启动失败", "The proxy command did not start")))?;
             handshake.connect(client::connect_stream(config, stream, handler)).await?
         },
         RouteTransport::Direct => {
@@ -928,20 +1043,23 @@ async fn authenticate(
     destination: &SshDestination,
     profile: &crate::ssh_profiles::SshProfileAuth,
 ) -> Result<(), SessionError> {
-    if lifecycle::authentication(
+    let mut progress = AuthProgress::new(&profile.private_keys);
+    let answer = lifecycle::authentication(
         "authentication response",
         session.authenticate_none(&destination.user),
     )
-    .await?
-    .success()
-    {
+    .await?;
+    if progress.record(&answer) {
         return Ok(());
     }
+    let takes_kerberos = progress.offers(russh::MethodKind::GssapiWithMic);
 
-    let plan =
-        authentication_plan(profile.auth, &profile.private_keys, &destination.identity_files);
-    let key_count =
-        plan.iter().filter(|method| matches!(method, AuthMethod::PrivateKey(_))).count();
+    let plan = login_plan(profile.auth, &profile.private_keys, destination, &mut progress);
+    // `ssh -G` lists default key paths whether or not the files exist.
+    let key_count = plan
+        .iter()
+        .filter(|method| matches!(method, AuthMethod::PrivateKey(path) if path.is_file()))
+        .count();
     if profile.auth == crate::ssh_profiles::SshAuthMode::Auto && key_count >= 3 {
         warn!(
             "自动认证将尝试 {key_count} 把私钥；若服务器触发 MaxAuthTries，请在 SSH Profile 中明确指定密钥"
@@ -951,22 +1069,41 @@ async fn authenticate(
     let mut reusable_password = None;
     let mut loaded_stored_password = false;
     let mut stored_password_was_present = false;
+    let mut stored_password_was_sent = false;
     let mut interactive_prompt_was_shown = false;
     let mut local_key_errors = Vec::new();
     let mut agent_attempt = None;
     for method in plan {
         match method {
+            AuthMethod::Kerberos => {
+                if try_kerberos(session, destination, &mut progress).await? {
+                    return Ok(());
+                }
+            },
             AuthMethod::PrivateKey(path) => {
-                if matches!(agent_attempt, Some(agent::Attempt::PartialSuccess { .. })) {
+                if matches!(agent_attempt, Some(agent::Attempt::PartialSuccess { .. }))
+                    || !progress.allows(russh::MethodKind::PublicKey)
+                {
                     continue;
                 }
-                if try_private_key(session, destination, &path, true, &mut local_key_errors).await?
+                if try_private_key(
+                    session,
+                    destination,
+                    &path,
+                    true,
+                    &mut local_key_errors,
+                    &mut progress,
+                )
+                .await?
                 {
                     clear_secret(&mut reusable_password);
                     return Ok(());
                 }
             },
             AuthMethod::Agent => {
+                if !progress.allows(russh::MethodKind::PublicKey) {
+                    continue;
+                }
                 let attempt =
                     agent::authenticate(session, destination, &profile.private_keys).await?;
                 if attempt == agent::Attempt::Authenticated {
@@ -987,21 +1124,34 @@ async fn authenticate(
                     loaded_stored_password = true;
                     stored_password_was_present = reusable_password.is_some();
                 }
-                if let Some(password) = reusable_password.as_deref() {
-                    if authenticate_password(session, &destination.user, password).await? {
+                // Loaded even when the server takes no plain password: keyboard-interactive may
+                // ask for the same one.
+                if let Some(password) = reusable_password
+                    .as_deref()
+                    .filter(|_| progress.allows(russh::MethodKind::Password))
+                {
+                    stored_password_was_sent = true;
+                    if authenticate_password(session, &destination.user, password, &mut progress)
+                        .await?
+                    {
                         clear_secret(&mut reusable_password);
                         return Ok(());
                     }
                 }
             },
             AuthMethod::KeyboardInteractive => {
+                if !progress.allows(russh::MethodKind::KeyboardInteractive) {
+                    continue;
+                }
                 let attempt = try_keyboard_interactive(
                     session,
                     destination,
                     reusable_password.as_deref(),
                     true,
+                    &mut progress,
                 )
                 .await?;
+                stored_password_was_sent |= attempt.used_password;
                 interactive_prompt_was_shown |= attempt.prompted;
                 if attempt.success {
                     clear_secret(&mut reusable_password);
@@ -1012,14 +1162,22 @@ async fn authenticate(
                 // 同一轮里已经用过保存密码，或 keyboard-interactive 已经向用户
                 // 问过一次，就直接报告失败。再次弹相同密码框只会制造重复认证
                 // 尝试，严重时还会触发服务端 MaxAuthTries/限流。
-                if stored_password_was_present || interactive_prompt_was_shown {
+                if stored_password_was_present
+                    || interactive_prompt_was_shown
+                    || !progress.allows(russh::MethodKind::Password)
+                {
                     continue;
                 }
                 if let Some((mut password, save)) =
                     prompt_secret(destination.original.clone(), None, true).await?
                 {
-                    let accepted =
-                        authenticate_password(session, &destination.user, &password).await?;
+                    let accepted = authenticate_password(
+                        session,
+                        &destination.user,
+                        &password,
+                        &mut progress,
+                    )
+                    .await?;
                     if accepted {
                         if save {
                             crate::ssh_credentials::store_password(
@@ -1037,17 +1195,43 @@ async fn authenticate(
         }
     }
 
-    if stored_password_was_present {
+    if stored_password_was_present && stored_password_was_sent {
         if let Err(error) = crate::ssh_credentials::forget_password(&destination.original) {
             warn!("Could not remove rejected SSH password: {error}");
         }
     }
     clear_secret(&mut reusable_password);
-    Err(agent::with_diagnostic(
-        auth_failure(profile.auth, key_count, &local_key_errors),
+    if let Some(message) = kerberos_failure(&progress, &destination.user) {
+        return Err(message.into());
+    }
+    let mut message = agent::with_diagnostic(
+        auth_failure(profile.auth, progress.keys_sent, &local_key_errors, language()),
         agent_attempt.as_ref(),
-    )
-    .into())
+    );
+    if takes_kerberos && !destination.gssapi.enabled {
+        message.push(' ');
+        message.push_str(tr(
+            "此服务器支持 Kerberos：如需使用，请在 SSH 配置中为此主机添加 GSSAPIAuthentication yes。",
+            "This server accepts Kerberos: to use it, add GSSAPIAuthentication yes for this host in your SSH config.",
+        ));
+    }
+    Err(message.into())
+}
+
+/// The message for a login that Kerberos decided; `None` when it played no part.
+fn kerberos_failure(progress: &AuthProgress<'_>, user: &str) -> Option<String> {
+    if progress.kerberos_accepted {
+        return Some(
+            tr(
+                "Kerberos 票据已通过，但第二步认证（例如 Duo）没有完成。",
+                "The server accepted your Kerberos ticket, but the second authentication step (such as Duo) was not completed.",
+            )
+            .to_owned(),
+        );
+    }
+    let problem = progress.kerberos_problem.as_ref()?;
+    // A key or password took the login one step further, so Kerberos is not what stopped it.
+    (!progress.partial).then(|| gssapi::explain(problem, user, language()))
 }
 
 /// 在目标主机上跑一条命令并收集它的标准输出，脚本经标准输入送入。
@@ -1097,7 +1281,7 @@ async fn open_exec_channel(
         Ok::<_, io::Error>((destination, profiles.for_destination(&raw)))
     })
     .await
-    .map_err(|err| format!("SSH 地址解析任务失败: {err}"))??;
+    .map_err(|err| format!("{}: {err}", tr("SSH 地址解析任务失败", "Could not resolve the SSH address")))??;
 
     let session = authenticated_session(&destination, &profile, None::<&NoopSshEventHost>).await?;
     Ok(lifecycle::network("exec channel", session.channel_open_session()).await?)
@@ -1115,7 +1299,7 @@ pub(crate) async fn open_sftp(
         Ok::<_, io::Error>((destination, profiles.for_destination(&raw)))
     })
     .await
-    .map_err(|err| format!("SSH 地址解析任务失败: {err}"))??;
+    .map_err(|err| format!("{}: {err}", tr("SSH 地址解析任务失败", "Could not resolve the SSH address")))??;
 
     if let Some(proxy_jump) = destination.proxy_jump.as_deref() {
         info!("SFTP 将经跳板 {proxy_jump} 建立");
@@ -1194,7 +1378,7 @@ async fn run_test(request: SshTestRequest) -> SshTestResult {
         })
         .await
         .map_err(|err| -> SessionError {
-            format!("SSH 地址解析任务失败: {err}").into()
+            format!("{}: {err}", tr("SSH 地址解析任务失败", "Could not resolve the SSH address")).into()
         })??;
         let profile = crate::ssh_profiles::SshProfileAuth {
             destination: request.destination.clone(),
@@ -1217,7 +1401,7 @@ async fn run_test(request: SshTestRequest) -> SshTestResult {
             Err(err) => (false, err.to_string()),
         },
         Ok(Err(err)) => (false, err.to_string()),
-        Err(_) => (false, format!("连接超时（{} 秒无响应）", TEST_TIMEOUT.as_secs())),
+        Err(_) => (false, format!("{} ({} s)", tr("连接超时", "The connection timed out"), TEST_TIMEOUT.as_secs())),
     };
     SshTestResult {
         request_id,
@@ -1456,7 +1640,7 @@ async fn proxy_test_stream(
                     let profile = crate::ssh_profiles::SshProfiles::load(&path)
                         .map_err(|error| ProxyTestFailure::JumpResolve {
                             target: spec.clone(),
-                            error: format!("读取 SSH 主机配置失败: {error}"),
+                            error: format!("{}: {error}", tr("读取 SSH 主机配置失败", "Could not read the SSH host settings")),
                         })?
                         .for_destination(&spec);
                     Ok::<_, ProxyTestFailure>((destination, profile))
@@ -1531,7 +1715,7 @@ async fn test_authenticate(
     {
         Ok(result) => result,
         Err(_) if using_agent => Err(agent::timed_out()),
-        Err(_) => Err(format!("认证超时（{} 秒无响应）", TEST_TIMEOUT.as_secs()).into()),
+        Err(_) => Err(format!("{} ({} s)", tr("认证超时", "Authentication timed out"), TEST_TIMEOUT.as_secs()).into()),
     }
 }
 
@@ -1541,13 +1725,14 @@ async fn test_authentication_plan(
     request: &SshTestRequest,
     using_agent: &mut bool,
 ) -> Result<(), SessionError> {
-    if session.authenticate_none(&destination.user).await?.success() {
+    let mut progress = AuthProgress::new(&request.private_keys);
+    let answer = session.authenticate_none(&destination.user).await?;
+    if progress.record(&answer) {
         return Ok(());
     }
     let has_draft_password =
         request.password.as_deref().is_some_and(|password| !password.is_empty());
-    let plan =
-        authentication_plan(request.auth, &request.private_keys, &destination.identity_files);
+    let plan = login_plan(request.auth, &request.private_keys, destination, &mut progress);
     let mut interactive_skipped = false;
     let mut stored_password = None;
     let mut loaded_stored_password = false;
@@ -1557,20 +1742,37 @@ async fn test_authentication_plan(
     for method in plan {
         *using_agent = matches!(method, AuthMethod::Agent);
         match method {
+            AuthMethod::Kerberos => {
+                if try_kerberos(session, destination, &mut progress).await? {
+                    return Ok(());
+                }
+            },
             AuthMethod::PrivateKey(path) => {
-                if matches!(agent_attempt, Some(agent::Attempt::PartialSuccess { .. })) {
+                if matches!(agent_attempt, Some(agent::Attempt::PartialSuccess { .. }))
+                    || !progress.allows(russh::MethodKind::PublicKey)
+                {
                     continue;
                 }
                 // allow_prompt=false：spawn_test 承诺绝不弹框，密钥口令也
                 // 不例外——受口令保护且无已存口令的密钥记为本地问题。
-                if try_private_key(session, destination, &path, false, &mut local_key_errors)
-                    .await?
+                if try_private_key(
+                    session,
+                    destination,
+                    &path,
+                    false,
+                    &mut local_key_errors,
+                    &mut progress,
+                )
+                .await?
                 {
                     clear_secret(&mut stored_password);
                     return Ok(());
                 }
             },
             AuthMethod::Agent => {
+                if !progress.allows(russh::MethodKind::PublicKey) {
+                    continue;
+                }
                 let attempt =
                     agent::authenticate(session, destination, &request.private_keys).await?;
                 if attempt == agent::Attempt::Authenticated {
@@ -1583,10 +1785,18 @@ async fn test_authentication_plan(
                 // test. Do not let an older credential-manager value turn a
                 // wrong draft into a misleading success.
                 if has_draft_password {
+                    if !progress.allows(russh::MethodKind::Password) {
+                        continue;
+                    }
                     credential_was_attempted = true;
                     let password = request.password.as_deref().unwrap_or_default();
-                    if authenticate_password(session, &destination.user, password.as_bytes())
-                        .await?
+                    if authenticate_password(
+                        session,
+                        &destination.user,
+                        password.as_bytes(),
+                        &mut progress,
+                    )
+                    .await?
                     {
                         return Ok(());
                     }
@@ -1597,15 +1807,23 @@ async fn test_authentication_plan(
                         crate::ssh_credentials::load_stored_password(&destination.original)?;
                     loaded_stored_password = true;
                 }
-                if let Some(password) = stored_password.as_deref() {
+                if let Some(password) = stored_password
+                    .as_deref()
+                    .filter(|_| progress.allows(russh::MethodKind::Password))
+                {
                     credential_was_attempted = true;
-                    if authenticate_password(session, &destination.user, password).await? {
+                    if authenticate_password(session, &destination.user, password, &mut progress)
+                        .await?
+                    {
                         clear_secret(&mut stored_password);
                         return Ok(());
                     }
                 }
             },
             AuthMethod::KeyboardInteractive => {
+                if !progress.allows(russh::MethodKind::KeyboardInteractive) {
+                    continue;
+                }
                 let password = request
                     .password
                     .as_deref()
@@ -1613,7 +1831,8 @@ async fn test_authentication_plan(
                     .map(str::as_bytes)
                     .or_else(|| stored_password.as_deref());
                 let attempt =
-                    try_keyboard_interactive(session, destination, password, false).await?;
+                    try_keyboard_interactive(session, destination, password, false, &mut progress)
+                        .await?;
                 credential_was_attempted |= attempt.used_password;
                 interactive_skipped |= attempt.prompt_required;
                 if attempt.success {
@@ -1624,54 +1843,109 @@ async fn test_authentication_plan(
             AuthMethod::PromptPassword => {
                 // 已经拿草稿/存储密码试过时，继续弹框不会让这次“无人值守测试”
                 // 更可信；直接报告认证失败。完全没有凭据时才说明正式连接需要询问。
-                interactive_skipped |= !credential_was_attempted;
+                interactive_skipped |=
+                    !credential_was_attempted && progress.allows(russh::MethodKind::Password);
             },
         }
     }
     clear_secret(&mut stored_password);
+    // A pending prompt after an accepted ticket is the normal end of this unattended test.
+    let kerberos = kerberos_failure(&progress, &destination.user)
+        .filter(|_| !(progress.kerberos_accepted && interactive_skipped));
+    if let Some(message) = kerberos {
+        return Err(message.into());
+    }
     let message = if !local_key_errors.is_empty() {
-        format!("私钥无法使用：{}", local_key_errors.join("；"))
+        format!("{}{}", tr("私钥无法使用：", "Private key not usable: "), local_key_errors.join("; "))
     } else if interactive_skipped {
-        "服务器可达，但此配置需要连接时交互输入（密码/MFA），测试无法替你完成".into()
+        tr(
+            "服务器可达，但此配置需要连接时交互输入（密码/MFA），测试无法替你完成",
+            "The server is reachable, but its authentication asks for input (password or MFA) that this test cannot give",
+        )
+        .into()
     } else {
-        "认证未通过：请检查密码、私钥或服务器端授权".into()
+        tr(
+            "认证未通过：请检查密码、私钥或服务器端授权",
+            "Authentication failed: check the password, the private key and your access on the server",
+        )
+        .into()
     };
     Err(agent::with_diagnostic(message, agent_attempt.as_ref()).into())
 }
 
+/// `keys_sent` counts keys the server really saw, not configured paths.
 fn auth_failure(
     mode: crate::ssh_profiles::SshAuthMode,
-    key_count: usize,
+    keys_sent: usize,
     local_key_errors: &[String],
+    language: crate::i18n::UiLanguage,
 ) -> String {
     use crate::ssh_profiles::SshAuthMode;
+    let unusable = || language.pick("私钥无法使用：", "Private key not usable: ");
     // 纯密钥模式下所有私钥都倒在本地时，服务器根本没见过密钥——报
     // 「服务器拒绝」是误导，直接报本地原因。
-    if mode == SshAuthMode::PublicKey
-        && !local_key_errors.is_empty()
-        && local_key_errors.len() >= key_count
-    {
-        return format!("私钥无法使用：{}", local_key_errors.join("；"));
+    if mode == SshAuthMode::PublicKey && !local_key_errors.is_empty() && keys_sent == 0 {
+        return format!("{}{}", unusable(), local_key_errors.join("; "));
     }
     let message = match mode {
-        SshAuthMode::Auto if key_count >= 3 => format!(
-            "服务器拒绝了自动认证；已尝试 {key_count} 把私钥，可能触发 MaxAuthTries，请明确选择一把密钥"
-        ),
-        SshAuthMode::Auto => "服务器拒绝了所有可用的 SSH 认证方式".to_owned(),
-        SshAuthMode::Password => "服务器拒绝了密码认证，未回退到其他认证方式".to_owned(),
-        SshAuthMode::PublicKey if key_count == 0 => {
-            "密钥认证没有可用的私钥，请选择私钥文件或配置 IdentityFile".to_owned()
+        SshAuthMode::Auto if keys_sent >= 3 => match language {
+            crate::i18n::UiLanguage::ZhCn => format!(
+                "服务器拒绝了自动认证；已尝试 {keys_sent} 把私钥，可能触发 MaxAuthTries，请明确选择一把密钥"
+            ),
+            _ => format!(
+                "The server refused automatic authentication after {keys_sent} private keys. That may reach its MaxAuthTries limit: choose one key for this host"
+            ),
         },
-        SshAuthMode::PublicKey => "服务器拒绝了指定的私钥，未回退到密码认证".to_owned(),
-        SshAuthMode::KeyboardInteractive => {
-            "服务器拒绝了 keyboard-interactive 认证，未回退到密码认证".to_owned()
-        },
+        SshAuthMode::Auto => language
+            .pick(
+                "服务器拒绝了所有可用的 SSH 认证方式",
+                "The server refused every available SSH authentication method",
+            )
+            .to_owned(),
+        SshAuthMode::Password => language
+            .pick(
+                "服务器拒绝了密码认证，未回退到其他认证方式",
+                "The server refused password authentication; no other method was tried",
+            )
+            .to_owned(),
+        SshAuthMode::PublicKey if keys_sent == 0 => language
+            .pick(
+                "密钥认证没有可用的私钥，请选择私钥文件或配置 IdentityFile",
+                "No private key is available for key authentication: choose a key file or set IdentityFile",
+            )
+            .to_owned(),
+        SshAuthMode::PublicKey => language
+            .pick(
+                "服务器拒绝了指定的私钥，未回退到密码认证",
+                "The server refused the chosen private key; password authentication was not tried",
+            )
+            .to_owned(),
+        SshAuthMode::KeyboardInteractive => language
+            .pick(
+                "服务器拒绝了 keyboard-interactive 认证，未回退到密码认证",
+                "The server refused keyboard-interactive authentication; password authentication was not tried",
+            )
+            .to_owned(),
     };
     if local_key_errors.is_empty() {
         message
     } else {
-        format!("{message}（本地密钥问题：{}）", local_key_errors.join("；"))
+        format!(
+            "{message} ({}{})",
+            language.pick("本地密钥问题：", "local key problems: "),
+            local_key_errors.join("; ")
+        )
     }
+}
+
+/// Whether `path` is a name OpenSSH tries by itself. `ssh -G` lists these even when no such file
+/// exists, so a missing one is not a problem to report.
+fn is_default_identity(path: &Path) -> bool {
+    path.file_name().and_then(|name| name.to_str()).is_some_and(|name| {
+        ["rsa", "dsa", "ecdsa", "ecdsa_sk", "ed25519", "ed25519_sk", "xmss"]
+            .iter()
+            .any(|kind| name.strip_prefix("id_") == Some(*kind))
+    }) && path.parent().and_then(Path::file_name).is_some_and(|folder| folder == ".ssh")
 }
 
 /// 判定私钥解析失败是否因为「密钥受口令保护」。russh 对 OpenSSH 加密容器和
@@ -1698,12 +1972,20 @@ async fn try_private_key(
     path: &Path,
     allow_prompt: bool,
     local_errors: &mut Vec<String>,
+    progress: &mut AuthProgress<'_>,
 ) -> Result<bool, SessionError> {
     let private_key = match std::fs::read(path) {
         Ok(private_key) => private_key,
+        Err(err)
+            if err.kind() == io::ErrorKind::NotFound
+                && is_default_identity(path)
+                && !progress.explicit_keys.iter().any(|key| key == path) =>
+        {
+            return Ok(false);
+        },
         Err(err) => {
             warn!("无法读取 SSH 私钥 {}: {err}", path.display());
-            local_errors.push(format!("{}: 无法读取（{err}）", path.display()));
+            local_errors.push(format!("{}: {} ({err})", path.display(), tr("无法读取", "cannot be read")));
             return Ok(false);
         },
     };
@@ -1714,7 +1996,7 @@ async fn try_private_key(
         Err(err) if key_needs_passphrase(&err, &private_key) => None,
         Err(err) => {
             warn!("SSH 私钥 {} 无法解析: {err}", path.display());
-            local_errors.push(format!("{}: 无法解析（{err}）", path.display()));
+            local_errors.push(format!("{}: {} ({err})", path.display(), tr("无法解析", "cannot be parsed")));
             return Ok(false);
         },
     };
@@ -1740,10 +2022,17 @@ async fn try_private_key(
 
     if key.is_none() {
         if !allow_prompt {
-            local_errors.push(format!("{}: 私钥受口令保护，测试无法替你输入口令", path.display()));
+            local_errors.push(format!(
+                "{}: {}",
+                path.display(),
+                tr(
+                    "私钥受口令保护，测试无法替你输入口令",
+                    "the private key has a passphrase, which this test cannot enter"
+                )
+            ));
             return Ok(false);
         }
-        let prompt = format!("密钥口令: {}", path.display());
+        let prompt = format!("{}: {}", tr("密钥口令", "Key passphrase"), path.display());
         if let Some((mut passphrase, save)) = prompt_secret(prompt, None, true).await? {
             let text = zeroize::Zeroizing::new(String::from_utf8_lossy(&passphrase).into_owned());
             key = russh::keys::load_secret_key(path, Some(&text)).ok();
@@ -1753,35 +2042,42 @@ async fn try_private_key(
             passphrase.fill(0);
         }
         if key.is_none() {
-            local_errors.push(format!("{}: 密钥口令不正确或已取消", path.display()));
+            local_errors.push(format!(
+                "{}: {}",
+                path.display(),
+                tr("密钥口令不正确或已取消", "wrong passphrase, or the prompt was cancelled")
+            ));
         }
     }
     let Some(key) = key else { return Ok(false) };
 
+    progress.keys_sent += 1;
     let key = Arc::new(key);
     let cert_path = PathBuf::from(format!("{}-cert.pub", path.display()));
     if cert_path.is_file() {
         if let Ok(certificate) = russh::keys::load_openssh_certificate(&cert_path) {
-            if lifecycle::authentication(
+            let answer = lifecycle::authentication(
                 "certificate authentication",
                 session.authenticate_openssh_cert(&destination.user, key.clone(), certificate),
             )
-            .await?
-            .success()
-            {
+            .await?;
+            if progress.record(&answer) {
                 return Ok(true);
+            }
+            if !progress.allows(russh::MethodKind::PublicKey) {
+                return Ok(false);
             }
         }
     }
 
     let hash = rsa_hash_for(session, key.algorithm().is_rsa()).await;
     let key = PrivateKeyWithHashAlg::new(key, hash);
-    Ok(lifecycle::authentication(
+    let answer = lifecycle::authentication(
         "public-key authentication",
         session.authenticate_publickey(&destination.user, key),
     )
-    .await?
-    .success())
+    .await?;
+    Ok(progress.record(&answer))
 }
 
 async fn rsa_hash_for(session: &ClientSession, rsa: bool) -> Option<HashAlg> {
@@ -1799,14 +2095,15 @@ async fn authenticate_password(
     session: &mut ClientSession,
     user: &str,
     password: &[u8],
+    progress: &mut AuthProgress<'_>,
 ) -> Result<bool, SessionError> {
     let password = String::from_utf8(password.to_vec())?;
-    Ok(lifecycle::authentication(
+    let answer = lifecycle::authentication(
         "password authentication",
         session.authenticate_password(user, password),
     )
-    .await?
-    .success())
+    .await?;
+    Ok(progress.record(&answer))
 }
 
 async fn try_keyboard_interactive(
@@ -1814,6 +2111,7 @@ async fn try_keyboard_interactive(
     destination: &SshDestination,
     password: Option<&[u8]>,
     allow_prompt: bool,
+    progress: &mut AuthProgress<'_>,
 ) -> Result<KeyboardInteractiveAttempt, SessionError> {
     let mut attempt = KeyboardInteractiveAttempt::default();
     let mut state = lifecycle::authentication(
@@ -1827,7 +2125,10 @@ async fn try_keyboard_interactive(
                 attempt.success = true;
                 return Ok(attempt);
             },
-            KeyboardInteractiveAuthResponse::Failure { .. } => return Ok(attempt),
+            KeyboardInteractiveAuthResponse::Failure { remaining_methods, partial_success } => {
+                progress.refused(&remaining_methods, partial_success);
+                return Ok(attempt);
+            },
             KeyboardInteractiveAuthResponse::InfoRequest { name, instructions, prompts } => {
                 let mut responses = Vec::with_capacity(prompts.len());
                 for prompt in prompts {
@@ -1840,12 +2141,15 @@ async fn try_keyboard_interactive(
                         attempt.prompt_required = true;
                         return Ok(attempt);
                     }
-                    let label = format!(
-                        "{} - {} {} {}",
-                        destination.original, name, instructions, prompt.prompt
-                    );
+                    // Duo puts its numbered choices on separate lines: keep the layout.
+                    let label = [&destination.original, &name, &instructions, &prompt.prompt]
+                        .into_iter()
+                        .map(|part| part.trim())
+                        .filter(|part| !part.is_empty())
+                        .collect::<Vec<_>>()
+                        .join("\n");
                     attempt.prompted = true;
-                    let Some((mut response, _)) = prompt_secret(label, None, false).await? else {
+                    let Some((mut response, _)) = prompt_answer(label, prompt.echo).await? else {
                         return Ok(attempt);
                     };
                     responses.push(String::from_utf8_lossy(&response).into_owned());
@@ -1865,6 +2169,17 @@ async fn try_keyboard_interactive(
 fn is_password_prompt(prompt: &str) -> bool {
     let lower = prompt.to_lowercase();
     ["password", "passphrase", "密码", "口令"].iter().any(|marker| lower.contains(marker))
+}
+
+/// Asks one keyboard-interactive question; `echo` shows what is typed, as the server allows.
+async fn prompt_answer(
+    label: String,
+    echo: bool,
+) -> io::Result<Option<(zeroize::Zeroizing<Vec<u8>>, bool)>> {
+    if echo && crate::ssh_prompt::available() {
+        return crate::ssh_prompt::visible(label).await;
+    }
+    prompt_secret(label, None, false).await
 }
 
 async fn prompt_secret(

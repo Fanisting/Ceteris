@@ -13,7 +13,7 @@ use russh::keys::agent::AgentIdentity;
 use russh::keys::ssh_key::{Certificate, PublicKey};
 use tokio::io::AsyncReadExt as _;
 
-use super::{ClientSession, SessionError, SshDestination, lifecycle};
+use super::{ClientSession, SessionError, SshDestination, language, lifecycle};
 use crate::platform::ssh_agent::{self, Connection as DynamicAgent, ENDPOINTS, Endpoint};
 const DISCOVERY_TOTAL: Duration = Duration::from_secs(3);
 const DISCOVERY_ENDPOINT: Duration = Duration::from_millis(1_500);
@@ -220,11 +220,6 @@ fn identity_blob(identity: &AgentIdentity) -> Result<Vec<u8>, SessionError> {
         AgentIdentity::PublicKey { key, .. } => key.to_bytes()?,
         AgentIdentity::Certificate { certificate, .. } => certificate.to_bytes()?,
     })
-}
-
-fn language() -> crate::i18n::UiLanguage {
-    crate::i18n::LanguagePreference::from(pebrel_settings::RuntimeSettings::load().language)
-        .resolved()
 }
 
 fn fatal(error: SessionError) -> SessionError {

@@ -32,8 +32,12 @@ pub(super) fn show(request: Arc<Prompt>, window: &mut Window, cx: &mut App) {
         PromptKind::Secret { label, allow_save } => {
             (language.pick("SSH 身份验证", "SSH authentication"), label.clone(), true, *allow_save)
         },
+        PromptKind::Answer { label } => {
+            (language.pick("SSH 身份验证", "SSH authentication"), label.clone(), true, false)
+        },
     };
-    let input = cx.new(|cx| InputState::new(window, cx).masked(true));
+    let hidden = !matches!(request.kind, PromptKind::Answer { .. });
+    let input = cx.new(|cx| InputState::new(window, cx).masked(hidden));
     let remember = Rc::new(Cell::new(false));
     let focus_input = input.clone();
     window.open_dialog(cx, move |dialog, window, _cx| {
@@ -45,7 +49,8 @@ pub(super) fn show(request: Arc<Prompt>, window: &mut Window, cx: &mut App) {
         let toggle_save = remember.clone();
         let mut body = div().w_full().flex().flex_col().gap_3();
         if is_secret {
-            body = body.child(Input::new(&input).mask_toggle().w_full());
+            let field = Input::new(&input).w_full();
+            body = body.child(if hidden { field.mask_toggle() } else { field });
         }
         if allow_save {
             body = body.child(

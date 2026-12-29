@@ -110,7 +110,11 @@ fn build_route(
     profile.connection.validate(&destination.original)?;
     let endpoint = (destination.host.to_ascii_lowercase(), destination.port);
     if ancestors.contains(&endpoint) {
-        return Err("跳板链存在循环或将目标主机自身用作跳板".to_owned());
+        return Err(super::tr(
+            "跳板链存在循环或将目标主机自身用作跳板",
+            "The jump hosts form a loop, or the target is its own jump host",
+        )
+        .to_owned());
     }
     ancestors.push(endpoint);
     let options = &profile.connection;
@@ -132,7 +136,7 @@ fn build_route(
                         Some(mut secret) => {
                             let password = std::str::from_utf8(&secret)
                                 .map(str::to_owned)
-                                .map_err(|_| "代理密码无法读取，请重新填写并保存".to_owned());
+                                .map_err(|_| super::tr("代理密码无法读取，请重新填写并保存", "Could not read the proxy password; enter and save it again").to_owned());
                             secret.fill(0);
                             Some(password?)
                         },
@@ -144,7 +148,7 @@ fn build_route(
                 if options.proxy_mode == SshHostProxyMode::Socks5
                     && password.as_ref().is_some_and(|password| password.len() > 255)
                 {
-                    return Err("SOCKS5 代理密码不能超过 255 字节".to_owned());
+                    return Err(super::tr("SOCKS5 代理密码不能超过 255 字节", "A SOCKS5 proxy password may have at most 255 bytes").to_owned());
                 }
                 Some(NetworkOverride::Server(ProxyServer {
                     scheme: if options.proxy_mode == SshHostProxyMode::Socks5 {
@@ -180,11 +184,11 @@ fn build_route(
         // through b, b through a. Recurse on the nearest hop and hand it the
         // rest of the chain, ignoring that hop's own jump setting as ssh -J does.
         let (nearest, rest) = crate::ceteris::remote_launch::split_jump_chain(&spec)
-            .ok_or_else(|| "跳板地址为空".to_owned())?;
+            .ok_or_else(|| super::tr("跳板地址为空", "The jump host address is empty").to_owned())?;
         crate::ssh_profiles::validate_ssh_destination(&nearest)
-            .map_err(|_| format!("跳板地址 {nearest} 无效，请填写 SSH 别名或 user@host:port"))?;
+            .map_err(|_| format!("{}: {nearest}", super::tr("跳板地址无效，请填写 SSH 别名或 user@host:port", "Invalid jump host; use an SSH alias or user@host:port")))?;
         if depth >= MAX_JUMP_DEPTH {
-            return Err(format!("跳板链过深，最多支持 {MAX_JUMP_DEPTH} 级跳板"));
+            return Err(format!("{}: {MAX_JUMP_DEPTH}", super::tr("跳板链过深，最多支持的级数", "Too many jump hosts in a row; the limit is")));
         }
         let (jump_destination, mut jump_profile) = resolve_host(&nearest)?;
         if let Some(rest) = rest {

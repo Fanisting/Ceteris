@@ -57,7 +57,9 @@ pub(crate) fn classify(error: &str) -> FailureKind {
         || lower.contains("known_hosts")
     {
         FailureKind::HostKey
-    } else if error.contains("认证") || error.contains("私钥") || lower.contains("authentication")
+    } else if error.contains("认证")
+        || error.contains("私钥")
+        || ["authentication", "private key", "kerberos"].iter().any(|word| lower.contains(word))
     {
         FailureKind::Auth
     } else {

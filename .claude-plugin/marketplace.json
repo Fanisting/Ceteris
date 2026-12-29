@@ -18,6 +18,13 @@
       "description": "Coordinator tabs in Ceteris control the other tabs of their folder (right-click a tab, Role, Coordinator)",
       "category": "productivity",
       "tags": ["ceteris", "terminal", "tabs", "multi-agent"]
+    },
+    {
+      "name": "ceteris-remote",
+      "source": "./extensions/ceteris-remote",
+      "description": "For Claude Code on an SSH server opened from Ceteris Next: shows files on the server in the Ceteris viewer on your computer. Install it on the server.",
+      "category": "productivity",
+      "tags": ["ceteris", "terminal", "ssh", "remote", "file-viewer"]
     }
   ],
   "metadata": {

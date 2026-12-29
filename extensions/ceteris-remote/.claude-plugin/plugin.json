@@ -1,0 +1,13 @@
+{
+  "name": "ceteris-remote",
+  "version": "0.1.0",
+  "description": "For Claude Code on an SSH server opened from Ceteris Next: shows files on the server in the Ceteris viewer on your computer. Install it on the server.",
+  "author": {
+    "name": "Fanisting",
+    "url": "https://github.com/Fanisting"
+  },
+  "homepage": "https://github.com/Fanisting/ceteris/tree/main/extensions/ceteris-remote",
+  "repository": "https://github.com/Fanisting/ceteris",
+  "license": "MIT",
+  "keywords": ["ceteris", "terminal", "ssh", "remote", "file-viewer", "mcp"]
+}

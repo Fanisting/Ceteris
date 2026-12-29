@@ -269,8 +269,8 @@ impl FileList {
 /// Where the viewer sits relative to its terminal (Electron `MainPane`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Placement {
-    /// One terminal on screen: the file takes the left half, the terminal
-    /// stays on the right.
+    /// One terminal on screen: the file takes the left half (or the share
+    /// the user dragged), the terminal stays on the right.
     Half,
     /// Split panes: the file covers its own pane until closed.
     Card,
@@ -284,6 +284,21 @@ pub fn placement(terminal_panes_on_screen: usize) -> Placement {
         1 => Placement::Half,
         _ => Placement::Card,
     }
+}
+
+/// The file's share of the width beside a terminal before anyone drags.
+pub const HALF: f32 = 0.5;
+
+/// Least width the file and the terminal each keep in a drag.
+pub const MIN_SIDE: f32 = 200.0;
+
+/// The file's share when the line is dragged to `x` in an area `width` wide.
+/// An area too narrow for two times [`MIN_SIDE`] stays at even halves.
+pub fn file_share(x: f32, width: f32) -> f32 {
+    if width <= MIN_SIDE * 2.0 {
+        return HALF;
+    }
+    x.clamp(MIN_SIDE, width - MIN_SIDE) / width
 }
 
 /// Which pills fit the header. The shown file always has a pill; the others

@@ -109,6 +109,14 @@ fn placement_by_terminals_on_screen() {
 }
 
 #[test]
+fn a_dragged_line_leaves_room_on_both_sides() {
+    assert_eq!(file_share(700.0, 1000.0), 0.7);
+    assert_eq!(file_share(-50.0, 1000.0), 0.2);
+    assert_eq!(file_share(990.0, 1000.0), 0.8);
+    assert_eq!(file_share(10.0, 300.0), HALF);
+}
+
+#[test]
 fn pills_all_fit_or_fold_but_keep_the_shown_one() {
     let widths = [50.0, 50.0, 50.0, 50.0];
     assert_eq!(split_pills(&widths, 0, 4.0, 40.0, 1000.0), (vec![0, 1, 2, 3], vec![]));

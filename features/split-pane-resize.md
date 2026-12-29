@@ -10,4 +10,6 @@ Each side keeps at least 120 pixels. The terminals refit to their new size as so
 
 The sizes belong to the window and last as long as it is open, like the layout itself. Changing the layout keeps them; a new window starts with even halves. There is no keyboard shortcut for this.
 
+The line between a file and the terminal beside it can be dragged too, see [File viewer](file-viewer.md).
+
 Related: [Terminal tabs and windows](terminal-tabs-and-windows.md).

@@ -11,7 +11,8 @@
 //!   first), `CodeTabView` (text, code and data files) and `ImageTabView`.
 //!   PDFs go to [`PDF_VIEW`], the MuPDF view of `gpui_shell/ceteris/pdf`.
 //! - Placement (`ceteris::file_viewer::Placement`): beside a lone terminal the
-//!   viewer takes the left half; in split panes it covers its own pane. The
+//!   viewer takes the left half, until the line between them is dragged
+//!   (`viewer/divider.rs`); in split panes it covers its own pane. The
 //!   workspace side of that lives in `workspace/ceteris_viewer.rs`.
 //! - Opening and closing slide on the Silk curve ([`Slides`]). The terminal
 //!   takes its final width at once and only moves, so it resizes once.
@@ -44,6 +45,7 @@ use crate::gpui_shell::motion::{FOLD, Glide, next_frame, still};
 use crate::gpui_shell::prelude::*;
 use crate::i18n::Message;
 
+mod divider;
 mod header;
 mod lint;
 pub(crate) mod page;
@@ -199,6 +201,7 @@ pub(crate) fn close(pane_id: u64, cx: &mut App) {
         cx.has_global::<Viewers>().then(|| cx.global_mut::<Viewers>().0.remove(&pane_id)).flatten();
     if let Some(viewer) = closed {
         log::info!("ceteris viewer close pane_id={pane_id}");
+        divider::release(pane_id, cx);
         // The view lives on until it is out of sight, so its unsaved edits are
         // kept as a draft now: the file may be opened again before that.
         // Deferred: the viewer itself calls this when its last pill goes.
@@ -262,14 +265,15 @@ pub(crate) fn place(
     let area = div().size_full().relative().overflow_hidden();
     let area = match placement {
         // The viewer pushes the terminal aside. Both keep their final width.
-        Placement::Half => area
-            .child(
+        Placement::Half => {
+            let file = divider::share(pane_id, cx);
+            area.child(
                 div()
                     .absolute()
                     .top_0()
                     .h_full()
-                    .w(relative(if leaving { 1.0 } else { 0.5 }))
-                    .left(relative(0.5 * share))
+                    .w(relative(if leaving { 1.0 } else { 1.0 - file }))
+                    .left(relative(file * share))
                     .child(terminal),
             )
             .child(
@@ -277,12 +281,14 @@ pub(crate) fn place(
                     .absolute()
                     .top_0()
                     .h_full()
-                    .w(relative(0.5))
-                    .left(relative(0.5 * (share - 1.0)))
+                    .w(relative(file))
+                    .left(relative(file * (share - 1.0)))
                     .border_r_1()
                     .border_color(cx.theme().border)
                     .child(viewer),
-            ),
+            )
+            .when(!moving && !leaving, |area| area.child(divider::render(pane_id, cx)))
+        },
         Placement::Card | Placement::Full => area.child(terminal).child(
             div()
                 .absolute()

@@ -416,6 +416,25 @@ impl SettingsPane {
             .when_some(destination, |body, destination| {
                 body.child(editor_hint(destination, cx).mt_2().truncate())
             })
+            .child(div().mt_4().child(editor_field(
+                language.pick("默认工作目录", "Default folder"),
+                editor_input(
+                    &self.ssh_start_folder_input,
+                    language.pick("默认工作目录", "Default folder"),
+                    window,
+                    cx,
+                ),
+            )))
+            .child(
+                editor_hint(
+                    language.pick(
+                        "标签页和文件列表从这里开始。留空则使用主目录。",
+                        "Tabs and the file list start here. Leave it empty for your home folder.",
+                    ),
+                    cx,
+                )
+                .mt_1(),
+            )
             .child(
                 v_flex()
                     .mt_5()

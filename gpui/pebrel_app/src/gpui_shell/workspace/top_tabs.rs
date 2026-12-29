@@ -796,7 +796,9 @@ impl NebulaWorkspace {
                             |this, _, window, cx| {
                                 // The new tab page of the current folder; with
                                 // no folder yet, a plain terminal.
-                                match crate::gpui_shell::ceteris::folder_sidebar::selected_folder(this) {
+                                let folder = crate::gpui_shell::ceteris::folder_sidebar::selected_folder(this)
+                                    .or_else(|| crate::gpui_shell::ceteris::remote_folders::adopt_active_tab(this, window, cx));
+                                match folder {
                                     Some(folder) => crate::gpui_shell::ceteris::folder_sidebar::open_new_tab_page(this, folder, cx),
                                     None => this.add_terminal(window, cx),
                                 }

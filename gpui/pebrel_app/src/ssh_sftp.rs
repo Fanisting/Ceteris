@@ -477,6 +477,27 @@ impl SftpBrowseSession {
         self.list_dir_with(path, crate::ssh_session::open_sftp(&self.destination)).await
     }
 
+    /// The absolute form of a start folder (`~`, `~/x` or absolute), or the
+    /// home folder when the server cannot resolve it.
+    pub(crate) async fn resolve_start(&self, path: &str) -> Result<String, String> {
+        let mut slot = self.session.lock().await;
+        let session = match slot.take() {
+            Some(session) => session,
+            None => crate::ssh_session::open_sftp(&self.destination)
+                .await
+                .map_err(|error| cannot_connect(&self.destination, &error))?,
+        };
+        let resolved = match crate::ceteris::remote_access::resolve(&session, path).await {
+            Ok(resolved) => resolved,
+            Err(error) => {
+                log::warn!("SFTP start folder on {}: {error}", self.destination);
+                crate::ceteris::remote_access::resolve(&session, "~").await?
+            },
+        };
+        *slot = Some(session);
+        Ok(resolved)
+    }
+
     async fn list_dir_with(
         &self,
         path: &str,
@@ -493,16 +514,25 @@ impl SftpBrowseSession {
                     return Ok(entries);
                 },
                 Err(error) if stale_browse_session(&error) => {},
-                Err(error) => return Err(format!("无法读取目录 {path}：{error}")),
+                Err(error) => return Err(cannot_read(&path, &error)),
             }
         }
-        let session = open.await.map_err(|err| format!("无法连接 {}：{err}", self.destination))?;
-        let entries = read_remote_dir(&session, &path)
-            .await
-            .map_err(|err| format!("无法读取目录 {path}：{err}"))?;
+        let session = open.await.map_err(|err| cannot_connect(&self.destination, &err))?;
+        let entries =
+            read_remote_dir(&session, &path).await.map_err(|err| cannot_read(&path, &err))?;
         *slot = Some(session);
         Ok(entries)
     }
+}
+
+fn cannot_connect(destination: &str, error: &SftpError) -> String {
+    let what = crate::ssh_session::tr("无法连接", "Could not connect to");
+    format!("{what} {destination}: {error}")
+}
+
+fn cannot_read(path: &str, error: &SftpError) -> String {
+    let what = crate::ssh_session::tr("无法读取目录", "Could not read the folder");
+    format!("{what} {path}: {error}")
 }
 
 fn stale_browse_session(error: &SftpError) -> bool {

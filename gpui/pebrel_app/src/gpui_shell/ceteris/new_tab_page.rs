@@ -121,6 +121,24 @@ fn resolve_main_agent<'a>(
 const SHELL_SECTION: &[&str] =
     &[crate::ceteris::templates::SHELL_ID, crate::ceteris::templates::ADMIN_SHELL_ID];
 
+/// Agents a server's page always offers. The others are listed when this
+/// computer has them; what the server has is not checked, since that could
+/// ask for a login just to draw the page.
+const REMOTE_AGENTS: &[&str] = &["claude-code", "codex"];
+
+/// Whether the page of a local or remote folder lists agent `id`.
+fn lists_agent(id: &str, remote: bool, installed: Option<&std::collections::HashSet<String>>) -> bool {
+    installed.is_some_and(|ids| ids.contains(id)) || (remote && REMOTE_AGENTS.contains(&id))
+}
+
+/// What the path bar shows: a server folder as `server:path`, not its id.
+fn folder_label(folder: &str, bookmark: Option<&crate::ceteris::folders::Bookmark>) -> String {
+    match bookmark.and_then(|b| b.ssh_profile_id.as_ref().map(|server| (server, &b.path))) {
+        Some((server, path)) => format!("{server}:{path}"),
+        None => folder.to_owned(),
+    }
+}
+
 /// The page for this window's open launch page, replacing the tab content,
 /// with the file opened over it, if any (`viewer/page.rs`).
 pub(crate) fn content_override(
@@ -210,24 +228,26 @@ fn render(
 ) -> AnyElement {
     let language = crate::gpui_shell::config::ui_language(cx);
     let store = folder_store::get(cx);
-    let remote = store.folders.get(folder).is_some_and(|b| b.is_remote());
+    let remote = folder.starts_with("ssh:");
+    let label = folder_label(folder, store.folders.get(folder));
     let installed = store.installed.clone();
     let agents: Vec<crate::ceteris::templates::Template> = store
         .templates
         .visible()
         .filter(|t| !SHELL_SECTION.contains(&t.id.as_str()))
-        .filter(|t| installed.as_ref().is_some_and(|ids| ids.contains(&t.id)))
+        .filter(|t| lists_agent(&t.id, remote, installed.as_ref()))
         .cloned()
         .collect();
     let admin_shell = store
         .templates
         .visible()
         .find(|t| t.id == crate::ceteris::templates::ADMIN_SHELL_ID)
-        .filter(|t| installed.as_ref().is_some_and(|ids| ids.contains(&t.id)))
+        .filter(|t| !remote && installed.as_ref().is_some_and(|ids| ids.contains(&t.id)))
         .cloned();
     let shell_template = store.templates.get(crate::ceteris::templates::SHELL_ID).cloned();
     let usage = store.usage.clone();
-    let shells = crate::shell_detect::detect_shells();
+    // This computer's shells do not run on the server; its login shell does.
+    let shells = if remote { Vec::new() } else { crate::shell_detect::detect_shells() };
     let visible_keys: Vec<String> = shells
         .iter()
         .map(|s| format!("shell:{}", s.id))
@@ -266,7 +286,7 @@ fn render(
         .text_size(px(12.0))
         .text_color(muted)
         .child(language.text(Message::CeterisNewTabPageTitle))
-        .child(div().min_w_0().truncate().child(folder.to_owned()));
+        .child(div().min_w_0().truncate().child(label));
 
     let panel_w = workspace.ceteris_top_strip_span(window, cx).1;
     let columns = grid_columns(panel_w);
@@ -278,11 +298,6 @@ fn render(
         .px(px(PAGE_PAD_X))
         .py(px(PAGE_PAD_Y))
         .children(word);
-    if remote {
-        column = column
-            .child(div().text_color(muted).child(language.text(Message::CeterisNewTabPageRemote)));
-        return page(path_bar, column);
-    }
 
     let mut shell_grid = launch_grid(columns);
     for shell in shells {
@@ -312,7 +327,7 @@ fn render(
             hops,
         ));
     }
-    if let Some(template) = shell_template.filter(|_| shell_grid_is_empty_hint()) {
+    if let Some(template) = shell_template.filter(|_| remote || shell_grid_is_empty_hint()) {
         let folder_id = folder.to_owned();
         let icon = template_icon(workspace, &template, 18.0, cx);
         shell_grid = shell_grid.child(
@@ -373,9 +388,12 @@ fn render(
         })
         .on_click(cx.listener(|_, _, _, cx| folder_store::rescan(cx)))
         .child(Icon::new(IconName::Redo).xsmall());
-    let agents_title =
-        section_title(language.text(Message::CeterisNewTabPageAgents), cx).child(refresh);
-    if installed.is_none() {
+    let agents_title = section_title(language.text(Message::CeterisNewTabPageAgents), cx)
+        .map(|title| match remote {
+            true => title.child(language.pick("（需已安装在服务器上）", "(must be installed on the server)")),
+            false => title.child(refresh),
+        });
+    if installed.is_none() && !remote {
         column = column.child(section(
             agents_title,
             div().text_color(muted).child(language.text(Message::CeterisNewTabPageChecking)),
@@ -402,8 +420,10 @@ fn render(
             agents.iter().map(|t| (t.id.clone(), t.name.clone())).collect();
         for template in agents {
             let is_main = template.id == main_agent;
-            let dot = super::new_tab_extras::version_dot(&template.id, cx);
-            let change = is_main
+            // Versions and the main agent describe this computer.
+            let dot =
+                (!remote).then(|| super::new_tab_extras::version_dot(&template.id, cx)).flatten();
+            let change = (is_main && !remote)
                 .then(|| {
                     super::new_tab_extras::main_change(
                         installed_names.clone(),
@@ -477,7 +497,24 @@ fn shell_grid_is_empty_hint() -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::{HOP_ROUNDS, grid_columns, hop_lift, next_hop_frame};
+    use super::{HOP_ROUNDS, folder_label, grid_columns, hop_lift, lists_agent, next_hop_frame};
+
+    #[test]
+    fn a_server_page_offers_agents_without_knowing_what_is_installed_there() {
+        let installed = ["aider".to_owned()].into_iter().collect();
+        assert!(lists_agent("claude-code", true, None));
+        assert!(lists_agent("aider", true, Some(&installed)));
+        assert!(!lists_agent("goose", true, Some(&installed)));
+        assert!(!lists_agent("claude-code", false, Some(&installed)));
+    }
+
+    #[test]
+    fn a_server_folder_is_named_by_server_and_path() {
+        let mut folders = crate::ceteris::folders::Folders::default();
+        let (id, _) = folders.ensure_remote("box", "/srv/app", 1).unwrap();
+        assert_eq!(folder_label(&id, folders.get(&id)), "box:/srv/app");
+        assert_eq!(folder_label("/home/me", None), "/home/me");
+    }
 
     #[test]
     fn launch_buttons_hop_in_turn_and_then_ask_for_no_more_frames() {

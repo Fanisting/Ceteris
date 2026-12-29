@@ -70,6 +70,23 @@ impl CeterisProfile {
     }
 }
 
+/// The start folder typed in the host editor: `None` for an empty field.
+///
+/// # Errors
+/// Text that is neither an absolute path nor under the home folder (`~`).
+/// A relative path would mean something else in the shell than over SFTP.
+pub(crate) fn parse_start_folder(text: &str) -> Result<Option<String>, ()> {
+    let text = text.trim();
+    if text.is_empty() {
+        return Ok(None);
+    }
+    let rooted = text == "~" || text.starts_with("~/") || text.starts_with('/');
+    if !rooted || text.chars().any(char::is_control) {
+        return Err(());
+    }
+    Ok(Some(text.to_owned()))
+}
+
 /// The id remote folders use for the profile with `destination`.
 pub(crate) fn profile_id<'a>(destination: &'a str, extras: &'a CeterisProfile) -> &'a str {
     if extras.id.is_empty() { destination } else { &extras.id }
@@ -104,6 +121,17 @@ mod tests {
         assert_eq!(back, profile);
         assert!(CeterisProfile::default().is_default());
         assert!(!back.is_default());
+    }
+
+    #[test]
+    fn a_start_folder_is_absolute_or_under_home() {
+        assert_eq!(parse_start_folder("  "), Ok(None));
+        for good in ["~", "~/repo", "/data/my project"] {
+            assert_eq!(parse_start_folder(&format!(" {good} ")), Ok(Some(good.to_owned())));
+        }
+        for bad in ["repo", "$HOME/x", "~other/x", "/a\nb"] {
+            assert_eq!(parse_start_folder(bad), Err(()), "{bad:?}");
+        }
     }
 
     #[test]

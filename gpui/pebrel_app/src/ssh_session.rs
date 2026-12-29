@@ -162,7 +162,7 @@ fn language() -> crate::i18n::UiLanguage {
         .resolved()
 }
 
-fn tr(zh_cn: &'static str, en_us: &'static str) -> &'static str {
+pub(crate) fn tr(zh_cn: &'static str, en_us: &'static str) -> &'static str {
     language().pick(zh_cn, en_us)
 }
 

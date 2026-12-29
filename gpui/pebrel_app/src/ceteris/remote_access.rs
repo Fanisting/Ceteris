@@ -200,6 +200,14 @@ pub(crate) async fn stat(
     Ok(RemoteStamp { size: metadata.size.unwrap_or(0), mtime: metadata.mtime.unwrap_or(0) })
 }
 
+fn known_kind(path: &str) -> bool {
+    super::file_viewer::file_kind(Path::new(path)).is_some()
+}
+
+/// How much of a file with an unknown extension is read to tell text from
+/// binary before the rest is copied.
+const SNIFF_BYTES: u64 = 8 * 1024;
+
 /// Where the local copy of `path` on `server` lives: a private folder per
 /// server and remote folder, the file under its own name.
 pub(crate) fn mirror_path(server: &str, path: &str) -> PathBuf {
@@ -207,6 +215,9 @@ pub(crate) fn mirror_path(server: &str, path: &str) -> PathBuf {
     let (dir, name) = path.rsplit_once('/').unwrap_or(("", path));
     let digest = Sha256::digest(format!("{server}\n{dir}").as_bytes());
     let hex: String = digest.iter().take(8).map(|byte| format!("{byte:02x}")).collect();
+    // The viewer picks its view by extension. Job output, scripts and READMEs
+    // often have none it knows, so their copy is read as text.
+    let name = if known_kind(path) { name.to_owned() } else { format!("{name}.txt") };
     std::env::temp_dir().join("ceteris-next-remote").join(hex).join(name)
 }
 
@@ -228,11 +239,21 @@ pub(crate) async fn mirror(
         ));
     }
     let session = sftp(server, asker, origin).await?;
-    let file = session.open(path.to_owned()).await.map_err(|error| {
+    let mut file = session.open(path.to_owned()).await.map_err(|error| {
         drop_channel(server);
         format!("cannot open {path} on {server}: {error}")
     })?;
     let mut bytes = Vec::with_capacity(stamp.size as usize);
+    if !known_kind(path) {
+        (&mut file)
+            .take(SNIFF_BYTES)
+            .read_to_end(&mut bytes)
+            .await
+            .map_err(|error| format!("reading {path} on {server} failed: {error}"))?;
+        if bytes.contains(&0) {
+            return Err(format!("{path} is not a text file, so the viewer cannot show it"));
+        }
+    }
     file.take(MAX_VIEW_BYTES + 1)
         .read_to_end(&mut bytes)
         .await
@@ -285,6 +306,10 @@ mod tests {
         assert_ne!(a, mirror_path("me@other", "/srv/app/paper.pdf"));
         assert_ne!(a, mirror_path("me@box", "/srv/old/paper.pdf"));
         assert_eq!(a.parent(), mirror_path("me@box", "/srv/app/notes.md").parent());
+        for (name, copy) in [("job.out", "job.out.txt"), ("README", "README.txt")] {
+            let path = mirror_path("me@box", &format!("/srv/app/{name}"));
+            assert_eq!(path.file_name().unwrap(), copy);
+        }
     }
 
     #[test]

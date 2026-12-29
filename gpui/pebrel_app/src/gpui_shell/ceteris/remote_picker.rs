@@ -263,19 +263,20 @@ fn servers() -> Result<Vec<Server>, String> {
     let profiles = crate::ssh_profiles::SshProfiles::load(&path)
         .map_err(|error| format!("{}: {error}", path.display()))?;
     let labels = profiles.labels();
-    Ok(profiles
-        .profiles()
-        .iter()
-        .filter(|profile| !profile.destination.starts_with(crate::serial_session::SCHEME))
-        .map(|profile| Server {
-            id: crate::ceteris::remote_profile::profile_id(&profile.destination, &profile.ceteris)
-                .to_owned(),
-            label: labels
-                .get(&profile.destination)
-                .cloned()
-                .unwrap_or_else(|| profile.destination.clone()),
-            destination: profile.destination.clone(),
-            start: profile.ceteris.default_remote_cwd.clone().unwrap_or_else(|| "~".into()),
+    // The same hosts as the SSH list, so an alias that only exists in
+    // `~/.ssh/config` can be browsed too.
+    Ok(crate::gpui_shell::ssh_hosts::SshHostLists::load()
+        .merged()
+        .into_iter()
+        .filter(|host| !host.starts_with(crate::serial_session::SCHEME))
+        .map(|host| {
+            let extras = profiles.for_destination(&host).ceteris;
+            Server {
+                id: crate::ceteris::remote_profile::profile_id(&host, &extras).to_owned(),
+                label: labels.get(&host).cloned().unwrap_or_else(|| host.clone()),
+                start: extras.default_remote_cwd.unwrap_or_else(|| "~".into()),
+                destination: host,
+            }
         })
         .collect())
 }

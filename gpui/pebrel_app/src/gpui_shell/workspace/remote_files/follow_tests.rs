@@ -171,6 +171,11 @@ fn reconnect(fixture: &mut Fixture, index: usize) {
 }
 
 fn open(cx: &mut TestAppContext) -> Fixture {
+    open_reporting(cx, &["/srv/Alpha 中", "/srv/Beta"])
+}
+
+/// One server tab per entry; an empty entry is a shell that reports no folder.
+fn open_reporting(cx: &mut TestAppContext, folders: &[&str]) -> Fixture {
     let network_pump = NetworkPump::new();
     cx.update(|cx| {
         gpui_component::init(cx);
@@ -196,7 +201,7 @@ fn open(cx: &mut TestAppContext) -> Fixture {
         let mut stores = Vec::new();
         let mut inputs = Vec::new();
         workspace.update(cx, |workspace, cx| {
-            for cwd in ["/srv/Alpha 中", "/srv/Beta"] {
+            for &cwd in folders {
                 let pane = workspace.new_pane(
                     (80, 24),
                     TerminalLaunch::Local {
@@ -214,7 +219,9 @@ fn open(cx: &mut TestAppContext) -> Fixture {
                 let destination = "fixture@same-host.invalid";
                 inputs.push(pane.view.update(cx, |view, cx| {
                     let input = view.install_remote_files_test_session(destination, cx);
-                    view.remote_files_test_event(Event::CwdReport(cwd.into()), cx);
+                    if !cwd.is_empty() {
+                        view.remote_files_test_event(Event::CwdReport(cwd.into()), cx);
+                    }
                     input
                 }));
                 let (session, store) = browser_session(destination);
@@ -442,4 +449,23 @@ fn failed_follow_keeps_the_old_listing_and_refresh_retries_the_failed_target(
     });
     listed(&mut fixture, "/denied");
     assert_eq!(fixture.stores[0].lock().unwrap().requested, ["/denied"]);
+}
+
+#[gpui::test]
+fn a_new_tab_from_a_server_tab_without_a_folder_stays_on_that_server(cx: &mut TestAppContext) {
+    let mut fixture = open_reporting(cx, &[""]);
+    let key = fixture
+        .workspace
+        .read_with(&fixture.window, |workspace, _| workspace.ceteris_active_key())
+        .unwrap();
+    let folder = fixture.workspace.update_in(&mut fixture.window, |workspace, window, cx| {
+        crate::gpui_shell::ceteris::remote_folders::adopt_active_tab(workspace, window, cx)
+    });
+    assert_eq!(folder.as_deref(), Some("ssh:fixture%40same-host.invalid:~"));
+    assert_eq!(crate::ceteris::tab_folders::folder(key), folder);
+    // The file list starts there too when the shell reports no folder.
+    let start = fixture.window.update(|_, cx| {
+        crate::gpui_shell::ceteris::remote_folders::start_path(key, "fixture@same-host.invalid", cx)
+    });
+    assert_eq!(start, "~");
 }

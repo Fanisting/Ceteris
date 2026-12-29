@@ -1274,6 +1274,17 @@ impl NebulaWorkspace {
                 }
             }
         }
+        if remote_cwd.is_none()
+            && !destination.starts_with(crate::serial_session::SCHEME)
+            && crate::gpui_shell::ceteris::remote_folders::open_in_default_folder(
+                self,
+                &destination,
+                window,
+                cx,
+            )
+        {
+            return;
+        }
         let (launch, session) = if destination.starts_with(crate::serial_session::SCHEME) {
             (
                 crate::gpui_shell::terminal::view::TerminalLaunch::Serial {

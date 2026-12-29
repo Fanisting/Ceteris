@@ -76,3 +76,54 @@ fn serial_editor_saves_reloads_and_reopens_without_ssh_username(cx: &mut gpui::T
     });
     assert_eq!(crate::gpui_shell::ssh_hosts::SshHostLists::load().saved, vec![destination]);
 }
+
+#[gpui::test]
+fn the_default_folder_of_a_host_is_checked_saved_and_shown_again(cx: &mut gpui::TestAppContext) {
+    let _lock = lock_theme_studio();
+    let _settings = SettingsBytesGuard::capture();
+    let profile_path = crate::display::nebula_data_dir().join("ssh_profiles.json");
+    let _profiles = ProfilesGuard(profile_path.clone(), std::fs::read(&profile_path).ok());
+    cx.update(|cx| {
+        gpui_component::init(cx);
+        cx.set_global(crate::gpui_shell::config::Settings::load(pebrel_settings::ThemeName::Nord));
+    });
+    let mut pane_out = None;
+    let (_, cx) = cx.add_window_view(|window, cx| {
+        let pane = cx.new(|cx| SettingsPane::new(window, cx));
+        pane_out = Some(pane.clone());
+        gpui_component::Root::new(pane, window, cx)
+    });
+    let pane = pane_out.unwrap();
+    let destination = "me@folder-host.invalid";
+    let saved = || {
+        crate::ssh_profiles::SshProfiles::load(&profile_path)
+            .unwrap()
+            .for_destination(destination)
+            .ceteris
+            .default_remote_cwd
+    };
+    fn fill(
+        pane: &mut SettingsPane,
+        folder: &'static str,
+        window: &mut gpui::Window,
+        cx: &mut gpui::Context<SettingsPane>,
+    ) {
+        pane.ssh_start_folder_input.update(cx, |input, cx| input.set_value(folder, window, cx));
+        pane.save_ssh_editor(window, cx);
+    }
+    cx.update(|window, cx| {
+        pane.update(cx, |pane, cx| {
+            pane.open_ssh_editor(Some(destination.into()), window, cx);
+            fill(pane, "work/paper", window, cx);
+            assert!(pane.ssh_editor.is_some(), "a relative folder must keep the editor open");
+            assert_eq!(saved(), None);
+            fill(pane, "/srv/paper", window, cx);
+            assert!(pane.ssh_editor.is_none());
+        });
+        assert_eq!(saved().as_deref(), Some("/srv/paper"));
+        pane.update(cx, |pane, cx| {
+            pane.open_ssh_editor(Some(destination.into()), window, cx);
+            assert_eq!(pane.ssh_start_folder_input.read(cx).value().as_str(), "/srv/paper");
+        });
+    });
+}

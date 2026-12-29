@@ -25,6 +25,96 @@ fn profiles_path() -> std::path::PathBuf {
     crate::display::nebula_data_dir().join("ssh_profiles.json")
 }
 
+/// The host settings behind a folder's profile id. A host that only exists in
+/// `~/.ssh/config` has no saved profile; its id is the alias itself.
+fn profile_of(
+    profiles: &crate::ssh_profiles::SshProfiles,
+    id: &str,
+) -> Option<crate::ssh_profiles::SshProfileAuth> {
+    crate::ceteris::remote_profile::find(profiles.profiles(), id).cloned().or_else(|| {
+        crate::gpui_shell::ssh_hosts::SshHostLists::load()
+            .merged()
+            .iter()
+            .any(|host| host == id)
+            .then(|| profiles.for_destination(id))
+    })
+}
+
+/// Opens `destination` in the default folder set in its host settings.
+/// Returns false, and opens nothing, when the host has none.
+pub(crate) fn open_in_default_folder(
+    workspace: &mut NebulaWorkspace,
+    destination: &str,
+    window: &mut Window,
+    cx: &mut Context<NebulaWorkspace>,
+) -> bool {
+    let profile = match crate::ssh_profiles::SshProfiles::load(&profiles_path()) {
+        Ok(profiles) => profiles.for_destination(destination),
+        Err(error) => {
+            log::warn!(
+                "ceteris default folder of {destination}: cannot read ssh_profiles.json: {error}"
+            );
+            return false;
+        },
+    };
+    let Some(path) = profile.ceteris.default_remote_cwd.clone() else { return false };
+    let id = crate::ceteris::remote_profile::profile_id(destination, &profile.ceteris);
+    let Some(folder) = ensure(id, &path, window, cx) else { return false };
+    launch(workspace, &folder, crate::ceteris::templates::SHELL_ID, window, cx);
+    true
+}
+
+/// Puts the folder in the list when it is missing and returns its id.
+fn ensure(profile: &str, path: &str, window: &mut Window, cx: &mut App) -> Option<FolderId> {
+    let now = crate::ceteris::folders::now_ms();
+    folder_store::mutate(window, cx, |folders| {
+        folders.ensure_remote(profile, path, now).map(|_| ())
+    })
+    .then(|| crate::ceteris::folders::ssh_folder_id(profile, path))
+}
+
+/// Gives the active SSH tab a folder when its shell never reported one, so
+/// "+" opens the server's new tab page: the host's default folder, else home.
+/// `None` when the active tab is not such a tab.
+pub(crate) fn adopt_active_tab(
+    workspace: &NebulaWorkspace,
+    window: &mut Window,
+    cx: &mut App,
+) -> Option<FolderId> {
+    let key = workspace.ceteris_active_key()?;
+    let (ix, _) = workspace.ceteris_terminal_keys().into_iter().find(|(_, k)| *k == key)?;
+    let (destination, _) = workspace.ceteris_first_pane_remote(ix, cx)?;
+    let extras = crate::ssh_profiles::SshProfiles::load(&profiles_path())
+        .inspect_err(|error| {
+            log::warn!("ceteris folder of {destination}: cannot read ssh_profiles.json: {error}");
+        })
+        .ok()?
+        .for_destination(&destination)
+        .ceteris;
+    let id = crate::ceteris::remote_profile::profile_id(&destination, &extras);
+    let path = extras.default_remote_cwd.as_deref().unwrap_or("~");
+    let folder = ensure(id, path, window, cx)?;
+    crate::ceteris::tab_folders::set_folder(key, folder.clone());
+    Some(folder)
+}
+
+/// Where the file list of an SSH pane starts when its shell reports no
+/// folder: the tab's own folder, else the host's default folder, else home.
+pub(crate) fn start_path(pane: u64, destination: &str, cx: &mut App) -> String {
+    let own = crate::ceteris::tab_folders::folder(pane)
+        .and_then(|folder| folder_store::get(cx).folders.get(&folder).cloned())
+        .filter(|bookmark| bookmark.is_remote())
+        .map(|bookmark| bookmark.path);
+    own.or_else(|| {
+        crate::ssh_profiles::SshProfiles::load(&profiles_path())
+            .ok()?
+            .for_destination(destination)
+            .ceteris
+            .default_remote_cwd
+    })
+    .unwrap_or_else(|| "~".into())
+}
+
 /// Opens a tab from `template_id` in the remote `folder`.
 pub(crate) fn launch(
     workspace: &mut NebulaWorkspace,
@@ -61,8 +151,7 @@ pub(crate) fn launch(
             return;
         },
     };
-    let Some(profile) = crate::ceteris::remote_profile::find(profiles.profiles(), &profile_id)
-    else {
+    let Some(profile) = profile_of(&profiles, &profile_id) else {
         toast::toast(
             window,
             cx,

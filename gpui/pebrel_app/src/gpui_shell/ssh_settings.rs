@@ -460,6 +460,9 @@ impl SettingsPane {
         });
         self.ssh_jump_host_input
             .update(cx, |input, cx| input.set_value(connection.jump_host.clone(), window, cx));
+        let start_folder = editor.ceteris.default_remote_cwd.clone().unwrap_or_default();
+        self.ssh_start_folder_input
+            .update(cx, |input, cx| input.set_value(start_folder, window, cx));
         let label = profile.and_then(|profile| profile.label).unwrap_or_default();
         self.ssh_username_input.update(cx, |input, cx| input.set_value(username, window, cx));
         self.ssh_destination_input.update(cx, |input, cx| input.set_value(address, window, cx));
@@ -717,6 +720,20 @@ impl SettingsPane {
         if self.ssh_library.busy {
             return;
         }
+        let Ok(start_folder) = crate::ceteris::remote_profile::parse_start_folder(
+            &self.ssh_start_folder_input.read(cx).value(),
+        ) else {
+            self.ssh_status = Some(SshStatus::Error(
+                crate::gpui_shell::config::ui_language(cx)
+                    .pick(
+                        "默认工作目录必须以 / 或 ~/ 开头",
+                        "The default folder must start with / or ~/",
+                    )
+                    .to_owned(),
+            ));
+            cx.notify();
+            return;
+        };
         let organization = match crate::ssh_profiles::HostOrganization::from_inputs(
             &self.ssh_library.group.read(cx).value(),
             &self.ssh_library.tags.read(cx).value(),
@@ -734,6 +751,7 @@ impl SettingsPane {
         };
         self.touch_ssh_editor(cx);
         let Some(mut editor) = self.ssh_editor.take() else { return };
+        editor.ceteris.default_remote_cwd = start_folder;
         let original = editor.original_destination.clone();
         let profile_path = crate::display::nebula_data_dir().join("ssh_profiles.json");
         let mut profiles = match crate::ssh_profiles::SshProfiles::load(&profile_path) {

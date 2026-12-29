@@ -382,13 +382,52 @@ impl NebulaWorkspace {
                 // 跟不上就从根开始，但那是回退而不是目标。歧义（多个终端共用
                 // 一条连接）也走这条路：宁可让用户自己点，也不要打开一个可能
                 // 属于另一个终端的目录。
-                let start = match probed {
-                    Some(crate::ssh_sftp::remote_cwd::RemoteCwd::Located(path)) => path,
-                    _ => "/".to_owned(),
-                };
-                workspace.navigate_remote(start, cx);
+                match probed {
+                    Some(crate::ssh_sftp::remote_cwd::RemoteCwd::Located(path)) => {
+                        workspace.navigate_remote(path, cx);
+                    },
+                    _ => workspace.navigate_remote_to_start(pane, cx),
+                }
             });
         }));
+    }
+
+    /// Lists the folder an SSH pane started in when its shell's current one
+    /// is unknown: the tab's folder, the host's default folder, else home.
+    fn navigate_remote_to_start(&mut self, pane: u64, cx: &mut Context<'_, Self>) {
+        let Some(session) = self.remote_browser.browse_sessions.get(&pane).cloned() else { return };
+        let start = crate::gpui_shell::ceteris::remote_folders::start_path(
+            pane,
+            &self.remote_browser.destination,
+            cx,
+        );
+        let generation = self.bump_remote_generation();
+        self.remote_browser.loading = true;
+        self.remote_browser.navigation = Some(cx.spawn(async move |this, cx| {
+            let resolved =
+                remote_call(|| async move { session.resolve_start(&start).await }).await;
+            let _ = this.update(cx, |workspace, cx| {
+                if workspace.remote_browser.generation != generation
+                    || workspace.remote_browser.pane != Some(pane)
+                {
+                    return;
+                }
+                match resolved {
+                    Some(Ok(path)) => workspace.navigate_remote(path, cx),
+                    failed => {
+                        workspace.remote_browser.loading = false;
+                        workspace.remote_browser.error =
+                            Some(failed.and_then(Result::err).unwrap_or_else(|| {
+                                crate::gpui_shell::config::ui_language(cx)
+                                    .text(Message::FilesRemoteConnectionUnavailable)
+                                    .to_owned()
+                            }));
+                        cx.notify();
+                    },
+                }
+            });
+        }));
+        cx.notify();
     }
 
     /// 世代号 +1 并返回新值。所有会改变"当前该显示什么"的操作都要先过这里。
@@ -480,6 +519,13 @@ impl NebulaWorkspace {
             .retry_path
             .clone()
             .unwrap_or_else(|| self.remote_browser.path.clone());
+        if path.is_empty()
+            && let Some(pane) = self.remote_browser.pane
+        {
+            // Nothing was ever listed: start over instead of listing "/".
+            self.navigate_remote_to_start(pane, cx);
+            return;
+        }
         self.navigate_remote(path, cx);
     }
 
@@ -517,12 +563,18 @@ impl NebulaWorkspace {
         window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) {
-        if open && matches!(row.kind, SftpEntryKind::Directory | SftpEntryKind::Symlink) {
+        if open && row.kind == SftpEntryKind::Symlink {
+            self.remote_follow_link(row.path, window, cx);
+            return;
+        }
+        if open && row.kind == SftpEntryKind::Directory {
             self.navigate_remote(row.path, cx);
             return;
         }
         if open && row.kind == SftpEntryKind::File && let Some(pane) = self.remote_browser.pane {
-            // Ceteris: remote files open read only beside their terminal.
+            // Ceteris: remote files open read only beside their terminal,
+            // which a new tab page would cover.
+            self.ceteris_sidebar.close_launch_page();
             crate::gpui_shell::ceteris::remote_view::open(
                 pane,
                 self.remote_browser.destination.clone(),
@@ -543,6 +595,41 @@ impl NebulaWorkspace {
         }
         self.remote_browser.selection.select_only(&row.path);
         cx.notify();
+    }
+
+    /// Opens what a link points at: the listing does not say whether that is
+    /// a file or a folder.
+    fn remote_follow_link(&mut self, path: String, window: &mut Window, cx: &mut Context<'_, Self>) {
+        let Some(pane) = self.remote_browser.pane else { return };
+        let destination = self.remote_browser.destination.clone();
+        let origin =
+            crate::ssh_prompt::PromptOrigin::window(window.window_handle().window_id().as_u64());
+        cx.spawn_in(window, async move |this, cx| {
+            let (server, target) = (destination.clone(), path.clone());
+            let file = remote_call(move || async move {
+                crate::ceteris::remote_access::stat(
+                    &server,
+                    &target,
+                    crate::ceteris::sftp_policy::Asker::User,
+                    origin,
+                )
+                .await
+            })
+            .await;
+            let _ = this.update_in(cx, |workspace, window, cx| {
+                if workspace.remote_browser.pane != Some(pane) {
+                    return;
+                }
+                if matches!(file, Some(Ok(_))) {
+                    workspace.ceteris_sidebar.close_launch_page();
+                    crate::gpui_shell::ceteris::remote_view::open(pane, destination, path, window, cx);
+                } else {
+                    // A folder, or a broken link whose error the list shows.
+                    workspace.navigate_remote(path, cx);
+                }
+            });
+        })
+        .detach();
     }
 
     /// The list fills the drawer between the compact toolbar and the transfer dock.
@@ -804,6 +891,24 @@ impl NebulaWorkspace {
                         .size_full()
                         .with_sizing_behavior(gpui::ListSizingBehavior::Auto)
                         .track_scroll(&self.remote_files_scroll),
+                    )
+                    .when_some(
+                        // The status line below cuts a long error off.
+                        self.remote_browser
+                            .error
+                            .clone()
+                            .filter(|_| self.remote_browser.entries.is_empty()),
+                        |list, error| {
+                            list.child(
+                                div()
+                                    .absolute()
+                                    .inset_0()
+                                    .px(px(16.0))
+                                    .py(px(8.0))
+                                    .text_size(px(13.0))
+                                    .child(error),
+                            )
+                        },
                     ),
             )
             .child(transfer_status)
@@ -1197,16 +1302,18 @@ impl NebulaWorkspace {
                     .on_click(cx.listener(move |this, event: &gpui::ClickEvent, window, cx| {
                         cx.stop_propagation();
                         let modifiers = event.modifiers();
-                        if event.click_count() >= 2
-                            && !modifiers.control
-                            && !modifiers.platform
-                            && !modifiers.shift
-                        {
-                            this.remote_activate(activate.clone(), true, window, cx);
-                        } else {
+                        let plain =
+                            !modifiers.control && !modifiers.platform && !modifiers.shift;
+                        // Like the local tree: one click shows a file, two
+                        // open a folder or follow a link.
+                        let file = activate.kind == SftpEntryKind::File;
+                        if event.click_count() < 2 {
                             this.remote_browser.selection.click(&activate.path);
-                            cx.notify();
                         }
+                        if plain && file == (event.click_count() < 2) {
+                            this.remote_activate(activate.clone(), true, window, cx);
+                        }
+                        cx.notify();
                     })),
             )
             .into_any_element()

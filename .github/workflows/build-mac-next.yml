@@ -38,7 +38,7 @@ jobs:
         run: cargo test --locked -p ceteris_mupdf
       # The Kerberos library exists only on a Mac, so its calls are tested here.
       - name: Kerberos and SSH login tests
-        run: cargo test --locked -p pebrel --bin ceteris -- gssapi ssh_session --nocapture
+        run: cargo test --locked -p pebrel --bin ceteris --features gpui-test-support -- gssapi ssh_session --nocapture
       - name: What the system ssh does with Kerberos by default
         run: /usr/bin/ssh -G example.invalid | grep -i gss || true
       - name: Check the app

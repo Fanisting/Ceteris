@@ -154,6 +154,7 @@ mod tests {
         assert!(matches!(refused, Err(SecretError::Unwrap(_))));
     }
 
+    #[cfg(windows)]
     #[test]
     fn a_dpapi_wrapped_key_from_this_user_unwraps() {
         let (state, value) =

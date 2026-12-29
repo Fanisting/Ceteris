@@ -8,6 +8,6 @@ The agent's own bookkeeping stays hidden: its memory, its plans, scratch files i
 
 This needs version 0.4.0 of the ceteris-tabs plugin. Update it with `claude plugin update ceteris-tabs@ceteris`, or from Settings under Extensions. To stop it, disable the ceteris-tabs plugin in Claude Code's `/plugin` menu.
 
-Codex has no such hook. It opens the files it writes by calling the [open file tool](open-file-tool.md) itself. Folders on SSH servers are not supported yet.
+Codex has no such hook. It opens the files it writes by calling the [open file tool](open-file-tool.md) itself. On an SSH server, see [Open server files](open-server-files.md).
 
 Related: [ADR-058](../docs/软件定义书.md), [Open file tool](open-file-tool.md), [Code files](code-files.md) and [File viewer](file-viewer.md).

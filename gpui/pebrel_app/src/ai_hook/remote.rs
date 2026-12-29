@@ -14,6 +14,22 @@ const BRIDGE: &str = include_str!("../../res/hooks/remote_bridge.py");
 const SHELL: &str = include_str!("../../res/hooks/remote_shell.py");
 pub(crate) const TOKEN_ENV: &str = "CETERIS_REMOTE_HOOK_TOKEN";
 
+/// Typed in the server's shell to show a file in Ceteris. Only the remote
+/// profiles get it: a local shell has its own file tree.
+const OPEN_COMMAND: &str = "ceteris-open() { \"$CETERIS_HOOK_EXE\" open \"$@\"; }";
+const MAX_OPEN: usize = 20;
+
+/// The server files an authenticated message asks to show, or `None` for any
+/// other message. A path the server should not send drops the whole message.
+pub(crate) fn open_request(envelope: &[u8]) -> Option<Vec<String>> {
+    let body: Value = serde_json::from_slice(envelope.strip_prefix(b"ceteris-open/1\n")?).ok()?;
+    let paths: Vec<String> = serde_json::from_value(body.get("paths")?.clone()).ok()?;
+    let valid = |path: &String| {
+        path.starts_with('/') && path.len() <= 4096 && !path.chars().any(char::is_control)
+    };
+    (!paths.is_empty() && paths.len() <= MAX_OPEN && paths.iter().all(valid)).then_some(paths)
+}
+
 pub(crate) fn new_token() -> std::io::Result<String> {
     use std::fmt::Write as _;
     let mut bytes = [0u8; 16];
@@ -220,12 +236,12 @@ impl Snapshot {
             quote(&self.file("bridge.py")?.path)
         );
         let bashrc = format!(
-            "{}\n{}",
+            "{}\n{}\n{OPEN_COMMAND}\n",
             include_str!("../../res/shell/bashrc"),
             pebrel_terminal::tty::connection_shell()
         );
         let zshrc = format!(
-            "{}\n{}",
+            "{}\n{}\n{OPEN_COMMAND}\n",
             include_str!("../../res/shell/zshrc"),
             pebrel_terminal::tty::connection_shell()
         );

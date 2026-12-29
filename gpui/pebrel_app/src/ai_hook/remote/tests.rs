@@ -234,3 +234,19 @@ fn wsl_replaces_the_legacy_windows_helper_without_chaining_a_dead_executable() {
     assert_eq!(argv[1], "codex");
     assert!(!argv[0].contains(".exe"));
 }
+
+#[test]
+fn an_open_request_names_absolute_server_files_only() {
+    let request = |body: &str| open_request(format!("ceteris-open/1\n{body}").as_bytes());
+    assert_eq!(request(r#"{"paths":["/srv/a b.pdf"]}"#), Some(vec!["/srv/a b.pdf".to_owned()]));
+    for bad in [
+        r#"{"paths":[]}"#,
+        r#"{"paths":["a.pdf"]}"#,
+        r#"{"paths":["/a","/b\u0007"]}"#,
+        r#"{"paths":"/a"}"#,
+        "",
+    ] {
+        assert_eq!(request(bad), None, "{bad}");
+    }
+    assert_eq!(open_request(b"ceteris-hook/1 source=claude\n{\"paths\":[\"/a\"]}"), None);
+}

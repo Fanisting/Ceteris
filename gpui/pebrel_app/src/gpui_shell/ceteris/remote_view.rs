@@ -80,42 +80,46 @@ pub(crate) fn open(
     window: &mut Window,
     cx: &mut Context<NebulaWorkspace>,
 ) {
+    open_all(pane, server, vec![path], Asker::User, window, cx);
+}
+
+/// Opens `paths` on `server` beside terminal pane `pane`, the first on screen.
+/// `asker` says whether a login question may be shown for it.
+pub(crate) fn open_all(
+    pane: u64,
+    server: String,
+    paths: Vec<String>,
+    asker: Asker,
+    window: &mut Window,
+    cx: &mut Context<NebulaWorkspace>,
+) {
     let language = crate::gpui_shell::config::ui_language(cx);
-    if !crate::gpui_shell::ceteris::viewer::shows_in_app(Path::new(&path)) {
-        toast::toast(
-            window,
-            cx,
-            ToastKind::Info,
-            language.format(Message::CeterisRemoteCannotShow, &[("file", &path)]),
-        );
-        return;
-    }
     let origin = window_origin(window);
-    let (task_server, task_path) = (server.clone(), path.clone());
-    let copy = on_ssh_runtime(async move {
-        remote_access::mirror(&task_server, &task_path, Asker::User, origin).await
-    });
     cx.spawn_in(window, async move |_, cx| {
-        let result = copy.await;
-        let _ = cx.update(|window, cx| match result {
-            Some(Ok((local, stamp))) => {
-                let origin = RemoteOrigin { server: server.clone(), path: path.clone() };
-                crate::gpui_shell::ceteris::viewer::open_remote_beside(
-                    pane,
-                    local.clone(),
-                    origin,
-                    window,
-                    cx,
-                );
-                watch(pane, server, path, local, stamp, cx);
-            },
-            Some(Err(error)) => {
-                let message =
-                    language.format(Message::CeterisRemoteOpenFailed, &[("error", &error)]);
-                toast::toast(window, cx, ToastKind::Warning, message);
-            },
-            None => log::warn!("ceteris remote view: SSH runtime unavailable for {server}:{path}"),
-        });
+        // Each file opens on top of the one before, so the first goes last.
+        for path in paths.into_iter().rev() {
+            let (task_server, task_path) = (server.clone(), path.clone());
+            let result = on_ssh_runtime(async move {
+                remote_access::mirror(&task_server, &task_path, asker, origin).await
+            })
+            .await;
+            let server = server.clone();
+            let _ = cx.update(|window, cx| match result {
+                Some(Ok((local, stamp))) => {
+                    let origin = RemoteOrigin { server: server.clone(), path: path.clone() };
+                    viewer::open_remote_beside(pane, local.clone(), origin, window, cx);
+                    watch(pane, server, path, local, stamp, cx);
+                },
+                Some(Err(error)) => {
+                    let message =
+                        language.format(Message::CeterisRemoteOpenFailed, &[("error", &error)]);
+                    toast::toast(window, cx, ToastKind::Warning, message);
+                },
+                None => {
+                    log::warn!("ceteris remote view: SSH runtime unavailable for {server}:{path}");
+                },
+            });
+        }
     })
     .detach();
 }

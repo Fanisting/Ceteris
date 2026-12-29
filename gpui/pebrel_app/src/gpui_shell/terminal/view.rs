@@ -263,6 +263,8 @@ pub enum TerminalViewEvent {
     ProgressChanged(crate::taskbar::TaskProgress),
     /// 远端 rz/sz 发起的 ZMODEM 已被终端核心取消；宿主负责提示用户。
     ZmodemCancelled,
+    /// Ceteris: a program on the pane's SSH server asked to show these files.
+    OpenRemoteFiles(Vec<String>),
     /// Ceteris: a local folder was dropped on the pane; open a new tab there.
     OpenFolderTab(std::path::PathBuf),
 }
@@ -878,6 +880,12 @@ impl TerminalView {
                 }
             },
             TermEvent::AiHookEnvelope(envelope) => {
+                if let Some(paths) = crate::ai_hook::remote::open_request(&envelope) {
+                    if self.ssh_destination.is_some() {
+                        cx.emit(TerminalViewEvent::OpenRemoteFiles(paths));
+                    }
+                    return;
+                }
                 // SSH/WSL pane 里的 agent 靠私有 OSC 把 hook 信封带回本地（原生本地
                 // agent 走 workspace 的 ai_events 通道）。信封在 event_loop 里
                 // 已核过通道令牌，这里解析出来喂进同一个应用路径。

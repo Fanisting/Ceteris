@@ -71,6 +71,112 @@ class RemoteHooksTests(unittest.TestCase):
             )
         self.assertEqual(rejected.stdout, "")
 
+    def frames(self, text):
+        found = re.findall(r"\x1b\]777;ceteris-hook;" + TOKEN + r";([^\x07]*)\x07", text)
+        return [base64.b64decode(frame).split(b"\n", 1) for frame in found]
+
+    def test_a_written_result_travels_with_its_hook_in_one_answer(self):
+        # The fixture root itself is under the temp folder, which is excluded.
+        for name, opened in [("notes.md", True), ("model.py", False)]:
+            work = Path.cwd() / f".ceteris-fixture-{os.getpid()}"
+            work.mkdir()
+            self.addCleanup(lambda work=work: work.exists() and work.rmdir())
+            target = work / name
+            target.write_text("x")
+            payload = {"hook_event_name": "PostToolUse", "session_id": "s", "tool_name": "Write",
+                       "cwd": str(work), "tool_input": {"file_path": name}}
+            result = subprocess.run(
+                [sys.executable, str(ASSETS / "remote_bridge.py"), "claude"],
+                input=json.dumps(payload), capture_output=True, text=True,
+                start_new_session=True, timeout=8, check=True)
+            target.unlink()
+            work.rmdir()
+            frames = self.frames(json.loads(result.stdout)["terminalSequence"])
+            self.assertTrue(frames[0][0].startswith(b"ceteris-hook/1 source=claude"))
+            if opened:
+                self.assertEqual(frames[1][0], b"ceteris-open/1")
+                self.assertEqual(json.loads(frames[1][1]), {"paths": [str(target)]})
+            self.assertEqual(len(frames), 2 if opened else 1, name)
+
+    def test_a_run_shows_the_figures_it_saved_and_nothing_older(self):
+        bridge = module("remote_bridge")
+        (self.root / "out").mkdir()
+        old, new = self.root / "old.pdf", self.root / "out/plot.png"
+        for path in (old, new, self.root / "data.csv"):
+            path.write_text("x")
+        os.utime(old, (time.time() - 600, time.time() - 600))
+        payload = {"hook_event_name": "PostToolUse", "tool_name": "Bash", "cwd": str(self.root),
+                   "duration_ms": 2000, "tool_input": {"command": "python3 plot.py"}}
+        with patch.object(bridge, "bookkeeping", return_value=False):
+            self.assertEqual(bridge.written_results(payload), [str(new)])
+            payload["tool_input"]["command"] = "ls -la"
+            self.assertEqual(bridge.written_results(payload), [])
+        self.assertTrue(bridge.bookkeeping(str(self.root / ".claude/plans/a.md")))
+
+    def run_in_terminal(self, *command):
+        """Runs `command` on its own terminal; returns its output and exit code."""
+        import pty
+
+        pid, master = pty.fork()
+        if pid == 0:
+            os.execv(command[0], command)
+        output = bytearray()
+        while True:
+            try:
+                part = os.read(master, 65536)
+            except OSError:
+                break
+            if not part:
+                break
+            output.extend(part)
+        os.close(master)
+        return output.decode(), os.waitstatus_to_exitcode(os.waitpid(pid, 0)[1])
+
+    def test_open_command_asks_the_terminal_and_reports_problems(self):
+        bridge = str(ASSETS / "remote_bridge.py")
+        target = self.root / "job.out"
+        target.write_text("x")
+        text, code = self.run_in_terminal(sys.executable, bridge, "open", str(target))
+        self.assertEqual((code, self.frames(text)[0][0]), (0, b"ceteris-open/1"))
+        self.assertEqual(json.loads(self.frames(text)[0][1]), {"paths": [str(target)]})
+        for arguments in ([], [str(self.root / "gone")], [str(self.root)]):
+            text, code = self.run_in_terminal(sys.executable, bridge, "open", *arguments)
+            self.assertEqual((code, self.frames(text)), (1, []))
+
+    @unittest.skipUnless(sys.platform == "linux", "requires Linux procfs")
+    def test_the_plugin_opens_files_from_a_detached_server(self):
+        helper = self.root / "ceteris-hook"
+        helper.write_text(f"#!/bin/sh\nexec {sys.executable} {ASSETS / 'remote_bridge.py'} \"$@\"\n")
+        helper.chmod(0o700)
+        target = self.root / "a.pdf"
+        target.write_text("x")
+        server = ASSETS.parents[3] / "extensions/ceteris-remote/server/ceteris_remote_mcp.py"
+        requests = "\n".join(json.dumps(dict(jsonrpc="2.0", **request)) for request in [
+            {"id": 1, "method": "initialize", "params": {"protocolVersion": "2025-06-18"}},
+            {"method": "notifications/initialized"},
+            {"id": 2, "method": "tools/list"},
+            {"id": 3, "method": "tools/call", "params": {"name": "open_file", "arguments": {"paths": [str(target)]}}},
+            {"id": 4, "method": "tools/call", "params": {"name": "open_file", "arguments": {"paths": ["/gone"]}}},
+        ])
+        # Stands in for Claude Code: in the foreground, its server detached.
+        claude = self.root / "claude"
+        claude.write_text(
+            "import subprocess, sys\n"
+            f"done = subprocess.run([sys.executable, {str(server)!r}], input={requests!r}, text=True,\n"
+            " capture_output=True, start_new_session=True, timeout=20)\n"
+            "print('REPLY' + done.stdout.replace('\\n', '\\nREPLY') + done.stderr)\n")
+        with patch.dict(os.environ, {"CETERIS_HOOK_EXE": str(helper)}):
+            text, _ = self.run_in_terminal(sys.executable, str(claude))
+        self.assertEqual([json.loads(body) for _, body in self.frames(text)], [{"paths": [str(target)]}])
+        clean = re.sub(r"\x1b\][^\x07]*\x07", "", text)
+        replies = [json.loads(line[5:]) for line in clean.splitlines() if line.startswith("REPLY{")]
+        self.assertEqual([reply["id"] for reply in replies], [1, 2, 3, 4])
+        self.assertEqual(replies[1]["result"]["tools"][0]["name"], "open_file")
+        self.assertEqual([reply["result"]["isError"] for reply in replies[2:]], [False, True])
+        # Outside Ceteris it offers nothing.
+        plain = subprocess.run([sys.executable, str(server)], input=requests, text=True, capture_output=True, timeout=20)
+        self.assertEqual(json.loads(plain.stdout.splitlines()[1])["result"]["tools"], [])
+
     def test_stdout_fallback_requires_claude_and_no_controlling_terminal(self):
         bridge = module("remote_bridge")
         for source, error in [("codex", errno.ENXIO), ("pi", errno.ENXIO),

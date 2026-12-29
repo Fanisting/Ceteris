@@ -131,6 +131,23 @@ impl NebulaWorkspace {
                     );
                 }
             },
+            TerminalViewEvent::OpenRemoteFiles(paths) => {
+                let (pane, server) = {
+                    let view = view.read(cx);
+                    (view.pane_id, view.ssh_destination.clone())
+                };
+                if let Some(server) = server {
+                    // The server asked, not the user: never raise a login.
+                    crate::gpui_shell::ceteris::remote_view::open_all(
+                        pane,
+                        server,
+                        paths.clone(),
+                        crate::ceteris::sftp_policy::Asker::Background,
+                        window,
+                        cx,
+                    );
+                }
+            },
             TerminalViewEvent::ZmodemCancelled => {
                 let text = crate::gpui_shell::config::ui_language(cx)
                     .text(crate::i18n::Message::TerminalZmodemCancelled);

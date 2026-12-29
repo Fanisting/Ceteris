@@ -18,6 +18,13 @@ import time
 MAX_PAYLOAD = 1024 * 1024
 MAX_ENVELOPE = 64 * 1024
 MAX_STREAM_FILES = 4096
+MAX_OPEN = 20
+# What opens on its own (ADR-068): results, never the sources behind them.
+RESULTS = (".pdf", ".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp", ".svg")
+READABLE = RESULTS + (".md", ".markdown", ".txt")
+RUNS_CODE = re.compile(
+    r"(?:^|[\s;&|(/])(?:python[\d.]*|Rscript|julia|stata[\w-]*|matlab|latexmk|(?:pdf|xe|lua)latex|tectonic"
+    r"|typst|pandoc|quarto|marp|weasyprint|wkhtmltopdf)(?=\s|$)|\S+\.(?:py|r|jl|do|sh)\b", re.I)
 
 
 def provider_argv_matches(source, argv):
@@ -136,13 +143,107 @@ def completion_field(source, native, payload):
     return None
 
 
+def open_frame(token, paths):
+    """Asks the owning terminal to show these server files beside it."""
+    envelope = encode_envelope("ceteris-open/1", {"paths": paths[:MAX_OPEN]})
+    if len(envelope) > MAX_ENVELOPE:
+        raise ValueError("too many files to open at once")
+    return b"\x1b]777;ceteris-hook;" + token.encode() + b";" + base64.b64encode(envelope) + b"\x07"
+
+
+def bookkeeping(path):
+    """Files the agents keep for themselves never pop up."""
+    home = Path.home()
+    roots = [os.environ.get("CLAUDE_CONFIG_DIR") or home / ".claude",
+             os.environ.get("CODEX_HOME") or home / ".codex", "/tmp", os.environ.get("TMPDIR") or "/tmp"]
+    real = os.path.realpath(path)
+    inside = any(real.startswith(os.path.realpath(root).rstrip("/") + "/") for root in roots)
+    return inside or "/.git/" in real or "/.omc/" in real
+
+
+def saved_results(folder, since):
+    """PDFs and figures saved below `folder` since a run began, newest first."""
+    found, scanned, deadline = [], 0, time.monotonic() + 0.5
+    base = folder.rstrip("/").count("/")
+    for directory, folders, names in os.walk(folder):
+        if directory.rstrip("/").count("/") - base >= 3:
+            folders[:] = []
+        folders[:] = [name for name in folders if not name.startswith(".") and name != "node_modules"]
+        for name in names:
+            scanned += 1
+            # A cluster file system can be slow; the hook must not hold Claude up.
+            if scanned > 5000 or time.monotonic() > deadline:
+                return [path for _, path in sorted(found, reverse=True)]
+            if name.lower().endswith(RESULTS):
+                path = os.path.join(directory, name)
+                try:
+                    changed = os.stat(path).st_mtime
+                except OSError:
+                    continue
+                if changed >= since:
+                    found.append((changed, path))
+    return [path for _, path in sorted(found, reverse=True)]
+
+
+def written_results(payload):
+    """The files one finished Claude tool call produced that are worth showing."""
+    given, cwd = payload.get("tool_input"), payload.get("cwd")
+    if payload.get("hook_event_name") != "PostToolUse" or not isinstance(given, dict) or not isinstance(cwd, str):
+        return []
+    tool, paths = payload.get("tool_name"), []
+    if tool in ("Write", "Edit", "MultiEdit") and isinstance(given.get("file_path"), str):
+        path = os.path.normpath(os.path.join(cwd, given["file_path"]))
+        paths = [path] if path.lower().endswith(READABLE) and os.path.isfile(path) else []
+    elif tool == "Bash" and RUNS_CODE.search(str(given.get("command", ""))):
+        spent = payload.get("duration_ms")
+        spent = spent / 1000 if isinstance(spent, (int, float)) else 30
+        paths = saved_results(cwd, time.time() - spent - 1)
+    return [path for path in paths if not bookkeeping(path)][:MAX_OPEN]
+
+
+def open_files(names):
+    """`ceteris-hook open FILE...`: show server files in Ceteris. Returns an exit code."""
+    paths = [os.path.abspath(os.path.expanduser(name)) for name in names]
+    missing = [path for path in paths if not os.path.isfile(path)]
+    if not paths or missing or len(paths) > MAX_OPEN:
+        print("ceteris-open: " + ("no such file: " + ", ".join(missing) if missing
+                                  else f"give 1 to {MAX_OPEN} files"), file=sys.stderr)
+        return 1
+    owner = process_identity("claude") or process_identity("codex")
+    token = os.environ.get("CETERIS_REMOTE_HOOK_TOKEN", "")
+    try:
+        if os.environ.get("TMUX"):
+            from remote_tmux import destinations
+            deadline = time.monotonic() + 2
+            sent = 0
+            for route in destinations(owner, deadline):
+                with stream_state(route["token"], "open"):
+                    write_terminal(open_frame(route["token"], paths), "open", route, deadline)
+                sent += 1
+            if not sent:
+                print("ceteris-open: inside tmux only Claude Code or Codex in the pane on screen can open files",
+                      file=sys.stderr)
+                return 1
+        elif re.fullmatch(r"[a-fA-F0-9]{32}", token):
+            with stream_state(token, "open"):
+                write_terminal(open_frame(token, paths), "open", exit_owner=owner)
+        else:
+            print("ceteris-open: this shell was not started by Ceteris", file=sys.stderr)
+            return 1
+    except (OSError, ValueError, TimeoutError) as error:
+        print(f"ceteris-open: cannot reach the Ceteris tab ({error})", file=sys.stderr)
+        return 1
+    print("Asked Ceteris to show " + ", ".join(paths))
+    return 0
+
+
 def encode_envelope(header, payload):
     return header.encode() + b"\n" + json.dumps(
         payload, separators=(",", ":"), ensure_ascii=False
     ).encode("utf-8")
 
 
-def send(source, native, mode, payload, token, owner=None, route=None, deadline=None):
+def send(source, native, mode, payload, token, owner=None, route=None, deadline=None, opened=()):
     owner = owner or process_identity(source)
     with stream_state(token, owner or source) as state:
         state.seek(0)
@@ -181,6 +282,9 @@ def send(source, native, mode, payload, token, owner=None, route=None, deadline=
         if len(envelope) > MAX_ENVELOPE:
             return
         osc = b"\x1b]777;ceteris-hook;" + token.encode() + b";" + base64.b64encode(envelope) + b"\x07"
+        if opened:
+            # One write: a detached hook may answer Claude only once.
+            osc += open_frame(token, opened)
         exit_owner = owner if source == "claude" and payload.get("hook_event_name") == "SessionEnd" else None
         write_terminal(osc, source, route, deadline, exit_owner=exit_owner)
 
@@ -219,9 +323,11 @@ def write_terminal(osc, source=None, route=None, deadline=None, *, exit_owner=No
     try:
         fd = os.open(route["tty"] if route else "/dev/tty", flags)
     except OSError as error:
-        if route or source != "claude" or error.errno != errno.ENXIO:
+        if route or source not in ("claude", "open") or error.errno != errno.ENXIO:
             raise
         fd = open_claude_exit_terminal(exit_owner, flags)
+        if fd is None and source == "open":
+            raise
         if fd is None:
             # Interactive Claude consumes terminalSequence for other hooks but
             # does not relay it during SessionEnd.
@@ -261,6 +367,7 @@ def run(args):
         token = os.environ.get("CETERIS_REMOTE_HOOK_TOKEN", "")
         if payload is not None and (args[0] != "claude" or not os.environ.get("GROK_HOOK_NAME")):
             mode = args[1] if native else ""
+            opened = written_results(payload) if args[0] == "claude" else []
             if os.environ.get("TMUX"):
                 from remote_tmux import destinations
                 deadline = time.monotonic() + 2
@@ -269,11 +376,11 @@ def run(args):
                     if time.monotonic() >= deadline:
                         break
                     try:
-                        send(args[0], native, mode, payload, route["token"], owner, route, deadline)
+                        send(args[0], native, mode, payload, route["token"], owner, route, deadline, opened)
                     except (OSError, ValueError, TimeoutError):
                         continue
             elif re.fullmatch(r"[a-fA-F0-9]{32}", token):
-                send(args[0], native, mode, payload, token)
+                send(args[0], native, mode, payload, token, opened=opened)
     finally:
         # A malformed payload, unavailable TTY or delivery failure must never
         # suppress the user's original notifier (also outside Ceteris).
@@ -283,6 +390,8 @@ def run(args):
 
 
 if __name__ == "__main__":
+    if sys.argv[1:2] == ["open"]:
+        sys.exit(open_files(sys.argv[2:]))
     try:
         run(sys.argv[1:])
     except Exception:

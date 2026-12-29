@@ -6,7 +6,7 @@ Add a folder on a server to the same sidebar list as your local folders. Its lab
 
 When you add a remote folder, you can browse the server's directories instead of typing the path. If the server cannot be reached, you can still type it.
 
-Each host can have a default folder. In Ceteris Next, open Settings, then Remote, edit the host and fill in Default folder, for example `~/projects/example` or `/srv/data`. Connecting to the host then opens there, and the file list starts there. Leave it empty to start in your home folder.
+Each host can have a default folder. In Ceteris Next, open Settings, then SSH, right-click the host, choose Edit and fill in Default folder, for example `~/projects/example` or `/srv/data`. Connecting to the host then opens there, and the file list starts there. Leave it empty to start in your home folder.
 
 The + button in a server tab opens the new tab page for the folder on that server. It offers a shell and your agents. An agent has to be installed on the server to start there.
 
